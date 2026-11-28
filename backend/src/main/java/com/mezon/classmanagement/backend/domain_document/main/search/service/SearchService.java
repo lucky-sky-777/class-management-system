@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain_document.main.search.service;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
+import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.service.TagService;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
@@ -18,11 +19,7 @@ import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchResultDtoProjection;
 import com.mezon.classmanagement.backend.domain_document.main.search.repository.SearchRepository;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
-
-import java.util.List;
+import java.util.*;
 
 @SuppressWarnings({WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -32,9 +29,6 @@ public class SearchService {
 
 	EmbeddingService embeddingService;
 	DocumentChunkRepository documentChunkRepository;
-
-
-	SearchRepository searchRepository;
 
 	/*
 	 * Chức năng tìm kiếm viết ở đây
@@ -48,12 +42,29 @@ public class SearchService {
 	private static final int CANDIDATE_FACTOR = 3;
 	private static final double DEFAULT_MIN_SCORE = 0.65;
 
+	private static final String MODE_SEMANTIC = "semantic";
+	private static final String MODE_KEYWORD = "keyword";
+	private static final String MODE_EXACT = "exact";
+	private static final String MODE_AUTOTAG = "autotag";
+	private static final String MODE_HYBRID = "hybrid";
+
+	private static final double RRF_K = 60.0;
+	private static final double WEIGHT_EXACT = 2.0;
+	private static final double WEIGHT_SEMANTIC = 1.5;
+	private static final double WEIGHT_AUTOTAG = 1.2;
+	private static final double WEIGHT_KEYWORD = 1.0;
+
+	SearchRepository searchRepository;
+	TagService tagService;
+
+
 	public List<SearchResultDtoProjection> searchForUser(
 			Long userId,
 			String q,
 			Long classId,
 			Long directoryId,
 			Long documentId,
+			String modeParam,
 			Integer limit,
 			Double minSimilarity
 	) {
@@ -88,32 +99,182 @@ public class SearchService {
 			);
 		}
 
-		// gọi Gemini đúng 1 lần cho cả request
-		float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
+		String mode = (modeParam == null) ? MODE_HYBRID : modeParam.trim().toLowerCase();
+		List<SearchResultDtoProjection> rows;
 
-		// lấy dư để sau khi gom theo tài liệu vẫn đủ `size`
-		List<SearchResultDtoProjection> rows = searchRepository.searchForUser(
-				userId,
-				classId,
-				directoryId,
-				documentId,
-				embedding,
-				size * CANDIDATE_FACTOR,
-				minScore
-		);
+		if (MODE_SEMANTIC.equals(mode)) {
+			// chỉ semantic mới cần gọi Gemini
+			float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
+			rows = searchRepository.searchForUser(
+					userId, classId, directoryId, documentId,
+					embedding, size * CANDIDATE_FACTOR, minScore
+			);
+		} else if (MODE_KEYWORD.equals(mode)) {
+			// keyword không cần embedding
+			rows = searchRepository.keywordSearchForUser(
+					userId, "%" + escapeLike(query) + "%",
+					classId, directoryId, documentId, size * CANDIDATE_FACTOR
+			);
+		} else if (MODE_EXACT.equals(mode)) {
+			rows = searchRepository.exactSearchForUser(
+					userId, normalizeExact(query),
+					classId, directoryId, documentId, size * CANDIDATE_FACTOR
+			);
+		} else if (MODE_AUTOTAG.equals(mode)) {
+			List<String> queryTags = extractQueryTags(query);
+			rows = queryTags.isEmpty()
+					? List.of()
+					: searchRepository.autotagSearchForUser(
+					userId,
+					String.join(",", queryTags),
+					classId, directoryId, documentId,
+					size * CANDIDATE_FACTOR
+			);
+		} else if (MODE_HYBRID.equals(mode)) {
+			rows = hybridSearch(userId, query, classId, directoryId, documentId, size, minScore);
+		} else {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					"mode phải là semantic, keyword, exact, autotag hoặc hybrid"
+			);
+		}
 
-		// SQL đã ORDER BY score DESC -> dòng đầu tiên của mỗi tài liệu là đoạn khớp nhất
+		return dedupeById(rows, size);
+	}
+
+	private List<SearchResultDtoProjection> dedupeById(
+			List<SearchResultDtoProjection> rows,
+			int max
+	) {
 		Set<Long> seen = new HashSet<>();
 		List<SearchResultDtoProjection> result = new ArrayList<>();
 
 		for (SearchResultDtoProjection row : rows) {
 			if (seen.add(row.getId())) {
 				result.add(row);
-				if (result.size() >= size) break;
+				if (result.size() >= max) break;
 			}
 		}
-
 		return result;
+	}
+
+
+	private static String escapeLike(String value) {
+		return value
+				.replace("\\", "\\\\")
+				.replace("%", "\\%")
+				.replace("_", "\\_");
+	}
+
+	private static String normalizeExact(String value) {
+		return value
+				.toLowerCase()
+				.replaceAll("\\.(pdf|docx?|pptx?|xlsx?|txt|md|csv)$", "")
+				.replaceAll("[_\\-]+", " ")
+				.replaceAll("\\s+", " ")
+				.trim();
+	}
+
+	private List<String> extractQueryTags(String query) {
+		try {
+			List<String> tags = tagService.extractTagsWithVnCoreNLP(List.of(query), 5);
+			if (tags != null && !tags.isEmpty()) {
+				return tags.stream()
+						.map(tag -> tag.toLowerCase().trim())
+						.filter(tag -> !tag.isEmpty())
+						.distinct()
+						.toList();
+			}
+		} catch (Exception ignored) {
+			// tokenizer lỗi -> dùng fallback bên dưới
+		}
+
+		// fallback: query ngắn (1-2 từ) có thể ra 0 tag
+		return Arrays.stream(query.toLowerCase().split("\\s+"))
+				.filter(token -> token.length() >= 3)
+				.distinct()
+				.limit(5)
+				.toList();
+	}
+
+	private List<SearchResultDtoProjection> hybridSearch(
+			Long userId,
+			String query,
+			Long classId,
+			Long directoryId,
+			Long documentId,
+			int size,
+			double minScore
+	) {
+		int candidateLimit = size * CANDIDATE_FACTOR;
+
+		float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
+
+		List<SearchResultDtoProjection> exactRows = searchRepository.exactSearchForUser(
+				userId, normalizeExact(query),
+				classId, directoryId, documentId, candidateLimit
+		);
+
+		List<SearchResultDtoProjection> keywordRows = searchRepository.keywordSearchForUser(
+				userId, "%" + escapeLike(query) + "%",
+				classId, directoryId, documentId, candidateLimit
+		);
+
+		// semantic trả về chunk-level -> phải gom 1 dòng/tài liệu TRƯỚC khi tính rank
+		List<SearchResultDtoProjection> semanticRows = dedupeById(
+				searchRepository.searchForUser(
+						userId, classId, directoryId, documentId,
+						embedding, candidateLimit, minScore
+				),
+				candidateLimit
+		);
+
+		List<String> queryTags = extractQueryTags(query);
+		List<SearchResultDtoProjection> autotagRows = queryTags.isEmpty()
+				? List.of()
+				: searchRepository.autotagSearchForUser(
+				userId, String.join(",", queryTags),
+				classId, directoryId, documentId, candidateLimit
+		);
+
+		Map<Long, Double> rrfScores = new HashMap<>();
+		Map<Long, Double> bestContribution = new HashMap<>();
+		Map<Long, SearchResultDtoProjection> bestRows = new HashMap<>();
+
+		mergeRrf(rrfScores, bestContribution, bestRows, exactRows, WEIGHT_EXACT);
+		mergeRrf(rrfScores, bestContribution, bestRows, keywordRows, WEIGHT_KEYWORD);
+		mergeRrf(rrfScores, bestContribution, bestRows, autotagRows, WEIGHT_AUTOTAG);
+		mergeRrf(rrfScores, bestContribution, bestRows, semanticRows, WEIGHT_SEMANTIC);
+
+		return rrfScores.entrySet().stream()
+				.sorted((a, b) -> {
+					int cmp = Double.compare(b.getValue(), a.getValue());
+					return (cmp != 0) ? cmp : Long.compare(a.getKey(), b.getKey());
+				})
+				.limit(size)
+				.map(entry -> bestRows.get(entry.getKey()))
+				.toList();
+	}
+
+	private void mergeRrf(
+			Map<Long, Double> rrfScores,
+			Map<Long, Double> bestContribution,
+			Map<Long, SearchResultDtoProjection> bestRows,
+			List<SearchResultDtoProjection> rows,
+			double weight
+	) {
+		for (int i = 0; i < rows.size(); i++) {
+			SearchResultDtoProjection row = rows.get(i);
+			double contribution = weight / (RRF_K + i + 1);
+
+			rrfScores.merge(row.getId(), contribution, Double::sum);
+
+			// giữ dòng của kênh đóng góp nhiều nhất -> match_type có ý nghĩa
+			if (contribution > bestContribution.getOrDefault(row.getId(), -1.0)) {
+				bestContribution.put(row.getId(), contribution);
+				bestRows.put(row.getId(), row);
+			}
+		}
 	}
 
 	//////////

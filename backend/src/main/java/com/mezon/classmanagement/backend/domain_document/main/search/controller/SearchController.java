@@ -36,6 +36,7 @@ public class SearchController {
             @RequestParam(value = "classId", required = false) Long classId,
             @RequestParam(value = "directoryId", required = false) Long directoryId,
             @RequestParam(value = "documentId", required = false) Long documentId,
+            @RequestParam(value = "mode", required = false) String mode,
             @RequestParam(value = "limit", required = false) Integer limit,
             @RequestParam(value = "minSimilarity", required = false) Double minSimilarity
     ) {
@@ -48,6 +49,7 @@ public class SearchController {
                 classId,
                 directoryId,
                 documentId,
+                mode,
                 limit,
                 minSimilarity
         );
