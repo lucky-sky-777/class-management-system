@@ -9,6 +9,7 @@ import com.mezon.classmanagement.backend.domain_document.main.search.service.Sea
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,6 +31,7 @@ public class SearchController {
 
     SearchService searchService;
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/search")
     public ResponseDTO<List<SearchResultDtoProjection>> search(
             @RequestParam(value = "q", required = false) String q,
@@ -40,8 +42,8 @@ public class SearchController {
             @RequestParam(value = "limit", required = false) Integer limit,
             @RequestParam(value = "minSimilarity", required = false) Double minSimilarity
     ) {
-        Authentication authencation = authService.getAuthentication();
-        Long userId = jwtService.extractUserIdFromAuthentication(authencation);
+        Authentication authentication  = authService.getAuthentication();
+        Long userId = jwtService.extractUserIdFromAuthentication(authentication );
 
         List<SearchResultDtoProjection> data = searchService.searchForUser(
                 userId,
