@@ -2,9 +2,12 @@ package com.mezon.classmanagement.backend.domain_document.component.embedding.se
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mezon.classmanagement.backend.common.constant.GeminiConstant;
+import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.env.GeminiEnv;
+import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.common.util.GeminiPromptBuilder;
+import com.mezon.classmanagement.backend.domain_document.component.api.key.service.GeminiApiKeyService;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.media.GeminiBatchMediaEmbeddingRequest;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.media.GeminiMediaEmbeddingRequest;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.text.GeminiBatchTextEmbeddingRequest;
@@ -12,14 +15,11 @@ import com.mezon.classmanagement.backend.domain_document.component.embedding.dto
 import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.response.EmbeddingBatchResponse;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.response.EmbeddingData;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.response.EmbeddingResponse;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.Vector;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector3072;
-
+import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.data.util.Pair;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,10 +30,12 @@ import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
+@SuppressWarnings({WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Service
 @RequiredArgsConstructor
+@Service
 public class EmbeddingService {
 
 	ObjectMapper objectMapper;
@@ -41,28 +43,15 @@ public class EmbeddingService {
 
 	GeminiEnv geminiEnv;
 
-	public void test() {
-	}
+	AtomicInteger currentApiKeyIndex = new AtomicInteger(0);
 
-	public String toVectorString(Vector3072 vector) {
-		return vector.toString();
-	}
-
-	public String toVectorString(Vector1536 vector) {
-		return vector.toString();
-	}
-
-	public float[] convertListToArray(List<Float> floatList) {
-		float[] floatArray = new float[floatList.size()];
-
-		for (int i = 0; i < floatList.size(); i++) {
-			floatArray[i] = floatList.get(i);
-		}
-
-		return floatArray;
-	}
-
-	public Vector1536 embedSingleMedia(byte[] mediaBytes, String mimeType) throws Exception {
+	/**
+	 * Tạo vector từ một Media (hình ảnh, âm thanh,...).
+	 */
+	public BaseVector embedSingleMedia(
+			byte[] mediaBytes,
+			String mimeType
+	) throws Exception {
 		String base64Data = Base64.getEncoder().encodeToString(mediaBytes);
 
 		GeminiMediaEmbeddingRequest request = new GeminiMediaEmbeddingRequest(
@@ -75,7 +64,8 @@ public class EmbeddingService {
 										)
 								)
 						)
-				)
+				),
+				1536
 		);
 
 		String jsonBody = objectMapper.writeValueAsString(request);
@@ -83,16 +73,18 @@ public class EmbeddingService {
 		return send(jsonBody);
 	}
 
-	public Vector1536 embedSingleMedia(MultipartFile file) throws Exception {
+	// Tạo vector từ một Media (hình ảnh, âm thanh,...).
+	public BaseVector embedSingleMedia(MultipartFile file) throws Exception {
 		byte[] fileBytes = file.getBytes();
 
 		return embedSingleMedia(
 				fileBytes,
-				FileUtils.getMimeType(fileBytes)
+				FileUtils.detectMimeTypeFromMultipartFile(file)
 		);
 	}
 
-	public List<Vector3072> embedMultipleMedia(List<MultipartFile> multipartFileList) throws Exception {
+	// Tạo danh sách vector từ nhiều Media (hình ảnh, âm thanh,...).
+	public List<BaseVector> embedMultipleMedia(List<MultipartFile> multipartFileList) throws Exception {
 		List<GeminiBatchMediaEmbeddingRequest.Item> itemList = new ArrayList<>();
 
 		for (MultipartFile multipartFile : multipartFileList) {
@@ -103,7 +95,7 @@ public class EmbeddingService {
 									List.of(
 											new GeminiMediaEmbeddingRequest.Part(
 													new GeminiMediaEmbeddingRequest.InlineData(
-															FileUtils.getMimeType(multipartFile.getBytes()),
+															FileUtils.detectMimeTypeFromMultipartFile(multipartFile),
 															"base64"
 													)
 											)
@@ -126,19 +118,40 @@ public class EmbeddingService {
 	 * Text
 	 */
 
-	public Vector1536 embedSingleQueryText(String content) throws Exception {
+	// Tạo vector từ một đoạn văn bản.
+	// Dùng khi văn bản là một truy vấn (nội dung tìm kiếm, đặt câu hỏi,...).
+	public BaseVector embedSingleQueryText(String content) {
 		String prompt = GeminiPromptBuilder.buildQueryPrompt(content);
 
-		return embedSingleText(prompt);
+		try {
+			return embedSingleText(prompt);
+		} catch (Exception e) {
+			throw new GlobalException(
+					GlobalException.Type.INTERNAL_SERVER_ERROR,
+					e.getMessage()
+			);
+		}
 	}
 
-	public Vector1536 embedSingleDocumentText(String title, String content) throws Exception {
+	// Tạo vector từ một đoạn văn bản.
+	// Dùng khi văn bản là một thông tin (nội dung trong tài liệu, câu trả lời,...).
+	public BaseVector embedSingleDocumentText(
+			String title,
+			String content
+	) {
 		String prompt = GeminiPromptBuilder.buildDocumentPrompt(title, content);
 
-		return embedSingleText(prompt);
+		try {
+			return embedSingleText(prompt);
+		} catch (Exception e) {
+			throw new GlobalException(
+					GlobalException.Type.INTERNAL_SERVER_ERROR,
+					e.getMessage()
+			);
+		}
 	}
 
-	private Vector1536 embedSingleText(String prompt) throws Exception {
+	private BaseVector embedSingleText(String prompt) throws Exception {
 		GeminiTextEmbeddingRequest request = new GeminiTextEmbeddingRequest(
 				GeminiConstant.Model.GEMINI_EMBEDDING_2.getName(),
 				new GeminiTextEmbeddingRequest.Content(
@@ -147,7 +160,8 @@ public class EmbeddingService {
 										prompt
 								)
 						)
-				)
+				),
+				1536
 		);
 
 		String jsonBody = objectMapper.writeValueAsString(request);
@@ -155,7 +169,7 @@ public class EmbeddingService {
 		return send(jsonBody);
 	}
 
-	public List<Vector3072> embedMultipleQueryText(List<String> contentList) throws Exception {
+	public List<BaseVector> embedMultipleQueryText(List<String> contentList) throws Exception {
 		List<String> promptList = new ArrayList<>();
 
 		for (String content : contentList) {
@@ -167,24 +181,34 @@ public class EmbeddingService {
 		return embedMultipleText(promptList);
 	}
 
-	public List<Vector3072> embedMultipleDocumentText(List<Pair<String, String>> titleAndContentList) throws Exception {
+	public List<BaseVector> embedMultipleDocumentText(
+			String title,
+			List<String> chunkList
+	) {
 		List<String> promptList = new ArrayList<>();
 
-		for (Pair<String, String> titleAndContent : titleAndContentList) {
+		for (String chunk : chunkList) {
 			promptList.add(
 					GeminiPromptBuilder.buildDocumentPrompt(
-							titleAndContent.getFirst(),
-							titleAndContent.getSecond()
+							title,
+							chunk
 					)
 			);
 		}
 
-		return embedMultipleText(promptList);
+		try {
+			return embedMultipleText(promptList);
+		} catch (Exception e) {
+			throw new GlobalException(
+					GlobalException.Type.INTERNAL_SERVER_ERROR,
+					e.getMessage()
+			);
+		}
 	}
 
-	private List<Vector3072> embedMultipleText(List<String> promptList) throws Exception {
+	private List<BaseVector> embedMultipleText(List<String> promptList) throws Exception {
 
-		List<Vector3072> allVectors = new ArrayList<>();
+		List<BaseVector> allVectors = new ArrayList<>();
 
 		int totalChunks = promptList.size();
 
@@ -197,12 +221,12 @@ public class EmbeddingService {
 			GeminiBatchTextEmbeddingRequest batchRequestBody = new GeminiBatchTextEmbeddingRequest(itemList);
 			String jsonBody = objectMapper.writeValueAsString(batchRequestBody);
 
-			List<Vector3072> batchResult = sendBatch(jsonBody);
+			List<BaseVector> batchResult = sendBatch(jsonBody);
 
 			allVectors.addAll(batchResult);
 
 			if (endIndex < totalChunks) {
-				Thread.sleep(500);
+				Thread.sleep(5000);
 			}
 		}
 
@@ -222,7 +246,8 @@ public class EmbeddingService {
 													chunkText
 											)
 									)
-							)
+							),
+							1536
 					)
 			);
 		}
@@ -230,29 +255,45 @@ public class EmbeddingService {
 		return individualRequests;
 	}
 
-//	public List<ChunkEmbeddingResult> processDocument(String fullText, int chunkSize, int chunkOverlap) throws Exception {
-//		List<ChunkEmbeddingResult> results = new ArrayList<>();
-//
-//		List<String> chunks = TextSplitter.splitText(fullText, chunkSize, chunkOverlap);
-//
-//		for (String chunk : chunks) {
-//			Vector vector = embedText(chunk);
-//			results.add(new ChunkEmbeddingResult(chunk, vector));
-//		}
-//
-//		return results;
-//	}
-//
-//	public record ChunkEmbeddingResult(String textChunk, Vector vector) {}
-//
-	private static final int MAX_BATCH_SIZE = 100;
-//	private static final String MODEL_NAME = "models/gemini-embedding-2";
+	private float[] convertListToArray(List<Float> floatList) {
+		float[] floatArray = new float[floatList.size()];
+
+		for (int i = 0; i < floatList.size(); i++) {
+			floatArray[i] = floatList.get(i);
+		}
+
+		return floatArray;
+	}
+
+	private static final int MAX_BATCH_SIZE = 10;
+	//private static final String MODEL_NAME = "models/gemini-embedding-2";
 
 
-	private Vector1536 send(String json) throws Exception {
+	private String nextApiKey() {
+		List<String> apiKeys = geminiEnv.apiKeyList;
+
+		if (apiKeys == null || apiKeys.isEmpty()) {
+			throw new IllegalStateException(
+					"GEMINI_API_KEY_LIST không được để trống"
+			);
+		}
+
+		int index = currentApiKeyIndex.getAndUpdate(
+				current -> (current + 1) % apiKeys.size()
+		);
+
+		return apiKeys.get(index);
+	}
+
+	GeminiApiKeyService geminiApiKeyService;
+
+	private BaseVector send(String json) throws Exception {
+		String key = geminiApiKeyService.nextApiKey();
+		//System.out.println(key);
+
 		HttpRequest request = buildRequest(
 				geminiEnv.apiUrl,
-				geminiEnv.apiKey,
+				key,
 				json
 		);
 
@@ -260,16 +301,25 @@ public class EmbeddingService {
 
 		if (response.statusCode() == 200) {
 			EmbeddingResponse embedResponse = objectMapper.readValue(response.body(), EmbeddingResponse.class);
-			return new Vector1536(convertListToArray(embedResponse.embedding().values()));
+			return new BaseVector(convertListToArray(embedResponse.embedding().values()));
+		}
+		if (response.statusCode() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+			geminiApiKeyService.rateLimit(key);
+		}
+		if (response.statusCode() == HttpStatus.FORBIDDEN.value()) {
+			return send(json);
 		}
 
 		throw new RuntimeException(response.body());
 	}
 
-	private List<Vector3072> sendBatch(String json) throws Exception {
+	private List<BaseVector> sendBatch(String json) throws Exception {
+		String key = geminiApiKeyService.nextApiKey();
+		//System.out.println(key);
+
 		HttpRequest request = buildRequest(
 				geminiEnv.batchApiUrl,
-				geminiEnv.apiKey,
+				key,
 				json
 		);
 
@@ -277,17 +327,27 @@ public class EmbeddingService {
 
 		if (response.statusCode() == 200) {
 			EmbeddingBatchResponse batchResponse = objectMapper.readValue(response.body(), EmbeddingBatchResponse.class);
-			List<Vector3072> vectorList = new ArrayList<>();
+			List<BaseVector> vectorList = new ArrayList<>();
 			for (EmbeddingData embeddingData : batchResponse.embeddings()) {
-				vectorList.add(new Vector3072(convertListToArray(embeddingData.values())));
+				vectorList.add(new BaseVector(convertListToArray(embeddingData.values())));
 			}
 			return vectorList;
+		}
+		if (response.statusCode() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+			geminiApiKeyService.rateLimit(key);
+		}
+		if (response.statusCode() == HttpStatus.FORBIDDEN.value()) {
+			return sendBatch(json);
 		}
 
 		throw new RuntimeException(response.body());
 	}
 
-	private HttpRequest buildRequest(String url, String apiKey, String json) {
+	private HttpRequest buildRequest(
+			String url,
+			String apiKey,
+			String json
+	) {
 		return HttpRequest.newBuilder()
 				.uri(URI.create(url + "?key=" + apiKey))
 				.header("Content-Type", "application/json")
@@ -297,6 +357,39 @@ public class EmbeddingService {
 
 	private HttpResponse<String> getResponse(HttpRequest request) throws Exception {
 		return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+	}
+
+	public void ping() {
+		for (String key : geminiApiKeyService.getKeyList()) {
+			try {
+				GeminiTextEmbeddingRequest request = new GeminiTextEmbeddingRequest(
+						GeminiConstant.Model.GEMINI_EMBEDDING_2.getName(),
+						new GeminiTextEmbeddingRequest.Content(
+								List.of(
+										new GeminiTextEmbeddingRequest.Part(
+												"test"
+										)
+								)
+						),
+						1536
+				);
+
+				String jsonBody = objectMapper.writeValueAsString(request);
+
+				HttpRequest httpRequest = buildRequest(
+						geminiEnv.apiUrl,
+						key,
+						jsonBody
+				);
+
+				HttpResponse<String> response = getResponse(httpRequest);
+
+				System.out.println(response.statusCode() + " (" + HttpStatus.valueOf(response.statusCode()).name() + "): " + key);
+				if (response.statusCode() != 200) {
+					System.out.println(response.body());
+				}
+			} catch (Exception e) {}
+		}
 	}
 
 }

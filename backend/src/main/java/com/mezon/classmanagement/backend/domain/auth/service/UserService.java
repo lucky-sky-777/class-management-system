@@ -1,11 +1,13 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpRequestDto;
+import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
+import com.mezon.classmanagement.backend.domain.auth.dto.user.request.UpdateUserRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
 import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.Vector;
+import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +52,17 @@ public class UserService {
 	}
 
 	@Transactional
+	public UserResponseDto update(Long userId, UpdateUserRequestDto request) {
+		User currentUser = findByIdOrThrow(userId);
+
+		userMapper.updateUserFromRequestDto(request, currentUser);
+
+		User responseUser = save(currentUser);
+
+		return userMapper.toUserResponseDto(responseUser);
+	}
+
+	@Transactional
 	public void updatePassword(String username, String newPassword) {
 		User user = findByUsernameOrThrow(username);
 
@@ -59,10 +72,10 @@ public class UserService {
 	}
 
 	@Transactional
-	public void updateEmbedding(String username, Vector1536 embedding) {
+	public void updateEmbedding(String username, BaseVector embedding) {
 		User user = findByUsernameOrThrow(username);
 
-		user.setEmbedding(embedding);
+		user.setEmbedding((Vector1536) embedding);
 
 		save(user);
 	}
@@ -78,11 +91,11 @@ public class UserService {
 	}
 
 	@Transactional(readOnly = true)
-	public User findByUserIdOrThrow(Long userId) {
+	public User findByIdOrThrow(Long userId) {
 		return userRepository
 				.findById(userId)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_FOUND, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
 				);
 	}
 
@@ -91,7 +104,7 @@ public class UserService {
 		return userRepository
 				.findByUsername(username)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_FOUND, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
 				);
 	}
 
@@ -100,7 +113,7 @@ public class UserService {
 		return userRepository
 				.findByProviderId(providerId)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_FOUND, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
 				);
 	}
 
@@ -135,7 +148,7 @@ public class UserService {
 	@Transactional
 	public void throwIfNotExistsByUsername(String username) {
 		if (!existsByUsername(username)) {
-			throw new GlobalException(GlobalException.Type.NOT_FOUND, "User not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found");
 		}
 	}
 
@@ -147,7 +160,7 @@ public class UserService {
 
 	public void throwIfNotExistsById(Long id) {
 		if (!existsById(id)) {
-			throw new GlobalException(GlobalException.Type.NOT_FOUND, "User not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found");
 		}
 	}
 

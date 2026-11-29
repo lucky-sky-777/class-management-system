@@ -3,22 +3,26 @@ package com.mezon.classmanagement.backend.domain_document.component.s3.service;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
+import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
+import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
+import dev.langchain4j.data.document.Metadata;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.UUID;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
@@ -31,7 +35,7 @@ public class S3Service {
 		return !bucketExists(bucketName);
 	}
 
-	private boolean bucketExists(String bucketName) {
+	public boolean bucketExists(String bucketName) {
 		try {
 			s3Client.headBucket(
 					HeadBucketRequest.builder()
@@ -69,15 +73,34 @@ public class S3Service {
 		}
 	}
 
+	public String uploadFileToClass(
+			Long classId,
+			Directory directory,
+			Document document,
+			InputStream inputStream,
+			Metadata metadata
+	) throws Exception {
+		return uploadFileToPath(
+				inputStream,
+				metadata,
+				S3Config.Bucket.ROOT,
+				FileUtils.buildPath(
+						S3Config.Directory.UPLOAD_CLASS,
+						String.valueOf(classId),
+						directory.getSlug()
+				),
+				document.getKey() + "." + metadata.getString("fileExtension")
+		);
+	}
+
 	public String uploadFileToPath(
-			MultipartFile file,
+			InputStream inputStream,
+			Metadata metadata,
 			String bucketName,
-			String targetPath
+			String targetPath,
+			String storageFileName
 	) throws Exception {
 		throwIfBucketNotExists(bucketName);
-
-		String originalFilename = file.getOriginalFilename();
-		String storageFileName = UUID.randomUUID().toString();
 
 		if (StringUtils.hasText(targetPath)) {
 			targetPath = ensureForwardSlash(targetPath);
@@ -87,9 +110,71 @@ public class S3Service {
 
 		String objectName = targetPath + storageFileName;
 
-		createFile(bucketName, objectName, file);
+		createFile(bucketName, objectName, inputStream, metadata);
 
 		return objectName;
+	}
+
+	public boolean exists() {
+		return false;
+	}
+
+	public InputStream getTempFile(String fileName) {
+		return s3Client.getObject(
+				GetObjectRequest.builder()
+						.bucket(S3Config.Bucket.ROOT)
+						.key(
+								FileUtils
+										.buildPath(
+												S3Config.Directory.UPLOAD_TEMP,
+												fileName
+										)
+						)
+						.build()
+		);
+	}
+
+	public InputStream getFile(String filePath) {
+		return s3Client.getObject(
+				GetObjectRequest.builder()
+						.bucket(S3Config.Bucket.ROOT)
+						.key(filePath)
+						.build()
+		);
+	}
+
+	public void deleteTempFile(String fileName) {
+		deleteFile(S3Config.Bucket.ROOT, S3Config.Directory.UPLOAD_TEMP, fileName);
+	}
+
+	public void deleteClassFile(Long classId, String directorySlug, String fileName) {
+		deleteFile(
+				S3Config.Bucket.ROOT,
+				FileUtils.buildPath(
+						S3Config.Directory.UPLOAD_CLASS,
+						String.valueOf(classId),
+						directorySlug
+				),
+				fileName
+		);
+	}
+
+	public void deleteFile(
+			String bucketName,
+			String directoryName,
+			String fileName
+	) {
+		s3Client.deleteObject(
+				DeleteObjectRequest.builder()
+						.bucket(bucketName)
+						.key(
+								FileUtils.buildPath(
+										directoryName,
+										fileName
+								)
+						)
+						.build()
+		);
 	}
 
 	public void createUserDirectory(
@@ -113,32 +198,40 @@ public class S3Service {
 	public void createDirectory(
 			String bucketName,
 			String directoryName
-	) throws Exception {
+	) {
 		directoryName = ensureForwardSlash(directoryName);
-		createEmptyFile(bucketName, directoryName);
+		try {
+			createEmptyFile(bucketName, directoryName);
+		} catch (Exception e) {
+			throw new GlobalException(
+					GlobalException.Type.INTERNAL_SERVER_ERROR,
+					"Can not create Directory"
+			);
+		}
 	}
 
 	public void createFile(
 			String bucketName,
 			String directoryName,
-			MultipartFile multipartFile
+			InputStream inputStream,
+			Metadata metadata
 	) throws Exception {
-		try (InputStream inputStream = multipartFile.getInputStream()) {
+		try (inputStream) {
 			s3Client.putObject(
 					PutObjectRequest.builder()
 							.bucket(bucketName)
 							.key(directoryName)
-							.contentType(FileUtils.getMimeType(multipartFile))
+							.contentType(metadata.getString("fileMimeType"))
 							.build(),
 					RequestBody.fromInputStream(
 							inputStream,
-							multipartFile.getSize()
+							metadata.getLong("fileSize")
 					)
 			);
 		}
 	}
 
-	public void createEmptyFile(
+	private void createEmptyFile(
 			String bucketName,
 			String directoryName
 	) throws Exception {

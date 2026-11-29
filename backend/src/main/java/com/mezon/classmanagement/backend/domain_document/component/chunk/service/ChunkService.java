@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain_document.component.chunk.service;
 
+import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.domain_document.component.chunk.builder.ChunkListBuilder;
@@ -15,12 +16,12 @@ import dev.langchain4j.data.segment.TextSegment;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.apache.poi.hwpf.HWPFDocument;
-import org.apache.poi.hwpf.extractor.WordExtractor;
-import org.apache.poi.ooxml.POIXMLProperties;
-import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
-import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+//import org.apache.poi.hwpf.HWPFDocument;
+//import org.apache.poi.hwpf.extractor.WordExtractor;
+//import org.apache.poi.ooxml.POIXMLProperties;
+//import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
+//import org.apache.poi.xwpf.usermodel.XWPFDocument;
+//import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@SuppressWarnings(value = {WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Service
@@ -108,33 +110,33 @@ public class ChunkService {
 	}
 
 
-	@Deprecated
-	public List<String> getChunkListFromFilePath(
-			String filePath,
-			DocumentSplitter documentSplitter
-	) {
-		try {
-			FileInputStream fis = new FileInputStream(filePath);
-
-			XWPFDocument document = new XWPFDocument(fis);
-			XWPFWordExtractor wordExtractor = new XWPFWordExtractor(document);
-			POIXMLProperties.CoreProperties props =
-					document.getProperties().getCoreProperties();
-
-			HWPFDocument document1 = new HWPFDocument(fis);
-			WordExtractor wordExtractor1 = new WordExtractor(document1);
-
-			System.out.println(props.getCreator());
-			System.out.println(props.getLastModifiedByUser());
-
-			for (XWPFParagraph paragraph : document.getParagraphs()) {
-				System.out.println(" - " + paragraph.getText());
-			}
-
-			document.close();
-		} catch (Exception ignored) {
-		}
-		return null;
-	}
+//	@Deprecated
+//	public List<String> getChunkListFromFilePath(
+//			String filePathInS3,
+//			DocumentSplitter documentSplitter
+//	) {
+//		try {
+//			FileInputStream fis = new FileInputStream(filePathInS3);
+//
+//			XWPFDocument document = new XWPFDocument(fis);
+//			XWPFWordExtractor wordExtractor = new XWPFWordExtractor(document);
+//			POIXMLProperties.CoreProperties props =
+//					document.getProperties().getCoreProperties();
+//
+//			HWPFDocument document1 = new HWPFDocument(fis);
+//			WordExtractor wordExtractor1 = new WordExtractor(document1);
+//
+//			System.out.println(props.getCreator());
+//			System.out.println(props.getLastModifiedByUser());
+//
+//			for (XWPFParagraph paragraph : document.getParagraphs()) {
+//				System.out.println(" - " + paragraph.getText());
+//			}
+//
+//			document.close();
+//		} catch (Exception ignored) {
+//		}
+//		return null;
+//	}
 
 }

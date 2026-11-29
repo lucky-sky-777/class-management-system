@@ -15,12 +15,10 @@ public class FileProducer {
 
 	RabbitTemplate rabbitTemplate;
 
-	public void send(String filePath) {
-		RabbitIngestRequest message = new RabbitIngestRequest(filePath);
-
+	public void send(RabbitIngestRequest request) {
 		rabbitTemplate.convertAndSend(
 				RabbitConfig.FILE_QUEUE,
-				message
+				request
 		);
 	}
 

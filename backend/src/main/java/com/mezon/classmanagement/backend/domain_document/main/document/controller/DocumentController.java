@@ -1,83 +1,274 @@
 package com.mezon.classmanagement.backend.domain_document.main.document.controller;
 
+import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.common.util.GeminiTokenCountEstimator;
-import com.mezon.classmanagement.backend.common.validator.FileValidator;
-import com.mezon.classmanagement.backend.domain_document.component.chunk.service.ChunkService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.util.FileUtils;
+import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
+import com.mezon.classmanagement.backend.domain_document.component.ingest.dto.IngestRequest;
 import com.mezon.classmanagement.backend.domain_document.component.ingest.service.IngestService;
-import com.mezon.classmanagement.backend.domain_document.component.split.strategy.impl.paragraph.SplitByParagraphStrategy;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.TextRequest;
+import com.mezon.classmanagement.backend.domain_document.component.validator.ValidFile;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.DeleteDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
+import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
+import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.service.DocumentDownloadService;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.service.DocumentViewService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+@SuppressWarnings({WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
-@RequestMapping("/api/documents")
+@RequestMapping("/api")
 @RestController
 public class DocumentController {
 
+	AuthService authService;
+	JwtService jwtService;
+
+	DocumentService documentService;
+	DocumentViewService documentViewService;
+	DocumentDownloadService documentDownloadService;
 	IngestService ingestService;
-	EmbeddingService embeddingService;
-	ChunkService chunkService;
-	GeminiTokenCountEstimator geminiTokenCountEstimator;
 
-	SplitByParagraphStrategy splitByParagraphStrategy;
+	private void ensureFileCountPerRequest(List<MultipartFile> multipartFileList) {
+		int lim = 2000;
+		if (multipartFileList.size() > lim) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					"Chỉ nhận tối đa " + lim + " file mỗi yêu cầu"
+			);
+		}
+	}
 
+	private void ensureFileSizePerRequest(List<MultipartFile> multipartFileList) {
+		long totalFileSize = 0L;
+		for (MultipartFile multipartFile : multipartFileList) {
+			totalFileSize += multipartFile.getSize();
+		}
+		if (totalFileSize > 500 * 1014 * 1024) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					"Chỉ nhận tối đa 500 MB mỗi yêu cầu"
+			);
+		}
+	}
+
+	/**
+	 * Đăng tài liệu
+	 *
+	 * @param classId           ID lớp
+	 * @param directoryId       ID thư mục
+	 * @param multipartFileList Danh sách tài liệu muốn đăng
+	 * @return {@code List<DTO>}
+	 */
 	@PostMapping(
+			path = "/classes/{classId}/directories/{directoryId}/documents",
 			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
 	)
-	public void upload(
-			@RequestParam MultipartFile file
+	public ResponseDTO<List<DocumentResponseDto>> upload(
+			@PathVariable Long classId,
+			@PathVariable Long directoryId,
+			@RequestPart("files")
+			List<@ValidFile MultipartFile> multipartFileList
 	) {
-		FileValidator.validateFileType(file);
-		ingestService.ingest(file);
+		ensureFileCountPerRequest(multipartFileList);
+		ensureFileSizePerRequest(multipartFileList);
+
+		Authentication authentication = authService.getAuthentication();
+		Long creatorUserId = jwtService.extractUserIdFromAuthentication(authentication);
+		List<IngestRequest> ingestRequestList = new ArrayList<>();
+		for (MultipartFile multipartFile : multipartFileList) {
+			ingestRequestList.add(
+					new IngestRequest(creatorUserId, classId, directoryId, multipartFile)
+			);
+		}
+		ingestService.ingestMultiple(ingestRequestList);
+
+		return ResponseDTO.ok("Đã tiếp nhận yêu cầu");
 	}
 
-	@PostMapping(
-			value = "/chunk",
-			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-	)
-	public ResponseEntity<ResponseDTO<String>> chunk(
-			@RequestParam MultipartFile file
-	) throws Exception {
-		FileValidator.validateFileType(file);
-		System.out.println("start chunk");
-
-		ingestService.ingest(file);
-
-		System.out.println("end chunk");
-		return ResponseEntity
-				.accepted()
-				.build();
-	}
-
-	@PostMapping("/embed")
-	public void embed(
-			@RequestParam String text
-	) throws Exception {
-		Vector1536 vector3072 = embeddingService.embedSingleQueryText(text);
-
-		System.out.println(embeddingService.toVectorString(vector3072));
-	}
-
-	@PostMapping("/token")
-	public void token(
-			@RequestBody
-			TextRequest request
+	/**
+	 * Tải tài liệu
+	 *
+	 * @param documentId ID tài liệu muốn tải
+	 * @return {@code Blob}
+	 */
+	@GetMapping("/documents/{documentId}/download")
+	public ResponseEntity<StreamingResponseBody> download(
+			@PathVariable Long documentId
 	) {
-		System.out.println(request.text());
-		System.out.println(geminiTokenCountEstimator.estimateTokenCountInText(request.text()));
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		Document document = documentService.findByIdOrThrow(documentId);
+
+		StreamingResponseBody body = outputStream -> {
+			try (InputStream inputStream =
+						 documentService.openStream(clientUserId, document)) {
+				inputStream.transferTo(outputStream);
+			}
+		};
+
+		ContentDisposition disposition =
+				ContentDisposition.attachment()
+						.filename(
+								document.getFileName(),
+								StandardCharsets.UTF_8
+						)
+						.build();
+
+		documentDownloadService.create(clientUserId, documentId);
+
+		return ResponseEntity.ok()
+				.contentType(MediaType.APPLICATION_OCTET_STREAM)
+				.header(
+						HttpHeaders.CONTENT_DISPOSITION,
+						disposition.toString()
+				)
+				.body(body);
+	}
+
+	/**
+	 * Xóa tài liệu
+	 *
+	 * @param classId     ID lớp
+	 * @param directoryId ID thư mục
+	 * @param request     {@code DTO}
+	 * @return {@code Void}
+	 */
+	@DeleteMapping("/classes/{classId}/directories/{directoryId}/documents")
+	public ResponseDTO<Void> delete(
+			@PathVariable Long classId,
+			@PathVariable Long directoryId,
+			@RequestBody DeleteDocumentRequestDto request
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		documentService.delete(clientUserId, classId, directoryId, request);
+
+		return ResponseDTO.ok(
+				"Delete document(s) successful"
+		);
+	}
+
+	/**
+	 * Lấy thông tin một tài liệu
+	 *
+	 * @param documentId - ID tài liệu muốn lấy thông tin
+	 * @return {@code DTO}
+	 */
+	@GetMapping("/documents/{documentId}")
+	public ResponseDTO<DocumentResponseDto> get(
+			@PathVariable Long documentId
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		DocumentResponseDto response = documentService.get(clientUserId, documentId);
+
+		documentViewService.create(clientUserId, documentId);
+
+		return ResponseDTO.ok(
+				"Get document successful",
+				response
+		);
+	}
+
+	/**
+	 * Lấy thông tin một danh sách tài liệu
+	 *
+	 * @param classId     ID lớp
+	 * @param directoryId ID thư mục
+	 * @return {@code List<DTO>}
+	 */
+	@GetMapping("/classes/{classId}/directories/{directoryId}")
+	public ResponseDTO<List<DocumentResponseDto>> getList(
+			@PathVariable Long classId,
+			@PathVariable Long directoryId
+	) {
+		return getList_Refactor(directoryId);
+	}
+
+	@GetMapping("/directories/{directoryId}")
+	public ResponseDTO<List<DocumentResponseDto>> getList_Refactor(
+			@PathVariable Long directoryId
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		List<DocumentResponseDto> responseList = documentService.getList(clientUserId, directoryId);
+
+		return ResponseDTO.ok(
+				"Get document list successful",
+				responseList
+		);
+	}
+
+	/**
+	 * Đọc một tài liệu
+	 *
+	 * @param documentId ID tài liệu muốn đọc
+	 * @return {@code Blob}
+	 */
+	@GetMapping("/documents/{documentId}/file")
+	public ResponseEntity<StreamingResponseBody> readFile(
+			@PathVariable Long documentId
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		Document document = documentService.findByIdOrThrow(documentId);
+
+		StreamingResponseBody body = outputStream -> {
+			try (InputStream inputStream =
+						 documentService.openStream(clientUserId, document)) {
+				inputStream.transferTo(outputStream);
+			}
+		};
+
+		ContentDisposition disposition =
+				ContentDisposition.inline()
+						.filename(
+								document.getFileName(),
+								StandardCharsets.UTF_8
+						)
+						.build();
+
+		return ResponseEntity.ok()
+				.contentType(
+						MediaType.parseMediaType(FileUtils.detectMimeType(document.getFileExtension()))
+				)
+				.header(
+						HttpHeaders.CONTENT_DISPOSITION,
+						disposition.toString()
+				)
+				//.contentLength(file.size())
+				.body(body);
 	}
 
 }

@@ -1,9 +1,14 @@
 package com.mezon.classmanagement.backend.domain_document.main.directory.service;
 
+import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.util.FileUtils;
+import com.mezon.classmanagement.backend.common.util.SlugGenerator;
+import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain_document.component.s3.service.S3Service;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.CreateDirectoryRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.directory.dto.DirectoryResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain_document.main.directory.mapper.DirectoryMapper;
 import com.mezon.classmanagement.backend.domain_document.main.directory.repository.DirectoryRepository;
@@ -13,10 +18,11 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
@@ -27,48 +33,156 @@ public class DirectoryService {
 
 	DirectoryMapper directoryMapper;
 
-	S3Service s3Service;
-
 	ApplicationEventPublisher applicationEventPublisher;
 
-	public record DirectoryCreatedEvent(Long classId, Long userId) {}
+	public record DirectoryCreatedEvent(Long classId, String directorySlug) {
+	}
 
 	@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 	@RequiredArgsConstructor
 	@Component
-	public class DirectoryEventListener {
+	public static class DirectoryEventListener {
 
-		@Transactional(propagation = Propagation.REQUIRES_NEW)
-		@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+		S3Service s3Service;
+
+		@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 		public void handleDirectoryCreated(DirectoryCreatedEvent event) {
+			s3Service.createDirectory(
+					S3Config.Bucket.ROOT,
+					FileUtils.buildPath(
+							S3Config.Directory.UPLOAD_CLASS,
+							Long.toString(event.classId),
+							event.directorySlug
+					)
+			);
+		}
 
+	}
+
+	@Transactional
+	public DirectoryResponseDto create(
+			Long classId,
+			Long creatorUserId,
+			CreateDirectoryRequestDto request
+	) {
+		String slug = SlugGenerator.generate(request.getName());
+
+		lockClassIdSlug(classId, slug);
+
+		throwIfExistsByClassIdAndSlug(classId, slug);
+
+		Directory newDirectory = directoryMapper.toDirectory(request);
+
+		Class clazz = Class.create(classId);
+		User creator = User.create(creatorUserId);
+
+		newDirectory.setClazz(clazz);
+		newDirectory.setCreator(creator);
+
+		Directory responseDirectory = save(newDirectory);
+
+		applicationEventPublisher.publishEvent(
+				new DirectoryCreatedEvent(
+						responseDirectory.getClazz().getId(),
+						responseDirectory.getSlug()
+				)
+		);
+
+		return directoryMapper.toDirectoryResponseDto(responseDirectory);
+	}
+
+	@Transactional
+	public void lockSlug(String slug) {
+		directoryRepository.lockSlug(slug);
+	}
+
+	@Transactional
+	public void lockClassIdSlug(Long classId, String slug) {
+		directoryRepository.lockClassIdAndSlug(classId, slug);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DirectoryResponseDto> getList(Long classId) {
+		return getByClassId(classId);
+	}
+
+	@Transactional(readOnly = true)
+	public boolean existsById(Long id) {
+		return directoryRepository.existsById(id);
+	}
+
+	@Transactional(readOnly = true)
+	public boolean existsByClassIdAndId(Long classId, Long id) {
+		return directoryRepository.existsByClazz_IdAndId(classId, id);
+	}
+
+	@Transactional
+	public void throwIfNotExistsByClassIdAndId(Long classId, Long id) {
+		if (!existsByClassIdAndId(classId, id)) {
+			throw new GlobalException(
+					GlobalException.Type.NOT_EXISTS,
+					"Directory not exists in class"
+			);
 		}
 	}
 
 	@Transactional
-	public void createForUser(Long creatorUserId, CreateDirectoryRequestDto request) {
-		Directory newDirectory = directoryMapper.toDirectory(request);
-
-		User user = User.create(creatorUserId);
-
-		newDirectory.setType(Directory.Type.USER);
-		newDirectory.setBelongToUser(user);
-
-		Directory responseDirectory = save(newDirectory);
+	public Directory findByClassIdAndIdOrThrow(Long classId, Long id) {
+		return directoryRepository
+				.findByClazz_IdAndId(classId, id)
+				.orElseThrow(() ->
+						new GlobalException(
+								GlobalException.Type.NOT_EXISTS,
+								"Directory not exists"
+						)
+				);
 	}
 
-	@Transactional
-	public void createForClass(Long classId, Long creatorUserId, CreateDirectoryRequestDto request) {
-		Directory newDirectory = directoryMapper.toDirectory(request);
+	@Transactional(readOnly = true)
+	public Directory findByIdOrThrow(Long id) {
+		return directoryRepository
+				.findById(id)
+				.orElseThrow(() ->
+						new GlobalException(
+								GlobalException.Type.NOT_EXISTS,
+								"Directory not exists"
+						)
+				);
+	}
 
-		User creator = User.create(creatorUserId);
-		Class clazz = Class.create(classId);
+	@Transactional(readOnly = true)
+	public void throwIfNotExistsById(Long id) {
+		if (!existsById(id)) {
+			throw new GlobalException(
+					GlobalException.Type.NOT_EXISTS,
+					"Directory not exists"
+			);
+		}
+	}
 
-		newDirectory.setType(Directory.Type.CLASS);
-		newDirectory.setBelongToClass(clazz);
-		newDirectory.setCreator(creator);
+	@Transactional(readOnly = true)
+	public List<DirectoryResponseDto> getByClassId(Long classId) {
+		return directoryRepository.getByClazz_Id(classId);
+	}
 
-		Directory responseDirectory = save(newDirectory);
+	@Transactional(readOnly = true)
+	public boolean existsBySlug(String slug) {
+		return directoryRepository.existsBySlug(slug);
+	}
+
+	@Transactional(readOnly = true)
+	public boolean existsByClassIdAndSlug(Long classId, String slug) {
+		return directoryRepository.existsByClazz_IdAndSlug(classId, slug);
+	}
+
+	@Transactional(readOnly = true)
+	public void throwIfExistsByClassIdAndSlug(Long classId, String slug) {
+		if (existsByClassIdAndSlug(classId, slug)) {
+			throw new GlobalException(
+					GlobalException.Type.NOT_EXISTS,
+					"Directory already exists"
+			);
+		}
 	}
 
 	@Transactional

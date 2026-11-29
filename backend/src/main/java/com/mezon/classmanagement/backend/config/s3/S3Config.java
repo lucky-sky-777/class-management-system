@@ -11,6 +11,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
 
 import java.net.URI;
 
@@ -29,6 +30,7 @@ public class S3Config {
 		public static final String UPLOAD = FileUtils.buildPath("upload");
 		public static final String UPLOAD_USER = FileUtils.buildPath(UPLOAD, "user");
 		public static final String UPLOAD_CLASS = FileUtils.buildPath(UPLOAD, "class");
+		public static final String UPLOAD_TEMP = FileUtils.buildPath(UPLOAD, "temp");
 	}
 
 	@Bean
