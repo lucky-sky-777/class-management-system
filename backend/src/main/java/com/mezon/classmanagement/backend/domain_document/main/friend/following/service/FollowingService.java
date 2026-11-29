@@ -13,13 +13,18 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatusResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
@@ -31,6 +36,7 @@ public class FollowingService {
     FriendRepository friendRepository;
 
     UserService userService;
+    FriendRelationHelper friendRelationHelper;
     FollowingMapper followingMapper;
 
     @Transactional
@@ -39,24 +45,32 @@ public class FollowingService {
             throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Cannot follow yourself");
         }
 
-        User clientUser = userService.findByUserIdOrThrow(clientUserId);
-        User targetUser = userService.findByUserIdOrThrow(targetUserId);
+        User clientUser = userService.findByIdOrThrow(clientUserId);
+        User targetUser = userService.findByIdOrThrow(targetUserId);
+
+        if (targetUser.getStatus() == User.Status.BANNED) {
+            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Cannot follow banned user");
+        }
 
         if (followingRepository.existsByUser_IdAndFollowing_Id(clientUserId, targetUserId)) {
             throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Already following this user");
         }
 
-        Following following = Following.builder()
-                .user(clientUser)
-                .following(targetUser)
-                .build();
-        followingRepository.save(following);
+        try {
+            Following following = Following.builder()
+                    .user(clientUser)
+                    .following(targetUser)
+                    .build();
+            followingRepository.save(following);
 
-        Follower follower = Follower.builder()
-                .user(targetUser)
-                .follower(clientUser)
-                .build();
-        followerRepository.save(follower);
+            Follower follower = Follower.builder()
+                    .user(targetUser)
+                    .follower(clientUser)
+                    .build();
+            followerRepository.save(follower);
+        } catch (DataIntegrityViolationException ex) {
+            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Already following this user", ex);
+        }
 
         // Check if targetUser is already following clientUser (Mutual Follow)
         boolean isMutual = followingRepository.existsByUser_IdAndFollowing_Id(targetUserId, clientUserId);
@@ -90,7 +104,7 @@ public class FollowingService {
     @Transactional
     public void unfollow(Long clientUserId, Long targetUserId) {
         Following outgoingFollowing = followingRepository.findByUser_IdAndFollowing_Id(clientUserId, targetUserId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_FOUND, "Not following this user"));
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Not following this user"));
 
         followingRepository.delete(outgoingFollowing);
         followerRepository.deleteByUser_IdAndFollower_Id(targetUserId, clientUserId);
@@ -105,8 +119,27 @@ public class FollowingService {
 
     @Transactional(readOnly = true)
     public Page<FollowingResponseDto> getFollowingList(Long userId, Pageable pageable) {
+        return getFollowingList(userId, userId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<FollowingResponseDto> getFollowingList(Long clientUserId, Long userId, Pageable pageable) {
+        userService.throwIfNotExistsById(userId);
         Page<Following> page = followingRepository.findByUser_Id(userId, pageable);
-        return page.map(followingMapper::toFollowingResponseDto);
+
+        List<Long> targetIds = page.getContent().stream()
+                .map(item -> item.getFollowing().getId())
+                .toList();
+        Map<Long, FriendshipStatus> statusMap = friendRelationHelper.resolveStatuses(clientUserId, targetIds);
+        Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, targetIds);
+
+        return page.map(following -> {
+            FollowingResponseDto dto = followingMapper.toFollowingResponseDto(following);
+            Long targetId = following.getFollowing().getId();
+            dto.setRelationshipStatus(statusMap.getOrDefault(targetId, FriendshipStatus.NONE));
+            dto.setMutualFriendCount(mutualCountMap.getOrDefault(targetId, 0L));
+            return dto;
+        });
     }
 
     @Transactional(readOnly = true)

@@ -1,12 +1,15 @@
 package com.mezon.classmanagement.backend.domain_document.main.friend.follower.service;
 
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.dto.FollowerResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.entity.Follower;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.mapper.FollowerMapper;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.repository.FollowerRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -14,6 +17,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
@@ -24,12 +30,14 @@ public class FollowerService {
     FollowingRepository followingRepository;
     FriendRepository friendRepository;
 
+    UserService userService;
+    FriendRelationHelper friendRelationHelper;
     FollowerMapper followerMapper;
 
     @Transactional
     public void removeFollower(Long clientUserId, Long followerUserId) {
         Follower follower = followerRepository.findByUser_IdAndFollower_Id(clientUserId, followerUserId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_FOUND, "Follower not found"));
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Follower not found"));
 
         followerRepository.delete(follower);
         followingRepository.deleteByUser_IdAndFollowing_Id(followerUserId, clientUserId);
@@ -44,8 +52,27 @@ public class FollowerService {
 
     @Transactional(readOnly = true)
     public Page<FollowerResponseDto> getFollowerList(Long userId, Pageable pageable) {
+        return getFollowerList(userId, userId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<FollowerResponseDto> getFollowerList(Long clientUserId, Long userId, Pageable pageable) {
+        userService.throwIfNotExistsById(userId);
         Page<Follower> page = followerRepository.findByUser_Id(userId, pageable);
-        return page.map(followerMapper::toFollowerResponseDto);
+
+        List<Long> requesterIds = page.getContent().stream()
+                .map(item -> item.getFollower().getId())
+                .toList();
+        Map<Long, FriendshipStatus> statusMap = friendRelationHelper.resolveStatuses(clientUserId, requesterIds);
+        Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, requesterIds);
+
+        return page.map(follower -> {
+            FollowerResponseDto dto = followerMapper.toFollowerResponseDto(follower);
+            Long reqId = follower.getFollower().getId();
+            dto.setRelationshipStatus(statusMap.getOrDefault(reqId, FriendshipStatus.NONE));
+            dto.setMutualFriendCount(mutualCountMap.getOrDefault(reqId, 0L));
+            return dto;
+        });
     }
 
     @Transactional(readOnly = true)

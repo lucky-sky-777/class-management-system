@@ -53,7 +53,8 @@ public class FollowerController {
             @PathVariable Long userId,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        Page<FollowerResponseDto> response = followerService.getFollowerList(userId, pageable);
+        Long clientUserId = getClientUserId();
+        Page<FollowerResponseDto> response = followerService.getFollowerList(clientUserId, userId, pageable);
 
         return ResponseDTO.ok("Fetch user follower list successfully", response);
     }

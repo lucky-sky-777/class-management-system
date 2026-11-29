@@ -23,29 +23,57 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Service
 public class FriendService {
 
+    private static final int MAX_BATCH_STATUS_SIZE = 200;
+
     FriendRepository friendRepository;
     FollowerRepository followerRepository;
     FollowingRepository followingRepository;
 
     UserService userService;
+    FriendRelationHelper friendRelationHelper;
     FriendMapper friendMapper;
 
     @Transactional(readOnly = true)
     public Page<FriendResponseDto> getFriendList(Long userId, String query, Pageable pageable) {
+        return getFriendList(userId, userId, query, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<FriendResponseDto> getFriendList(Long clientUserId, Long targetUserId, String query, Pageable pageable) {
+        userService.throwIfNotExistsById(targetUserId);
+
         Page<Friend> page;
         if (query != null && !query.trim().isEmpty()) {
-            page = friendRepository.searchFriends(userId, query.trim(), pageable);
+            page = friendRepository.searchFriends(targetUserId, query.trim(), pageable);
         } else {
-            page = friendRepository.findByUser1_IdOrUser2_Id(userId, userId, pageable);
+            page = friendRepository.findByUser1_IdOrUser2_Id(targetUserId, targetUserId, pageable);
         }
 
-        return page.map(friend -> friendMapper.toFriendResponseDto(friend, userId));
+        List<Long> friendUserIds = page.getContent().stream()
+                .map(friend -> friend.getUser1().getId().equals(targetUserId)
+                        ? friend.getUser2().getId()
+                        : friend.getUser1().getId())
+                .toList();
+
+        Map<Long, FriendshipStatus> statusMap = friendRelationHelper.resolveStatuses(clientUserId, friendUserIds);
+        Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, friendUserIds);
+
+        return page.map(friend -> {
+            FriendResponseDto dto = friendMapper.toFriendResponseDto(friend, targetUserId);
+            if (dto != null && dto.getFriend() != null) {
+                Long otherUserId = dto.getFriend().getId();
+                dto.setRelationshipStatus(statusMap.getOrDefault(otherUserId, FriendshipStatus.NONE));
+                dto.setMutualFriendCount(mutualCountMap.getOrDefault(otherUserId, 0L));
+            }
+            return dto;
+        });
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +88,6 @@ public class FriendService {
         Long minId = Math.min(clientUserId, targetUserId);
         Long maxId = Math.max(clientUserId, targetUserId);
 
-        // Check if mutual friends
         if (friendRepository.existsByUser1_IdAndUser2_Id(minId, maxId)) {
             return FriendshipStatusResponseDto.builder()
                     .targetUserId(targetUserId)
@@ -92,10 +119,26 @@ public class FriendService {
     }
 
     @Transactional(readOnly = true)
-    public FriendSummaryResponseDto getSummary(Long clientUserId) {
-        Long friendCount = friendRepository.countByUser1_IdOrUser2_Id(clientUserId, clientUserId);
-        Long followerCount = followerRepository.countByUser_Id(clientUserId);
-        Long followingCount = followingRepository.countByUser_Id(clientUserId);
+    public Map<Long, FriendshipStatus> getBatchFriendshipStatus(Long clientUserId, List<Long> targetUserIds) {
+        if (targetUserIds == null || targetUserIds.isEmpty()) {
+            return Map.of();
+        }
+        if (targetUserIds.size() > MAX_BATCH_STATUS_SIZE) {
+            throw new GlobalException(
+                    GlobalException.Type.INVALID_REQUEST,
+                    "Cannot query more than " + MAX_BATCH_STATUS_SIZE + " user IDs at once"
+            );
+        }
+        return friendRelationHelper.resolveStatuses(clientUserId, targetUserIds);
+    }
+
+    @Transactional(readOnly = true)
+    public FriendSummaryResponseDto getSummary(Long targetUserId) {
+        userService.throwIfNotExistsById(targetUserId);
+
+        Long friendCount = friendRepository.countByUser1_IdOrUser2_Id(targetUserId, targetUserId);
+        Long followerCount = followerRepository.countByUser_Id(targetUserId);
+        Long followingCount = followingRepository.countByUser_Id(targetUserId);
 
         return FriendSummaryResponseDto.builder()
                 .friendCount(friendCount)
@@ -125,7 +168,7 @@ public class FriendService {
         Long maxId = Math.max(clientUserId, friendUserId);
 
         Friend friend = friendRepository.findByUser1_IdAndUser2_Id(minId, maxId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_FOUND, "Friendship not found"));
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Friendship not found"));
 
         friendRepository.delete(friend);
 

@@ -65,7 +65,8 @@ public class FollowingController {
             @PathVariable Long userId,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        Page<FollowingResponseDto> response = followingService.getFollowingList(userId, pageable);
+        Long clientUserId = getClientUserId();
+        Page<FollowingResponseDto> response = followingService.getFollowingList(clientUserId, userId, pageable);
 
         return ResponseDTO.ok("Fetch user following list successfully", response);
     }
