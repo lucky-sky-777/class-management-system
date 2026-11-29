@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.friend;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.dto.FollowerResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.entity.Follower;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.mapper.FollowerMapper;
@@ -11,6 +12,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.follower.se
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,12 @@ public class FollowerServiceTest {
 
     @Mock
     FriendRepository friendRepository;
+
+    @Mock
+    UserService userService;
+
+    @Mock
+    FriendRelationHelper friendRelationHelper;
 
     @Mock
     FollowerMapper followerMapper;

@@ -14,6 +14,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.mapper.FriendMapper;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -52,6 +53,9 @@ public class FriendServiceTest {
 
     @Mock
     UserService userService;
+
+    @Mock
+    FriendRelationHelper friendRelationHelper;
 
     @Mock
     FriendMapper friendMapper;

@@ -15,6 +15,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatusResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,9 @@ public class FollowingServiceTest {
     UserService userService;
 
     @Mock
+    FriendRelationHelper friendRelationHelper;
+
+    @Mock
     FollowingMapper followingMapper;
 
     @InjectMocks
@@ -78,8 +82,8 @@ public class FollowingServiceTest {
     @Test
     @DisplayName("Follow 1-way creates following and follower with status FOLLOWING")
     void testFollow_OneWay_Success() {
-        when(userService.findByUserIdOrThrow(1L)).thenReturn(user1);
-        when(userService.findByUserIdOrThrow(2L)).thenReturn(user2);
+        when(userService.findByIdOrThrow(1L)).thenReturn(user1);
+        when(userService.findByIdOrThrow(2L)).thenReturn(user2);
         when(followingRepository.existsByUser_IdAndFollowing_Id(1L, 2L)).thenReturn(false);
         when(followingRepository.existsByUser_IdAndFollowing_Id(2L, 1L)).thenReturn(false);
 
@@ -102,8 +106,8 @@ public class FollowingServiceTest {
     @Test
     @DisplayName("Follow already followed user throws exception")
     void testFollow_AlreadyFollowing_ThrowsException() {
-        when(userService.findByUserIdOrThrow(1L)).thenReturn(user1);
-        when(userService.findByUserIdOrThrow(2L)).thenReturn(user2);
+        when(userService.findByIdOrThrow(1L)).thenReturn(user1);
+        when(userService.findByIdOrThrow(2L)).thenReturn(user2);
         when(followingRepository.existsByUser_IdAndFollowing_Id(1L, 2L)).thenReturn(true);
 
         assertThatThrownBy(() -> followingService.follow(1L, 2L))
@@ -114,8 +118,8 @@ public class FollowingServiceTest {
     @Test
     @DisplayName("Follow when target is already following client establishes mutual FRIEND")
     void testFollow_Mutual_CreatesFriend() {
-        when(userService.findByUserIdOrThrow(1L)).thenReturn(user1);
-        when(userService.findByUserIdOrThrow(2L)).thenReturn(user2);
+        when(userService.findByIdOrThrow(1L)).thenReturn(user1);
+        when(userService.findByIdOrThrow(2L)).thenReturn(user2);
         when(followingRepository.existsByUser_IdAndFollowing_Id(1L, 2L)).thenReturn(false);
         when(followingRepository.existsByUser_IdAndFollowing_Id(2L, 1L)).thenReturn(true);
         when(friendRepository.existsByUser1_IdAndUser2_Id(1L, 2L)).thenReturn(false);
