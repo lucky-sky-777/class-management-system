@@ -28,6 +28,20 @@ public class InterestService {
     InterestRepository interestRepository;
     TopicRepository topicRepository;
 
+    @Transactional(readOnly = true)
+    public InterestResponse getUserInterests(Long userId) {
+        return interestRepository.findByUserId(userId)
+                .map(interest -> InterestResponse.builder()
+                        .id(interest.getId())
+                        .userId(interest.getUser().getId())
+                        .topicIds(interest.getTopicIds() != null ? interest.getTopicIds() : List.of())
+                        .build())
+                .orElseGet(() -> InterestResponse.builder()
+                        .userId(userId)
+                        .topicIds(List.of())
+                        .build());
+    }
+
     @Transactional
     public InterestResponse registerOrUpdateInterests(Long clientUserId, UpdateInterestRequest request) {
         List<Long> requestedTopicIds = request.getTopicIds();

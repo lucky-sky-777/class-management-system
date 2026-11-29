@@ -388,4 +388,78 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 			@Param("documentId") Long documentId
 	);
 
+	@Query("""
+    SELECT new com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto(
+        d.id,
+        d.title,
+        d.description,
+        d.fileName,
+        COUNT(DISTINCT dv.id),
+        COUNT(DISTINCT dl.id),
+        COUNT(DISTINCT db2.id),
+        CASE
+            WHEN db.id IS NOT NULL THEN true
+            ELSE false
+        END,
+        d.creator.id,
+        d.creator.displayName,
+        d.creator.avatarUrl,
+        d.createdAt,
+        d.status
+    )
+    FROM Document d
+    LEFT JOIN DocumentBookmark db
+        ON db.document.id = d.id
+        AND db.creator.id = :clientUserId
+    LEFT JOIN DocumentView dv
+        ON dv.document.id = d.id
+    LEFT JOIN DocumentDownload dl
+        ON dl.document.id = d.id
+    LEFT JOIN DocumentBookmark db2
+        ON db2.document.id = d.id
+    WHERE d.creator.id = :creatorUserId
+        AND d.status = 'UPLOADED'
+        AND (
+            :creatorUserId = :clientUserId
+            OR EXISTS (
+                SELECT dd.id
+                FROM DirectoryDocument dd
+                JOIN dd.directory dir
+                WHERE dd.document.id = d.id
+                    AND (
+                        dir.clazz.privacy = 'PUBLIC'
+                        OR EXISTS (
+                            SELECT cu.id
+                            FROM ClassUser cu
+                            WHERE cu.clazz.id = dir.clazz.id
+                                AND cu.user.id = :clientUserId
+                        )
+                    )
+            )
+        )
+    GROUP BY
+        d.id,
+        d.title,
+        d.description,
+        d.fileName,
+        db.id,
+        d.creator.id,
+        d.creator.displayName,
+        d.creator.avatarUrl,
+        d.createdAt,
+        d.status
+    ORDER BY d.createdAt DESC
+    """)
+	List<DocumentResponseDto> findVisibleDocumentsByCreator(
+			@Param("creatorUserId") Long creatorUserId,
+			@Param("clientUserId") Long clientUserId
+	);
+
+	@Query("""
+    SELECT COUNT(dl.id)
+    FROM DocumentDownload dl
+    WHERE dl.document.creator.id = :creatorUserId
+    """)
+	long countTotalDownloadsByCreator(@Param("creatorUserId") Long creatorUserId);
+
 }

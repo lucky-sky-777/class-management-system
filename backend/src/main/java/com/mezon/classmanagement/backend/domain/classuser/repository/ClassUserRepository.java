@@ -83,4 +83,6 @@ public interface ClassUserRepository extends JpaRepository<ClassUser, Long> {
 	boolean existsByClazz_IdAndUser_Id(Long classId, Long userId);
 
 	long countByClazz_Id(Long classId);
+
+	long countByUser_Id(Long userId);
 }
