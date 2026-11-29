@@ -1,5 +1,6 @@
 // src/features/homePageNew/components/DocumentCard.tsx
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { Download } from "lucide-react";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 import type { SearchDocument } from "@features/homePageNew/types";
@@ -13,6 +14,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
   document,
   onClick,
 }) => {
+  const navigate = useNavigate();
   // Logic thông minh: Kiểm tra xem tên tài liệu đã chứa đuôi file chưa
   const ext = document.fileExtension?.toLowerCase() || "";
   const hasExtensionInTitle =
@@ -45,7 +47,20 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
         </p>
 
         <div className="flex items-center gap-2 text-[11px] text-[var(--ink-3)] mb-2 flex-wrap">
-          <span>Đăng bởi: {document.author}</span>
+          {document.authorId ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/profile/${document.authorId}`);
+              }}
+              className="hover:text-[var(--primary)] hover:underline transition-colors text-left"
+            >
+              Đăng bởi: {document.author}
+            </button>
+          ) : (
+            <span>Đăng bởi: {document.author}</span>
+          )}
           <span className="w-0.5 h-0.5 rounded-full bg-[var(--ink-4)]"></span>
           <span>{document.date}</span>
         </div>
