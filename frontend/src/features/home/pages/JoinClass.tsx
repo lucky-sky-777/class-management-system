@@ -164,7 +164,7 @@ export const JoinClassModal = ({
                     setError("");
                   }}
                   placeholder="MÃ LỚP CỦA BẠN"
-                  className="w-full px-4 py-3 text-base font-mono font-bold text-center tracking-widest uppercase bg-[var(--bg-surface-2)]/60 focus:bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 focus:border-[var(--ink-1)] text-[var(--ink-1)] placeholder:font-sans placeholder:normal-case placeholder:font-medium placeholder:tracking-normal placeholder:text-sm placeholder:text-[var(--ink-3)] rounded-xl outline-none transition-all"
+                  className="w-full px-4 py-3 text-base font-mono font-bold text-center tracking-widest uppercase !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] placeholder:font-sans placeholder:normal-case placeholder:font-medium placeholder:tracking-normal placeholder:text-sm placeholder:text-[var(--ink-3)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
                   autoFocus
                 />
                 {error && (

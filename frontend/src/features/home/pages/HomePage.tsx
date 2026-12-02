@@ -402,7 +402,7 @@ export const HomePage = () => {
       {/* Hộp thoại chỉnh sửa */}
       {editModal.isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
           onClick={() => setEditModal({ ...editModal, isOpen: false })}
         >
           <div
@@ -437,7 +437,7 @@ export const HomePage = () => {
                     setEditModal({ ...editModal, name: e.target.value })
                   }
                   placeholder="Nhập tên nhóm..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface-2)]/60 focus:bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 focus:border-[var(--ink-1)] text-[var(--ink-1)] rounded-xl outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
                 />
               </div>
               <div>
@@ -450,7 +450,7 @@ export const HomePage = () => {
                     setEditModal({ ...editModal, description: e.target.value })
                   }
                   placeholder="Nhập mô tả ngắn gọn về nhóm..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface-2)]/60 focus:bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 focus:border-[var(--ink-1)] text-[var(--ink-1)] rounded-xl outline-none transition-all resize-none"
+                  className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all resize-none [color-scheme:light_dark]"
                   rows={3}
                 />
               </div>

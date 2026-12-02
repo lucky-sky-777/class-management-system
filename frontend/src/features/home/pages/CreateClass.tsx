@@ -79,7 +79,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
               </label>
               <input
                 type="text"
-                className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface-2)]/60 focus:bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 focus:border-[var(--ink-1)] text-[var(--ink-1)] rounded-xl outline-none transition-all"
+                className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
                 placeholder="VD: Lập trình .NET nâng cao"
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
@@ -93,7 +93,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
                 Mô tả ngắn
               </label>
               <textarea
-                className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface-2)]/60 focus:bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 focus:border-[var(--ink-1)] text-[var(--ink-1)] rounded-xl outline-none transition-all resize-none"
+                className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all resize-none [color-scheme:light_dark]"
                 placeholder="Lớp học này dành cho..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -113,7 +113,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
                   className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-xl border transition-all ${
                     status === "PUBLIC"
                       ? "bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]"
-                      : "bg-[var(--bg-surface-2)]/60 text-[var(--ink-2)] border-[var(--ink-1)]/15 hover:text-[var(--ink-1)]"
+                      : "bg-[var(--bg-surface-2)] text-[var(--ink-2)] border-[var(--ink-1)]/15 hover:text-[var(--ink-1)]"
                   }`}
                 >
                   <Globe size={14} />
@@ -125,7 +125,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
                   className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-xl border transition-all ${
                     status === "PRIVATE"
                       ? "bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]"
-                      : "bg-[var(--bg-surface-2)]/60 text-[var(--ink-2)] border-[var(--ink-1)]/15 hover:text-[var(--ink-1)]"
+                      : "bg-[var(--bg-surface-2)] text-[var(--ink-2)] border-[var(--ink-1)]/15 hover:text-[var(--ink-1)]"
                   }`}
                 >
                   <Lock size={14} />
