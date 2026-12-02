@@ -31,6 +31,10 @@ export const DocumentPage = () => {
     currentFolder,
     folderFiles,
     isFolderLoading,
+    searchQuery,
+    searchResults,
+    isSearching,
+    isSearchLoading,
     handleOpenFolder,
     handleGoToRoot,
     handleSearch,
@@ -43,6 +47,12 @@ export const DocumentPage = () => {
     handleToggleFileLike,
   } = useClassDocuments(classId);
 
+  const displayedFiles = isSearching
+    ? searchResults
+    : currentFolder
+      ? folderFiles
+      : recentFiles;
+
   // 1. Tự động đồng bộ file theo param ?fileId=... trên URL
   useEffect(() => {
     if (!fileIdFromUrl) {
@@ -50,7 +60,11 @@ export const DocumentPage = () => {
       return;
     }
 
-    const allFiles = [...(recentFiles || []), ...(folderFiles || [])];
+    const allFiles = [
+      ...(recentFiles || []),
+      ...(folderFiles || []),
+      ...(searchResults || []),
+    ];
     const foundFile = allFiles.find(
       (f) => String(f.id) === String(fileIdFromUrl),
     );
@@ -79,7 +93,7 @@ export const DocumentPage = () => {
         };
       });
     }
-  }, [fileIdFromUrl, recentFiles, folderFiles]);
+  }, [fileIdFromUrl, recentFiles, folderFiles, searchResults]);
 
   // 2. Lấy metadata, tags & trạng thái yêu thích từ Backend
   const { fileDetail, handleToggleLike, isTogglingLike } = useDocumentDetail(
@@ -129,7 +143,11 @@ export const DocumentPage = () => {
   };
 
   const handleSelectDocumentFromChat = (documentId: number | string) => {
-    const allFiles = [...(recentFiles || []), ...(folderFiles || [])];
+    const allFiles = [
+      ...(recentFiles || []),
+      ...(folderFiles || []),
+      ...(searchResults || []),
+    ];
     const target = allFiles.find((f) => String(f.id) === String(documentId));
 
     setSelectedFile(
@@ -214,6 +232,8 @@ export const DocumentPage = () => {
           isViewingFile={!!activeFile}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          searchQuery={searchQuery}
+          isClassAIOpen={isClassAIOpen}
         />
 
         {/* 1. ĐANG XEM CHI TIẾT TÀI LIỆU */}
@@ -241,6 +261,43 @@ export const DocumentPage = () => {
               }}
             />
           </div>
+        ) : isSearching ? (
+          /* KẾT QUẢ TÌM KIẾM */
+          <section className="animate-in fade-in duration-300">
+            <h3 className="text-sm font-bold text-[var(--ink-3)] mb-4">
+              Kết quả tìm kiếm cho "{searchQuery}"
+            </h3>
+
+            {isSearchLoading ? (
+              <div className="py-10 flex justify-center items-center">
+                <Loader2
+                  className="animate-spin text-[var(--primary)]"
+                  size={28}
+                />
+              </div>
+            ) : displayedFiles.length > 0 ? (
+              <div className={layoutClass}>
+                {displayedFiles.map((file) => (
+                  <FilePreviewCard
+                    key={file.id}
+                    file={file}
+                    viewMode={viewMode}
+                    onClick={() => handleOpenFile(file)}
+                    onEdit={handleRenameFile}
+                    onDelete={() => handleDeleteFile(file.id, file.directoryId)}
+                    onToggleLike={handleToggleFileLike}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-20 flex flex-col items-center gap-3">
+                <FolderOpen size={48} className="text-[var(--ink-4)]" />
+                <p className="text-[var(--ink-3)] font-medium">
+                  Không tìm thấy tài liệu phù hợp.
+                </p>
+              </div>
+            )}
+          </section>
         ) : !currentFolder ? (
           /* 2. TRANG GỐC: DANH SÁCH THƯ MỤC */
           folders.length > 0 ? (

@@ -131,7 +131,7 @@ export const Header = () => {
         </nav>
       </div>
 
-      <div className="flex-[2] max-w-md mx-4 hidden sm:block">
+      {/* <div className="flex-[2] max-w-md mx-4 hidden sm:block">
         <form onSubmit={handleJoinClass} className="relative group">
           <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
             <Hash
@@ -147,7 +147,7 @@ export const Header = () => {
             className="input-field w-full py-2 pl-10 pr-4 rounded-[var(--r-md)] outline-none"
           />
         </form>
-      </div>
+      </div> */}
 
       <div className="flex items-center justify-end gap-2 sm:gap-3 flex-1">
         <button

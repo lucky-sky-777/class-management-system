@@ -3,6 +3,8 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import type { Message, FileItem, ChatContext } from "@/features/document/types";
 import { chatApi } from "@/features/document/api/chatApi";
 
+export type RetrievalMode = "STANDARD" | "HYDE";
+
 const normalizeContext = (
   param: ChatContext | FileItem | null,
   classId?: string | number,
@@ -74,6 +76,8 @@ export const useAIChat = (
 
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [retrievalMode, setRetrievalMode] = useState<RetrievalMode>("STANDARD");
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [messages, setMessages] = useState<Message[]>(() => [
@@ -129,7 +133,11 @@ export const useAIChat = (
     setIsLoading(true);
 
     try {
-      const res = await chatApi.askByContext(context, questionText);
+      const res = await chatApi.askByContext(
+        context,
+        questionText,
+        retrievalMode === "HYDE",
+      );
 
       // Bóc tách phòng thủ mọi trường hợp trả về của Axios Client
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -162,7 +170,7 @@ export const useAIChat = (
     } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, context]);
+  }, [input, isLoading, context, retrievalMode]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -179,6 +187,8 @@ export const useAIChat = (
     messagesEndRef,
     handleSend,
     handleKeyDown,
+    retrievalMode,
+    setRetrievalMode,
   };
 };
 

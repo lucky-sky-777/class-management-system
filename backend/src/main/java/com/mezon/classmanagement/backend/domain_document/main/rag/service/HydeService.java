@@ -158,12 +158,12 @@ public class HydeService {
                     System.currentTimeMillis() - start
             );
 
-            log.debug(
+            log.info(
                     "[HyDE] Original query: {}",
                     originalQuestion
             );
 
-            log.debug(
+            log.info(
                     "[HyDE] Generated document: {}",
                     hypotheticalDoc
             );

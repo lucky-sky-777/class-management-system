@@ -9,8 +9,11 @@ import type {
 
 export const chatApi = {
   // 1. POST /api/rag: Global
-  askGlobal: async (question: string): Promise<RagAnswerResponseDto> => {
-    const body: RagAskRequestDto = { question };
+  askGlobal: async (
+    question: string,
+    useHyde: boolean = false,
+  ): Promise<RagAnswerResponseDto> => {
+    const body: RagAskRequestDto = { question, useHyde };
     return apiClient.post<RagAnswerResponseDto>("/rag/global", body);
   },
 
@@ -18,9 +21,13 @@ export const chatApi = {
   askInClass: async (
     classId: string | number,
     question: string,
+    useHyde: boolean = false,
   ): Promise<RagAnswerResponseDto> => {
-    const body: RagAskRequestDto = { question };
-    return apiClient.post<RagAnswerResponseDto>(`/rag/classes/${classId}`, body);
+    const body: RagAskRequestDto = { question, useHyde };
+    return apiClient.post<RagAnswerResponseDto>(
+      `/rag/classes/${classId}`,
+      body,
+    );
   },
 
   // 3. POST /api/rag/class/{classId}/document/{documentId}: Document
@@ -28,8 +35,9 @@ export const chatApi = {
     classId: string | number = 0,
     documentId: string | number,
     question: string,
+    useHyde: boolean = false,
   ): Promise<RagAnswerResponseDto> => {
-    const body: RagAskRequestDto = { question };
+    const body: RagAskRequestDto = { question, useHyde };
     return apiClient.post<RagAnswerResponseDto>(
       `/rag/classes/${classId}/documents/${documentId}`,
       body,
@@ -40,19 +48,25 @@ export const chatApi = {
   askByContext: async (
     context: ChatContext,
     question: string,
+    useHyde: boolean = false,
   ): Promise<RagAnswerResponseDto> => {
     switch (context.type) {
       case "classroom":
-        return chatApi.askInClass(context.classId, question);
+        return chatApi.askInClass(context.classId, question, useHyde);
 
       case "document": {
         const classId = context.classId ?? 0;
-        return chatApi.askInDocument(classId, context.file.id, question);
+        return chatApi.askInDocument(
+          classId,
+          context.file.id,
+          question,
+          useHyde,
+        );
       }
 
       case "global":
       default:
-        return chatApi.askGlobal(question);
+        return chatApi.askGlobal(question, useHyde);
     }
   },
 
@@ -61,8 +75,9 @@ export const chatApi = {
     question: string,
     file: FileItem | string | number,
     classId: string | number = 0,
+    useHyde: boolean = false,
   ): Promise<RagAnswerResponseDto> => {
     const documentId = typeof file === "object" ? file.id : file;
-    return chatApi.askInDocument(classId, documentId, question);
+    return chatApi.askInDocument(classId, documentId, question, useHyde);
   },
 };

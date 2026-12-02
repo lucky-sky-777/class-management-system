@@ -3,6 +3,7 @@ import type { ResponseDTO } from "@shared/types";
 import type {
   SearchDocument,
   DocumentResponseDto,
+  SearchParams
 } from "@features/homePageNew/types";
 
 // Helper trích xuất đuôi file (pdf, docx, pptx...)
@@ -43,16 +44,30 @@ export const searchDocumentAPI = {
     }
   },
 
-  searchDocuments: async (term: string): Promise<SearchDocument[]> => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    return Array.from({ length: 3 }, (_, idx) => ({
-      id: `search-${idx + 1}`,
-      title: `Kết quả tìm kiếm cho: ${term} (Phần ${idx + 1})`,
-      category: "Kết quả tìm kiếm • Hệ thống",
-      author: "Hệ thống Search",
-      date: "Hôm nay",
-      downloads: "100",
-      fileExtension: "pdf",
+  searchDocuments: async (
+    term: string,
+    options?: Omit<SearchParams, "q">,
+  ): Promise<SearchDocument[]> => {
+    const res = await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
+      "/search",
+      {
+        params: {
+          q: term.trim(),
+          ...options,
+        },
+      },
+    );
+
+    const docs = res.data || [];
+
+    return docs.map((doc) => ({
+      id: doc.id,
+      title: doc.title || doc.file_name || "Tài liệu chưa đặt tên",
+      category: "Kết quả tìm kiếm",
+      author: doc.creator_display_name || "Thành viên hệ thống",
+      date: doc.created_at || "Mới cập nhật",
+      downloads: doc.download_count ?? 0,
+      fileExtension: extractExtension(doc),
     }));
   },
 };
