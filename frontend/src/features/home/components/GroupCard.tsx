@@ -96,9 +96,10 @@ export const GroupCard: React.FC<GroupCardProps> = ({
           {/* Menu 3 chấm */}
           <div className="relative">
             <button
+              type="button"
               onClick={onToggleMenu}
               aria-label="Tùy chọn lớp"
-              className="p-1.5 rounded-lg text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
+              className="p-1.5 rounded-lg text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors focus:outline-none shadow-none"
             >
               <MoreVertical size={17} />
             </button>
@@ -106,27 +107,30 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             {isOpenMenu && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 mt-1.5 w-40 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-xl shadow-lg py-1 z-50"
+                className="absolute right-0 mt-1.5 w-40 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-xl shadow-none py-1 z-50"
               >
                 {isAdmin ? (
                   <>
                     <button
+                      type="button"
                       onClick={onEdit}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] text-left"
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] text-left focus:outline-none active:shadow-none shadow-none"
                     >
                       <Edit2 size={14} /> Chỉnh sửa
                     </button>
                     <button
+                      type="button"
                       onClick={onDelete}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left"
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left focus:outline-none active:shadow-none shadow-none"
                     >
                       <Trash2 size={14} /> Xóa lớp
                     </button>
                   </>
                 ) : (
                   <button
+                    type="button"
                     onClick={onLeave}
-                    className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left"
+                    className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left focus:outline-none active:shadow-none shadow-none"
                   >
                     <LogOut size={14} /> Rời lớp
                   </button>

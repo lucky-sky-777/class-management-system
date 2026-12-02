@@ -118,9 +118,6 @@ export const HomePageNew = () => {
                     <h2 className="text-sm font-bold text-[var(--ink-1)]">
                       Đề xuất cho bạn
                     </h2>
-                    <span className="text-xs text-[var(--ink-3)]">
-                      Bấm vào bìa để đọc trực tiếp
-                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
