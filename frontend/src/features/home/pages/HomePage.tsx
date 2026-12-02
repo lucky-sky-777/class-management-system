@@ -24,7 +24,12 @@ export const HomePage = () => {
     updateClassMutation,
     joinClassMutation,
   } = useHome();
-  const { suggestedClasses, isLoading: isSuggestedLoading } = useSuggestedClasses();
+  const {
+    suggestedClasses,
+    isLoading: isSuggestedLoading,
+    refreshSuggested,
+    removeSuggestedClass,
+  } = useSuggestedClasses();
   const { user } = useAuth();
   const myClasses = classes || [];
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
@@ -68,6 +73,8 @@ export const HomePage = () => {
   const handleJoinSuggested = async (id: number, code: string) => {
     try {
       await joinClassMutation(code);
+      removeSuggestedClass(id);
+      refresh();
       showToast("Gửi yêu cầu tham gia thành công!", ToastType.SUCCESS);
     } catch (error: any) {
       showToast(error.message || "Không thể tham gia nhóm này", ToastType.ERROR);
@@ -210,6 +217,7 @@ export const HomePage = () => {
             suggestions={suggestedClasses}
             isLoading={isSuggestedLoading}
             onJoin={handleJoinSuggested}
+            onRefresh={refreshSuggested}
           />
         </div>
 

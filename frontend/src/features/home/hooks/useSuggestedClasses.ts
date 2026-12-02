@@ -1,34 +1,42 @@
-// src/features/home/hooks/useSuggestedClasses.ts
 import { useState, useEffect, useCallback } from "react";
 import { homeAPI } from "@features/home/api";
 import type { ClassItems } from "@features/home/types";
 
-export const useSuggestedClasses = () => {
-  const [suggestedClasses, setSuggestedClasses] = useState<ClassItems[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+export const useSuggestedClasses = (limit: number = 10) => {
+    const [suggestedClasses, setSuggestedClasses] = useState<ClassItems[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
 
-  const fetchSuggested = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const res = await homeAPI.getSuggestedClasses();
+    const fetchSuggested = useCallback(async () => {
+        try {
+            setIsLoading(true);
+            const res = await homeAPI.getSuggestedClasses(limit);
 
-      if (res.success) {
-        setSuggestedClasses(res.data);
-      }
-    } catch (err) {
-      console.error("Lỗi lấy danh sách gợi ý:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+            if (res.success) {
+                setSuggestedClasses(res.data || []);
+            }
+        } catch (err) {
+            console.error("Lỗi lấy danh sách gợi ý lớp học:", err);
+        } finally {
+            setIsLoading(false);
+        }
+    }, [limit]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchSuggested();
-    }, 0);
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchSuggested();
+        }, 0);
 
-    return () => clearTimeout(timer);
-  }, [fetchSuggested]);
+        return () => clearTimeout(timer);
+    }, [fetchSuggested]);
 
-  return { suggestedClasses, isLoading, refreshSuggested: fetchSuggested };
+    const removeSuggestedClass = useCallback((classId: number) => {
+        setSuggestedClasses((prev) => prev.filter((item) => item.id !== classId));
+    }, []);
+
+    return {
+        suggestedClasses,
+        isLoading,
+        refreshSuggested: fetchSuggested,
+        removeSuggestedClass,
+    };
 };
