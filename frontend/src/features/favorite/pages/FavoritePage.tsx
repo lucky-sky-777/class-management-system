@@ -29,8 +29,13 @@ export const FavoritePage = () => {
   // Màn hình loading ban đầu
   if (isListLoading) {
     return (
-      <div className="flex h-[400px] items-center justify-center">
-        <Loader2 className="animate-spin text-[var(--primary)]" size={40} />
+      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
+          <p className="text-[var(--ink-2)] text-sm font-medium">
+            Đang tải hồ sơ...
+          </p>
+        </div>
       </div>
     );
   }

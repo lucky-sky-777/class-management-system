@@ -11,6 +11,15 @@ export interface RegisterRequest {
     avatar_url?: string;
 }
 
+export interface CompleteRegisterRequest extends RegisterRequest {
+    phone?: string;
+    major?: string;
+    school?: string;
+    date_of_birth?: string;
+    gender?: string;
+    interests?: string[];
+}
+
 export interface AuthResponse {
     access_token: string;
     refresh_token: string;
