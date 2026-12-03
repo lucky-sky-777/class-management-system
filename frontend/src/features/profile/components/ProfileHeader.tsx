@@ -10,8 +10,15 @@ import {
 } from "lucide-react";
 import type { UserProfile } from "@/features/profile/types";
 
-export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
+interface ProfileHeaderProps {
+  profile: UserProfile;
+  isOwnProfile?: boolean;
+  onRelationshipChange?: (status: any) => void;
+}
+
+export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   profile,
+  isOwnProfile = true,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -21,9 +28,14 @@ export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const subtitle =
+    [profile.major, profile.school].filter(Boolean).join(" • ") ||
+    profile.title ||
+    "Thành viên cộng đồng học tập";
+
   return (
     <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--ink-1)]/15 overflow-hidden mb-6">
-      {/* Cover Bìa với họa tiết lưới nhẹ & gradient hiện đại */}
+      {/* Cover Bìa */}
       <div className="h-44 sm:h-52 bg-gradient-to-r from-[var(--primary)] via-[#4F46E5] to-[#0EA5E9] relative group overflow-hidden">
         <div
           className="absolute inset-0 opacity-15"
@@ -33,13 +45,15 @@ export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
             backgroundSize: "24px 24px",
           }}
         />
-        <button
-          type="button"
-          className="absolute top-4 right-4 inline-flex items-center gap-2 px-3 py-1.5 bg-black/30 hover:bg-black/50 text-white text-xs font-bold rounded-xl backdrop-blur-md border border-white/20 transition-all opacity-0 group-hover:opacity-100"
-        >
-          <Camera size={15} />
-          <span>Đổi ảnh bìa</span>
-        </button>
+        {isOwnProfile && (
+          <button
+            type="button"
+            className="absolute top-4 right-4 inline-flex items-center gap-2 px-3 py-1.5 bg-black/30 hover:bg-black/50 text-white text-xs font-bold rounded-xl backdrop-blur-md border border-white/20 transition-all opacity-0 group-hover:opacity-100"
+          >
+            <Camera size={15} />
+            <span>Đổi ảnh bìa</span>
+          </button>
+        )}
       </div>
 
       <div className="px-6 pb-6 relative">
@@ -65,7 +79,7 @@ export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
                 {profile.name}
               </h1>
               <p className="text-[var(--ink-2)] text-sm font-medium mt-0.5">
-                {profile.title || "Thành viên cộng đồng học tập"}
+                {subtitle}
               </p>
             </div>
           </div>
@@ -76,7 +90,7 @@ export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
               <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 text-center">
                 <div className="flex items-center justify-center gap-1 text-[var(--ink-1)] font-extrabold text-lg">
                   <FileText size={15} className="text-[var(--primary)]" />
-                  <span>{profile.stats.documents}</span>
+                  <span>{profile.stats?.documents ?? 0}</span>
                 </div>
                 <p className="text-[10px] font-bold text-[var(--ink-3)] uppercase tracking-wider mt-0.5">
                   Tài liệu
@@ -86,7 +100,7 @@ export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
               <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 text-center">
                 <div className="flex items-center justify-center gap-1 text-[var(--primary)] font-extrabold text-lg">
                   <Download size={15} />
-                  <span>{profile.stats.downloads}</span>
+                  <span>{profile.stats?.downloads ?? 0}</span>
                 </div>
                 <p className="text-[10px] font-bold text-[var(--ink-3)] uppercase tracking-wider mt-0.5">
                   Lượt tải
@@ -96,7 +110,7 @@ export const ProfileHeader: React.FC<{ profile: UserProfile }> = ({
               <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 text-center">
                 <div className="flex items-center justify-center gap-1 text-[var(--ink-1)] font-extrabold text-lg">
                   <Users size={15} className="text-emerald-500" />
-                  <span>{profile.stats.groups}</span>
+                  <span>{profile.stats?.groups ?? 0}</span>
                 </div>
                 <p className="text-[10px] font-bold text-[var(--ink-3)] uppercase tracking-wider mt-0.5">
                   Nhóm học

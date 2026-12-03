@@ -45,7 +45,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   };
 
   return (
-    <div className="sticky top-0 z-30 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--rule)]">
+    <div className="sticky top-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--rule)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
         {/* Hàng 1: Thương hiệu + Thanh Search trung tâm + Nút AI */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
