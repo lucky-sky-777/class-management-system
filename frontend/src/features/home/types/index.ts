@@ -1,16 +1,22 @@
 import type { ClassPrivacy, ClassRole, ClassStatus } from "@shared/domain/enums";
 
 export interface ClassItems {
-  id: number;
-  name: string;
-  owner_user_id: number;
-  owner_avatar_url: string;
-  description: string;
-  code: string;
-  owner_display_name: string;
-  member_count: string;
-  privacy: ClassPrivacy;
-  status: ClassStatus;
+    id: number;
+    name: string;
+    owner_user_id: number;
+    owner_avatar_url: string;
+    description: string;
+    code: string;
+    owner_display_name: string;
+    avatar_url?: string | null;
+    member_count: number | string;
+    document_count?: number;
+    friend_count?: number;
+    match_percent?: number;
+    primary_reason?: string;
+    reasons?: string[];
+    privacy: ClassPrivacy;
+    status: ClassStatus;
 }
 
 export interface ClassResponse {

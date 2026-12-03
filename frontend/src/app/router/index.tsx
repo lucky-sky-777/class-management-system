@@ -17,6 +17,7 @@ import { HomePageNew } from "@features/homePageNew/pages/HomePageNew";
 import { DocumentPage } from "@features/document/pages/DocumentPage";
 import { ProfilePage } from "@features/profile/pages/ProfilePage";
 import { FavoritePage } from "@features/favorite/pages/FavoritePage";
+import { FriendPage } from "@features/friend";
 import { DocumentViewerRoute } from "@features/document/components/DocumentViewerRoute";
 /**
  * Global application router configuration using React Router
@@ -99,9 +100,21 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: "friends",
+        element: <FriendPage />,
+        handle: {
+          title: "Bạn bè",
+        },
+      },
+      {
         path: "profile",
         element: <ProfilePage />,
         handle: { title: "Hồ sơ cá nhân" },
+      },
+      {
+        path: "profile/:userId",
+        element: <ProfilePage />,
+        handle: { title: "Hồ sơ thành viên" },
       },
       {
         path: "change-password",

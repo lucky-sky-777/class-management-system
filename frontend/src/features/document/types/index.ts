@@ -12,6 +12,7 @@ export interface FileItem {
   name: string;
   size: string; // VD: "71.4 MB" hoặc "--"
   uploader: string;
+  uploaderId?: number;
   uploaderAvatar?: string;
   fileExtension: string; // pdf, docx, pptx...
   directoryId?: string | number;

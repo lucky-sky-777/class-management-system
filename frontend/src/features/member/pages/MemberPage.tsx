@@ -1,5 +1,5 @@
 // src/features/member/pages/MemberPage.tsx
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useMembers } from "@features/member/hooks/useMembers";
 import { useAuth } from "@features/auth";
@@ -104,6 +104,13 @@ export const MemberPage = () => {
   // 2. Chia lại danh sách thành viên
   const activeMembers = members.filter((m) => m.role !== "PENDING");
 
+  const activeMemberIds = useMemo(
+    () => activeMembers.map((m) => Number(m.userId)).filter((id) => !Number.isNaN(id) && id > 0),
+    [activeMembers]
+  );
+  const { statusMap: friendStatusMap, updateStatusLocal: updateFriendStatusLocal } =
+    useFriendBatchStatus(activeMemberIds);
+
   const ownerMembers = activeMembers.filter((m) => m.role === "OWNER");
   const adminMembers = activeMembers.filter(
     (m) => m.role !== "OWNER" && isAdminOrHasPermissions(m),
@@ -191,6 +198,8 @@ export const MemberPage = () => {
         onKick={handleKick}
         onManagePermissions={handleManagePermissionsClick}
         onRefresh={refresh}
+        friendStatusMap={friendStatusMap}
+        onFriendStatusChange={updateFriendStatusLocal}
       />
 
       {/* Nhóm 2: Quản trị viên */}
@@ -203,6 +212,8 @@ export const MemberPage = () => {
         onKick={handleKick}
         onManagePermissions={handleManagePermissionsClick}
         onRefresh={refresh}
+        friendStatusMap={friendStatusMap}
+        onFriendStatusChange={updateFriendStatusLocal}
       />
 
       {/* Nhóm 3: Thành viên thường */}
@@ -215,6 +226,8 @@ export const MemberPage = () => {
         onKick={handleKick}
         onManagePermissions={handleManagePermissionsClick}
         onRefresh={refresh}
+        friendStatusMap={friendStatusMap}
+        onFriendStatusChange={updateFriendStatusLocal}
       />
 
       {/* Modal phân quyền chi tiết */}

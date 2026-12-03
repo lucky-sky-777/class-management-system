@@ -78,6 +78,8 @@ export const HomePage = () => {
   const handleJoinSuggested = async (_id: number, code: string) => {
     try {
       await joinClassMutation(code);
+      removeSuggestedClass(id);
+      refresh();
       showToast("Gửi yêu cầu tham gia thành công!", ToastType.SUCCESS);
     } catch (error: any) {
       showToast(

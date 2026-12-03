@@ -1,29 +1,50 @@
+import type { FriendshipStatusType } from "@features/friend";
+
+export interface TopicItem {
+    id: number;
+    name: string;
+    slug: string;
+}
+
 export interface UserProfile {
-  id: string;
-  name: string;
-  title: string;
-  avatarUrl: string;
-  coverUrl?: string; // Ảnh bìa
-  stats: {
-    documents: number;
-    downloads: number;
-    groups: number;
-  };
-  personalInfo: {
-    gender: string;
-    dob: string;
-    phone: string;
-  };
-  profession: string;
-  hobbies: string[];
-  links: { label: string; url: string }[];
+    id: number;
+    username: string;
+    name: string;
+    title: string;
+    avatarUrl: string;
+    phone?: string | null;
+    email?: string | null;
+    school?: string | null;
+    major?: string | null;
+    joinedAt?: string | null;
+    relationshipStatus: FriendshipStatusType;
+    stats: {
+        friends: number;
+        followers: number;
+        followings: number;
+        mutualFriends: number;
+        documents: number;
+        downloads: number;
+        groups: number;
+    };
+    topics: TopicItem[];
 }
 
 export interface ProfileDocument {
-  id: string;
-  name: string;
-  size: string;
-  extension: string;
-  groupName: string;
-  postedByMe: boolean;
+    id: number;
+    name: string;
+    description?: string | null;
+    extension: string;
+    downloads: number;
+    views: number;
+    likes: number;
+    createdAt?: string | null;
+}
+
+export interface UpdateProfilePayload {
+    display_name?: string;
+    phone?: string;
+    school?: string;
+    major?: string;
+    avatar_url?: string;
 }

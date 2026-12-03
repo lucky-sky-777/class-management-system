@@ -34,6 +34,7 @@ export const searchDocumentAPI = {
         title: doc.title || doc.file_name || "Tài liệu chưa đặt tên",
         category: "Tài liệu gợi ý",
         author: doc.creator_display_name || "Thành viên hệ thống",
+        authorId: doc.creator_user_id,
         date: doc.created_at || "Mới cập nhật",
         downloads: doc.download_count ?? 0,
         fileExtension: extractExtension(doc),

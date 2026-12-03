@@ -1,5 +1,5 @@
-// src/features/profile/components/ProfileDocumentCard.tsx
 import React from "react";
+import { Download, Eye } from "lucide-react";
 import type { ProfileDocument } from "../types";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 import { Folder } from "lucide-react";

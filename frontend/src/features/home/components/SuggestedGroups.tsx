@@ -4,9 +4,10 @@ import { ClassPrivacy } from "@shared/domain/enums";
 import type { ClassItems } from "@features/home/types";
 
 interface SuggestedGroupsProps {
-  suggestions: ClassItems[];
-  isLoading: boolean;
-  onJoin: (id: number, code: string) => Promise<void>;
+    suggestions: ClassItems[];
+    isLoading: boolean;
+    onJoin: (id: number, code: string) => Promise<void>;
+    onRefresh?: () => void;
 }
 
 export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
@@ -14,16 +15,16 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
   isLoading,
   onJoin,
 }) => {
-  const [joiningId, setJoiningId] = useState<number | null>(null);
+    const [joiningId, setJoiningId] = useState<number | null>(null);
 
-  const handleJoinClick = async (id: number, code: string) => {
-    try {
-      setJoiningId(id);
-      await onJoin(id, code);
-    } finally {
-      setJoiningId(null);
-    }
-  };
+    const handleJoinClick = async (id: number, code: string) => {
+        try {
+            setJoiningId(id);
+            await onJoin(id, code);
+        } finally {
+            setJoiningId(null);
+        }
+    };
 
   if (!isLoading && suggestions.length === 0) return null;
 

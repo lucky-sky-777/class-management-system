@@ -3,6 +3,7 @@ export interface SearchDocument {
   title: string;
   category: string;
   author: string;
+  authorId?: number;
   date: string;
   downloads: string | number;
   fileExtension: string;

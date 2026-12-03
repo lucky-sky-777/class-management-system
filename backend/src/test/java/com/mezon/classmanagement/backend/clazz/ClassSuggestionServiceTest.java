@@ -1,0 +1,156 @@
+package com.mezon.classmanagement.backend.clazz;
+
+import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.service.UserService;
+import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
+import com.mezon.classmanagement.backend.domain.clazz.suggestion.dto.ClassSuggestionResponseDto;
+import com.mezon.classmanagement.backend.domain.clazz.suggestion.projection.ClassSuggestionSignalProjection;
+import com.mezon.classmanagement.backend.domain.clazz.suggestion.repository.ClassSuggestionRepository;
+import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.ClassSuggestionService;
+import com.mezon.classmanagement.backend.domain_document.component.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
+import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+public class ClassSuggestionServiceTest {
+
+    @Mock
+    ClassSuggestionRepository classSuggestionRepository;
+
+    @Mock
+    ClassRepository classRepository;
+
+    @Mock
+    UserService userService;
+
+    @Mock
+    UserVectorService userVectorService;
+
+    @Mock
+    PreferenceCalculator preferenceCalculator;
+
+    @InjectMocks
+    ClassSuggestionService classSuggestionService;
+
+    User clientUser;
+    User sameSchoolOwner;
+    User otherOwner;
+
+    Class classWithFriends;
+    Class publicColdClass;
+
+    @BeforeEach
+    void setUp() {
+        clientUser = User.builder()
+                .id(1L)
+                .username("student1")
+                .displayName("Student One")
+                .school("QNU")
+                .major("Software Engineering")
+                .embedding(new Vector1536())
+                .build();
+
+        sameSchoolOwner = User.builder()
+                .id(10L)
+                .username("lecturer1")
+                .displayName("Giảng viên A")
+                .school("QNU")
+                .major("Software Engineering")
+                .build();
+
+        otherOwner = User.builder()
+                .id(11L)
+                .username("lecturer2")
+                .displayName("Giảng viên B")
+                .school("Other")
+                .major("Math")
+                .build();
+
+        classWithFriends = Class.builder()
+                .id(100L)
+                .owner(sameSchoolOwner)
+                .name("KTPM46 - Đồ án chuyên ngành")
+                .description("Lớp thảo luận đồ án")
+                .code("KTPM46")
+                .privacy(Class.Privacy.PRIVATE)
+                .build();
+
+        publicColdClass = Class.builder()
+                .id(200L)
+                .owner(otherOwner)
+                .name("Cộng đồng Toán rời rạc")
+                .description("Tài liệu ôn thi")
+                .code("MATH01")
+                .privacy(Class.Privacy.PUBLIC)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Ranks class with friends and vector similarity higher and generates Vietnamese reasons")
+    void testGetSuggestions_HybridRankingAndReasons() {
+        ClassSuggestionSignalProjection sigFriends = mockSignal(100L, 45L, 12L, 3L, "Nguyễn Văn A", 1L, 0.80);
+        ClassSuggestionSignalProjection sigPublic = mockSignal(200L, 5L, 1L, 0L, null, 0L, Double.NaN);
+
+        when(userService.findByIdOrThrow(1L)).thenReturn(clientUser);
+        when(userVectorService.getLongTermDocumentInteractionList(1L)).thenReturn(List.of());
+        when(classSuggestionRepository.findCandidateSignals(eq(1L), anyBoolean(), any(float[].class), anyInt()))
+                .thenReturn(List.of(sigPublic, sigFriends));
+        when(classRepository.findAllById(List.of(200L, 100L)))
+                .thenReturn(List.of(publicColdClass, classWithFriends));
+
+        List<ClassSuggestionResponseDto> results = classSuggestionService.getSuggestions(1L, 10);
+
+        assertThat(results).hasSize(2);
+        assertThat(results.get(0).getId()).isEqualTo(100L);
+        assertThat(results.get(0).getFriendCount()).isEqualTo(3L);
+        assertThat(results.get(0).getReasons()).contains(
+                "Nguyễn Văn A và 2 bạn khác đang học",
+                "1 người bạn theo dõi đang tham gia",
+                "Phù hợp 80% với tài liệu bạn quan tâm",
+                "Cùng ngành Software Engineering",
+                "Kho tài liệu phong phú (12 tài liệu)"
+        );
+
+        assertThat(results.get(1).getId()).isEqualTo(200L);
+        assertThat(results.get(1).getReasons()).contains("Lớp học cộng đồng nổi bật");
+    }
+
+    private ClassSuggestionSignalProjection mockSignal(
+            Long classId,
+            Long memberCount,
+            Long documentCount,
+            Long friendCount,
+            String sampleFriendName,
+            Long followingCount,
+            Double vectorSim
+    ) {
+        ClassSuggestionSignalProjection projection = mock(ClassSuggestionSignalProjection.class);
+        when(projection.getClassId()).thenReturn(classId);
+        when(projection.getMemberCount()).thenReturn(memberCount);
+        when(projection.getDocumentCount()).thenReturn(documentCount);
+        when(projection.getFriendCount()).thenReturn(friendCount);
+        when(projection.getSampleFriendName()).thenReturn(sampleFriendName);
+        when(projection.getFollowingCount()).thenReturn(followingCount);
+        when(projection.getVectorSimilarity()).thenReturn(vectorSim);
+        return projection;
+    }
+
+}

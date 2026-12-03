@@ -1,10 +1,11 @@
 // src/features/member/components/MemberItem.tsx
 import { CircleX, Check, X, Shield } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { memberAPI } from "@features/member/api";
 import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
 
 interface MemberItemProps {
   member: Member & {
@@ -18,6 +19,8 @@ interface MemberItemProps {
   onManagePermissions?: (member: Member) => void;
   isPending?: boolean;
   onRefresh?: (silent?: boolean) => void;
+  friendshipStatus?: FriendshipStatusType;
+  onFriendStatusChange?: (userId: number, status: FriendshipStatusType) => void;
 }
 
 export const MemberItem = ({
@@ -27,8 +30,11 @@ export const MemberItem = ({
   onManagePermissions,
   isPending,
   onRefresh,
+  friendshipStatus,
+  onFriendStatusChange,
 }: MemberItemProps) => {
   const { classId } = useParams<{ classId: string }>();
+  const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
 
   const name = member.displayName || member.user_display_name || "Thành viên";
@@ -73,19 +79,27 @@ export const MemberItem = ({
   return (
     <div className="group flex items-center justify-between py-3.5 px-3 hover:bg-[var(--bg-surface-2)] rounded-2xl transition-all duration-300 border-b border-[var(--rule)] last:border-0 mb-1">
       <div className="flex items-center gap-4 min-w-0">
-        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--bg-paper)] shadow-sm ring-1 ring-[var(--rule-md)]">
+        <button
+          type="button"
+          onClick={() => member.userId && navigate(`/profile/${member.userId}`)}
+          className="w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--bg-paper)] shadow-sm ring-1 ring-[var(--rule-md)] shrink-0 hover:ring-[var(--primary)] transition-all"
+        >
           <img
             src={avatarSrc || fallbackAvatarUrl}
             alt={name}
             className="w-full h-full object-cover"
           />
-        </div>
+        </button>
 
         <div className="min-w-0 flex-1 ml-4">
           {/* Tên thành viên - luôn hiện đầy đủ */}
-          <p className="text-sm font-black text-[var(--ink-1)] leading-tight break-words">
+          <button
+            type="button"
+            onClick={() => member.userId && navigate(`/profile/${member.userId}`)}
+            className="text-left text-sm font-black text-[var(--ink-1)] hover:text-[var(--primary)] leading-tight break-words transition-colors"
+          >
             {name}
-          </p>
+          </button>
 
           {/* Hàng chứa Ngày gia nhập + Các Tags (Vai trò + Quyền) */}
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
@@ -115,7 +129,18 @@ export const MemberItem = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+      <div className="flex items-center gap-2 shrink-0">
+        {!isPending && friendshipStatus && member.userId && (
+          <FriendshipButton
+            targetUserId={Number(member.userId)}
+            status={friendshipStatus}
+            onStatusChange={(nextStatus) =>
+              onFriendStatusChange?.(Number(member.userId), nextStatus)
+            }
+            size="sm"
+          />
+        )}
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
         {isPending ? (
           /* Nút Duyệt/Từ chối giữ nguyên */
           <div className="flex gap-1">
@@ -154,6 +179,7 @@ export const MemberItem = ({
             </>
           )
         )}
+        </div>
       </div>
     </div>
   );

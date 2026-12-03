@@ -13,16 +13,17 @@ export const ProfilePage = () => {
   const { profile, documents, isLoading: isProfileLoading } = useProfile();
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">("newest");
 
-  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
-    null,
-  );
+    const targetUserId = routeUserId ? Number(routeUserId) : Number(currentUser?.id);
+    const isOwnProfile = !routeUserId || String(routeUserId) === String(currentUser?.id);
 
-  const {
-    fileDetail,
-    isLoading: isFileDetailLoading,
-    handleToggleLike,
-    handleDownload,
-  } = useDocumentDetail(selectedFileId);
+    const {
+        profile,
+        documents,
+        isLoading: isProfileLoading,
+        error,
+        refreshProfile,
+        updateRelationshipStatusLocal,
+    } = useProfile(targetUserId);
 
   const sortedDocuments = useMemo(() => {
     const list = [...(documents || [])];
@@ -46,13 +47,25 @@ export const ProfilePage = () => {
     );
   }
 
-  const handleOpenFile = (fileId: string | number) => {
-    setSelectedFileId(fileId);
-  };
+    const sortedDocuments = useMemo(() => {
+        const list = [...documents];
+        if (sortBy === "downloads") {
+            return list.sort((a, b) => b.downloads - a.downloads);
+        }
+        if (sortBy === "oldest") {
+            return list.sort((a, b) => a.id - b.id);
+        }
+        return list.sort((a, b) => b.id - a.id);
+    }, [documents, sortBy]);
 
-  const handleCloseViewer = () => {
-    setSelectedFileId(null);
-  };
+    if (isProfileLoading) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]" />
+                <p className="text-[var(--ink-2)] text-sm font-medium">Đang tải hồ sơ...</p>
+            </div>
+        );
+    }
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8 relative">
@@ -98,7 +111,6 @@ export const ProfilePage = () => {
                 <option value="name">Tên A - Z</option>
               </select>
             </div>
-          </div>
 
           {sortedDocuments.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -138,17 +150,5 @@ export const ProfilePage = () => {
         <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm flex justify-center items-center">
           <Loader2 className="animate-spin text-white" size={40} />
         </div>
-      )}
-
-      {fileDetail && !isFileDetailLoading && (
-        <DocumentViewerModal
-          isOpen={selectedFileId !== null}
-          onClose={handleCloseViewer}
-          file={fileDetail}
-          onDownload={handleDownload}
-          onToggleLike={handleToggleLike}
-        />
-      )}
-    </div>
-  );
+    );
 };
