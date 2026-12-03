@@ -1,15 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useHome } from "@features/home/hooks/useHome";
-import { Edit2, AlertTriangle} from "lucide-react";
+import {
+  Edit2,
+  AlertTriangle,
+  FolderKanban,
+  ArrowDown,
+  ArrowUp,
+} from "lucide-react";
 import { ClassStatus, ToastType } from "@shared/domain/enums";
 import { useAuth } from "@features/auth";
 import type { ClassItems } from "@features/home/types";
 import { useToastStore } from "@app/store";
-import { GroupBanner } from "@/features/home/components/GroupBanner";
 import { GroupCard } from "@/features/home/components/GroupCard";
 import { SuggestedGroups } from "@/features/home/components/SuggestedGroups";
-import { RecentDocuments } from "@/features/home/components/RecentDocuments";
 import { useSuggestedClasses } from "@features/home/hooks/useSuggestedClasses";
 
 export const HomePage = () => {
@@ -24,24 +28,21 @@ export const HomePage = () => {
     updateClassMutation,
     joinClassMutation,
   } = useHome();
-  const {
-    suggestedClasses,
-    isLoading: isSuggestedLoading,
-    refreshSuggested,
-    removeSuggestedClass,
-  } = useSuggestedClasses();
+  const { suggestedClasses, isLoading: isSuggestedLoading } =
+    useSuggestedClasses();
   const { user } = useAuth();
   const myClasses = classes || [];
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
-  // State quản lý hiển thị tối đa 6 lớp
   const [showAll, setShowAll] = useState(false);
+
   const showClasses = showAll ? myClasses : myClasses.slice(0, 6);
   const showToast = useToastStore((state) => state.showToast);
 
   useEffect(() => {
     const handleRefresh = () => refresh();
     window.addEventListener("refreshHomeClasses", handleRefresh);
-    return () => window.removeEventListener("refreshHomeClasses", handleRefresh);
+    return () =>
+      window.removeEventListener("refreshHomeClasses", handleRefresh);
   }, [refresh]);
 
   const [confirmModal, setConfirmModal] = useState<{
@@ -62,7 +63,11 @@ export const HomePage = () => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (openMenuId && menuContainerRef.current && !menuContainerRef.current.contains(event.target as Node)) {
+      if (
+        openMenuId &&
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target as Node)
+      ) {
         setOpenMenuId(null);
       }
     };
@@ -70,15 +75,18 @@ export const HomePage = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [openMenuId]);
 
-  const handleJoinSuggested = async (id: number, code: string) => {
+  const handleJoinSuggested = async (_id: number, code: string) => {
     try {
       await joinClassMutation(code);
       removeSuggestedClass(id);
       refresh();
       showToast("Gửi yêu cầu tham gia thành công!", ToastType.SUCCESS);
     } catch (error: any) {
-      showToast(error.message || "Không thể tham gia nhóm này", ToastType.ERROR);
-      throw error; 
+      showToast(
+        error.message || "Không thể tham gia nhóm này",
+        ToastType.ERROR,
+      );
+      throw error;
     }
   };
 
@@ -90,7 +98,12 @@ export const HomePage = () => {
   const handleEdit = (e: React.MouseEvent, item: ClassItems) => {
     e.stopPropagation();
     setOpenMenuId(null);
-    setEditModal({ isOpen: true, classId: item.id, name: item.name, description: item.description || "" });
+    setEditModal({
+      isOpen: true,
+      classId: item.id,
+      name: item.name,
+      description: item.description || "",
+    });
   };
 
   const handleSaveEdit = async () => {
@@ -101,7 +114,10 @@ export const HomePage = () => {
     }
     setIsProcessing(true);
     try {
-      await updateClassMutation(editModal.classId, { name: editModal.name, description: editModal.description });
+      await updateClassMutation(editModal.classId, {
+        name: editModal.name,
+        description: editModal.description,
+      });
       setEditModal({ isOpen: false, classId: null, name: "", description: "" });
       showToast("Cập nhật thông tin lớp thành công!", ToastType.SUCCESS);
     } catch (err: unknown) {
@@ -147,119 +163,164 @@ export const HomePage = () => {
       navigate(`/class/${item.id}/document`);
       return;
     }
-    showToast("Yêu cầu tham gia của bạn đang chờ chủ nhóm duyệt.", ToastType.WARNING);
+    showToast(
+      "Yêu cầu tham gia của bạn đang chờ chủ nhóm duyệt.",
+      ToastType.WARNING,
+    );
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-6 py-6" ref={menuContainerRef}>
-      
-      {/* 1. Header Banner */}
-      <GroupBanner />
-
-      {/* 2. Main Layout (Chia 2 Cột) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Cột Trái (Chiếm 2/3) */}
-        <div className="lg:col-span-2 flex flex-col gap-8">
-          <section>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-[var(--ink-1)]">Nhóm học của bạn</h2>
-              {myClasses.length > 6 && (
-                <button 
-                  onClick={() => setShowAll(!showAll)}
-                  className="text-sm text-[var(--primary)] font-bold hover:underline"
-                >
-                  {showAll ? "Thu gọn" : "Xem tất cả"}
-                </button>
-              )}
-            </div>
-
-            {isLoading && (
-              <div className="flex flex-col items-center justify-center py-20">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary)]"></div>
-                <p className="mt-3 text-[var(--ink-2)] text-sm">Đang đồng bộ dữ liệu lớp học...</p>
-              </div>
-            )}
-
+    <div
+      className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-14"
+      ref={menuContainerRef}
+    >
+      {/* Phần 1: Không gian học tập */}
+      <section>
+        <div className="flex items-end justify-between border-b-2 border-[var(--ink-1)] pb-3 mb-6">
+          <div className="flex items-center gap-2.5">
+            <FolderKanban size={20} className="text-[var(--primary)]" />
+            <h1 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
+              Không gian học tập
+            </h1>
             {!isLoading && myClasses.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {showClasses.map((item) => {
-                  const isAdmin = user?.id && item.owner_user_id && String(user.id) === String(item.owner_user_id);
-                  return (
-                    <GroupCard
-                      key={item.id}
-                      item={item}
-                      isAdmin={Boolean(isAdmin)}
-                      isOpenMenu={openMenuId === item.id}
-                      onToggleMenu={(e) => handleToggleMenu(e, item.id)}
-                      onEdit={(e) => handleEdit(e, item)}
-                      onDelete={(e) => handleDelete(e, item.id)}
-                      onLeave={(e) => handleLeave(e, item.id)}
-                      onClick={() => handleClassClick(item)}
-                    />
-                  );
-                })}
-              </div>
+              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--ink-1)] text-[var(--bg-surface)]">
+                {myClasses.length}
+              </span>
             )}
+          </div>
 
-            {!isLoading && myClasses.length === 0 && !error && (
-              <div className="text-center py-12 bg-[var(--bg-surface)] rounded-[var(--r-xl)] border border-[var(--rule)] p-6">
-                <div className="relative inline-block mb-4">
-                  <div className="w-16 h-16 bg-[var(--primary-fill)] rounded-[var(--r-full)] flex items-center justify-center text-3xl">🏫</div>
-                </div>
-                <p className="text-[var(--ink-2)] text-sm font-medium">Bạn chưa tham gia nhóm học nào.</p>
-              </div>
-            )}
-          </section>
-
-          {/* Gợi ý cho bạn */}
-          <SuggestedGroups 
-            suggestions={suggestedClasses}
-            isLoading={isSuggestedLoading}
-            onJoin={handleJoinSuggested}
-            onRefresh={refreshSuggested}
-          />
+          {myClasses.length > 6 && (
+            <button
+              onClick={() => setShowAll(!showAll)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--ink-1)] hover:text-[var(--primary)] transition-colors"
+            >
+              <span>
+                {showAll ? "Thu gọn" : `Xem tất cả (${myClasses.length})`}
+              </span>
+              {showAll ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+            </button>
+          )}
         </div>
 
-        {/* Cột Phải (Chiếm 1/3) */}
-        <RecentDocuments />
-      </div>
+        {isLoading && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="h-[220px] rounded-2xl border-2 border-[var(--rule)] bg-[var(--bg-surface)] animate-pulse" />
+            <div className="h-[220px] rounded-2xl border-2 border-[var(--rule)] bg-[var(--bg-surface)] animate-pulse" />
+            <div className="h-[220px] rounded-2xl border-2 border-[var(--rule)] bg-[var(--bg-surface)] animate-pulse" />
+          </div>
+        )}
 
-      {/* 3. Modals */}
+        {!isLoading && myClasses.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {showClasses.map((item) => {
+              const isAdmin =
+                user?.id &&
+                item.owner_user_id &&
+                String(user.id) === String(item.owner_user_id);
+              return (
+                <GroupCard
+                  key={item.id}
+                  item={item}
+                  isAdmin={Boolean(isAdmin)}
+                  isOpenMenu={openMenuId === item.id}
+                  onToggleMenu={(e) => handleToggleMenu(e, item.id)}
+                  onEdit={(e) => handleEdit(e, item)}
+                  onDelete={(e) => handleDelete(e, item.id)}
+                  onLeave={(e) => handleLeave(e, item.id)}
+                  onClick={() => handleClassClick(item)}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {!isLoading && myClasses.length === 0 && !error && (
+          <div className="py-16 px-6 rounded-2xl border-2 border-dashed border-[var(--ink-1)]/25 bg-[var(--bg-surface)] text-center">
+            <p className="text-xs font-bold uppercase tracking-widest text-[var(--ink-3)] mb-2">
+              Chưa có dữ liệu
+            </p>
+            <p className="text-base font-extrabold text-[var(--ink-1)]">
+              Bạn chưa tham gia nhóm học nào
+            </p>
+            <p className="text-xs text-[var(--ink-2)] mt-1">
+              Tạo nhóm mới ở thanh công cụ hoặc chọn một nhóm bên dưới để bắt
+              đầu.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Phần 2: Khám phá cộng đồng */}
+      <SuggestedGroups
+        suggestions={suggestedClasses}
+        isLoading={isSuggestedLoading}
+        onJoin={handleJoinSuggested}
+      />
+
+      {/* Hộp thoại xác nhận */}
       {confirmModal.isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-sm"
-          onClick={() => setConfirmModal({ isOpen: false, type: null, classId: null })}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
+          onClick={() =>
+            setConfirmModal({ isOpen: false, type: null, classId: null })
+          }
         >
           <div
-            className="bg-[var(--bg-surface)] w-full max-w-sm rounded-[var(--r-xl)] shadow-[var(--shadow-lg)] border border-[var(--rule)] overflow-hidden animate-in zoom-in-95"
+            className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] ring-1 ring-[var(--ink-1)]/10 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6">
-              <div className={`w-12 h-12 rounded-[var(--r-full)] flex items-center justify-center mb-4 ${confirmModal.type === "delete" ? "bg-[var(--red-fill)] text-[var(--red-text)]" : "bg-[var(--amber-fill)] text-[var(--amber-text)]"}`}>
-                <AlertTriangle size={24} />
+            {/* Phần nội dung với dải màu gradient nhẹ phía trên */}
+            <div
+              className={`p-6 pb-5 bg-gradient-to-b ${
+                confirmModal.type === "delete"
+                  ? "from-[var(--red)]/12 via-[var(--red)]/4 to-transparent"
+                  : "from-[var(--amber)]/15 via-[var(--amber)]/5 to-transparent"
+              }`}
+            >
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 ${
+                  confirmModal.type === "delete"
+                    ? "bg-[var(--red-fill)] text-[var(--red-text)]"
+                    : "bg-[var(--amber-fill)] text-[var(--amber-text)]"
+                }`}
+              >
+                <AlertTriangle size={22} />
               </div>
-              <h3 className="text-lg font-bold text-[var(--ink-1)] mb-2">
-                {confirmModal.type === "delete" ? "Xóa lớp học" : "Rời khỏi lớp học"}
-              </h3>
-              <p className="text-[var(--ink-2)] text-sm">
+
+              <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
                 {confirmModal.type === "delete"
-                  ? "Bạn có chắc chắn muốn xóa lớp học này không? Dữ liệu sẽ bị xóa vĩnh viễn."
-                  : "Bạn có chắc chắn muốn rời khỏi lớp học này?"}
+                  ? "Xóa lớp học?"
+                  : "Rời khỏi lớp học?"}
+              </h3>
+
+              <p className="text-[var(--ink-2)] text-xs leading-relaxed">
+                {confirmModal.type === "delete"
+                  ? "Bạn có chắc chắn muốn xóa lớp học này không? Toàn bộ dữ liệu sẽ bị xóa vĩnh viễn."
+                  : "Bạn có chắc chắn muốn rời khỏi lớp học này không?"}
               </p>
             </div>
-            <div className="px-6 py-4 bg-[var(--bg-surface-2)] flex items-center justify-end gap-3 border-t border-[var(--rule)]">
+
+            {/* Footer chia 2 nút cân đối */}
+            <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
               <button
-                onClick={() => setConfirmModal({ isOpen: false, type: null, classId: null })}
+                type="button"
+                onClick={() =>
+                  setConfirmModal({ isOpen: false, type: null, classId: null })
+                }
                 disabled={isProcessing}
-                className="px-4 py-2 text-sm font-bold text-[var(--ink-2)] hover:bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[var(--r-md)] transition-colors"
+                className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 rounded-xl transition-all"
               >
                 Hủy bỏ
               </button>
               <button
+                type="button"
                 onClick={handleConfirmAction}
                 disabled={isProcessing}
-                className={`px-4 py-2 text-sm font-bold text-white rounded-[var(--r-md)] transition-colors ${confirmModal.type === "delete" ? "bg-[var(--red)] hover:bg-[var(--red-text)]" : "bg-[var(--amber)] hover:bg-[var(--amber-text)]"}`}
+                className={`w-full py-2.5 text-xs font-bold text-white rounded-xl transition-all active:scale-95 ${
+                  confirmModal.type === "delete"
+                    ? "bg-[var(--red)] hover:bg-[var(--red-text)]"
+                    : "bg-[var(--amber)] hover:bg-[var(--amber-text)]"
+                }`}
               >
                 {confirmModal.type === "delete" ? "Xóa lớp" : "Rời lớp"}
               </button>
@@ -268,55 +329,152 @@ export const HomePage = () => {
         </div>
       )}
 
-      {editModal.isOpen && (
+      {/* Hộp thoại xác nhận */}
+      {confirmModal.isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-sm"
-          onClick={() => setEditModal({ ...editModal, isOpen: false })}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
+          onClick={() =>
+            setConfirmModal({ isOpen: false, type: null, classId: null })
+          }
         >
           <div
-            className="bg-[var(--bg-surface)] w-full max-w-md rounded-[var(--r-xl)] shadow-[var(--shadow-lg)] border border-[var(--rule)] overflow-hidden animate-in zoom-in-95"
+            className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[var(--rule)] flex items-center gap-2">
-              <div className="w-8 h-8 rounded-[var(--r-full)] bg-[var(--primary-fill)] flex items-center justify-center text-[var(--primary-text)]">
-                <Edit2 size={16} />
+            {/* Phần nội dung với dải màu gradient nhẹ phía trên */}
+            <div
+              className={`p-6 pb-5 bg-gradient-to-b ${
+                confirmModal.type === "delete"
+                  ? "from-[var(--red)]/12 via-[var(--red)]/4 to-transparent"
+                  : "from-[var(--amber)]/15 via-[var(--amber)]/5 to-transparent"
+              }`}
+            >
+              <div
+                className={`w-12 h-12 rounded-2xl border border-[var(--ink-1)]/15 flex items-center justify-center mb-4 ${
+                  confirmModal.type === "delete"
+                    ? "bg-[var(--red-fill)] text-[var(--red-text)]"
+                    : "bg-[var(--amber-fill)] text-[var(--amber-text)]"
+                }`}
+              >
+                <AlertTriangle size={22} />
               </div>
-              <h3 className="text-lg font-bold text-[var(--ink-1)]">Chỉnh sửa lớp học</h3>
+
+              <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
+                {confirmModal.type === "delete"
+                  ? "Xóa lớp học?"
+                  : "Rời khỏi lớp học?"}
+              </h3>
+
+              <p className="text-[var(--ink-2)] text-xs leading-relaxed">
+                {confirmModal.type === "delete"
+                  ? "Bạn có chắc chắn muốn xóa lớp học này không? Toàn bộ dữ liệu sẽ bị xóa vĩnh viễn."
+                  : "Bạn có chắc chắn muốn rời khỏi lớp học này không?"}
+              </p>
             </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-bold text-[var(--ink-1)] mb-1">Tên lớp *</label>
-                <input
-                  type="text"
-                  value={editModal.name}
-                  onChange={(e) => setEditModal({ ...editModal, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--rule-md)] text-[var(--ink-1)] rounded-[var(--r-md)] focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-[var(--ink-1)] mb-1">Mô tả</label>
-                <textarea
-                  value={editModal.description}
-                  onChange={(e) => setEditModal({ ...editModal, description: e.target.value })}
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--rule-md)] text-[var(--ink-1)] rounded-[var(--r-md)] focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
-                  rows={3}
-                ></textarea>
-              </div>
-            </div>
-            <div className="px-6 py-4 bg-[var(--bg-surface-2)] flex items-center justify-end gap-3 border-t border-[var(--rule)]">
+
+            {/* Footer chia 2 nút cân đối */}
+            <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
               <button
-                onClick={() => setEditModal({ ...editModal, isOpen: false })}
+                type="button"
+                onClick={() =>
+                  setConfirmModal({ isOpen: false, type: null, classId: null })
+                }
                 disabled={isProcessing}
-                className="px-4 py-2 text-sm font-bold text-[var(--ink-2)] hover:bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[var(--r-md)] transition-colors"
+                className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
               >
                 Hủy bỏ
               </button>
               <button
+                type="button"
+                onClick={handleConfirmAction}
+                disabled={isProcessing}
+                className={`w-full py-2.5 text-xs font-bold text-white border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95 ${
+                  confirmModal.type === "delete"
+                    ? "bg-[var(--red)] hover:bg-[var(--red-text)]"
+                    : "bg-[var(--amber)] hover:bg-[var(--amber-text)]"
+                }`}
+              >
+                {confirmModal.type === "delete" ? "Xóa lớp" : "Rời lớp"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hộp thoại chỉnh sửa */}
+      {editModal.isOpen && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
+          onClick={() => setEditModal({ ...editModal, isOpen: false })}
+        >
+          <div
+            className="bg-[var(--bg-surface)] w-full max-w-md rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header có dải gradient nhẹ */}
+            <div className="px-6 pt-6 pb-4 bg-gradient-to-b from-[var(--primary)]/10 via-[var(--primary)]/3 to-transparent flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--ink-1)]/15 flex items-center justify-center shrink-0">
+                <Edit2 size={20} />
+              </div>
+              <div>
+                <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
+                  Chỉnh sửa thông tin nhóm
+                </h3>
+                <p className="text-xs text-[var(--ink-2)] mt-0.5">
+                  Cập nhật tên và mô tả hiển thị của lớp học
+                </p>
+              </div>
+            </div>
+
+            {/* Form nhập liệu */}
+            <div className="px-6 py-4 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
+                  Tên nhóm *
+                </label>
+                <input
+                  type="text"
+                  value={editModal.name}
+                  onChange={(e) =>
+                    setEditModal({ ...editModal, name: e.target.value })
+                  }
+                  placeholder="Nhập tên nhóm..."
+                  className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
+                  Mô tả
+                </label>
+                <textarea
+                  value={editModal.description}
+                  onChange={(e) =>
+                    setEditModal({ ...editModal, description: e.target.value })
+                  }
+                  placeholder="Nhập mô tả ngắn gọn về nhóm..."
+                  className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all resize-none [color-scheme:light_dark]"
+                  rows={3}
+                />
+              </div>
+            </div>
+
+            {/* Footer chia 2 nút cân đối */}
+            <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setEditModal({ ...editModal, isOpen: false })}
+                disabled={isProcessing}
+                className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
                 onClick={handleSaveEdit}
                 disabled={isProcessing}
-                className="px-4 py-2 text-sm font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-[var(--r-md)] transition-colors shadow-[var(--shadow-sm)]"
+                className="w-full py-2.5 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95"
               >
-                Lưu thay đổi
+                {isProcessing ? "Đang lưu..." : "Lưu thay đổi"}
               </button>
             </div>
           </div>

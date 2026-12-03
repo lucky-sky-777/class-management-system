@@ -5,6 +5,7 @@ import type {
   DocumentResponseDto,
   DocumentMetadataResponseDto,
   TagResponse,
+  SearchDocumentParams,
 } from "@features/document/types";
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
@@ -287,5 +288,16 @@ export const classDocumentsAPI = {
       `document-bookmarks/documents/${documentId}`,
       {},
     );
+  },
+
+  // --- SEARCH DOCUMENT ---
+  searchDocuments: async (
+    params: SearchDocumentParams,
+  ): Promise<ResponseDTO<DocumentResponseDto[]>> => {
+    return apiClient.get<ResponseDTO<DocumentResponseDto[]>>("/search", {
+      axiosConfig: {
+        params,
+      },
+    });
   },
 };

@@ -4,14 +4,13 @@ import { useParams } from "react-router-dom";
 import { useMembers } from "@features/member/hooks/useMembers";
 import { useAuth } from "@features/auth";
 import { memberAPI } from "@features/member/api";
-import { UserCheck } from "lucide-react";
+import { UserCheck, AlertTriangle } from "lucide-react";
 import { GroupSection } from "@features/member/pages/GroupSection";
 import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
 import { ToastType, PermissionCode } from "@shared/domain/enums";
 import { MemberPermissionsModal } from "@features/member/pages/MemberPermissionsModal";
-import { Modal } from "@shared/components/ui/Modal";
-import { useFriendBatchStatus } from "@features/friend";
+import { createPortal } from "react-dom";
 
 export const MemberPage = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -240,33 +239,56 @@ export const MemberPage = () => {
         isSubmitting={isSubmittingPermissions}
       />
 
-      {/* MODAL XÁC NHẬN XÓA (Tích hợp thẳng vào MemberPage) */}
-      <Modal
-        isOpen={confirmDelete.isOpen}
-        onClose={() => setConfirmDelete({ isOpen: false, userId: null })}
-        title="Xác nhận xóa thành viên"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-[var(--ink-2)]">
-            Bạn có chắc chắn muốn xóa học sinh này khỏi lớp học? Hành động này
-            không thể hoàn tác.
-          </p>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setConfirmDelete({ isOpen: false, userId: null })}
-              className="flex-1 py-2 rounded-xl bg-[var(--bg-surface-2)] text-[var(--ink-2)] font-bold text-xs hover:bg-[var(--rule-md)] transition-colors"
+      {/* MODAL XÁC NHẬN XÓA THÀNH VIÊN */}
+      {confirmDelete.isOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
+            onClick={() => setConfirmDelete({ isOpen: false, userId: null })}
+          >
+            <div
+              className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
             >
-              Hủy bỏ
-            </button>
-            <button
-              onClick={executeKick}
-              className="flex-1 py-2 rounded-xl bg-[var(--red)] text-white font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95"
-            >
-              Xác nhận xóa
-            </button>
-          </div>
-        </div>
-      </Modal>
+              {/* Phần nội dung với dải màu gradient đỏ nhẹ phía trên */}
+              <div className="p-6 pb-5 bg-gradient-to-b from-[var(--red)]/12 via-[var(--red)]/4 to-transparent">
+                <div className="w-12 h-12 rounded-2xl bg-[var(--red-fill)] text-[var(--red-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mb-4">
+                  <AlertTriangle size={22} />
+                </div>
+
+                <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
+                  Xác nhận xóa thành viên?
+                </h3>
+
+                <p className="text-[var(--ink-2)] text-xs leading-relaxed">
+                  Bạn có chắc chắn muốn xóa thành viên này khỏi lớp học không?
+                  Hành động này không thể hoàn tác.
+                </p>
+              </div>
+
+              {/* Footer chia 2 nút cân đối */}
+              <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfirmDelete({ isOpen: false, userId: null })
+                  }
+                  className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="button"
+                  onClick={executeKick}
+                  className="w-full py-2.5 text-xs font-bold text-white bg-[var(--red)] hover:bg-[var(--red-text)] border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95"
+                >
+                  Xác nhận xóa
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };

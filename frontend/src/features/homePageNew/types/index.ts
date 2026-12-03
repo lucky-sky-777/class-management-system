@@ -6,7 +6,7 @@ export interface SearchDocument {
   authorId?: number;
   date: string;
   downloads: string | number;
-  fileExtension: string; 
+  fileExtension: string;
 }
 
 export interface DocumentResponseDto {
@@ -23,4 +23,13 @@ export interface DocumentResponseDto {
   creator_avatar_url?: string;
   created_at?: string;
   status?: string;
+}
+
+export interface SearchParams {
+  q: string;
+  classId?: number;
+  directoryId?: number;
+  documentId?: number;
+  limit?: number;
+  minSimilarity?: number;
 }

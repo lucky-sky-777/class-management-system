@@ -122,6 +122,7 @@ export interface DocumentBookmarkResponseDto {
 // ==========================================
 export interface RagAskRequestDto {
   question: string;
+  useHyde: boolean;
 }
 
 export interface AskContextualQuestionRequestDto {
@@ -141,4 +142,13 @@ export interface ApiResponse<T> {
   code?: number;
   message: string;
   data: T;
+}
+//search
+export interface SearchDocumentParams {
+  q: string;
+  classId?: string | number;
+  directoryId?: string | number;
+  documentId?: string | number;
+  limit?: number;
+  minSimilarity?: number;
 }
