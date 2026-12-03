@@ -4,12 +4,14 @@ import {
   Lock,
   KeyRound,
   ShieldCheck,
-  Loader2,
   ArrowLeft,
   Eye,
   EyeOff,
 } from "lucide-react";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
+import { Button } from "@shared/components/Button";
 
 export const ChangePasswordPage = () => {
   const navigate = useNavigate();
@@ -18,6 +20,7 @@ export const ChangePasswordPage = () => {
     isLoading: apiLoading,
     error: apiError,
   } = useAuthInternal();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [formData, setFormData] = useState({
     oldPassword: "",
@@ -31,8 +34,13 @@ export const ChangePasswordPage = () => {
     e.preventDefault();
     setLocalError("");
 
+    if (formData.newPassword.length < 6) {
+      setLocalError("Mật khẩu mới phải có ít nhất 6 ký tự.");
+      return;
+    }
+
     if (formData.newPassword !== formData.confirmPassword) {
-      setLocalError("Mật khẩu mới không khớp!");
+      setLocalError("Mật khẩu mới không khớp.");
       return;
     }
 
@@ -41,95 +49,126 @@ export const ChangePasswordPage = () => {
       formData.newPassword,
     );
     if (success) {
-      alert("Đổi mật khẩu thành công!");
+      showToast("Đổi mật khẩu thành công!", ToastType.SUCCESS);
       navigate("/");
     }
   };
 
-  // Helper render input để code gọn gàng
-  const renderInput = (
-    label: string,
-    field: "oldPassword" | "newPassword" | "confirmPassword",
-    icon: React.ReactNode,
-    typeKey: "old" | "new" | "confirm",
-  ) => (
-    <div className="space-y-1.5">
-      <label className="text-xs font-bold text-[var(--ink-2)] uppercase tracking-wider">
-        {label}
-      </label>
-      <div className="relative">
-        <div className="absolute left-3 top-3 text-[var(--ink-3)]">{icon}</div>
-        <input
-          type={show[typeKey] ? "text" : "password"}
-          required
-          className="input-field w-full pl-10 pr-10 py-2.5 rounded-[var(--r-md)] text-sm outline-none"
-          value={formData[field]}
-          onChange={(e) =>
-            setFormData({ ...formData, [field]: e.target.value })
-          }
-        />
-        <button
-          type="button"
-          onClick={() => setShow({ ...show, [typeKey]: !show[typeKey] })}
-          className="absolute right-3 top-3 text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-        >
-          {show[typeKey] ? <EyeOff size={16} /> : <Eye size={16} />}
-        </button>
-      </div>
-    </div>
-  );
+  const fields: Array<{
+    id: string;
+    label: string;
+    field: "oldPassword" | "newPassword" | "confirmPassword";
+    icon: React.ReactNode;
+    typeKey: "old" | "new" | "confirm";
+    autoComplete: string;
+  }> = [
+    {
+      id: "old-password",
+      label: "Mật khẩu hiện tại",
+      field: "oldPassword",
+      icon: <Lock size={16} />,
+      typeKey: "old",
+      autoComplete: "current-password",
+    },
+    {
+      id: "new-password",
+      label: "Mật khẩu mới",
+      field: "newPassword",
+      icon: <KeyRound size={16} />,
+      typeKey: "new",
+      autoComplete: "new-password",
+    },
+    {
+      id: "confirm-password",
+      label: "Xác nhận mật khẩu mới",
+      field: "confirmPassword",
+      icon: <ShieldCheck size={16} />,
+      typeKey: "confirm",
+      autoComplete: "new-password",
+    },
+  ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-paper)] p-4">
-      <div className="w-full max-w-md bg-[var(--bg-surface)] p-8 rounded-[var(--r-lg)] shadow-[var(--shadow-lg)] border border-[var(--rule)]">
-        <button
+    <div className="max-w-lg mx-auto py-8 px-4 sm:px-6 animate-fade-up">
+      <div className="mb-4">
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-sm text-[var(--ink-2)] hover:text-[var(--ink-1)] mb-6 transition-colors"
+          leftIcon={<ArrowLeft size={16} />}
         >
-          <ArrowLeft size={16} /> Quay lại
-        </button>
+          Quay lại
+        </Button>
+      </div>
 
-        <h2 className="text-2xl font-black text-[var(--ink-1)] mb-6">
-          Đổi mật khẩu
-        </h2>
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h1 className="text-xl font-serif font-semibold text-[var(--ink-1)]">
+              Đổi mật khẩu
+            </h1>
+            <p className="text-xs text-[var(--ink-3)] mt-1">
+              Cập nhật mật khẩu để bảo vệ tài khoản của bạn
+            </p>
+          </div>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="card-body space-y-4">
           {(localError || apiError) && (
-            <div className="p-3 text-xs font-bold text-[var(--red-text)] bg-[var(--red-fill)] rounded-md border border-[var(--red-border)]">
+            <div
+              role="alert"
+              className="p-3 text-xs font-medium text-[var(--red-text)] bg-[var(--red-fill)] rounded-[var(--r-md)] border border-[var(--red-border)]"
+            >
               {localError || apiError}
             </div>
           )}
 
-          {renderInput(
-            "Mật khẩu hiện tại",
-            "oldPassword",
-            <Lock size={18} />,
-            "old",
-          )}
-          {renderInput(
-            "Mật khẩu mới",
-            "newPassword",
-            <KeyRound size={18} />,
-            "new",
-          )}
-          {renderInput(
-            "Xác nhận mật khẩu mới",
-            "confirmPassword",
-            <ShieldCheck size={18} />,
-            "confirm",
-          )}
+          {fields.map(({ id, label, field, icon, typeKey, autoComplete }) => (
+            <div key={id} className="flex flex-col gap-1.5">
+              <label htmlFor={id} className="input-label">
+                {label}
+              </label>
+              <div className="input-field">
+                <span className="text-[var(--ink-3)] shrink-0" aria-hidden="true">
+                  {icon}
+                </span>
+                <input
+                  id={id}
+                  name={field}
+                  type={show[typeKey] ? "text" : "password"}
+                  autoComplete={autoComplete}
+                  required
+                  placeholder="••••••••"
+                  value={formData[field]}
+                  onChange={(e) =>
+                    setFormData({ ...formData, [field]: e.target.value })
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShow((prev) => ({ ...prev, [typeKey]: !prev[typeKey] }))
+                  }
+                  aria-label={show[typeKey] ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`}
+                  className="text-[var(--ink-3)] hover:text-[var(--ink-1)] p-1 rounded transition-colors shrink-0"
+                >
+                  {show[typeKey] ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+          ))}
 
-          <button
-            type="submit"
-            disabled={apiLoading}
-            className="w-full mt-4 py-3 bg-[var(--primary)] text-white font-bold rounded-[var(--r-md)] hover:opacity-90 flex items-center justify-center gap-2 transition-all"
-          >
-            {apiLoading ? (
-              <Loader2 size={18} className="animate-spin" />
-            ) : (
-              "Xác nhận đổi mật khẩu"
-            )}
-          </button>
+          <div className="pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={apiLoading}
+              className="w-full"
+            >
+              {apiLoading ? "Đang cập nhật…" : "Xác nhận đổi mật khẩu"}
+            </Button>
+          </div>
         </form>
       </div>
     </div>

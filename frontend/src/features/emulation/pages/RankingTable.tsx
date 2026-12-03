@@ -9,7 +9,6 @@ interface RankingTableProps {
 }
 
 export const RankingTable = ({ title, rows }: RankingTableProps) => {
-  // Sắp xếp thứ tự hiển thị bục từ trái qua phải chuẩn quốc tế: Hạng 2 - Hạng 1 - Hạng 3
   const podiumOrder = [
     rows.find((r) => r.rank === 2),
     rows.find((r) => r.rank === 1),
@@ -26,74 +25,63 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* TIÊU ĐỀ BIỂU ĐỒ */}
+    <div className="space-y-4 animate-fade-in">
       <div className="flex items-center gap-2 px-1">
-        <div className="w-1 h-4 bg-[var(--warm-400)] rounded-full" />
-        <h3 className="text-xs md:text-sm font-black uppercase tracking-widest text-[var(--ink-1)]">
+        <span className="w-1 h-4 bg-[var(--primary)] rounded-full" aria-hidden="true" />
+        <h2 className="text-sm font-sans font-bold uppercase tracking-wider text-[var(--ink-1)]">
           {title}
-        </h3>
+        </h2>
       </div>
 
-      {/* 1. KHU VỰC BỤC VINH QUANG (PODIUM BOX) */}
-      <div className="flex items-end justify-center gap-3 md:gap-6 pt-16 pb-12 px-4 bg-surface rounded-2xl border border-[var(--rule)] shadow-xs relative overflow-hidden">
-        {/* Đường line viền mờ trang trí phía trên bục */}
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[var(--warm-400)] to-transparent opacity-20" />
-
+      {/* Podium */}
+      <div className="card flex items-end justify-center gap-3 md:gap-5 pt-10 pb-6 px-4">
         {podiumOrder.map((team) => {
           if (!team) return null;
           const isTop1 = team.rank === 1;
-
-          // Chiều cao bục giật cấp nhịp nhàng
           const podiumHeight = isTop1
-            ? "h-36 md:h-44"
+            ? "h-32 md:h-40"
             : team.rank === 2
-              ? "h-26 md:h-32"
+              ? "h-24 md:h-28"
               : "h-20 md:h-24";
 
           return (
             <div
               key={team.teamId}
-              className="flex flex-col items-center flex-1 max-w-[140px] group"
+              className="flex flex-col items-center flex-1 max-w-[130px]"
             >
-              {/* Huy hiệu/Huy chương nổi bật, hover vào sẽ phóng to nhẹ */}
-              <div className="relative mb-3 transition-transform group-hover:scale-110 duration-300">
+              <div className="mb-2.5">
                 <img
                   src={getMedal(team.rank)!}
                   alt={`Hạng ${team.rank}`}
-                  className={`${isTop1 ? "w-16 h-16 md:w-20 md:h-20" : "w-12 h-12 md:w-14 md:h-14"} object-contain drop-shadow-lg`}
+                  className={`${
+                    isTop1
+                      ? "w-14 h-14 md:w-16 md:h-16"
+                      : "w-11 h-11 md:w-12 md:h-12"
+                  } object-contain`}
                 />
               </div>
 
-              {/* Thân Cột bục: Hạng 1 phủ màu Xanh Thương hiệu nổi bật, Hạng 2 & 3 phủ màu xám nền nhạt */}
               <div
-                className={`w-full rounded-t-2xl flex flex-col items-center justify-end pb-4 transition-all duration-500 shadow-xs ${podiumHeight} ${
+                className={`w-full rounded-t-[var(--r-xl)] flex flex-col items-center justify-end pb-3 ${podiumHeight} ${
                   isTop1
-                    ? "bg-gradient-to-b from-[var(--warm-400)] to-[var(--warm-600)]"
-                    : "bg-[var(--bg-surface-2)] dark:bg-[var(--bg-surface-3)] border-t border-x border-[var(--rule)]"
+                    ? "bg-[var(--primary)] text-white"
+                    : "bg-[var(--bg-surface-2)] border-t border-x border-[var(--rule)] text-[var(--ink-1)]"
                 }`}
               >
                 <span
-                  className={`text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
-                    isTop1
-                      ? "text-[var(--warm-fill)] opacity-80"
-                      : "text-[var(--ink-3)]"
+                  className={`text-[10px] font-semibold uppercase tracking-wider mb-0.5 ${
+                    isTop1 ? "text-white/80" : "text-[var(--ink-3)]"
                   }`}
                 >
-                  Pts
+                  Điểm
                 </span>
-                <span
-                  className={`text-xl md:text-2xl font-mono font-black [font-variant-numeric:lining-nums] ${
-                    isTop1 ? "text-white" : "text-[var(--ink-1)]"
-                  }`}
-                >
+                <span className="text-lg md:text-xl font-mono font-bold tabular-nums">
                   {team.points}
                 </span>
               </div>
 
-              {/* TÊN TỔ (Đặt dưới chân cột) */}
-              <div className="mt-3 text-center">
-                <span className="text-xs font-bold text-[var(--ink-1)] uppercase tracking-tight">
+              <div className="mt-2.5 text-center">
+                <span className="text-xs font-semibold text-[var(--ink-1)]">
                   Tổ {team.teamId}
                 </span>
               </div>
@@ -102,34 +90,33 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
         })}
       </div>
 
-      {/* 2. CÁC TỔ XẾP HẠNG CÒN LẠI (DẠNG GRID BENTO) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {others.map((team) => (
-          <div
-            key={team.teamId}
-            className="flex items-center justify-between p-3.5 bg-surface rounded-xl border border-[var(--rule)] hover:border-[var(--rule-lg)] hover:shadow-xs transition-all group"
-          >
-            <div className="flex items-center gap-3">
-              {/* Vòng tròn số thứ tự hạng, hover chuột vào sẽ đảo ngược màu cực bắt mắt */}
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface-2)] flex items-center justify-center font-mono font-black text-xs text-[var(--ink-2)] border border-[var(--rule)] group-hover:bg-[var(--ink-1)] group-hover:text-surface transition-colors">
-                #{team.rank}
+      {others.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {others.map((team) => (
+            <div
+              key={team.teamId}
+              className="card flex items-center justify-between p-3.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-[var(--r-md)] bg-[var(--bg-surface-2)] flex items-center justify-center font-mono font-semibold text-xs text-[var(--ink-2)] border border-[var(--rule)] tabular-nums">
+                  #{team.rank}
+                </div>
+                <span className="text-xs font-semibold text-[var(--ink-1)]">
+                  Tổ {team.teamId}
+                </span>
               </div>
-              <span className="text-xs font-bold text-[var(--ink-1)] uppercase tracking-tight">
-                Tổ {team.teamId}
-              </span>
+              <div className="text-right tabular-nums">
+                <span className="text-sm font-mono font-bold text-[var(--primary-text)]">
+                  {team.points}
+                </span>
+                <span className="text-[10px] block text-[var(--ink-3)]">
+                  Điểm
+                </span>
+              </div>
             </div>
-            <div className="text-right">
-              {/* Điểm số ăn theo font-mono sọc hiện đại, không sợ trồi sụt số */}
-              <span className="text-sm font-mono font-black [font-variant-numeric:lining-nums] text-[var(--warm-400)]">
-                {team.points}
-              </span>
-              <span className="text-[9px] block font-bold text-[var(--ink-3)] uppercase tracking-wider">
-                Điểm
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

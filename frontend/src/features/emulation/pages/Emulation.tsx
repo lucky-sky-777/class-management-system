@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { AlertTriangle, BookOpen } from "lucide-react";
 import { useEmulation } from "@features/emulation/hooks/useEmulation";
 import { RankingTable } from "@features/emulation/pages/RankingTable";
 import { HistoryTable } from "@features/emulation/pages/HistoryTable";
@@ -8,6 +9,8 @@ import { Modal } from "@shared/components/ui/Modal";
 import type { WeekItem } from "@features/emulation/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+import { PageLoader } from "@shared/components/ui/PageLoader";
+import { Button } from "@shared/components/Button";
 
 export const Emulation = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -17,7 +20,6 @@ export const Emulation = () => {
     isLoading,
     filters,
     weeks,
-    // canEdit,
     setFilters,
     addGroup,
     addPoint,
@@ -31,6 +33,7 @@ export const Emulation = () => {
 
   const [selectedTeam, setSelectedTeam] = useState(1);
   const [showPointModal, setShowPointModal] = useState(false);
+  const [showRulesModal, setShowRulesModal] = useState(false);
   const [pointForm, setPointForm] = useState<{
     content: string;
     points: number | string;
@@ -40,25 +43,16 @@ export const Emulation = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // State quản lý xóa tổ
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [groupToDelete, setGroupToDelete] = useState<number | null>(null);
   const showToast = useToastStore((state) => state.showToast);
 
-  // Early Return kiểm tra đang tải dữ liệu
   if (isLoading || !data) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">Đang tải thi đua...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader label="Đang tải dữ liệu thi đua…" />;
   }
 
-  // Hàm xử lý ghi điểm
-  const handleSubmitPoint = async () => {
+  const handleSubmitPoint = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const pointsToSubmit = Number(pointForm.points);
     if (!pointForm.content.trim()) {
       showToast("Vui lòng nhập nội dung!", ToastType.WARNING);
@@ -71,7 +65,6 @@ export const Emulation = () => {
 
     try {
       setIsSubmitting(true);
-
       const result = await addPoint(
         selectedTeam,
         pointForm.content,
@@ -98,15 +91,18 @@ export const Emulation = () => {
 
   return (
     <div className="space-y-6 animate-fade-in pb-10">
-      {/* THANH BỘ LỌC VÀ TIỆN ÍCH */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center py-2 px-1 gap-4">
-        {/* Cụm chọn tuần học */}
-        <div className="flex items-center gap-3 bg-[var(--bg-surface)] p-2 px-4 rounded-xl border border-[var(--rule)] shadow-2xs">
-          <span className="text-[10px] text-[var(--ink-3)] font-black uppercase tracking-widest">
+      {/* Filter Bar */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div className="flex items-center gap-2.5 bg-[var(--bg-surface)] px-3.5 py-2 rounded-[var(--r-lg)] border border-[var(--rule)] shadow-[var(--shadow-xs)]">
+          <label
+            htmlFor="emulation-week-select"
+            className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wider shrink-0"
+          >
             Tuần:
-          </span>
+          </label>
           <select
-            className="text-xs font-bold bg-transparent text-[var(--ink-1)] border-none p-0 cursor-pointer outline-none focus:ring-0"
+            id="emulation-week-select"
+            className="text-xs sm:text-sm font-semibold bg-transparent text-[var(--ink-1)] border-none p-0 cursor-pointer outline-none"
             value={filters.startDate}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
               const selected = (weeks as WeekItem[]).find(
@@ -121,25 +117,26 @@ export const Emulation = () => {
             }}
           >
             {(weeks as WeekItem[]).map((w) => (
-              <option
-                key={w.week}
-                value={w.start_at}
-                className="bg-[var(--bg-surface)] text-[var(--ink-1)]"
-              >
-                Tuần {w.week} ({w.formatted_start_at} - {w.formatted_end_at})
-                {w.is_current_week ? " • Hiện tại" : ""}
+              <option key={w.week} value={w.start_at}>
+                Tuần {w.week} ({w.formatted_start_at} – {w.formatted_end_at})
+                {w.is_current_week ? " · Hiện tại" : ""}
               </option>
             ))}
           </select>
         </div>
 
-        {/* NÚT NỘI QUY */}
-        <button className="bg-[var(--sage-fill)] text-[var(--sage-text)] border border-[var(--sage-border)] px-4 py-1.5 rounded-full font-bold text-[10px] uppercase tracking-wider hover:opacity-90 transition-all active:scale-95 shadow-2xs">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setShowRulesModal(true)}
+          leftIcon={<BookOpen size={15} className="text-[var(--teal)]" />}
+          className="border-[var(--teal-border)] bg-[var(--teal-fill)] text-[var(--teal-text)]"
+        >
           Nội quy thi đua
-        </button>
+        </Button>
       </div>
 
-      {/* KHU VỰC SIDEBAR VÀ LỊCH SỬ BẢNG ĐIỂM */}
+      {/* Group Sidebar & History */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         <div className="lg:col-span-1">
           <GroupSidebar
@@ -147,7 +144,6 @@ export const Emulation = () => {
             groups={groups}
             selectedTeam={selectedTeam}
             setSelectedTeam={setSelectedTeam}
-            // canEdit={canEdit}
             addGroup={addGroup}
             editGroup={editGroup}
             setShowDeleteModal={setShowDeleteModal}
@@ -158,23 +154,22 @@ export const Emulation = () => {
           />
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-3 min-w-0">
           <HistoryTable
             selectedTeam={selectedTeam}
             history={data.history}
-            // canEdit={canEdit}
             onOpenPointModal={() => setShowPointModal(true)}
           />
         </div>
       </div>
 
-      {/* KHU VỰC BẢNG XẾP HẠNG THI ĐUA */}
+      {/* Rankings */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <RankingTable title="Xếp hạng tuần" rows={data.weeklyRanking} />
         <RankingTable title="Xếp hạng tháng" rows={data.monthlyRanking} />
       </div>
 
-      {/* MODAL GHI ĐIỂM */}
+      {/* Point Modal */}
       <Modal
         isOpen={showPointModal}
         onClose={() => {
@@ -182,32 +177,38 @@ export const Emulation = () => {
           setPointForm({ content: "", points: 0 });
         }}
         title={`Ghi điểm Tổ ${selectedTeam}`}
+        size="sm"
       >
-        <div className="space-y-5 p-1">
-          <div>
-            <label className="text-[10px] font-black text-[var(--ink-3)] uppercase tracking-widest mb-1.5 block">
+        <form onSubmit={handleSubmitPoint} className="space-y-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="point-content" className="input-label">
               Nội dung vi phạm / Khen thưởng
             </label>
-            <input
-              type="text"
-              className="w-full bg-[var(--bg-surface-2)] border border-[var(--rule-md)] rounded-lg p-3 text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-3)] focus:border-[var(--warm-400)] outline-none transition-all"
-              placeholder="Ví dụ: Hăng hái xây dựng bài..."
-              value={pointForm.content}
-              onChange={(e) =>
-                setPointForm({ ...pointForm, content: e.target.value })
-              }
-            />
+            <div className="input-field">
+              <input
+                id="point-content"
+                type="text"
+                placeholder="Ví dụ: Hăng hái xây dựng bài…"
+                value={pointForm.content}
+                onChange={(e) =>
+                  setPointForm({ ...pointForm, content: e.target.value })
+                }
+                required
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="text-[10px] font-black text-[var(--ink-3)] uppercase tracking-widest mb-1.5 block">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="point-value" className="input-label">
               Số điểm (+ cộng, - trừ)
             </label>
-            <div className="relative">
+            <div className="input-field">
               <input
+                id="point-value"
                 type="text"
-                className="w-full bg-[var(--bg-surface-2)] border border-[var(--rule-md)] rounded-lg p-3 pl-4 text-sm font-bold text-[var(--ink-1)] placeholder:text-[var(--ink-3)] focus:border-[var(--warm-400)] outline-none transition-all"
-                placeholder="Nhập ví dụ: 10 hoặc -5"
+                inputMode="numeric"
+                className="font-mono font-semibold"
+                placeholder="Ví dụ: 10 hoặc -5"
                 value={pointForm.points === 0 ? "" : pointForm.points}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -215,64 +216,86 @@ export const Emulation = () => {
                     setPointForm({ ...pointForm, points: val });
                   }
                 }}
-                onKeyDown={(e) => e.key === "Enter" && handleSubmitPoint()}
               />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--ink-3)] uppercase">
-                Points
-              </div>
+              <span className="text-xs font-medium text-[var(--ink-3)] shrink-0">
+                Điểm
+              </span>
             </div>
           </div>
 
-          <div className="flex gap-3 pt-2">
-            <button
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
               disabled={isSubmitting}
               onClick={() => {
                 setShowPointModal(false);
                 setPointForm({ content: "", points: 0 });
               }}
-              className="flex-1 py-2.5 bg-[var(--bg-surface-3)] text-[var(--ink-2)] rounded-lg font-bold text-xs hover:bg-[var(--ink-4)] hover:text-[var(--ink-1)] transition-colors"
             >
-              HỦY BỎ
-            </button>
-            <button
-              disabled={isSubmitting}
-              onClick={handleSubmitPoint}
-              className="flex-1 py-2.5 bg-[var(--warm-400)] hover:bg-[var(--warm-600)] text-white rounded-lg font-bold text-xs shadow-xs transition-all active:scale-95"
-            >
-              XÁC NHẬN GHI
-            </button>
+              Hủy bỏ
+            </Button>
+            <Button type="submit" variant="primary" isLoading={isSubmitting}>
+              Xác nhận ghi
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Rules Modal */}
+      <Modal
+        isOpen={showRulesModal}
+        onClose={() => setShowRulesModal(false)}
+        title="Nội quy thi đua lớp học"
+        size="md"
+      >
+        <div className="space-y-3 text-sm text-[var(--ink-2)] leading-relaxed">
+          <p>
+            Điểm thi đua được tính theo từng tuần và tổng hợp theo tháng để ghi
+            nhận tinh thần học tập, kỷ luật và đóng góp của từng tổ.
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>Đi học đúng giờ, tích cực phát biểu, tham gia hoạt động lớp được cộng điểm thưởng.</li>
+            <li>Đi muộn, vắng không phép hoặc vi phạm nội quy lớp học sẽ bị trừ điểm tương ứng.</li>
+            <li>Ban cán sự lớp chịu trách nhiệm ghi nhận minh bạch và công khai trong bảng lịch sử.</li>
+          </ul>
+          <div className="flex justify-end pt-3">
+            <Button variant="primary" size="sm" onClick={() => setShowRulesModal(false)}>
+              Đã hiểu
+            </Button>
           </div>
         </div>
       </Modal>
 
-      {/* MODAL XÓA TỔ THI ĐUA */}
+      {/* Delete Group Modal */}
       <Modal
         isOpen={showDeleteModal}
         onClose={() => {
           setShowDeleteModal(false);
           setGroupToDelete(null);
         }}
-        title="Xóa Tổ Chỉ Định"
+        title="Xóa tổ thi đua"
+        size="sm"
       >
-        <div className="space-y-5 p-1">
-          <div className="bg-[var(--red-fill)] text-[var(--red-text)] text-xs p-4 rounded-xl border border-[var(--red-border)] font-semibold flex gap-2.5 leading-relaxed">
-            <span className="flex-shrink-0 text-sm">⚠️</span>
-            <span>
+        <div className="space-y-4">
+          <div className="alert alert-danger items-start">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span className="text-xs font-medium">
               Hành động này sẽ xóa toàn bộ điểm số của tổ vĩnh viễn. Hãy kiểm
-              tra thật kỹ trước khi xác nhận!
+              tra kỹ trước khi xác nhận.
             </span>
           </div>
 
-          <div className="space-y-2 max-h-60 overflow-y-auto pr-1 no-scrollbar">
+          <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
             {groups.map((group) => {
               const isSelected = groupToDelete === group.id;
               return (
                 <label
                   key={group.id}
-                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all duration-150 ${
+                  className={`flex items-center gap-3 p-3 rounded-[var(--r-lg)] border cursor-pointer transition-colors ${
                     isSelected
-                      ? "border-[var(--red-border)] bg-[var(--red-fill)] shadow-xs"
-                      : "border-[var(--rule)] bg-surface hover:bg-[var(--bg-surface-2)]"
+                      ? "border-[var(--red-border)] bg-[var(--red-fill)]"
+                      : "border-[var(--rule)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-2)]"
                   }`}
                 >
                   <input
@@ -280,10 +303,12 @@ export const Emulation = () => {
                     name="groupDelete"
                     checked={isSelected}
                     onChange={() => setGroupToDelete(group.id)}
-                    className="w-4 h-4 accent-[var(--red-text)] cursor-pointer"
+                    className="w-4 h-4 accent-[var(--red)] cursor-pointer"
                   />
                   <span
-                    className={`text-xs font-bold ${isSelected ? "text-[var(--red-text)]" : "text-[var(--ink-1)]"}`}
+                    className={`text-sm font-medium ${
+                      isSelected ? "text-[var(--red-text)]" : "text-[var(--ink-1)]"
+                    }`}
                   >
                     {group.name}
                   </span>
@@ -292,25 +317,22 @@ export const Emulation = () => {
             })}
           </div>
 
-          <div className="flex gap-3 pt-2">
-            <button
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <Button
+              variant="secondary"
               onClick={() => {
                 setShowDeleteModal(false);
                 setGroupToDelete(null);
               }}
-              className="flex-1 py-2.5 bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] rounded-xl font-bold text-xs hover:bg-[var(--bg-surface-3)] hover:text-[var(--ink-1)] transition-colors"
             >
-              HỦY BỎ
-            </button>
-            <button
+              Hủy bỏ
+            </Button>
+            <Button
+              variant="danger"
               disabled={!groupToDelete}
-              // Trong Modal Xóa Tổ, tại nút "XÁC NHẬN XÓA":
               onClick={async () => {
                 if (!groupToDelete) return;
-
-                const showToast = useToastStore.getState().showToast;
                 const isSuccess = await removeGroup(groupToDelete);
-
                 if (isSuccess) {
                   showToast("Đã xóa tổ thành công!", ToastType.SUCCESS);
                   setShowDeleteModal(false);
@@ -325,10 +347,9 @@ export const Emulation = () => {
                   );
                 }
               }}
-              className="flex-1 py-2.5 bg-[var(--red-text)] text-white rounded-xl font-bold text-xs shadow-xs hover:opacity-90 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              XÁC NHẬN XÓA
-            </button>
+              Xác nhận xóa
+            </Button>
           </div>
         </div>
       </Modal>

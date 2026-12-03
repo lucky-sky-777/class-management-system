@@ -1,46 +1,51 @@
-import { Clock, X, CheckCircle2, XCircle, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, XCircle, Info, X } from "lucide-react";
 import { ToastType } from "@shared/domain/enums";
-import { useToastStore } from "@app/store/useToastStore"
+import { useToastStore } from "@app/store/useToastStore";
 
 export const GlobalToast = () => {
   const { isOpen, message, type, hideToast } = useToastStore();
 
   if (!isOpen) return null;
 
+  const badgeStyle =
+    type === ToastType.SUCCESS
+      ? "bg-[var(--green-fill)] border-[var(--green-border)] text-[var(--green-text)]"
+      : type === ToastType.ERROR
+        ? "bg-[var(--red-fill)] border-[var(--red-border)] text-[var(--red-text)]"
+        : type === ToastType.WARNING
+          ? "bg-[var(--amber-fill)] border-[var(--amber-border)] text-[var(--amber-text)]"
+          : "bg-[var(--sky-fill)] border-[var(--sky-border)] text-[var(--sky-text)]";
+
   return (
-    <div className="fixed bottom-6 md:bottom-10 left-4 right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto md:w-max z-[9999] flex items-center gap-3 px-5 py-4 
-      bg-[var(--bg-surface)] backdrop-blur-2xl 
-      rounded-[var(--r-xl)] shadow-[var(--shadow-lg)] 
-      border border-[var(--rule)] 
-      animate-in slide-in-from-bottom-6 fade-in zoom-in-95 duration-300 pointer-events-auto">
-      
-      {/* Icon Container: Dùng màu fill theo biến global */}
-      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border ${
-        type === ToastType.SUCCESS ? "bg-[var(--green-fill)] border-[var(--green-border)] text-[var(--green-text)]" :
-        type === ToastType.ERROR ? "bg-[var(--red-fill)] border-[var(--red-border)] text-[var(--red-text)]" :
-        type === ToastType.WARNING ? "bg-[var(--amber-fill)] border-[var(--amber-border)] text-[var(--amber-text)]" :
-        "bg-[var(--sky-fill)] border-[var(--sky-border)] text-[var(--sky-text)]"
-      }`}>
-        {type === ToastType.SUCCESS && <CheckCircle2 size={18} />}
-        {type === ToastType.ERROR && <XCircle size={18} />}
-        {type === ToastType.WARNING && <Clock size={18} className="animate-pulse" />}
-        {type === ToastType.INFO && <Info size={18} />}
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:w-auto sm:min-w-[300px] sm:max-w-md z-[600] flex items-center gap-3 px-4 py-3.5 bg-[var(--bg-surface)] rounded-[var(--r-xl)] shadow-[var(--shadow-lg)] border border-[var(--rule-md)] animate-toast-in pointer-events-auto"
+    >
+      <div
+        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${badgeStyle}`}
+        aria-hidden="true"
+      >
+        {type === ToastType.SUCCESS && <CheckCircle2 size={16} />}
+        {type === ToastType.ERROR && <XCircle size={16} />}
+        {type === ToastType.WARNING && <AlertCircle size={16} />}
+        {type === ToastType.INFO && <Info size={16} />}
       </div>
-      
-      {/* Text nội dung: Dùng màu ink-1 chuẩn */}
-      <span className="text-sm font-bold text-[var(--ink-1)] flex-1 leading-snug">
+
+      <span className="text-sm font-medium text-[var(--ink-1)] flex-1 min-w-0 leading-snug break-words">
         {message}
       </span>
 
-      {/* Nút đóng: Dùng màu ink-3 */}
-      <button 
+      <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           hideToast();
         }}
-        className="shrink-0 text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors rounded-full p-1.5"
+        aria-label="Đóng thông báo"
+        className="shrink-0 text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors rounded-full p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center"
       >
-        <X size={18} />
+        <X size={16} />
       </button>
     </div>
   );

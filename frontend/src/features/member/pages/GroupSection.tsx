@@ -2,54 +2,61 @@ import { MemberItem } from "./MemberItem";
 import type { Member, MemberRole } from "@features/member/types";
 
 interface GroupSectionProps {
-    title: string;
-    data: Member[];
-    borderColor: string;
-    textColor: string;
-    myRole: MemberRole | "OWNER";
-    onUpdateRole?: (userId: number, currentRole: MemberRole) => void;
-    onKick?: (userId: number) => void;
-    onManagePermissions?: (member: Member) => void;
-    isPendingSection?: boolean;
-    onRefresh: (silent?: boolean) => void;
+  title: string;
+  data: Member[];
+  borderColor: string;
+  textColor: string;
+  myRole: MemberRole | "OWNER";
+  onUpdateRole?: (userId: number, currentRole: MemberRole) => void;
+  onKick?: (userId: number) => void;
+  onManagePermissions?: (member: Member) => void;
+  isPendingSection?: boolean;
+  onRefresh: (silent?: boolean) => void;
 }
 
 export const GroupSection = ({
-    title,
-    data,
-    borderColor,
-    textColor,
-    myRole,
-    onKick,
-    onManagePermissions,
-    isPendingSection,
-    onRefresh,
+  title,
+  data,
+  borderColor,
+  textColor,
+  myRole,
+  onKick,
+  onManagePermissions,
+  isPendingSection,
+  onRefresh,
 }: GroupSectionProps) => (
-    <div className="mb-10">
-        <div className="flex justify-between items-center border-b-2 pb-2 mb-4" style={{ borderColor }}>
-            <h3 className="text-sm font-black uppercase tracking-widest" style={{ color: textColor }}>
-                {title}
-            </h3>
-            <span className="text-[10px] font-bold text-[var(--ink-3)] uppercase">
-                {data.length} người
-            </span>
-        </div>
-        <div className="space-y-1">
-            {data.length > 0 ? (
-                data.map((m) => (
-                    <MemberItem
-                        key={m.requestId || m.userId}
-                        member={m}
-                        myRole={myRole}
-                        onKick={onKick}
-                        onManagePermissions={onManagePermissions}
-                        isPending={isPendingSection}
-                        onRefresh={onRefresh}
-                    />
-                ))
-            ) : (
-                <p className="text-sm text-[var(--ink-4)] italic py-4 px-2">Danh sách trống</p>
-            )}
-        </div>
+  <section className="space-y-2">
+    <div
+      className="flex justify-between items-center border-b pb-2"
+      style={{ borderColor }}
+    >
+      <h2
+        className="text-xs font-sans font-bold uppercase tracking-wider"
+        style={{ color: textColor }}
+      >
+        {title}
+      </h2>
+      <span className="text-xs font-medium text-[var(--ink-3)] tabular-nums">
+        {data.length} người
+      </span>
     </div>
+
+    {data.length > 0 ? (
+      <div className="card divide-y divide-[var(--rule)]">
+        {data.map((m) => (
+          <MemberItem
+            key={m.requestId || m.userId}
+            member={m}
+            myRole={myRole}
+            onKick={onKick}
+            onManagePermissions={onManagePermissions}
+            isPending={isPendingSection}
+            onRefresh={onRefresh}
+          />
+        ))}
+      </div>
+    ) : (
+      <p className="text-sm text-[var(--ink-3)] py-3 px-1">Danh sách trống</p>
+    )}
+  </section>
 );

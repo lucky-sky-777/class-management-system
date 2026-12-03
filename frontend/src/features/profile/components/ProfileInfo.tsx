@@ -1,70 +1,118 @@
 import React from "react";
-import { Edit2, User, Calendar, Phone, Briefcase, Film, Code, PenTool, Trophy, Link as LinkIcon } from "lucide-react";
+import {
+  User,
+  Calendar,
+  Phone,
+  Briefcase,
+  Film,
+  Code,
+  PenTool,
+  Trophy,
+  Link as LinkIcon,
+} from "lucide-react";
 import type { UserProfile } from "@/features/profile/types";
 
-export const ProfileInfo: React.FC<{ profile: UserProfile }> = ({ profile }) => {
-  // Map chữ hobby ra Icon tương ứng
+export const ProfileInfo: React.FC<{ profile: UserProfile }> = ({
+  profile,
+}) => {
   const getHobbyIcon = (hobby: string) => {
     switch (hobby) {
-      case "Xem phim": return <Film size={14} />;
-      case "Code": return <Code size={14} />;
-      case "Thiết kế": return <PenTool size={14} />;
-      case "Bóng đá": return <Trophy size={14} />;
-      default: return <span className="w-1.5 h-1.5 bg-gray-400 rounded-full"></span>;
+      case "Xem phim":
+        return <Film size={14} className="text-[var(--ink-3)] shrink-0" />;
+      case "Code":
+        return <Code size={14} className="text-[var(--ink-3)] shrink-0" />;
+      case "Thiết kế":
+        return <PenTool size={14} className="text-[var(--ink-3)] shrink-0" />;
+      case "Bóng đá":
+        return <Trophy size={14} className="text-[var(--ink-3)] shrink-0" />;
+      default:
+        return (
+          <span
+            className="w-1.5 h-1.5 bg-[var(--ink-3)] rounded-full shrink-0"
+            aria-hidden="true"
+          />
+        );
     }
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--rule)] p-5 shadow-sm h-fit">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-bold text-[var(--ink-1)]">Hồ sơ cá nhân</h2>
-        <button className="text-[var(--ink-3)] hover:text-[var(--primary)] border border-[var(--rule)] p-1.5 rounded-md transition-colors">
-          <Edit2 size={16} />
-        </button>
+    <div className="card p-5 h-fit space-y-5">
+      <div className="pb-3 border-b border-[var(--rule)]">
+        <h2 className="text-base font-serif font-semibold text-[var(--ink-1)]">
+          Thông tin cá nhân
+        </h2>
       </div>
 
       <div className="flex flex-col gap-5 text-sm">
-        {/* Thông tin cá nhân */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Thông tin cá nhân</h3>
-          <div className="flex flex-col gap-2.5 text-[var(--ink-2)]">
-            <div className="flex items-center gap-3"><User size={16} /> {profile.personalInfo.gender}</div>
-            <div className="flex items-center gap-3"><Calendar size={16} /> {profile.personalInfo.dob}</div>
-            <div className="flex items-center gap-3"><Phone size={16} /> {profile.personalInfo.phone}</div>
+        <div className="flex flex-col gap-2.5 text-[var(--ink-2)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <User size={15} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+            <span className="truncate">{profile.personalInfo.gender || "—"}</span>
+          </div>
+          <div className="flex items-center gap-3 min-w-0">
+            <Calendar size={15} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+            <span className="tabular-nums truncate">
+              {profile.personalInfo.dob || "—"}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 min-w-0">
+            <Phone size={15} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+            <span className="tabular-nums truncate">
+              {profile.personalInfo.phone || "—"}
+            </span>
           </div>
         </div>
 
-        {/* Nghề nghiệp */}
         <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Nghề nghiệp</h3>
-          <div className="flex items-center gap-3 text-[var(--ink-2)]">
-            <Briefcase size={16} /> {profile.profession}
+          <h3 className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wider mb-2.5">
+            Nghề nghiệp
+          </h3>
+          <div className="flex items-center gap-3 text-[var(--ink-2)] min-w-0">
+            <Briefcase size={15} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+            <span className="truncate">{profile.profession || "—"}</span>
           </div>
         </div>
 
-        {/* Sở thích */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Sở thích</h3>
-          <div className="flex flex-col gap-2.5 text-[var(--ink-2)]">
-            {profile.hobbies.map((hobby, index) => (
-              <div key={index} className="flex items-center gap-3">
-                {getHobbyIcon(hobby)} {hobby}
-              </div>
-            ))}
+        {profile.hobbies.length > 0 && (
+          <div>
+            <h3 className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wider mb-2.5">
+              Sở thích
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {profile.hobbies.map((hobby, index) => (
+                <span
+                  key={index}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-surface-2)] border border-[var(--rule)] text-xs font-medium text-[var(--ink-2)]"
+                >
+                  {getHobbyIcon(hobby)}
+                  <span>{hobby}</span>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Liên kết */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Liên kết</h3>
-          <div className="flex flex-col gap-2.5">
-            {profile.links.map((link, index) => (
-              <a key={index} href={link.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[var(--ink-2)] hover:text-[var(--primary)] transition-colors">
-                <LinkIcon size={16} /> {link.label}
-              </a>
-            ))}
+        {profile.links.length > 0 && (
+          <div>
+            <h3 className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wider mb-2.5">
+              Liên kết
+            </h3>
+            <div className="flex flex-col gap-2">
+              {profile.links.map((link, index) => (
+                <a
+                  key={index}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2.5 text-[var(--primary-text)] hover:underline min-w-0"
+                >
+                  <LinkIcon size={14} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{link.label}</span>
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -3,237 +3,257 @@ import { Modal } from "@shared/components/ui/Modal";
 import { useRegistrations } from "@features/activity/hooks/useRegistrations";
 import { ActivityRegistrationStatus } from "@features/activity/types";
 import type { Activity } from "@features/activity/types";
-import { CheckCircle, XCircle, ExternalLink } from "lucide-react";
+import { CheckCircle, XCircle, ExternalLink, Users, Loader2 } from "lucide-react";
 import type { ID } from "@shared/utils/common";
+import { Avatar } from "@shared/components/ui/Avatar";
 
 interface RegistrationPanelProps {
-    activity: Activity | null;
-    isOpen: boolean;
-    onClose: () => void;
+  activity: Activity | null;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 const StatusPill: React.FC<{ status: string }> = ({ status }) => {
-    switch (status) {
-        case ActivityRegistrationStatus.APPROVED:
-            return (
-                <span className="pill pill-green">
-                    <span className="pill-dot" />
-                    Đã duyệt
-                </span>
-            );
-        case ActivityRegistrationStatus.REJECTED:
-            return (
-                <span className="pill pill-red">
-                    <span className="pill-dot" />
-                    Đã từ chối
-                </span>
-            );
-        case ActivityRegistrationStatus.CANCELLED:
-            return (
-                <span className="pill pill-gray">
-                    <span className="pill-dot" />
-                    Đã hủy
-                </span>
-            );
-        default:
-            return (
-                <span className="pill pill-amber">
-                    <span className="pill-dot" />
-                    Chờ duyệt
-                </span>
-            );
-    }
+  switch (status) {
+    case ActivityRegistrationStatus.APPROVED:
+      return (
+        <span className="pill pill-green">
+          <span className="pill-dot" />
+          Đã duyệt
+        </span>
+      );
+    case ActivityRegistrationStatus.REJECTED:
+      return (
+        <span className="pill pill-red">
+          <span className="pill-dot" />
+          Đã từ chối
+        </span>
+      );
+    case ActivityRegistrationStatus.CANCELLED:
+      return (
+        <span className="pill bg-[var(--bg-surface-2)] text-[var(--ink-3)] border-[var(--rule)]">
+          <span className="pill-dot" />
+          Đã hủy
+        </span>
+      );
+    default:
+      return (
+        <span className="pill pill-amber">
+          <span className="pill-dot" />
+          Chờ duyệt
+        </span>
+      );
+  }
 };
 
 export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
-    activity,
-    isOpen,
-    onClose,
+  activity,
+  isOpen,
+  onClose,
 }) => {
-    const { registrations, isLoading, error, fetchRegistrations, approve, reject } =
-        useRegistrations(activity?.classId);
+  const {
+    registrations,
+    isLoading,
+    error,
+    fetchRegistrations,
+    approve,
+    reject,
+  } = useRegistrations(activity?.classId);
 
-    const [processingId, setProcessingId] = useState<ID | null>(null);
-    const [processingAction, setProcessingAction] = useState<"approve" | "reject" | null>(null);
+  const [processingId, setProcessingId] = useState<ID | null>(null);
+  const [processingAction, setProcessingAction] = useState<
+    "approve" | "reject" | null
+  >(null);
 
-    const handleApprove = async (regId: ID) => {
-        setProcessingId(regId);
-        setProcessingAction("approve");
-        await approve(regId);
-        setProcessingId(null);
-        setProcessingAction(null);
-    };
+  const handleApprove = async (regId: ID) => {
+    setProcessingId(regId);
+    setProcessingAction("approve");
+    await approve(regId);
+    setProcessingId(null);
+    setProcessingAction(null);
+  };
 
-    const handleReject = async (regId: ID) => {
-        setProcessingId(regId);
-        setProcessingAction("reject");
-        await reject(regId);
-        setProcessingId(null);
-        setProcessingAction(null);
-    };
+  const handleReject = async (regId: ID) => {
+    setProcessingId(regId);
+    setProcessingAction("reject");
+    await reject(regId);
+    setProcessingId(null);
+    setProcessingAction(null);
+  };
 
-    useEffect(() => {
-        if (isOpen && activity?.id != null) {
-            fetchRegistrations(activity.id as ID);
-        }
-    }, [isOpen, activity?.id, fetchRegistrations]);
+  useEffect(() => {
+    if (isOpen && activity?.id != null) {
+      fetchRegistrations(activity.id as ID);
+    }
+  }, [isOpen, activity?.id, fetchRegistrations]);
 
-    const pendingCount = registrations.filter(
-        (r) => r.status === ActivityRegistrationStatus.PENDING
-    ).length;
+  const pendingCount = registrations.filter(
+    (r) => r.status === ActivityRegistrationStatus.PENDING,
+  ).length;
 
-    return (
-        <Modal
-            isOpen={isOpen}
-            onClose={onClose}
-            title={
-                <div className="flex items-center gap-2 min-w-0">
-                    <span className="truncate">Danh sách đăng ký</span>
-                    {pendingCount > 0 && (
-                        <span className="shrink-0 text-xs font-mono bg-amber-fill text-amber-text border border-amber-border px-2 py-0.5 rounded-full">
-                            {pendingCount} chờ duyệt
-                        </span>
-                    )}
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      title={
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="truncate">Danh sách đăng ký</span>
+          {pendingCount > 0 && (
+            <span className="pill pill-amber text-xs tabular-nums">
+              {pendingCount} chờ duyệt
+            </span>
+          )}
+        </div>
+      }
+    >
+      {activity && (
+        <p className="text-xs text-[var(--ink-3)] font-semibold uppercase tracking-wider mb-4">
+          {activity.name}
+        </p>
+      )}
+
+      {isLoading && (
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-14 skeleton rounded-[var(--r-lg)]" />
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div role="alert" className="alert alert-danger">
+          {error}
+        </div>
+      )}
+
+      {!isLoading && !error && registrations.length === 0 && (
+        <div className="py-12 text-center space-y-2">
+          <Users className="w-8 h-8 text-[var(--ink-4)] mx-auto" aria-hidden="true" />
+          <p className="font-semibold text-[var(--ink-2)] text-sm">
+            Chưa có ai đăng ký
+          </p>
+          <p className="text-xs text-[var(--ink-3)]">
+            Danh sách đăng ký hiện đang trống.
+          </p>
+        </div>
+      )}
+
+      {!isLoading && registrations.length > 0 && (
+        <div className="divide-y divide-[var(--rule)] max-h-[50dvh] overflow-y-auto overscroll-contain">
+          {registrations.map((reg) => (
+            <div
+              key={reg.id}
+              className="py-3 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <Avatar
+                  src={reg.creatorAvatarUrl}
+                  name={reg.creatorDisplayName ?? "?"}
+                  size="sm"
+                />
+
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm text-[var(--ink-1)] truncate">
+                    {reg.creatorDisplayName}
+                  </p>
+                  <p className="text-xs text-[var(--ink-3)] font-mono tabular-nums">
+                    {reg.createdAt}
+                  </p>
                 </div>
-            }
-        >
-            {/* Activity name sub-title */}
-            {activity && (
-                <p className="text-xs text-ink-3 font-semibold uppercase tracking-widest mb-4 -mt-1">
-                    {activity.name}
-                </p>
-            )}
+              </div>
 
-            {isLoading && (
-                <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-16 skeleton rounded-xl" />
-                    ))}
-                </div>
-            )}
+              <div className="flex items-center gap-2 shrink-0">
+                {reg.proofUrl && (
+                  <a
+                    href={reg.proofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Xem minh chứng của ${reg.creatorDisplayName}`}
+                    className="p-2 rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--primary-text)] hover:bg-[var(--primary-fill)] transition-colors"
+                    title="Xem minh chứng"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
 
-            {error && (
-                <div className="p-4 bg-ink-red-fill border border-ink-red-border text-ink-red-text rounded-lg text-sm">
-                    {error}
-                </div>
-            )}
+                {reg.status === ActivityRegistrationStatus.PENDING ? (
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleApprove(reg.id as ID)}
+                      aria-label={`Phê duyệt ${reg.creatorDisplayName}`}
+                      className="p-2 rounded-[var(--r-md)] text-[var(--green-text)] bg-[var(--green-fill)] border border-[var(--green-border)] hover:opacity-85 transition-opacity disabled:opacity-50"
+                      title="Duyệt"
+                      disabled={processingId !== null}
+                    >
+                      {processingId === reg.id &&
+                      processingAction === "approve" ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <CheckCircle className="w-4 h-4" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleReject(reg.id as ID)}
+                      aria-label={`Từ chối ${reg.creatorDisplayName}`}
+                      className="p-2 rounded-[var(--r-md)] text-[var(--red-text)] bg-[var(--red-fill)] border border-[var(--red-border)] hover:opacity-85 transition-opacity disabled:opacity-50"
+                      title="Từ chối"
+                      disabled={processingId !== null}
+                    >
+                      {processingId === reg.id &&
+                      processingAction === "reject" ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <XCircle className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <StatusPill status={reg.status} />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
-            {!isLoading && !error && registrations.length === 0 && (
-                <div className="py-12 text-center space-y-2">
-                    <p className="text-4xl">◎</p>
-                    <p className="font-semibold text-ink-2">Chưa có ai đăng ký</p>
-                    <p className="text-sm text-ink-3">Danh sách đăng ký hiện đang trống.</p>
-                </div>
-            )}
-
-            {!isLoading && registrations.length > 0 && (
-                <div className="divide-y divide-rule">
-                    {registrations.map((reg) => (
-                        <div
-                            key={reg.id}
-                            className="py-3.5 flex items-center gap-3"
-                        >
-                            {/* Avatar */}
-                            <div className="w-9 h-9 rounded-full bg-surface-3 flex items-center justify-center text-ink-2 font-bold text-sm shrink-0 border border-rule overflow-hidden">
-                                {reg.creatorAvatarUrl ? (
-                                    <img
-                                        src={reg.creatorAvatarUrl}
-                                        alt={reg.creatorDisplayName ?? "Avatar"}
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    (reg.creatorDisplayName ?? "?")
-                                        .charAt(0)
-                                        .toUpperCase()
-                                )}
-                            </div>
-
-                            {/* Info */}
-                            <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-sm text-ink-1 truncate">
-                                    {reg.creatorDisplayName}
-                                </p>
-                                <p className="text-xs text-ink-3 font-mono">
-                                    {reg.createdAt}
-                                </p>
-                            </div>
-
-                            {/* Proof link */}
-                            {reg.proofUrl && (
-                                <a
-                                    href={reg.proofUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="p-1.5 rounded-lg text-ink-3 hover:text-ink-blue-text hover:bg-ink-blue-fill transition-colors"
-                                    title="Xem minh chứng"
-                                >
-                                    <ExternalLink className="w-3.5 h-3.5" />
-                                </a>
-                            )}
-
-                            {/* Status or actions */}
-                            {reg.status === ActivityRegistrationStatus.PENDING ? (
-                                <div className="flex gap-1.5 shrink-0">
-                                    <button
-                                        onClick={() => handleApprove(reg.id as ID)}
-                                        className="p-1.5 rounded-lg text-ink-green-text hover:bg-ink-green-fill border border-ink-green-border transition-colors disabled:opacity-50"
-                                        title="Duyệt"
-                                        disabled={processingId !== null}
-                                    >
-                                        {processingId === reg.id && processingAction === "approve" ? (
-                                            <div className="w-4 h-4 border-2 border-ink-green-text/30 border-t-ink-green-text rounded-full animate-spin" />
-                                        ) : (
-                                            <CheckCircle className="w-4 h-4" />
-                                        )}
-                                    </button>
-                                    <button
-                                        onClick={() => handleReject(reg.id as ID)}
-                                        className="p-1.5 rounded-lg text-ink-red-text hover:bg-ink-red-fill border border-ink-red-border transition-colors disabled:opacity-50"
-                                        title="Từ chối"
-                                        disabled={processingId !== null}
-                                    >
-                                        {processingId === reg.id && processingAction === "reject" ? (
-                                            <div className="w-4 h-4 border-2 border-ink-red-text/30 border-t-ink-red-text rounded-full animate-spin" />
-                                        ) : (
-                                            <XCircle className="w-4 h-4" />
-                                        )}
-                                    </button>
-                                </div>
-                            ) : (
-                                <StatusPill status={reg.status} />
-                            )}
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {/* Summary footer */}
-            {!isLoading && registrations.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-rule grid grid-cols-3 gap-2 text-center">
-                    {[
-                        {
-                            label: "Đã duyệt",
-                            count: registrations.filter((r) => r.status === ActivityRegistrationStatus.APPROVED).length,
-                            color: "text-ink-green-text",
-                        },
-                        {
-                            label: "Chờ duyệt",
-                            count: pendingCount,
-                            color: "text-amber-text",
-                        },
-                        {
-                            label: "Từ chối",
-                            count: registrations.filter((r) => r.status === ActivityRegistrationStatus.REJECTED).length,
-                            color: "text-ink-red-text",
-                        },
-                    ].map((s) => (
-                        <div key={s.label} className="bg-surface-2 rounded-lg py-2">
-                            <p className={`font-mono font-bold text-lg ${s.color}`}>{s.count}</p>
-                            <p className="text-xs text-ink-3">{s.label}</p>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </Modal>
-    );
+      {!isLoading && registrations.length > 0 && (
+        <div className="mt-4 pt-4 border-t border-[var(--rule)] grid grid-cols-3 gap-2.5 text-center">
+          {[
+            {
+              label: "Đã duyệt",
+              count: registrations.filter(
+                (r) => r.status === ActivityRegistrationStatus.APPROVED,
+              ).length,
+              color: "text-[var(--green-text)]",
+            },
+            {
+              label: "Chờ duyệt",
+              count: pendingCount,
+              color: "text-[var(--amber-text)]",
+            },
+            {
+              label: "Từ chối",
+              count: registrations.filter(
+                (r) => r.status === ActivityRegistrationStatus.REJECTED,
+              ).length,
+              color: "text-[var(--red-text)]",
+            },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-lg)] py-2.5"
+            >
+              <p className={`font-mono font-bold text-lg tabular-nums ${s.color}`}>
+                {s.count}
+              </p>
+              <p className="text-xs text-[var(--ink-3)]">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
 };

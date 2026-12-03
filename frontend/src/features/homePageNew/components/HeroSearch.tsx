@@ -1,16 +1,16 @@
-// src/features/homePageNew/components/HeroSearch.tsx
 import React, { useState } from "react";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, X } from "lucide-react";
 
 interface HeroSearchProps {
   onSearch: (term: string) => void;
   currentQuery: string;
 }
 
-export const HeroSearch: React.FC<HeroSearchProps> = ({ onSearch, currentQuery }) => {
-  // Lưu giá trị input hiện tại
+export const HeroSearch: React.FC<HeroSearchProps> = ({
+  onSearch,
+  currentQuery,
+}) => {
   const [inputValue, setInputValue] = useState(currentQuery);
-  // Lưu lại prop currentQuery trước đó để so sánh
   const [prevQuery, setPrevQuery] = useState(currentQuery);
 
   if (currentQuery !== prevQuery) {
@@ -22,42 +22,64 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({ onSearch, currentQuery }
     onSearch(inputValue);
   };
 
+  const handleClear = () => {
+    setInputValue("");
+    onSearch("");
+  };
+
   return (
-    <div className="text-center space-y-4">
-      <h1 className="text-[32px] sm:text-[40px] font-bold text-[var(--ink-1)] tracking-tight">
+    <div className="text-center space-y-3">
+      <h1 className="text-2xl sm:text-4xl font-serif font-semibold text-[var(--ink-1)] tracking-tight">
         Tìm kiếm tài liệu học tập
       </h1>
-      <p className="text-[var(--ink-3)] text-sm sm:text-base">
-        Khám phá chia sẻ kiến thức cùng cộng đồng sinh viên
+      <p className="text-[var(--ink-2)] text-sm sm:text-base max-w-xl mx-auto">
+        Khám phá và chia sẻ kiến thức cùng cộng đồng sinh viên
       </p>
 
-      <div className="max-w-[700px] mx-auto mt-8 relative">
-        <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-[var(--ink-3)]" />
-        </div>
-        
-        <input
-          type="text"
-          value={inputValue}
-          className="block w-full pl-14 pr-14 py-4 rounded-full border border-[var(--rule)] shadow-[var(--shadow-sm)] bg-[var(--bg-surface)] text-[var(--ink-1)] placeholder:text-[var(--ink-4)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-base"
-          placeholder="Tìm kiếm"
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSearchSubmit();
-          }}
-          onChange={(e) => {
-            const val = e.target.value;
-            setInputValue(val);
-            if (val === "") onSearch("");
-          }}
-        />
+      <div className="max-w-[680px] mx-auto pt-4 relative">
+        <label htmlFor="hero-doc-search" className="sr-only">
+          Tìm kiếm tài liệu
+        </label>
+        <div className="flex items-center gap-2 pl-4 pr-2 py-2 rounded-full border border-[var(--rule-md)] shadow-[var(--shadow-sm)] bg-[var(--bg-surface)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15 transition-[border-color,box-shadow] duration-150">
+          <Search
+            className="h-5 w-5 text-[var(--ink-3)] shrink-0"
+            aria-hidden="true"
+          />
 
-        <div className="absolute inset-y-0 right-2 flex items-center">
+          <input
+            id="hero-doc-search"
+            type="text"
+            value={inputValue}
+            className="flex-1 min-w-0 bg-transparent text-[var(--ink-1)] placeholder:text-[var(--ink-4)] focus:outline-none text-sm sm:text-base py-1"
+            placeholder="Nhập tên tài liệu, môn học hoặc chủ đề…"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearchSubmit();
+            }}
+            onChange={(e) => {
+              const val = e.target.value;
+              setInputValue(val);
+              if (val === "") onSearch("");
+            }}
+          />
+
+          {inputValue && (
+            <button
+              type="button"
+              onClick={handleClear}
+              aria-label="Xóa từ khóa tìm kiếm"
+              className="p-2 text-[var(--ink-3)] hover:text-[var(--ink-1)] rounded-full hover:bg-[var(--bg-surface-2)] transition-colors shrink-0"
+            >
+              <X size={16} />
+            </button>
+          )}
+
           <button
+            type="button"
             onClick={handleSearchSubmit}
-            className="w-10 h-10 bg-[var(--primary)] text-white flex items-center justify-center rounded-full hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-[var(--primary)]"
-            title="Tìm kiếm"
+            aria-label="Tìm kiếm tài liệu"
+            className="w-10 h-10 bg-[var(--primary)] text-white flex items-center justify-center rounded-full hover:bg-[var(--primary-hover)] active:scale-95 transition-[background-color,transform] duration-150 shrink-0"
           >
-            <ArrowRight size={20} />
+            <ArrowRight size={18} />
           </button>
         </div>
       </div>

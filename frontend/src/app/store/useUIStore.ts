@@ -10,10 +10,28 @@ interface UIState {
   toggleTheme: () => void;
 }
 
+const getInitialTheme = (): "light" | "dark" => {
+  try {
+    const saved = localStorage.getItem("theme");
+    return saved === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+};
+
+const syncThemeDom = (theme: "light" | "dark") => {
+  if (typeof document === "undefined") return;
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", theme === "dark" ? "#0B1120" : "#F8F9FA");
+  }
+};
+
 export const useUIStore = create<UIState>((set) => ({
   // Mặc định: màn hình desktop thì mở, mobile thì đóng
-  isSidebarOpen: window.innerWidth >= 768,
-  theme: (localStorage.getItem("theme") as "light" | "dark") || "light",
+  isSidebarOpen: typeof window !== "undefined" ? window.innerWidth >= 768 : true,
+  theme: getInitialTheme(),
 
   toggleSidebar: () =>
     set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
@@ -23,12 +41,12 @@ export const useUIStore = create<UIState>((set) => ({
   toggleTheme: () =>
     set((state) => {
       const newTheme = state.theme === "light" ? "dark" : "light";
-      localStorage.setItem("theme", newTheme);
-      if (newTheme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
+      try {
+        localStorage.setItem("theme", newTheme);
+      } catch {
+        // Ignore storage write failure
       }
+      syncThemeDom(newTheme);
       return { theme: newTheme };
     }),
 }));
@@ -57,7 +75,7 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
   error: null,
   fetchTracker: null,
 
-  // Luồng tự động chạy từ Hook: Bảo đảm 3 thằng gọi cùng lúc chỉ nổ đúng 1 API
+  // Luồng tự động chạy từ Hook: Bảo đảm nhiều component gọi cùng lúc chỉ nổ đúng 1 API
   fetchClasses: async (userId, isAuthenticated) => {
     if (!isAuthenticated || !userId) return;
 

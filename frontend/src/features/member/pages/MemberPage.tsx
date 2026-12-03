@@ -1,4 +1,3 @@
-// src/features/member/pages/MemberPage.tsx
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useMembers } from "@features/member/hooks/useMembers";
@@ -10,7 +9,9 @@ import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
 import { ToastType, PermissionCode } from "@shared/domain/enums";
 import { MemberPermissionsModal } from "@features/member/pages/MemberPermissionsModal";
-import { Modal } from "@shared/components/ui/Modal";
+import { ConfirmModal } from "@shared/components/ui/ConfirmModal";
+import { PageLoader } from "@shared/components/ui/PageLoader";
+import { Button } from "@shared/components/Button";
 
 export const MemberPage = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -23,12 +24,10 @@ export const MemberPage = () => {
 
   const showToast = useToastStore((state) => state.showToast);
 
-  // State quản lý Modal phân quyền
   const [isPermissionsModalOpen, setIsPermissionsModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [isSubmittingPermissions, setIsSubmittingPermissions] = useState(false);
 
-  //state quản lý modal xác nhận xóa thành viên khỏi lớp
   const [confirmDelete, setConfirmDelete] = useState<{
     isOpen: boolean;
     userId: number | null;
@@ -37,7 +36,6 @@ export const MemberPage = () => {
     userId: null,
   });
 
-  // Hàm trigger mở modal
   const handleKick = (userId: number) => {
     setConfirmDelete({ isOpen: true, userId });
   };
@@ -55,13 +53,11 @@ export const MemberPage = () => {
     }
   };
 
-  // Mở Modal Phân quyền chi tiết
   const handleManagePermissionsClick = (member: Member) => {
     setSelectedMember(member);
     setIsPermissionsModalOpen(true);
   };
 
-  // Lưu quyền hạn chi tiết từ Modal
   const handleSavePermissions = async (
     role: MemberRole,
     permissions: PermissionCode[],
@@ -90,18 +86,11 @@ export const MemberPage = () => {
     }
   };
 
-  // 1. Định nghĩa logic xác định xem ai là "Quản trị viên"
   const isAdminOrHasPermissions = (m: Member) => {
-    // 1. Kiểm tra role cứng
     if (m.role === "CLASS_ADMIN" || m.role === "OWNER") return true;
-
-    // 2. Kiểm tra permissions an toàn:
-    // Dùng optional chaining (?.) để lấy length.
-    // Nếu không có permissions thì nó trả về undefined, so sánh với > 0 sẽ là false.
     return (m.permissions?.length ?? 0) > 0;
   };
 
-  // 2. Chia lại danh sách thành viên
   const activeMembers = members.filter((m) => m.role !== "PENDING");
 
   const ownerMembers = activeMembers.filter((m) => m.role === "OWNER");
@@ -112,18 +101,8 @@ export const MemberPage = () => {
     (m) => m.role !== "OWNER" && !isAdminOrHasPermissions(m),
   );
 
-  // --- KIỂM TRA ĐIỀU KIỆN RENDER ---
   if (!classInfo || isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">
-            Đang tải danh sách thành viên...
-          </p>
-        </div>
-      </div>
-    );
+    return <PageLoader label="Đang tải danh sách thành viên…" />;
   }
 
   const pendingMembers = members.filter((m) => m.role === "PENDING");
@@ -131,44 +110,51 @@ export const MemberPage = () => {
     classInfo.type === "PRIVATE" || classInfo.privacy === "PRIVATE";
 
   return (
-    <div className="max-w-3xl mx-auto py-8 px-4 bg-[var(--bg-paper)] min-h-screen transition-colors duration-300">
-      <header className="mb-10">
-        <h2 className="text-2xl font-black text-[var(--ink-1)] uppercase tracking-tight">
+    <div className="max-w-3xl mx-auto py-4 sm:py-6 space-y-8 animate-fade-in">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-serif font-semibold text-[var(--ink-1)] tracking-tight">
           Thành viên lớp học
-        </h2>
-        <p className="text-[var(--ink-3)] text-sm font-medium">
-          Lớp: {classInfo.name} (Mã lớp: {classInfo.code})
+        </h1>
+        <p className="text-sm text-[var(--ink-2)]">
+          Lớp: <strong className="text-[var(--ink-1)]">{classInfo.name}</strong>{" "}
+          · Mã lớp:{" "}
+          <span className="font-mono text-xs bg-[var(--bg-surface-2)] px-1.5 py-0.5 rounded border border-[var(--rule)]">
+            {classInfo.code}
+          </span>
         </p>
       </header>
 
-      {/* Banner duyệt thành viên cho Private Class */}
       {(myRole === "OWNER" || myRole === "CLASS_ADMIN") && isPrivateClass && (
-        <div className="mb-10 p-5 bg-[var(--amber-fill)] border border-[var(--amber-border)] rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-[var(--bg-surface)] text-[var(--amber-text)] rounded-xl shadow-sm">
-              <UserCheck size={24} />
+        <div className="p-4 sm:p-5 bg-[var(--amber-fill)] border border-[var(--amber-border)] rounded-[var(--r-xl)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className="p-2.5 bg-[var(--bg-surface)] text-[var(--amber-text)] rounded-[var(--r-lg)] border border-[var(--amber-border)] shrink-0"
+              aria-hidden="true"
+            >
+              <UserCheck size={20} />
             </div>
-            <div>
-              <h4 className="font-bold text-[var(--amber-text)] text-sm uppercase tracking-wide">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[var(--amber-text)]">
                 Yêu cầu tham gia
-              </h4>
-              <p className="text-xs text-[var(--ink-2)] font-medium">
-                Có {pendingMembers.length} thành viên đang chờ bạn phê duyệt.
+              </h2>
+              <p className="text-xs text-[var(--ink-2)] mt-0.5 tabular-nums">
+                Có {pendingMembers.length} thành viên đang chờ phê duyệt.
               </p>
             </div>
           </div>
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setShowPending(!showPending)}
-            className="w-full sm:w-auto px-6 py-2.5 bg-[var(--amber-text)] text-white text-xs font-black rounded-xl hover:opacity-90 transition-all uppercase tracking-wider shadow-md"
+            className="w-full sm:w-auto shrink-0 border-[var(--amber-border)] text-[var(--amber-text)]"
           >
-            {showPending ? "Đóng danh sách" : "Xem ngay"}
-          </button>
+            {showPending ? "Đóng danh sách" : "Xem danh sách"}
+          </Button>
         </div>
       )}
 
-      {/* Khu vực chờ duyệt */}
       {showPending && (
-        <div className="mb-10 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="animate-fade-in">
           <GroupSection
             title="Đang chờ duyệt"
             data={pendingMembers}
@@ -181,7 +167,6 @@ export const MemberPage = () => {
         </div>
       )}
 
-      {/* Nhóm 1: Chủ sở hữu */}
       <GroupSection
         title="Chủ sở hữu"
         data={ownerMembers}
@@ -193,19 +178,17 @@ export const MemberPage = () => {
         onRefresh={refresh}
       />
 
-      {/* Nhóm 2: Quản trị viên */}
       <GroupSection
         title="Quản trị viên"
         data={adminMembers}
-        borderColor="var(--warm-border)"
-        textColor="var(--warm-600)"
+        borderColor="var(--primary-border)"
+        textColor="var(--primary-text)"
         myRole={myRole}
         onKick={handleKick}
         onManagePermissions={handleManagePermissionsClick}
         onRefresh={refresh}
       />
 
-      {/* Nhóm 3: Thành viên thường */}
       <GroupSection
         title="Thành viên"
         data={regularMembers}
@@ -217,7 +200,6 @@ export const MemberPage = () => {
         onRefresh={refresh}
       />
 
-      {/* Modal phân quyền chi tiết */}
       <MemberPermissionsModal
         isOpen={isPermissionsModalOpen}
         onClose={() => setIsPermissionsModalOpen(false)}
@@ -226,33 +208,15 @@ export const MemberPage = () => {
         isSubmitting={isSubmittingPermissions}
       />
 
-      {/* MODAL XÁC NHẬN XÓA (Tích hợp thẳng vào MemberPage) */}
-      <Modal
+      <ConfirmModal
         isOpen={confirmDelete.isOpen}
         onClose={() => setConfirmDelete({ isOpen: false, userId: null })}
+        onConfirm={executeKick}
         title="Xác nhận xóa thành viên"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-[var(--ink-2)]">
-            Bạn có chắc chắn muốn xóa học sinh này khỏi lớp học? Hành động này
-            không thể hoàn tác.
-          </p>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setConfirmDelete({ isOpen: false, userId: null })}
-              className="flex-1 py-2 rounded-xl bg-[var(--bg-surface-2)] text-[var(--ink-2)] font-bold text-xs hover:bg-[var(--rule-md)] transition-colors"
-            >
-              Hủy bỏ
-            </button>
-            <button
-              onClick={executeKick}
-              className="flex-1 py-2 rounded-xl bg-[var(--red)] text-white font-bold text-xs shadow-sm hover:opacity-90 transition-all active:scale-95"
-            >
-              Xác nhận xóa
-            </button>
-          </div>
-        </div>
-      </Modal>
+        description="Bạn có chắc chắn muốn xóa thành viên này khỏi lớp học? Hành động này không thể hoàn tác."
+        confirmText="Xóa thành viên"
+        variant="danger"
+      />
     </div>
   );
 };

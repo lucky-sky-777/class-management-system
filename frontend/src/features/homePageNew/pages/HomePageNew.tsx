@@ -1,13 +1,14 @@
-// src/features/homePageNew/pages/HomePageNew.tsx
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, SearchX, FileSearch } from "lucide-react";
 import { useDocumentSearch } from "@features/homePageNew/hook/useDocumentSearch";
 import { HeroSearch } from "@features/homePageNew/components/HeroSearch";
 import { RecentSearches } from "@features/homePageNew/components/RecentSearches";
 import { DocumentCard } from "@features/homePageNew/components/DocumentCard";
 import { DocumentAIChatSidebar } from "@/features/document/components/DocumentAIChatSidebar";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
+import { PageLoader } from "@shared/components/ui/PageLoader";
+import { EmptyState } from "@shared/components/ui/EmptyState";
 
 export const HomePageNew = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,20 +26,16 @@ export const HomePageNew = () => {
   } = useDocumentSearch();
 
   const [isGlobalAIOpen, setIsGlobalAIOpen] = useState(false);
-
-  // Chỉ cần lưu duy nhất ID của tài liệu đang xem
   const [viewingDocId, setViewingDocId] = useState<string | number | null>(
     null,
   );
 
-  // Tự động mở modal khi tab mới được mở kèm param ?fileId=...
   useEffect(() => {
     if (fileIdFromUrl) {
       setViewingDocId(fileIdFromUrl);
     }
   }, [fileIdFromUrl]);
 
-  // Đóng modal và xóa ?fileId khỏi URL
   const handleCloseViewer = () => {
     setViewingDocId(null);
     if (fileIdFromUrl) {
@@ -53,7 +50,6 @@ export const HomePageNew = () => {
     }
   };
 
-  // Lấy dữ liệu card hiện có (nếu mở từ danh sách) để Modal hiển thị ngay tên trong lúc tải
   const activeCardDoc = viewingDocId
     ? [...recommendedDocs, ...searchResults].find(
         (d) => String(d.id) === String(viewingDocId),
@@ -61,24 +57,17 @@ export const HomePageNew = () => {
     : null;
 
   if (isInitialLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">Đang tải ...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader label="Đang tải tài liệu…" />;
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-surface-2)] overflow-x-hidden font-sans">
+    <div className="min-h-full bg-[var(--bg-paper)] overflow-x-hidden font-sans">
       <div
-        className={`transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] py-16 px-4 sm:px-6 ${
+        className={`transition-[margin] duration-300 ease-[var(--ease-drawer)] py-10 sm:py-14 px-4 sm:px-6 ${
           isGlobalAIOpen ? "lg:mr-[480px]" : ""
         }`}
       >
-        <div className="max-w-5xl mx-auto space-y-14">
+        <div className="max-w-5xl mx-auto space-y-10 sm:space-y-12">
           <HeroSearch onSearch={handleSearch} currentQuery={searchQuery} />
 
           {!isSearching && (
@@ -91,26 +80,33 @@ export const HomePageNew = () => {
           <div className="max-w-[900px] mx-auto">
             {isSearching ? (
               <>
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-[var(--ink-2)]">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-sans font-semibold text-[var(--ink-2)]">
                     Kết quả tìm kiếm cho:{" "}
-                    <span className="text-[var(--primary)]">
-                      "{searchQuery}"
+                    <span className="text-[var(--primary-text)]">
+                      “{searchQuery}”
                     </span>
-                  </h3>
+                  </h2>
+                  {!isSearchLoading && (
+                    <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                      {searchResults.length} tài liệu
+                    </span>
+                  )}
                 </div>
 
                 {isSearchLoading ? (
-                  <div className="flex justify-center py-10">
+                  <div className="flex justify-center py-12">
                     <Loader2
-                      className="animate-spin text-[var(--ink-3)]"
-                      size={24}
+                      className="animate-spin text-[var(--primary)]"
+                      size={28}
                     />
                   </div>
                 ) : searchResults.length === 0 ? (
-                  <div className="text-center py-10 text-[var(--ink-3)] text-sm">
-                    Không tìm thấy kết quả nào phù hợp.
-                  </div>
+                  <EmptyState
+                    icon={<SearchX className="w-5 h-5" />}
+                    title="Không tìm thấy kết quả phù hợp"
+                    description="Hãy thử tìm bằng từ khóa ngắn hơn hoặc kiểm tra lại chính tả."
+                  />
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {searchResults.map((doc) => (
@@ -126,14 +122,16 @@ export const HomePageNew = () => {
             ) : (
               <>
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-[11px] font-semibold text-[var(--ink-3)] uppercase tracking-wider">
+                  <h2 className="text-xs font-sans font-semibold text-[var(--ink-3)] uppercase tracking-wider">
                     Gợi ý phù hợp dành cho bạn
-                  </h3>
+                  </h2>
                 </div>
                 {recommendedDocs.length === 0 ? (
-                  <div className="text-center py-10 text-[var(--ink-3)] text-sm">
-                    Chưa có tài liệu gợi ý nào dành cho bạn lúc này.
-                  </div>
+                  <EmptyState
+                    icon={<FileSearch className="w-5 h-5" />}
+                    title="Chưa có tài liệu gợi ý"
+                    description="Tìm kiếm hoặc tham gia lớp học để nhận gợi ý tài liệu phù hợp."
+                  />
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {recommendedDocs.map((doc) => (
@@ -151,27 +149,27 @@ export const HomePageNew = () => {
         </div>
       </div>
 
-      {/* Nút bấm AI Floating */}
+      {/* Floating AI Assistant */}
       {!isGlobalAIOpen && (
-        <div className="fixed bottom-2 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="fixed bottom-5 right-5 z-[180] animate-fade-in">
           <button
+            type="button"
             onClick={() => setIsGlobalAIOpen(true)}
-            title="Trợ lý AI"
-            className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-500 text-white shadow-lg hover:bg-blue-600 hover:scale-105 active:scale-95 transition-all"
+            aria-label="Mở trợ lý AI"
+            className="flex items-center gap-2 px-4 h-11 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold shadow-[var(--shadow-lg)] active:scale-[0.97] transition-[background-color,transform] duration-150"
           >
-            <Sparkles size={24} />
+            <Sparkles size={18} aria-hidden="true" />
+            <span>Trợ lý AI</span>
           </button>
         </div>
       )}
 
-      {/* Sidebar Chat AI (Global Mode) */}
       <DocumentAIChatSidebar
         isOpen={isGlobalAIOpen}
         onClose={() => setIsGlobalAIOpen(false)}
         file={null}
       />
 
-      {/* Modal Xem Tài Liệu Độc Lập */}
       <DocumentViewerModal
         isOpen={!!viewingDocId}
         onClose={handleCloseViewer}

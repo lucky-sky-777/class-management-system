@@ -1,4 +1,3 @@
-// src/features/document/components/DocumentViewerModal.tsx
 import React, { useState, useEffect } from "react";
 import {
   ArrowLeft,
@@ -13,6 +12,9 @@ import { useParams } from "react-router-dom";
 import type { FileItem } from "@/features/document/types";
 import { DocumentAIChatSidebar } from "@/features/document/components/DocumentAIChatSidebar";
 import { classDocumentsAPI } from "@/features/document/api";
+import { Button } from "@shared/components/Button";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -31,6 +33,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
   initialFile,
 }) => {
   const { classId } = useParams();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [activeDocId, setActiveDocId] = useState<string | number | null>(
     documentId,
@@ -45,7 +48,15 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     setActiveDocId(documentId);
   }, [documentId, isOpen]);
 
-  // 1. Lấy metadata trước, chỉ gọi getFileBlob nếu định dạng hỗ trợ xem trực tiếp
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   useEffect(() => {
     if (!isOpen || !activeDocId) return;
 
@@ -61,8 +72,8 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       name:
         String(initialFile?.id) === String(activeDocId) && initialFile?.name
           ? initialFile.name
-          : "Đang tải thông tin tài liệu...",
-      size: initialFile?.size || "--",
+          : "Đang tải thông tin tài liệu…",
+      size: initialFile?.size || "—",
       uploader: initialFile?.uploader || "Thành viên hệ thống",
       uploadDate: initialFile?.uploadDate || "",
       fileExtension: initialFile?.fileExtension || "",
@@ -74,7 +85,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
 
     const loadDocument = async () => {
       try {
-        // Lấy thông tin chi tiết file trước để biết chính xác đuôi mở rộng (fileExtension)
         const detail = await classDocumentsAPI
           .getFileDetail(activeDocId, baseData)
           .catch(() => baseData);
@@ -85,22 +95,15 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         const resolvedExt =
           detail.fileExtension?.toLowerCase().replace(".", "") || "";
 
-        // Nếu không phải PDF hoặc Ảnh -> Dừng luôn, không gọi getFileBlob để tránh tự tải/tốn băng thông
         if (!PREVIEWABLE_EXTS.includes(resolvedExt)) {
           setIsLoading(false);
           return;
         }
 
-        // Chỉ tải stream Blob khi là PDF hoặc Ảnh
         const blob = await classDocumentsAPI.getFileBlob(activeDocId);
         if (isCancelled) return;
 
-        if (
-          blob.type.includes("application/json") ||
-          blob.type.includes("json")
-        ) {
-          const errorText = await blob.text();
-          console.error("Lỗi từ server:", errorText);
+        if (blob.type.includes("json")) {
           throw new Error(
             "Không thể tải tài liệu. Tài liệu có thể đã bị xóa hoặc bạn không có quyền truy cập.",
           );
@@ -114,10 +117,14 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         setBlobUrl(url);
         setError(null);
         setIsLoading(false);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isCancelled) return;
         console.error("Lỗi khi nạp tài liệu:", err);
-        setError(err.message || "Không thể đọc nội dung tài liệu này.");
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Không thể đọc nội dung tài liệu này.";
+        setError(msg);
         setBlobUrl(null);
         setIsLoading(false);
       }
@@ -133,7 +140,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     };
   }, [isOpen, activeDocId]);
 
-  // 2. Xử lý Tải xuống chỉ khi người dùng chủ động bấm nút
   const handleDownload = async () => {
     if (!activeDocId) return;
     try {
@@ -148,11 +154,10 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Lỗi tải xuống tài liệu:", err);
-      alert("Không thể tải tài liệu về máy.");
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
     }
   };
 
-  // 3. Xử lý Yêu thích (Bookmark)
   const handleToggleLike = async () => {
     if (!activeDocId || !fileData) return;
     const prevLiked = fileData.isLiked;
@@ -166,181 +171,205 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     }
   };
 
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast("Đã sao chép liên kết tài liệu!", ToastType.SUCCESS);
+    } catch {
+      showToast("Không thể sao chép liên kết.", ToastType.ERROR);
+    }
+  };
+
   if (!isOpen || !activeDocId) return null;
 
   const displayTitle =
-    (fileData as any)?.title || fileData?.name || "Đang tải tài liệu...";
+    (fileData as any)?.title || fileData?.name || "Đang tải tài liệu…";
   const ext = fileData?.fileExtension?.toLowerCase().replace(".", "") || "";
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[var(--bg-surface)] flex flex-col animate-in fade-in zoom-in-95 duration-200">
-      {/* HEADER */}
-      <header className="h-[60px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--rule)] flex items-center justify-between px-4 sm:px-6 relative z-[103]">
-        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={displayTitle}
+      className="fixed inset-0 z-[500] bg-[var(--bg-surface)] flex flex-col animate-fade-in"
+    >
+      {/* Header */}
+      <header className="h-14 shrink-0 bg-[var(--bg-surface)] border-b border-[var(--rule)] flex items-center justify-between px-3 sm:px-6 relative z-[503]">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
+            type="button"
             onClick={onClose}
-            className="text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-colors p-1.5 rounded-full hover:bg-[var(--bg-surface-2)]"
+            aria-label="Đóng trình xem tài liệu"
+            className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors rounded-[var(--r-md)] hover:bg-[var(--bg-surface-2)] min-w-[36px] min-h-[36px] flex items-center justify-center shrink-0"
             title="Đóng"
           >
-            <ArrowLeft size={24} />
+            <ArrowLeft size={20} />
           </button>
 
           {ext && (
-            <div className="hidden sm:block px-2 py-0.5 bg-[var(--red-fill)] border border-[var(--red-border)] rounded text-[var(--red)] text-[10px] font-bold uppercase tracking-wider">
+            <span className="hidden sm:inline-flex pill pill-red font-mono text-[11px] uppercase py-0.5 px-2">
               {ext}
-            </div>
+            </span>
           )}
 
-          <div className="flex flex-col min-w-0">
+          <div className="flex flex-col min-w-0 flex-1">
             <h2
-              className="text-[var(--ink-1)] text-sm sm:text-base font-semibold truncate max-w-[200px] sm:max-w-[400px] lg:max-w-[600px]"
+              className="text-[var(--ink-1)] text-sm sm:text-base font-semibold truncate"
               title={displayTitle}
             >
               {displayTitle}
             </h2>
-            <p className="text-[var(--ink-3)] text-[11px] sm:text-xs truncate mt-0.5">
-              Đăng bởi: {fileData?.uploader || "--"}
-              <span className="mx-1 text-[var(--rule-lg)]">•</span>
-              Ngày: {fileData?.uploadDate || "--"}
+            <p className="text-[var(--ink-3)] text-xs truncate tabular-nums">
+              {fileData?.uploader || "—"}
+              {fileData?.uploadDate && (
+                <>
+                  <span className="mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                  {fileData.uploadDate}
+                </>
+              )}
             </p>
           </div>
         </div>
 
-        {/* Header Right */}
-        <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={handleToggleLike}
-            className={`hidden sm:flex items-center gap-1.5 text-sm transition-colors ${
+            aria-label={fileData?.isLiked ? "Bỏ yêu thích" : "Yêu thích"}
+            aria-pressed={Boolean(fileData?.isLiked)}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--r-md)] text-sm font-medium transition-colors ${
               fileData?.isLiked
-                ? "text-[var(--red)]"
-                : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
+                ? "text-[var(--red)] bg-[var(--red-fill)]"
+                : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
             }`}
           >
             <Heart
-              size={18}
-              className={fileData?.isLiked ? "fill-[var(--red)]" : ""}
-            />{" "}
-            Yêu thích
+              size={16}
+              className={fileData?.isLiked ? "fill-current" : ""}
+              aria-hidden="true"
+            />
+            <span>Yêu thích</span>
           </button>
 
           <button
-            onClick={() => {
-              navigator.clipboard?.writeText(window.location.href);
-            }}
-            className="hidden sm:flex items-center gap-1.5 text-sm text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-colors"
+            type="button"
+            onClick={handleShare}
+            aria-label="Sao chép liên kết tài liệu"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--r-md)] text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
             title="Sao chép liên kết"
           >
-            <Share2 size={18} /> Chia sẻ
+            <Share2 size={16} aria-hidden="true" />
+            <span>Chia sẻ</span>
           </button>
 
-          <div className="w-px h-6 bg-[var(--rule-lg)] hidden sm:block mx-1"></div>
+          <div className="w-px h-5 bg-[var(--rule)] hidden sm:block mx-1" aria-hidden="true" />
 
-          <button
-            onClick={() => setIsAIOpen(!isAIOpen)}
-            className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-[var(--r-md)] text-sm font-semibold transition-all active:scale-95 border ${
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setIsAIOpen((prev) => !prev)}
+            leftIcon={<Sparkles size={15} className="text-[var(--teal)]" />}
+            className={
               isAIOpen
-                ? "bg-[var(--violet-fill)] text-[var(--violet)] border-[var(--violet)] shadow-inner"
-                : "bg-gradient-to-r from-[var(--violet)] to-[var(--primary)] hover:opacity-90 text-white border-[var(--violet-border)] shadow-[var(--shadow-sm)]"
-            }`}
+                ? "border-[var(--teal)] bg-[var(--teal-fill)] text-[var(--teal-text)]"
+                : "border-[var(--teal-border)] bg-[var(--teal-fill)] text-[var(--teal-text)]"
+            }
           >
-            <Sparkles size={16} />
             <span className="hidden sm:inline">
               {isAIOpen ? "Đóng AI" : "Hỏi đáp AI"}
             </span>
             <span className="inline sm:hidden">AI</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleDownload}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-[var(--r-md)] text-sm font-semibold transition-colors shadow-[var(--shadow-sm)] active:scale-95"
+            leftIcon={<Download size={15} />}
           >
-            <Download size={16} />
             <span className="hidden sm:inline">Tải xuống</span>
-          </button>
+          </Button>
         </div>
       </header>
 
-      {/* BODY */}
-      <div className="flex-1 flex overflow-hidden bg-[var(--bg-surface-2)]">
-        <div className="flex-1 flex justify-center items-center overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] p-4 sm:p-6">
+      {/* Body */}
+      <div className="flex-1 flex overflow-hidden bg-[var(--bg-paper)] min-h-0">
+        <div className="flex-1 flex justify-center items-center overflow-hidden p-3 sm:p-6 min-w-0">
           <div className="w-full h-full max-w-5xl flex justify-center items-center relative">
             {isLoading ? (
               <div className="flex flex-col items-center gap-3 text-[var(--ink-3)]">
                 <Loader2
                   className="animate-spin text-[var(--primary)]"
-                  size={36}
+                  size={32}
                 />
                 <p className="text-sm font-medium">
-                  Đang nạp dữ liệu tài liệu...
+                  Đang nạp dữ liệu tài liệu…
                 </p>
               </div>
             ) : error ? (
-              <div className="text-center text-[var(--ink-2)] p-8 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-lg)] shadow-[var(--shadow-sm)]">
+              <div className="text-center text-[var(--ink-2)] p-8 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] shadow-[var(--shadow-sm)] max-w-md">
                 <FileText
-                  size={48}
-                  className="mx-auto mb-4 text-[var(--red)] opacity-70"
+                  size={40}
+                  className="mx-auto mb-3 text-[var(--red)]"
+                  aria-hidden="true"
                 />
-                <p className="text-sm font-medium text-[var(--red)]">{error}</p>
+                <p className="text-sm font-medium text-[var(--red-text)]">
+                  {error}
+                </p>
               </div>
             ) : blobUrl && ext === "pdf" ? (
               <iframe
                 key={`pdf-${activeDocId}`}
                 src={blobUrl}
-                className="w-full h-full bg-white shadow-[var(--shadow-lg)] rounded-[var(--r-md)] border border-[var(--rule)]"
+                className="w-full h-full bg-white shadow-[var(--shadow-md)] rounded-[var(--r-lg)] border border-[var(--rule)]"
                 title={displayTitle}
               />
             ) : blobUrl && ["png", "jpg", "jpeg", "webp"].includes(ext) ? (
-              <div className="w-full h-full flex justify-center items-center dark:brightness-[0.85] dark:saturate-[0.9] transition-all duration-200">
+              <div className="w-full h-full flex justify-center items-center">
                 <img
                   key={`img-${activeDocId}`}
                   src={blobUrl}
                   alt={displayTitle}
-                  className="max-h-full max-w-full object-contain drop-shadow-xl rounded-[var(--r-md)]"
+                  className="max-h-full max-w-full object-contain rounded-[var(--r-lg)] shadow-[var(--shadow-md)]"
                 />
               </div>
             ) : (
-              /* Giao diện yêu cầu tải về cho các định dạng không hỗ trợ xem trực tiếp */
               <div className="text-center p-8 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] text-[var(--ink-2)] max-w-md shadow-[var(--shadow-sm)]">
                 <FileText
-                  size={48}
-                  className="mx-auto mb-4 text-[var(--ink-3)]"
+                  size={40}
+                  className="mx-auto mb-3 text-[var(--ink-3)]"
+                  aria-hidden="true"
                 />
-                <h3 className="font-semibold text-[var(--ink-1)] mb-2 text-lg">
+                <h3 className="font-serif font-semibold text-[var(--ink-1)] mb-2 text-lg">
                   Định dạng {ext ? ext.toUpperCase() : "này"} không hỗ trợ xem
                   trực tiếp
                 </h3>
-                <p className="text-sm text-[var(--ink-3)] mb-8">
+                <p className="text-sm text-[var(--ink-3)] mb-6">
                   Vui lòng tải tài liệu về thiết bị để xem nội dung hoặc sử dụng
                   tính năng Hỏi đáp AI ở góc trên.
                 </p>
-                <button
+                <Button
+                  variant="primary"
+                  size="lg"
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-white rounded-[var(--r-md)] text-sm font-semibold hover:bg-[var(--primary-hover)] transition-colors shadow-[var(--shadow-sm)] active:scale-95"
+                  leftIcon={<Download size={17} />}
                 >
-                  <Download size={18} /> Tải file về máy
-                </button>
+                  Tải file về máy
+                </Button>
               </div>
             )}
           </div>
         </div>
 
-        {/* AI Sidebar */}
-        <div
-          className={`h-full bg-[var(--bg-surface)] border-l border-[var(--rule)] transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] shadow-[-8px_0_24px_rgba(0,0,0,0.05)] ${
-            isAIOpen
-              ? "w-[100%] lg:w-[480px] opacity-100"
-              : "w-0 opacity-0 overflow-hidden"
-          }`}
-        >
-          <div className="w-[100vw] lg:w-[480px] h-full flex flex-col relative">
-            <DocumentAIChatSidebar
-              isOpen={isAIOpen}
-              onClose={() => setIsAIOpen(false)}
-              file={fileData}
-              classId={classId}
-            />
-          </div>
-        </div>
+        <DocumentAIChatSidebar
+          isOpen={isAIOpen}
+          onClose={() => setIsAIOpen(false)}
+          file={fileData}
+          classId={classId}
+          topOffsetClass="top-14"
+        />
       </div>
     </div>
   );

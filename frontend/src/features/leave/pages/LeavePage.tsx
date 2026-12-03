@@ -1,17 +1,16 @@
 import React, { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { 
-    Calendar, 
-    Clock, 
-    XCircle, 
-    RotateCcw, 
-    ExternalLink, 
-    Search, 
-    Check,
-    X,
-    Inbox,
-    RefreshCw,
-    FileText
+import {
+  Calendar,
+  Clock,
+  XCircle,
+  RotateCcw,
+  ExternalLink,
+  Search,
+  Check,
+  X,
+  Inbox,
+  FileText,
 } from "lucide-react";
 import { useLeave } from "../hooks/useLeave";
 import { LeaveFormModal } from "../components/LeaveFormModal";
@@ -20,269 +19,312 @@ import { useMembers } from "@features/member/hooks/useMembers";
 import type { LeaveStatus, LeaveRequest } from "../types";
 import type { ID } from "@shared/utils/common";
 import { Avatar } from "@shared/components/ui/Avatar";
+import { Button } from "@shared/components/Button";
+import { PageLoader } from "@shared/components/ui/PageLoader";
+import { EmptyState } from "@shared/components/ui/EmptyState";
 
 const STATUS_LABELS: Record<LeaveStatus | "ALL", string> = {
-    ALL: "Tất cả đơn",
-    PENDING: "Chờ duyệt",
-    APPROVED: "Đã duyệt",
-    REJECTED: "Từ chối",
-    CANCELLED: "Đã hủy",
+  ALL: "Tất cả đơn",
+  PENDING: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Từ chối",
+  CANCELLED: "Đã hủy",
 };
 
-// --- Sub-components ---
-
-/**
- * Item hiển thị thông tin một đơn xin nghỉ
- */
-const LeaveItem: React.FC<{ 
-    leave: LeaveRequest; 
-    isAdmin: boolean;
-    currentUserId: ID;
-    onApprove: (id: ID) => void;
-    onReject: (id: ID) => void;
-    onCancel: (id: ID) => void;
+const LeaveItem: React.FC<{
+  leave: LeaveRequest;
+  isAdmin: boolean;
+  currentUserId: ID;
+  onApprove: (id: ID) => void;
+  onReject: (id: ID) => void;
+  onCancel: (id: ID) => void;
 }> = ({ leave, isAdmin, currentUserId, onApprove, onReject, onCancel }) => {
-    
-    const getStatusStyles = (status: LeaveStatus) => {
-        switch (status) {
-            case "PENDING": return "pill-amber";
-            case "APPROVED": return "pill-green";
-            case "REJECTED": return "pill-red";
-            case "CANCELLED": return "bg-surface-3 text-ink-3 border-rule";
-            default: return "pill-blue";
-        }
-    };
+  const getStatusStyles = (status: LeaveStatus) => {
+    switch (status) {
+      case "PENDING":
+        return "pill-amber";
+      case "APPROVED":
+        return "pill-green";
+      case "REJECTED":
+        return "pill-red";
+      case "CANCELLED":
+        return "bg-[var(--bg-surface-2)] text-[var(--ink-3)] border-[var(--rule)]";
+      default:
+        return "pill-blue";
+    }
+  };
 
-    const canManage = isAdmin && leave.status === "PENDING";
-    const canCancel = String(leave.userId) === String(currentUserId) && leave.status === "PENDING";
-    const displayName = leave.user_display_name || `Thành viên #${leave.userId}`;
+  const canManage = isAdmin && leave.status === "PENDING";
+  const canCancel =
+    String(leave.userId) === String(currentUserId) &&
+    leave.status === "PENDING";
+  const displayName =
+    leave.user_display_name || `Thành viên #${leave.userId}`;
 
-    return (
-        <div className="hover:border-warm-200 transition-all duration-300  m-1.5">
-            <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="space-y-4 flex-1">
-                    <div className="flex items-center gap-3">
-                        <span className={`pill ${getStatusStyles(leave.status)}`}>
-                            <span className="pill-dot" />
-                            {STATUS_LABELS[leave.status]}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-3">
-                            <Clock className="w-3 h-3" />
-                            {leave.created_at}
-                            
-                        </div>
-                    </div>
-
-                    <h4 className="text-lg font-sans font-bold text-ink-1 leading-snug group-hover:text-warm-600 transition-colors">
-                        {leave.reason}
-                    </h4>
-
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-ink-2">
-                        <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 rounded-lg">
-                            <Calendar className="w-4 h-4 text-ink-3" />
-                            <span className="font-medium text-ink-1">
-                                {new Date(leave.from).toLocaleDateString('vi-VN')} 
-                                <span className="mx-2 text-ink-4">→</span>
-                                {new Date(leave.to).toLocaleDateString('vi-VN')}
-                            </span>
-                        </div>
-                        
-                        {leave.proof_url && (
-                            <a 
-                                href={leave.proof_url} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="flex items-center gap-1.5 text-blue-500 font-bold hover:underline py-1"
-                            >
-                                <ExternalLink className="w-4 h-4" />
-                                Xem minh chứng
-                            </a>
-                        )}
-                    </div>
-                </div>
-
-                <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-4 border-t md:border-t-0 md:border-l border-rule pt-4 md:pt-0 md:pl-6 min-w-[160px]">
-                    <div className="flex flex-col items-start md:items-end">
-                        <div className="flex items-center gap-2.5">
-                            <span className="text-ink-1 font-sans text-right">{displayName}</span>
-                            <Avatar
-                                name={displayName}
-                                size="md"
-                                shape="circle"
-                                src={leave.user_avatar_url}
-                                className="rounded-full border border-rule object-cover"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {canManage && (
-                            <>
-                                <button 
-                                    onClick={() => onReject(leave.id)}
-                                    className="p-2 text-ink-red-text hover:bg-ink-red-fill rounded-lg transition-colors border border-transparent hover:border-ink-red-border"
-                                    title="Từ chối"
-                                >
-                                    <X className="w-5 h-5" />
-                                </button>
-                                <button 
-                                    onClick={() => onApprove(leave.id)}
-                                    className="p-2 text-ink-green-text hover:bg-ink-green-fill rounded-lg transition-colors border border-transparent hover:border-ink-green-border"
-                                    title="Phê duyệt"
-                                >
-                                    <Check className="w-5 h-5" />
-                                </button>
-                            </>
-                        )}
-                        {canCancel && (
-                            <button 
-                                onClick={() => onCancel(leave.id)}
-                                className="btn btn-secondary btn-sm text-ink-3 hover:text-ink-red-text"
-                            >
-                                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-                                Hủy đơn
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </div>
+  return (
+    <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[var(--bg-surface-2)]/50 transition-colors">
+      <div className="space-y-3 flex-1 min-w-0">
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className={`pill ${getStatusStyles(leave.status)}`}>
+            <span className="pill-dot" />
+            {STATUS_LABELS[leave.status]}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--ink-3)] tabular-nums">
+            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+            {leave.created_at}
+          </span>
         </div>
-    );
-};
 
-// --- Main Page ---
+        <h3 className="text-base font-sans font-semibold text-[var(--ink-1)] leading-snug break-words">
+          {leave.reason}
+        </h3>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[var(--ink-2)]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-md)] tabular-nums">
+            <Calendar
+              className="w-4 h-4 text-[var(--ink-3)] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="font-medium text-[var(--ink-1)]">
+              {new Date(leave.from).toLocaleDateString("vi-VN")}
+              <span className="mx-2 text-[var(--ink-3)]">→</span>
+              {new Date(leave.to).toLocaleDateString("vi-VN")}
+            </span>
+          </div>
+
+          {leave.proof_url && (
+            <a
+              href={leave.proof_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[var(--primary-text)] font-semibold hover:underline py-1"
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              Xem minh chứng
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-3 border-t md:border-t-0 md:border-l border-[var(--rule)] pt-3 md:pt-0 md:pl-5 min-w-[160px] shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-sm font-medium text-[var(--ink-1)] truncate">
+            {displayName}
+          </span>
+          <Avatar
+            name={displayName}
+            size="sm"
+            shape="circle"
+            src={leave.user_avatar_url}
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          {canManage && (
+            <>
+              <button
+                type="button"
+                onClick={() => onReject(leave.id)}
+                aria-label={`Từ chối đơn của ${displayName}`}
+                className="p-2 text-[var(--red-text)] bg-[var(--red-fill)] border border-[var(--red-border)] rounded-[var(--r-md)] hover:opacity-85 transition-opacity min-w-[36px] min-h-[36px] flex items-center justify-center"
+                title="Từ chối"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onApprove(leave.id)}
+                aria-label={`Phê duyệt đơn của ${displayName}`}
+                className="p-2 text-[var(--green-text)] bg-[var(--green-fill)] border border-[var(--green-border)] rounded-[var(--r-md)] hover:opacity-85 transition-opacity min-w-[36px] min-h-[36px] flex items-center justify-center"
+                title="Phê duyệt"
+              >
+                <Check className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          {canCancel && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onCancel(leave.id)}
+              leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
+            >
+              Hủy đơn
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const LeavePage: React.FC = () => {
-    const { classId } = useParams<{ classId: string }>();
-    const numericClassId = Number(classId);
-    
-    const { 
-        leaves, isLoading, isSubmitting, error, 
-        submitLeave, fetchLeaves, approveLeave, rejectLeave, cancelLeave 
-    } = useLeave(numericClassId);
-    
-    const { user } = useAuth();
-    const { myRole } = useMembers(classId || "", user?.id);
-    const isAdmin = myRole === "OWNER" || myRole === "CLASS_ADMIN";
+  const { classId } = useParams<{ classId: string }>();
+  const numericClassId = Number(classId);
 
-    const [activeTab, setActiveTab] = useState<LeaveStatus | "ALL">("ALL");
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState("");
+  const {
+    leaves,
+    isLoading,
+    isSubmitting,
+    error,
+    submitLeave,
+    fetchLeaves,
+    approveLeave,
+    rejectLeave,
+    cancelLeave,
+  } = useLeave(numericClassId);
 
-    const filteredLeaves = useMemo(() => {
-        return leaves.filter(l => {
-            const matchesTab = activeTab === "ALL" || l.status === activeTab;
-            const displayName = l.user_display_name || "";
-            const matchesSearch = l.reason.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                 displayName.toLowerCase().includes(searchTerm.toLowerCase());
-            return matchesTab && matchesSearch;
-        });
-    }, [leaves, activeTab, searchTerm]);
+  const { user } = useAuth();
+  const { myRole } = useMembers(classId || "", user?.id);
+  const isAdmin = myRole === "OWNER" || myRole === "CLASS_ADMIN";
 
-    return (
-        <div className="space-y-8 animate-fade-in max-w-5xl mx-auto pb-20 px-4">
-            {/* Header Section */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-serif font-semibold text-ink-1">Nghỉ phép</h1>
-                    <p className="text-ink-3 mt-1">Quản lý và theo dõi các đơn xin nghỉ phép trong lớp</p>
-                </div>
-                <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="btn btn-primary shadow-lg shadow-warm-400/20 px-6 py-3"
-                >
-                    <FileText className="w-4 h-4 mr-2" />
-                    <span>Tạo đơn xin nghỉ</span>
-                </button>
-            </div>
+  const [activeTab, setActiveTab] = useState<LeaveStatus | "ALL">("ALL");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
-            {/* Filter & Search Bar */}
-            <div className="card shadow-sm border-rule">
-                <div className="p-4 space-y-4">
-                    <div className="flex flex-col sm:flex-col gap-4">
-                        {/* nav bar */}
-                        <div className="flex overflow-x-auto no-scrollbar gap-1 p-1 bg-surface-2 rounded-xl shrink-0">
-                            {(Object.keys(STATUS_LABELS) as Array<LeaveStatus | "ALL">).map((tab) => (
-                                <button
-                                    key={tab}
-                                    onClick={() => setActiveTab(tab)}
-                                    className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
-                                        activeTab === tab
-                                            ? "bg-white text-warm-600 shadow-sm"
-                                            : "text-ink-3 hover:text-ink-1"
-                                    }`}
-                                >
-                                    {STATUS_LABELS[tab]}
-                                </button>
-                            ))}
-                        </div>
-                        {/* search bar */}
-                        <div className="input-field justify-center align-middle w-full">
-                            <Search className=" w-4 h-4 text-ink-3" />
-                            <input 
-                                type="text"
-                                placeholder="Tìm theo lý do hoặc tên học sinh..."
-                                className="w-full pl-10"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
-                    </div>
-                </div>
+  const filteredLeaves = useMemo(() => {
+    return leaves.filter((l) => {
+      const matchesTab = activeTab === "ALL" || l.status === activeTab;
+      const displayName = l.user_display_name || "";
+      const matchesSearch =
+        l.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        displayName.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesTab && matchesSearch;
+    });
+  }, [leaves, activeTab, searchTerm]);
 
-                <div className="card-body p-0">
-                    {isLoading && leaves.length === 0 ? (
-                        <div className="p-20 flex flex-col items-center justify-center">
-                            <RefreshCw className="w-10 h-10 text-warm-400 animate-spin mb-4" />
-                            <p className="text-ink-3 font-medium">Đang tải danh sách đơn...</p>
-                        </div>
-                    ) : filteredLeaves.length === 0 ? (
-                        <div className="py-24 flex flex-col items-center justify-center text-ink-3">
-                            <div className="w-20 h-20 bg-surface-2 rounded-full flex items-center justify-center mb-6">
-                                <Inbox className="w-10 h-10 opacity-20" />
-                            </div>
-                            <h3 className="text-lg font-bold text-ink-1 mb-1">Không tìm thấy đơn nào</h3>
-                            <p className="text-sm opacity-60">Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
-                            {searchTerm === "" && activeTab === "ALL" && (
-                                <button onClick={() => setIsModalOpen(true)} className="btn btn-warm btn-sm mt-6 font-bold">
-                                    Gửi đơn đầu tiên ngay
-                                </button>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="divide-y divide-rule">
-                            {filteredLeaves.map((leave) => (
-                                <LeaveItem 
-                                    key={leave.id} 
-                                    leave={leave} 
-                                    isAdmin={isAdmin}
-                                    currentUserId={user?.id || 0}
-                                    onApprove={approveLeave}
-                                    onReject={rejectLeave}
-                                    onCancel={cancelLeave}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 bg-red-600 text-white rounded-full shadow-2xl flex items-center gap-3 animate-fade-up z-toast">
-                    <XCircle className="w-5 h-5" />
-                    <span className="text-sm font-medium">{error}</span>
-                    <button onClick={() => fetchLeaves()} className="ml-2 hover:underline text-xs opacity-80">Thử lại</button>
-                </div>
-            )}
-
-            {/* Modal */}
-            <LeaveFormModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSubmit={submitLeave}
-                isSubmitting={isSubmitting}
-            />
+  return (
+    <div className="space-y-6 animate-fade-in max-w-5xl mx-auto pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-serif font-semibold text-[var(--ink-1)]">
+            Nghỉ phép
+          </h1>
+          <p className="text-sm text-[var(--ink-2)] mt-1">
+            Quản lý và theo dõi các đơn xin nghỉ phép trong lớp
+          </p>
         </div>
-    );
+        <Button
+          variant="primary"
+          size="md"
+          onClick={() => setIsModalOpen(true)}
+          leftIcon={<FileText className="w-4 h-4" />}
+        >
+          Tạo đơn xin nghỉ
+        </Button>
+      </div>
+
+      {/* Filter & Search Card */}
+      <div className="card">
+        <div className="p-4 border-b border-[var(--rule)] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Lọc trạng thái đơn"
+            className="flex overflow-x-auto no-scrollbar gap-1 p-1 bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-lg)] shrink-0"
+          >
+            {(Object.keys(STATUS_LABELS) as Array<LeaveStatus | "ALL">).map(
+              (tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-[var(--r-md)] transition-colors whitespace-nowrap ${
+                    activeTab === tab
+                      ? "bg-[var(--bg-surface)] text-[var(--primary-text)] shadow-[var(--shadow-xs)]"
+                      : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                  }`}
+                >
+                  {STATUS_LABELS[tab]}
+                </button>
+              ),
+            )}
+          </div>
+
+          <div className="w-full md:w-64">
+            <label htmlFor="leave-search" className="sr-only">
+              Tìm theo lý do hoặc tên học sinh
+            </label>
+            <div className="input-field h-9">
+              <Search
+                className="w-4 h-4 text-[var(--ink-3)] shrink-0"
+                aria-hidden="true"
+              />
+              <input
+                id="leave-search"
+                type="text"
+                placeholder="Tìm lý do hoặc tên…"
+                className="text-xs py-1.5"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          {isLoading && leaves.length === 0 ? (
+            <PageLoader label="Đang tải danh sách đơn…" minHeight="min-h-[260px]" />
+          ) : filteredLeaves.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                icon={<Inbox className="w-5 h-5" />}
+                title="Không tìm thấy đơn nào"
+                description="Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm."
+                action={
+                  searchTerm === "" && activeTab === "ALL" ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setIsModalOpen(true)}
+                    >
+                      Gửi đơn đầu tiên
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--rule)]">
+              {filteredLeaves.map((leave) => (
+                <LeaveItem
+                  key={leave.id}
+                  leave={leave}
+                  isAdmin={isAdmin}
+                  currentUserId={user?.id || 0}
+                  onApprove={approveLeave}
+                  onReject={rejectLeave}
+                  onCancel={cancelLeave}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="alert alert-danger items-center justify-between"
+        >
+          <div className="flex items-center gap-2">
+            <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => fetchLeaves()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+
+      <LeaveFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={submitLeave}
+        isSubmitting={isSubmitting}
+      />
+    </div>
+  );
 };

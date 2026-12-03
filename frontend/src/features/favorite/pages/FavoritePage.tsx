@@ -1,102 +1,119 @@
-// src/features/favorite/pages/FavoritePage.tsx
 import { useState } from "react";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Heart } from "lucide-react";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
+import { classDocumentsAPI } from "@/features/document/api";
 import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
 import { DocumentPreview } from "@/features/document/components/DocumentPreview";
 import { DocumentSidebar } from "@/features/document/components/DocumentSidebar";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
+import { PageLoader } from "@shared/components/ui/PageLoader";
+import { EmptyState } from "@shared/components/ui/EmptyState";
+import { Button } from "@shared/components/Button";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
 
 export const FavoritePage = () => {
-  // Lấy danh sách tổng
   const { favorites, isLoading: isListLoading } = useFavorites();
-
-  // Quản lý trạng thái đang xem file nào
   const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
     null,
   );
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const showToast = useToastStore((state) => state.showToast);
 
-  // Hook lấy chi tiết file được chọn
+  const selectedListFile =
+    favorites.find((f) => String(f.id) === String(selectedFileId)) ?? null;
+
   const {
     fileDetail,
     isLoading: isDetailLoading,
     handleToggleLike,
-    handleDownload,
-  } = useDocumentDetail(selectedFileId);
+    isTogglingLike,
+  } = useDocumentDetail(selectedFileId, selectedListFile);
 
-  // Màn hình loading ban đầu
+  const handleDownload = async () => {
+    if (!fileDetail) return;
+    try {
+      const blob = await classDocumentsAPI.downloadFile(fileDetail.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileDetail.name || `document-${fileDetail.id}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Lỗi khi tải file:", err);
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
+    }
+  };
+
   if (isListLoading) {
-    return (
-      <div className="flex h-[400px] items-center justify-center">
-        <Loader2 className="animate-spin text-[var(--primary)]" size={40} />
-      </div>
-    );
+    return <PageLoader label="Đang tải tài liệu yêu thích…" />;
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 h-full flex flex-col">
-      {/* TRẠNG THÁI 1: HIỂN THỊ CHI TIẾT FILE (SPLIT-PANE) */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 min-h-full flex flex-col">
       {selectedFileId && fileDetail ? (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Thanh Toolbar phụ để quay lại */}
-          <div className="flex items-center gap-4 mb-6">
-            <button
+        <div className="animate-fade-up space-y-6">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setSelectedFileId(null)}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] rounded-lg transition-colors"
+              leftIcon={<ArrowLeft size={16} />}
             >
-              <ArrowLeft size={18} /> Quay lại danh sách
-            </button>
-            <div className="h-4 w-px bg-[var(--rule)]"></div>
-            <h1 className="text-lg font-bold text-[var(--ink-1)] flex items-center gap-2">
+              Quay lại danh sách
+            </Button>
+            <div className="h-4 w-px bg-[var(--rule)]" aria-hidden="true" />
+            <h1 className="text-lg font-serif font-semibold text-[var(--ink-1)] truncate">
               Chi tiết tài liệu
             </h1>
           </div>
 
-          {/* Dùng chung Layout chia đôi y hệt trang DocumentPage */}
           {isDetailLoading ? (
-            <div className="flex justify-center py-20">
-              <Loader2
-                className="animate-spin text-[var(--primary)]"
-                size={40}
-              />
-            </div>
+            <PageLoader label="Đang tải chi tiết tài liệu…" minHeight="min-h-[280px]" />
           ) : (
             <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
               <DocumentPreview
                 file={fileDetail}
                 onOpenFullScreen={() => setIsViewerOpen(true)}
+                onToggleLike={() => handleToggleLike(fileDetail.id)}
+                isLiking={isTogglingLike}
               />
               <DocumentSidebar
                 file={fileDetail}
                 onDownload={handleDownload}
-                onToggleLike={handleToggleLike}
+                onToggleLike={() => handleToggleLike(fileDetail.id)}
               />
             </div>
           )}
         </div>
       ) : (
-        /* TRẠNG THÁI 2: HIỂN THỊ DANH SÁCH LƯỚI CARD */
-        <div className="animate-in fade-in duration-300">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-[var(--ink-1)] flex items-center gap-2">
+        <div className="animate-fade-in space-y-6">
+          <div>
+            <h1 className="text-2xl font-serif font-semibold text-[var(--ink-1)]">
               Tài liệu đã thích
             </h1>
+            <p className="text-sm text-[var(--ink-2)] mt-1">
+              Danh sách tài liệu bạn đã lưu để xem lại nhanh chóng
+            </p>
           </div>
 
           {favorites.length === 0 ? (
-            <div className="text-center py-20 text-[var(--ink-3)] bg-[var(--bg-surface)] rounded-2xl border border-[var(--rule)]">
-              Bạn chưa thả tim tài liệu nào.
-            </div>
+            <EmptyState
+              icon={<Heart className="w-5 h-5" />}
+              title="Chưa có tài liệu yêu thích"
+              description="Nhấn biểu tượng trái tim trên bất kỳ tài liệu nào để lưu vào đây."
+            />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {favorites.map((file) => (
                 <FilePreviewCard
                   key={file.id}
                   file={file}
                   onClick={() => setSelectedFileId(file.id)}
-                  // Cố tình không truyền onEdit và onDelete để cấm sửa/xóa ở màn Yêu thích
                 />
               ))}
             </div>
@@ -104,14 +121,12 @@ export const FavoritePage = () => {
         </div>
       )}
 
-      {/* MODAL VIEW TOÀN MÀN HÌNH (Gắn ở cuối trang) */}
       {fileDetail && (
         <DocumentViewerModal
           isOpen={isViewerOpen}
           onClose={() => setIsViewerOpen(false)}
-          file={fileDetail}
-          onDownload={handleDownload}
-          onToggleLike={handleToggleLike}
+          documentId={fileDetail.id}
+          initialFile={fileDetail}
         />
       )}
     </div>
