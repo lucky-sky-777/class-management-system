@@ -1,10 +1,11 @@
 // src/features/home/components/JoinClassModal.tsx
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { useHome } from "@features/home/hooks/useHome";
-import { Modal } from "@shared/components/ui/Modal";
 import type { JoinClassResult } from "@features/home/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+import { KeyRound, Clock, CheckCircle2 } from "lucide-react";
 
 interface JoinClassModalProps {
   isOpen: boolean;
@@ -23,7 +24,6 @@ export const JoinClassModal = ({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Định kiểu dữ liệu cụ thể cho state foundClass thay vì object rỗng
   const [foundClass, setFoundClass] = useState<JoinClassResult | null>(null);
 
   const showToast = useToastStore((state) => state.showToast);
@@ -56,7 +56,6 @@ export const JoinClassModal = ({
       const parsedClass: JoinClassResult = classData || { name: `Mã: ${code}` };
       setFoundClass(parsedClass);
 
-      // 1. Phân định rõ ràng điều kiện
       const isPending =
         parsedClass.type === "REQUESTED" ||
         parsedClass.userJoinStatus === "pending" ||
@@ -66,15 +65,11 @@ export const JoinClassModal = ({
         parsedClass.status === "JOINED" ||
         parsedClass.userJoinStatus === "joined";
 
-      // 2. LOG CÁI NÀY ĐỂ XEM THỰC TẾ API TRẢ VỀ GÌ
       console.log("DEBUG_STATUS:", { isPending, isAlreadyJoined, parsedClass });
 
-      // 3. Logic ưu tiên (Cực kỳ quan trọng: Phải check PENDING trước)
       if (isPending) {
-        // Nếu đang chờ duyệt thì cho nó vào luồng PENDING, KHÔNG XÉT TIẾP
         setStep("PENDING");
       } else if (isAlreadyJoined) {
-        // Chỉ khi không phải Pending thì mới xét tới Joined
         setStep("SUCCESS");
         showToast("Bạn đã là thành viên của lớp học này rồi!", ToastType.INFO);
         setTimeout(() => {
@@ -82,7 +77,6 @@ export const JoinClassModal = ({
           handleClose();
         }, 1000);
       } else {
-        // Trường hợp còn lại: Tham gia mới thành công
         setStep("SUCCESS");
         showToast("Chào mừng bạn đã gia nhập lớp học!", ToastType.SUCCESS);
         setTimeout(() => {
@@ -97,32 +91,31 @@ export const JoinClassModal = ({
       };
 
       const status = apiError.response?.status;
-      const rawMessage = apiError.message || apiError.response?.data?.message || "";
+      const rawMessage =
+        apiError.message || apiError.response?.data?.message || "";
       const lowerMsg = rawMessage.toLowerCase();
 
-      // DEBUG: Thêm dòng này để nhìn tận mắt Backend gửi gì
       console.log("DEBUG_ERROR_MESSAGE:", lowerMsg);
 
       let vietnameseMessage = "Có lỗi xảy ra, vui lòng thử lại.";
 
-      // SỬA CHỖ NÀY: Thêm 'user exists' vào danh sách kiểm tra
       if (lowerMsg.includes("not found") || lowerMsg.includes("404")) {
         vietnameseMessage = "Mã lớp học không tồn tại.";
       } else if (
         lowerMsg.includes("already") ||
         lowerMsg.includes("joined") ||
-        lowerMsg.includes("user exists") // <--- THÊM CỤM NÀY VÀO
+        lowerMsg.includes("user exists")
       ) {
         vietnameseMessage = "Bạn đã là thành viên của lớp học này rồi.";
       } else if (
-        status === 409 || 
-        lowerMsg.includes("request exists") || 
+        status === 409 ||
+        lowerMsg.includes("request exists") ||
         lowerMsg.includes("pending")
       ) {
         setStep("PENDING");
         vietnameseMessage = "Bạn đã gửi yêu cầu tham gia lớp này trước đó rồi.";
         showToast(vietnameseMessage, ToastType.INFO);
-        return; // Dừng lại ở đây, không hiện lỗi Error nữa
+        return;
       }
 
       showToast(vietnameseMessage, ToastType.ERROR);
@@ -132,17 +125,37 @@ export const JoinClassModal = ({
     }
   };
 
-  return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Tham gia lớp học">
-      <div className="w-full max-w-[340px] mx-auto animate-in fade-in zoom-in duration-200">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
+      onClick={handleClose}
+    >
+      <div
+        className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* BƯỚC 1: NHẬP MÃ */}
         {step === "INPUT" && (
           <>
-            <p className="text-sm text-[var(--ink-2)] mb-4 text-center">
-              Nhập mã lớp học để tham gia ngay.
-            </p>
-            <form onSubmit={handleJoin} className="space-y-3">
+            <div className="px-6 pt-6 pb-4 bg-gradient-to-b from-[var(--primary)]/10 via-[var(--primary)]/3 to-transparent flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--ink-1)]/15 flex items-center justify-center shrink-0">
+                <KeyRound size={20} />
+              </div>
               <div>
+                <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
+                  Tham gia lớp học
+                </h3>
+                <p className="text-xs text-[var(--ink-2)] mt-0.5">
+                  Nhập mã lớp do trưởng nhóm cung cấp
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleJoin}>
+              <div className="px-6 py-4">
+                <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
+                  Mã lớp học *
+                </label>
                 <input
                   type="text"
                   value={code}
@@ -150,32 +163,31 @@ export const JoinClassModal = ({
                     setCode(e.target.value.toUpperCase());
                     setError("");
                   }}
-                  placeholder="MÃ LỚP (VD: MATH101)"
-                  className="w-full border border-[var(--rule)] bg-[var(--bg-surface-2)] rounded-[var(--r-xl)] py-2.5 px-4 focus:ring-2 focus:ring-[var(--primary-border)] focus:border-[var(--primary-text)] outline-none font-bold text-base text-center tracking-widest uppercase placeholder:normal-case placeholder:text-[var(--ink-4)] placeholder:font-medium transition-all text-[var(--ink-1)]"
+                  placeholder="MÃ LỚP CỦA BẠN"
+                  className="w-full px-4 py-3 text-base font-mono font-bold text-center tracking-widest uppercase !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] placeholder:font-sans placeholder:normal-case placeholder:font-medium placeholder:tracking-normal placeholder:text-sm placeholder:text-[var(--ink-3)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
                   autoFocus
                 />
                 {error && (
-                  <p className="text-[var(--red-text)] text-[11px] font-medium mt-1.5 text-center">
+                  <p className="text-[var(--red-text)] text-xs font-semibold mt-2 text-center">
                     {error}
                   </p>
                 )}
               </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="flex-1 py-2 bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)] text-[var(--ink-2)] text-sm font-semibold rounded-[var(--r-md)] transition-colors"
+                  className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
                 >
-                  Hủy
+                  Hủy bỏ
                 </button>
                 <button
                   type="submit"
                   disabled={loading || !code.trim()}
-                  // Đồng bộ nút bấm theo tông hệ thống: primary hành động, disabled làm mờ
-                  className="flex-[2] py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold rounded-[var(--r-md)] shadow-[var(--shadow-sm)] disabled:opacity-50 transition-colors"
+                  className="w-full py-2.5 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95 disabled:opacity-50"
                 >
-                  {loading ? "ĐANG KIỂM TRA..." : "THAM GIA"}
+                  {loading ? "Đang kiểm tra..." : "Tham gia"}
                 </button>
               </div>
             </form>
@@ -184,43 +196,54 @@ export const JoinClassModal = ({
 
         {/* BƯỚC 2: CHỜ DUYỆT */}
         {step === "PENDING" && (
-          <div className="text-center py-2">
-            <div className="w-12 h-12 bg-[var(--amber-fill)] text-[var(--amber-text)] rounded-full flex items-center justify-center mx-auto mb-3 text-xl shadow-inner">
-              ⏳
+          <>
+            <div className="p-6 pb-5 bg-gradient-to-b from-[var(--amber)]/15 via-[var(--amber)]/5 to-transparent">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--amber-fill)] text-[var(--amber-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mb-4">
+                <Clock size={22} />
+              </div>
+              <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
+                Đã gửi yêu cầu
+              </h3>
+              <p className="text-xs text-[var(--ink-2)] leading-relaxed">
+                Bạn đã yêu cầu tham gia lớp{" "}
+                <strong className="text-[var(--ink-1)]">
+                  {foundClass?.name}
+                </strong>
+                . Vui lòng chờ trưởng nhóm phê duyệt.
+              </p>
             </div>
-            <h2 className="text-lg font-bold text-[var(--ink-1)] mb-1">
-              Đã gửi yêu cầu
-            </h2>
-            <p className="text-sm text-[var(--ink-2)] mb-5 leading-relaxed">
-              Bạn đã yêu cầu tham gia lớp{" "}
-              <b className="text-[var(--ink-1)]">{foundClass?.name}</b>. Vui
-              lòng chờ giáo viên duyệt.
-            </p>
-            <button
-              onClick={handleClose}
-              className="w-full py-2 bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)] text-[var(--ink-1)] text-sm font-semibold rounded-[var(--r-md)] transition-colors"
-            >
-              Đóng
-            </button>
-          </div>
+            <div className="px-6 pb-6 pt-2">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
+              >
+                Đóng
+              </button>
+            </div>
+          </>
         )}
 
         {/* BƯỚC 3: THÀNH CÔNG */}
         {step === "SUCCESS" && (
-          <div className="text-center py-2">
-            <div className="w-12 h-12 bg-[var(--green-fill)] text-[var(--green-text)] rounded-full flex items-center justify-center mx-auto mb-3 text-xl shadow-inner">
-              ✅
+          <div className="p-6 bg-gradient-to-b from-[var(--green)]/15 via-[var(--green)]/5 to-transparent">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--green-fill)] text-[var(--green-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mb-4">
+              <CheckCircle2 size={22} />
             </div>
-            <h2 className="text-lg font-bold text-[var(--ink-1)] mb-1">
-              Thành công!
-            </h2>
-            <p className="text-sm text-[var(--ink-2)]">
-              Chào mừng đến với lớp{" "}
-              <b className="text-[var(--ink-1)]">{foundClass?.name}</b>.
+            <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
+              Tham gia thành công!
+            </h3>
+            <p className="text-xs text-[var(--ink-2)] leading-relaxed">
+              Chào mừng bạn đến với lớp{" "}
+              <strong className="text-[var(--ink-1)]">
+                {foundClass?.name}
+              </strong>
+              .
             </p>
           </div>
         )}
       </div>
-    </Modal>
+    </div>,
+    document.body,
   );
 };

@@ -9,6 +9,7 @@ import {
   Sparkles,
   LayoutGrid,
   List,
+  X,
 } from "lucide-react";
 import type { FolderItem } from "@features/document/types";
 import { UploadDocumentModal } from "@features/document/components/UploadDocumentModal";
@@ -18,6 +19,7 @@ interface DocumentToolbarProps {
   currentFolder: FolderItem | null;
   currentFileName?: string | null;
   folders: FolderItem[];
+  searchQuery: string;
   onGoToRoot: () => void;
   onBackToFolder?: () => void;
   onSearch: (term: string) => void;
@@ -31,12 +33,14 @@ interface DocumentToolbarProps {
   isViewingFile?: boolean;
   viewMode: "grid" | "list";
   onViewModeChange: (mode: "grid" | "list") => void;
+  isClassAIOpen?: boolean;
 }
 
 export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   currentFolder,
   currentFileName,
   folders,
+  searchQuery,
   onGoToRoot,
   onBackToFolder,
   onSearch,
@@ -46,6 +50,7 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   isViewingFile = false,
   viewMode,
   onViewModeChange,
+  isClassAIOpen = false,
 }) => {
   const [isUpLoadModalOpen, setIsUpLoadModalOpen] = useState(false);
   const [isCreateFolderModalOpen, setIsCreateFolderModalOpen] = useState(false);
@@ -69,7 +74,9 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
 
   return (
     <>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      <div
+        className={`flex flex-col justify-between gap-4 mb-8 ${isClassAIOpen ? "items-start" : "xl:flex-row xl:items-center"}`}
+      >
         {/* Breadcrumbs - Luôn nằm thẳng 1 hàng, tự co giãn theo màn hình */}
         <div className="flex items-center gap-1.5 sm:gap-2 text-[16px] sm:text-[18px] font-bold text-[var(--ink-1)] min-w-0 flex-1">
           <Folder
@@ -127,7 +134,9 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 sm:gap-3 flex-wrap w-full md:w-auto">
+        <div
+          className={`flex items-center gap-2 sm:gap-3 flex-wrap min-w-0 ${isClassAIOpen ? "w-full justify-start" : "w-full xl:w-auto xl:justify-end"}`}
+        >
           {/* NÚT CHUYỂN CHẾ ĐỘ XEM (LƯỚI / DANH SÁCH) - Chỉ hiện khi không xem file */}
           {!isViewingFile && (
             <div className="flex bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-md)] overflow-hidden shadow-[var(--shadow-xs)] mr-1">
@@ -157,17 +166,50 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           )}
 
           {/* Tìm kiếm */}
-          <div className="relative w-full sm:w-48 lg:w-56 order-last sm:order-none mt-2 sm:mt-0">
+          <div className="relative flex-1 min-w-[150px] max-w-[280px]">
             <Search
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-3)]"
             />
+
             <input
               type="text"
-              placeholder="Tìm trong thư mục này..."
+              value={searchQuery}
+              placeholder={
+                currentFolder
+                  ? "Tìm trong thư mục này..."
+                  : "Tìm trong lớp học..."
+              }
               onChange={(e) => onSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 sm:py-1.5 text-sm border border-[var(--rule)] rounded-[var(--r-md)] bg-[var(--bg-surface)] text-[var(--ink-1)] placeholder-[var(--ink-3)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-[var(--shadow-xs)]"
+              className="
+      w-full pl-8 pr-9 py-2 text-sm
+      border border-[var(--rule)]
+      rounded-[var(--r-md)]
+      bg-[var(--bg-surface)]
+      text-[var(--ink-1)]
+      placeholder-[var(--ink-3)]
+      focus:outline-none
+      focus:border-[var(--primary)]
+      shadow-[var(--shadow-xs)]
+    "
             />
+
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearch("")}
+                title="Xóa tìm kiếm"
+                className="
+        absolute right-2 top-1/2
+        -translate-y-1/2 p-1 rounded-full
+        text-[var(--ink-3)]
+        hover:text-[var(--ink-1)]
+        hover:bg-[var(--bg-surface-2)]
+      "
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
 
           {/* Nút Tạo thư mục */}

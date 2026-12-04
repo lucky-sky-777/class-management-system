@@ -2,7 +2,10 @@ import { useState, useCallback } from "react";
 import { authApi } from "@features/auth/api";
 import type {
   LoginRequest,
-  RegisterRequest
+  RegisterRequest,
+  CompleteRegisterRequest,
+  UpdateUserRequest,
+  ChangePasswordRequest
 } from "@features/auth/types";
 import type { User } from "@shared/domain/user";
 import { useAuthStore } from "./useAuthStore";
@@ -11,7 +14,6 @@ import { storage } from "@shared/storages";
 import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
 import { UserType } from "@shared/domain/enums";
 import { ApiError } from "@services/api-client";
-import type { ChangePasswordRequest } from "@features/auth/types";
 
 /**
  * useAuthInternal: Chỉ dùng nội bộ trong feature auth (LoginPage, RegisterPage)
@@ -63,10 +65,10 @@ export const useAuthInternal = () => {
     [setUser],
   );
 
-    // đăng kí
+    // đăng kí (tạo tài khoản -> tự động đăng nhập -> cập nhật hồ sơ -> đồng bộ user)
     const signup = useCallback(
         async (
-            requestOrUsername: RegisterRequest | string,
+            requestOrUsername: CompleteRegisterRequest | string,
             passwordParam?: string,
             displayNameParam?: string,
             emailParam?: string,
@@ -75,7 +77,7 @@ export const useAuthInternal = () => {
             setIsLoading(true);
             setError(null);
             try {
-                let data: RegisterRequest;
+                let data: CompleteRegisterRequest;
                 if (typeof requestOrUsername === "string") {
                     data = {
                         username: requestOrUsername,
@@ -88,9 +90,18 @@ export const useAuthInternal = () => {
                     data = requestOrUsername;
                 }
 
-                const response = await authApi.signUp(data);
+                const signUpPayload: RegisterRequest = {
+                    username: data.username,
+                    password: data.password,
+                    display_name: data.display_name,
+                    email: data.email,
+                    avatar_url: data.avatar_url,
+                };
+
+                const response = await authApi.signUp(signUpPayload);
                 if (response.success && response.data) {
                     const userId = response.data.user_id || response.data.id;
+                    let accessToken: string | undefined;
 
                     // Tự động đăng nhập để lấy token nếu có password
                     if (data.password) {
@@ -101,22 +112,65 @@ export const useAuthInternal = () => {
                             });
                             if (loginResponse.success && loginResponse.data) {
                                 const token = loginResponse.data;
+                                accessToken = token.access_token;
                                 storage.set(AUTH_STORAGE_KEY.TOKEN, token.access_token);
                                 storage.set(AUTH_STORAGE_KEY.REFRESH, token.refresh_token);
-
-                                const userData: User = {
-                                    id: userId ? String(userId) : undefined,
-                                    username: data.username,
-                                    displayName: data.display_name,
-                                    type: UserType.INTERNAL,
-                                    avatarUrl: data.avatar_url || "",
-                                    joinedAt: new Date().toISOString(),
-                                    token: token.access_token,
-                                };
-                                setUser(userData);
                             }
                         } catch (loginErr) {
                             console.warn("Auto login after registration failed:", loginErr);
+                        }
+                    }
+
+                    // Cập nhật thông tin hồ sơ bổ sung (SĐT, ngành học, trường...) sau khi đăng ký
+                    const hasProfileUpdates = Boolean(data.phone || data.major || data.school);
+                    if (userId && hasProfileUpdates) {
+                        try {
+                            const updatePayload: UpdateUserRequest = {
+                                display_name: data.display_name,
+                                ...(data.phone ? { phone: data.phone } : {}),
+                                ...(data.major ? { major: data.major } : {}),
+                                ...(data.school ? { school: data.school } : {}),
+                                ...(data.avatar_url ? { avatar_url: data.avatar_url } : {}),
+                            };
+                            await authApi.updateUser(userId, updatePayload);
+                        } catch (updateErr) {
+                            console.warn("Profile update after registration failed:", updateErr);
+                        }
+                    }
+
+                    // Đồng bộ thông tin user vào store
+                    if (accessToken) {
+                        const fallbackUser: User = {
+                            id: userId ? String(userId) : undefined,
+                            username: data.username,
+                            displayName: data.display_name,
+                            type: UserType.INTERNAL,
+                            avatarUrl: data.avatar_url || "",
+                            phone: data.phone,
+                            email: data.email,
+                            joinedAt: new Date().toISOString(),
+                            token: accessToken,
+                        };
+
+                        try {
+                            const meResponse = await authApi.getMe();
+                            if (meResponse.success && meResponse.data) {
+                                setUser({
+                                    id: meResponse.data.id,
+                                    username: meResponse.data.username,
+                                    displayName: meResponse.data.display_name,
+                                    type: UserType.INTERNAL,
+                                    avatarUrl: meResponse.data.avatar_url || "",
+                                    phone: meResponse.data.phone,
+                                    email: meResponse.data.email,
+                                    joinedAt: meResponse.data.joined_at,
+                                    token: accessToken,
+                                });
+                            } else {
+                                setUser(fallbackUser);
+                            }
+                        } catch {
+                            setUser(fallbackUser);
                         }
                     }
 
@@ -145,6 +199,10 @@ export const useAuthInternal = () => {
         },
         [setUser],
     );
+
+  const clearError = useCallback(() => {
+    setError(null);
+  }, []);
 
   // đăng xuất
   const logout = useCallback(async () => {
@@ -218,9 +276,9 @@ export const useAuthInternal = () => {
     },[]);
 
   return {
-
     isLoading,
     error,
+    clearError,
     login,
     signup,
     logout,
