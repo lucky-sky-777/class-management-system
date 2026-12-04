@@ -28,8 +28,11 @@ export const HomePage = () => {
     updateClassMutation,
     joinClassMutation,
   } = useHome();
-  const { suggestedClasses, isLoading: isSuggestedLoading } =
-    useSuggestedClasses();
+  const {
+    suggestedClasses,
+    isLoading: isSuggestedLoading,
+    removeSuggestedClass,
+  } = useSuggestedClasses();
   const { user } = useAuth();
   const myClasses = classes || [];
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
@@ -75,17 +78,21 @@ export const HomePage = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [openMenuId]);
 
-  const handleJoinSuggested = async (_id: number, code: string) => {
+  const handleJoinSuggested = async (id: number, code: string) => {
     try {
       await joinClassMutation(code);
+
       removeSuggestedClass(id);
+
       refresh();
+
       showToast("Gửi yêu cầu tham gia thành công!", ToastType.SUCCESS);
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(
-        error.message || "Không thể tham gia nhóm này",
+        error instanceof Error ? error.message : "Không thể tham gia nhóm này",
         ToastType.ERROR,
       );
+
       throw error;
     }
   };
@@ -256,78 +263,6 @@ export const HomePage = () => {
         isLoading={isSuggestedLoading}
         onJoin={handleJoinSuggested}
       />
-
-      {/* Hộp thoại xác nhận */}
-      {confirmModal.isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
-          onClick={() =>
-            setConfirmModal({ isOpen: false, type: null, classId: null })
-          }
-        >
-          <div
-            className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] ring-1 ring-[var(--ink-1)]/10 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Phần nội dung với dải màu gradient nhẹ phía trên */}
-            <div
-              className={`p-6 pb-5 bg-gradient-to-b ${
-                confirmModal.type === "delete"
-                  ? "from-[var(--red)]/12 via-[var(--red)]/4 to-transparent"
-                  : "from-[var(--amber)]/15 via-[var(--amber)]/5 to-transparent"
-              }`}
-            >
-              <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 ${
-                  confirmModal.type === "delete"
-                    ? "bg-[var(--red-fill)] text-[var(--red-text)]"
-                    : "bg-[var(--amber-fill)] text-[var(--amber-text)]"
-                }`}
-              >
-                <AlertTriangle size={22} />
-              </div>
-
-              <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
-                {confirmModal.type === "delete"
-                  ? "Xóa lớp học?"
-                  : "Rời khỏi lớp học?"}
-              </h3>
-
-              <p className="text-[var(--ink-2)] text-xs leading-relaxed">
-                {confirmModal.type === "delete"
-                  ? "Bạn có chắc chắn muốn xóa lớp học này không? Toàn bộ dữ liệu sẽ bị xóa vĩnh viễn."
-                  : "Bạn có chắc chắn muốn rời khỏi lớp học này không?"}
-              </p>
-            </div>
-
-            {/* Footer chia 2 nút cân đối */}
-            <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  setConfirmModal({ isOpen: false, type: null, classId: null })
-                }
-                disabled={isProcessing}
-                className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 rounded-xl transition-all"
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmAction}
-                disabled={isProcessing}
-                className={`w-full py-2.5 text-xs font-bold text-white rounded-xl transition-all active:scale-95 ${
-                  confirmModal.type === "delete"
-                    ? "bg-[var(--red)] hover:bg-[var(--red-text)]"
-                    : "bg-[var(--amber)] hover:bg-[var(--amber-text)]"
-                }`}
-              >
-                {confirmModal.type === "delete" ? "Xóa lớp" : "Rời lớp"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Hộp thoại xác nhận */}
       {confirmModal.isOpen && (

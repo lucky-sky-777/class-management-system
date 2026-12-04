@@ -1,8 +1,7 @@
 import React from "react";
-import { Download, Eye } from "lucide-react";
 import type { ProfileDocument } from "../types";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
-import { Folder } from "lucide-react";
+import { Download, Eye, Bookmark } from "lucide-react";
 
 export const ProfileDocumentCard: React.FC<{
   doc: ProfileDocument;
@@ -31,7 +30,7 @@ export const ProfileDocumentCard: React.FC<{
       onClick={onClick}
       className="group bg-[var(--bg-surface)] rounded-2xl border border-[var(--ink-1)]/15 hover:border-[var(--primary)]/60 overflow-hidden flex flex-col cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
     >
-      {/* Nửa trên: Nền màu dịu hỗ trợ cả Dark mode */}
+      {/* Biểu tượng tài liệu */}
       <div
         className={`h-28 ${getTopAccent(doc.extension)} relative flex items-center justify-center p-4 border-b border-[var(--ink-1)]/10`}
       >
@@ -44,7 +43,7 @@ export const ProfileDocumentCard: React.FC<{
         </span>
       </div>
 
-      {/* Nửa dưới: Thông tin */}
+      {/* Thông tin tài liệu */}
       <div className="p-4 flex flex-col justify-between flex-1 gap-3">
         <div>
           <h4
@@ -54,19 +53,27 @@ export const ProfileDocumentCard: React.FC<{
             {doc.name}
           </h4>
 
-          <div className="flex items-center justify-between text-[11px] text-[var(--ink-3)] mt-1">
-            <span className="font-semibold">{doc.size}</span>
-            {doc.postedByMe && (
-              <span className="px-2 py-0.5 rounded-md bg-[var(--primary)]/10 text-[var(--primary)] font-bold text-[10px]">
-                Bạn đăng
-              </span>
-            )}
-          </div>
+          <p className="text-[11px] text-[var(--ink-3)] mt-1 line-clamp-2">
+            {doc.description || "Chưa có mô tả"}
+          </p>
         </div>
 
-        <div className="pt-2.5 border-t border-[var(--ink-1)]/10 flex items-center gap-1.5 text-xs text-[var(--ink-2)] font-semibold">
-          <Folder size={13} className="text-[var(--primary)] shrink-0" />
-          <span className="truncate">{doc.groupName}</span>
+        {/* Thống kê tài liệu */}
+        <div className="pt-2.5 border-t border-[var(--ink-1)]/10 flex items-center justify-between gap-2 text-xs text-[var(--ink-2)] font-semibold">
+          <span className="flex items-center gap-1" title="Lượt xem">
+            <Eye size={13} />
+            {doc.views}
+          </span>
+
+          <span className="flex items-center gap-1" title="Lượt tải xuống">
+            <Download size={13} />
+            {doc.downloads}
+          </span>
+
+          <span className="flex items-center gap-1" title="Lượt đánh dấu">
+            <Bookmark size={13} />
+            {doc.likes}
+          </span>
         </div>
       </div>
     </div>

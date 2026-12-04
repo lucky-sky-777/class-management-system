@@ -1,6 +1,6 @@
 // src/shared/components/layout/Header.tsx
 import React, { useState, useRef, useEffect } from "react";
-import { Menu, Plus, User, Hash, LogIn, LogOut, Sun, Moon, Key } from "lucide-react";
+import { Menu, Plus, User, LogIn, LogOut, Sun, Moon, Key } from "lucide-react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useHome } from "@features/home/hooks/useHome";
 import { useAuth } from "@features/auth";
@@ -18,7 +18,6 @@ export const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { classId } = useParams<{ classId: string }>();
-  const [classCode, setClassCode] = useState("");
   const { user, isAuthenticated, logout } = useAuth();
 
   const toggleSidebar = useUIStore(
@@ -64,12 +63,6 @@ export const Header = () => {
     setShowUserMenu(false); // Thu menu dropdown lại
     await logout();
     navigate("/login");
-  };
-
-  const handleJoinClass = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!classCode.trim()) return;
-    console.log("Đang tìm lớp với mã:", classCode);
   };
 
   React.useEffect(() => {
@@ -130,24 +123,6 @@ export const Header = () => {
           )}
         </nav>
       </div>
-
-      {/* <div className="flex-[2] max-w-md mx-4 hidden sm:block">
-        <form onSubmit={handleJoinClass} className="relative group">
-          <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-            <Hash
-              size={16}
-              className="text-[var(--ink-3)] group-focus-within:text-[var(--primary)] transition-colors"
-            />
-          </div>
-          <input
-            type="text"
-            placeholder="Tìm nhanh bằng mã..."
-            value={classCode}
-            onChange={(e) => setClassCode(e.target.value)}
-            className="input-field w-full py-2 pl-10 pr-4 rounded-[var(--r-md)] outline-none"
-          />
-        </form>
-      </div> */}
 
       <div className="flex items-center justify-end gap-2 sm:gap-3 flex-1">
         <button
