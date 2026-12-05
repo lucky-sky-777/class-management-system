@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { useUniversities } from "@features/university/hook/useUniversities";
+import { InterestSelector } from "@features/interest/components/InterestSelector";
 import {
   User,
   Lock,
@@ -12,29 +13,9 @@ import {
   Phone,
   Calendar,
   Cake,
-  Plus,
-  Minus,
   School,
   ChevronDown,
 } from "lucide-react";
-
-const INITIAL_INTERESTS = [
-  "Khoa học và Công nghệ",
-  "Y tế và Sức khỏe",
-  "Giáo dục",
-  "Thiết kế",
-  "Chính trị",
-  "Phát luật",
-  "Kinh tế",
-  "Xây dựng",
-];
-
-const MORE_INTERESTS = [
-  "Nghệ thuật & Âm nhạc",
-  "Truyền thông & Marketing",
-  "Môi trường & Sinh thái",
-  "Tâm lý & Xã hội",
-];
 
 const VN_PHONE_REGEX = /^0[35789]\d{8}$/;
 
@@ -64,7 +45,6 @@ export const RegisterPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [showAllInterests, setShowAllInterests] = useState(false);
   const [showSchoolDropdown, setShowSchoolDropdown] = useState(false);
   const schoolDropdownRef = useRef<HTMLDivElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -174,19 +154,6 @@ export const RegisterPage: React.FC = () => {
       );
     }
   };
-
-  const toggleInterest = (item: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      interests: prev.interests.includes(item)
-        ? prev.interests.filter((i) => i !== item)
-        : [...prev.interests, item],
-    }));
-  };
-
-  const displayedInterests = showAllInterests
-    ? [...INITIAL_INTERESTS, ...MORE_INTERESTS]
-    : INITIAL_INTERESTS;
 
   return (
     <div className="min-h-screen bg-[#f3f4f6] dark:bg-paper-dark flex flex-col items-center justify-center p-4 sm:p-6">
@@ -721,47 +688,15 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             {/* Lĩnh vực quan tâm */}
-            <div className="flex flex-col gap-1.5">
-              <label className="input-label">
-                LĨNH VỰC QUAN TÂM (chọn nhiều)
-              </label>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {displayedInterests.map((item) => {
-                  const isSelected = formData.interests.includes(item);
-                  return (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => toggleInterest(item)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                        isSelected
-                          ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                          : "border-rule bg-white dark:bg-surface-dark-2 text-ink-2 hover:bg-surface-2"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowAllInterests(!showAllInterests)}
-                  className="text-xs text-[#00a8e8] hover:underline font-medium inline-flex items-center gap-0.5 mt-0.5"
-                >
-                  {showAllInterests ? (
-                    <>
-                      <Minus size={12} /> Thu gọn
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={12} /> Xem thêm
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+            <InterestSelector
+              selected={formData.interests}
+              onChange={(interests) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  interests,
+                }))
+              }
+            />
 
             <button
               type="submit"

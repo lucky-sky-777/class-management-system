@@ -11,6 +11,7 @@ import { useToastStore } from "@app/store";
 import { ToastType, PermissionCode } from "@shared/domain/enums";
 import { MemberPermissionsModal } from "@features/member/pages/MemberPermissionsModal";
 import { createPortal } from "react-dom";
+import { useFriendBatchStatus } from "@features/friend";
 
 export const MemberPage = () => {
   const { classId } = useParams<{ classId: string }>();
