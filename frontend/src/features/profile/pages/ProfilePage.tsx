@@ -4,12 +4,10 @@ import { useParams } from "react-router-dom";
 import { FolderKanban, ArrowUpDown, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useProfile } from "@/features/profile/hooks/useProfile";
-import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
 import { ProfileInfo } from "@/features/profile/components/ProfileInfo";
-import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
-import type { FileItem } from "@/features/document/types";
+import { ProfileDocumentCard } from "@/features/profile/components/ProfileDocumentCard";
 
 export const ProfilePage = () => {
   const { userId: routeUserId } = useParams<{ userId?: string }>();
@@ -37,12 +35,12 @@ export const ProfilePage = () => {
     null,
   );
 
-  const {
-    fileDetail,
-    isLoading: isFileDetailLoading,
-    handleToggleLike,
-    handleDownload,
-  } = useDocumentDetail(selectedFileId);
+  // const {
+  //   fileDetail,
+  //   isLoading: isFileDetailLoading,
+  //   handleToggleLike,
+  //   handleDownload,
+  // } = useDocumentDetail(selectedFileId);
 
   const sortedDocuments = useMemo(() => {
     const list = [...(documents || [])];
@@ -149,23 +147,13 @@ export const ProfilePage = () => {
 
           {sortedDocuments.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {sortedDocuments.map((doc) => {
-                const mappedFile: FileItem = {
-                  id: doc.id,
-                  name: doc.name,
-                  size: doc.size,
-                  fileExtension: doc.extension,
-                  uploader: `Nhóm: ${doc.groupName}`,
-                };
-
-                return (
-                  <FilePreviewCard
-                    key={mappedFile.id}
-                    file={mappedFile}
-                    onClick={() => setSelectedFileId(mappedFile.id)}
-                  />
-                );
-              })}
+              {sortedDocuments.map((doc) => (
+                <ProfileDocumentCard
+                  key={doc.id}
+                  doc={doc}
+                  onClick={() => setSelectedFileId(doc.id)}
+                />
+              ))}
             </div>
           ) : (
             <div className="py-14 px-6 rounded-2xl border-2 border-dashed border-[var(--ink-1)]/15 bg-[var(--bg-surface-2)]/40 text-center">
@@ -182,19 +170,11 @@ export const ProfilePage = () => {
         </div>
       </div>
 
-      {isFileDetailLoading && selectedFileId && (
-        <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm flex justify-center items-center">
-          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[var(--warm-400)]" />
-        </div>
-      )}
-
-      {fileDetail && !isFileDetailLoading && (
+      {selectedFileId !== null && (
         <DocumentViewerModal
-          isOpen={selectedFileId !== null}
+          isOpen={true}
           onClose={() => setSelectedFileId(null)}
-          file={fileDetail}
-          onDownload={handleDownload}
-          onToggleLike={handleToggleLike}
+          documentId={selectedFileId}
         />
       )}
     </div>

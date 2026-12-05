@@ -1,4 +1,3 @@
-import React from "react";
 import { Users, Loader2 } from "lucide-react";
 import { useRecentDocuments } from "@features/home/hooks/useRecentDocuments";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";

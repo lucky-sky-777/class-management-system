@@ -7,8 +7,12 @@ import { FilePreviewCard } from "@/features/document/components/FilePreviewCard"
 import { DocumentPreview } from "@/features/document/components/DocumentPreview";
 import { DocumentSidebar } from "@/features/document/components/DocumentSidebar";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
+import { classDocumentsAPI } from "@/features/document/api";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
 
 export const FavoritePage = () => {
+  const showToast = useToastStore((state) => state.showToast);
   // Lấy danh sách tổng
   const { favorites, isLoading: isListLoading } = useFavorites();
 
@@ -23,8 +27,33 @@ export const FavoritePage = () => {
     fileDetail,
     isLoading: isDetailLoading,
     handleToggleLike,
-    handleDownload,
   } = useDocumentDetail(selectedFileId);
+
+  const handleDownload = async () => {
+    if (!fileDetail) return;
+
+    try {
+      const blob = await classDocumentsAPI.downloadFile(fileDetail.id);
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+
+      a.href = url;
+      a.download = fileDetail.name;
+
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      URL.revokeObjectURL(url);
+
+      showToast("Đã bắt đầu tải xuống tài liệu!", ToastType.SUCCESS);
+    } catch (error) {
+      console.error("Lỗi tải xuống tài liệu:", error);
+
+      showToast("Không thể tải tài liệu về máy!", ToastType.ERROR);
+    }
+  };
 
   // Màn hình loading ban đầu
   if (isListLoading) {
@@ -114,9 +143,8 @@ export const FavoritePage = () => {
         <DocumentViewerModal
           isOpen={isViewerOpen}
           onClose={() => setIsViewerOpen(false)}
-          file={fileDetail}
-          onDownload={handleDownload}
-          onToggleLike={handleToggleLike}
+          documentId={fileDetail.id}
+          initialFile={fileDetail}
         />
       )}
     </div>
