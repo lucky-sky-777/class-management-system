@@ -28,7 +28,7 @@ RUN ./gradlew bootJar --no-daemon -x test
 # ============================================================
 # GIAI ĐOẠN 2: RUNTIME (Sử dụng image JRE 21 siêu nhẹ)
 # ============================================================
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
