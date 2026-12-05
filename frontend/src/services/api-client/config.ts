@@ -7,7 +7,7 @@ export const BASE_URL =
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV
     ? "http://localhost:8080/api"
-    : "http:/180.93.117.151/api");
+    : "http://180.93.117.151/api");
 
 export const configAxios: CreateAxiosDefaults = {
   baseURL: BASE_URL,
