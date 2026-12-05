@@ -3,7 +3,7 @@ services:
     container_name: iclass-backend
 
     build:
-      context: src
+      context: .
       dockerfile: Dockerfile
 
     image: iclass-backend:latest
