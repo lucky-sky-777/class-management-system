@@ -32,15 +32,15 @@ FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-# Copy file JAR đã build từ giai đoạn "builder" sang
-# Đường dẫn có thể là build/libs/*.jar tùy thuộc vào cấu hình của bạn
 COPY --from=builder /app/build/libs/*.jar app.jar
 
-# ⬇⬇⬇ QUAN TRỌNG: Copy thư mục models vào CÙNG CẤP với app.jar ⬇⬇⬇
-# VnCoreNLP sẽ tìm thấy thư mục này theo đường dẫn tương đối "models/"
-COPY --from=builder /app/libs /app/libs
+# Giải nén fat jar: các thư viện (gồm VnCoreNLP-Gradle-1.2.jar) thành file thật trong /app/extracted/lib
+RUN java -Djarmode=tools -jar app.jar extract --destination /app/extracted \
+    && rm app.jar
+
+# VnCoreNLP đọc models tại <thư mục chứa VnCoreNLP-Gradle-1.2.jar>/models
+COPY --from=builder /app/libs/VnCoreNLP/models /app/extracted/lib/models
 
 EXPOSE 8080
 
-# Chạy ứng dụng
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/extracted/app.jar"]
