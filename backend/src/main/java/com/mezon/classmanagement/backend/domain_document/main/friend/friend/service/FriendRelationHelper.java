@@ -1,0 +1,99 @@
+package com.mezon.classmanagement.backend.domain_document.main.friend.friend.service;
+
+import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatus;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@RequiredArgsConstructor
+@Component
+public class FriendRelationHelper {
+
+    FollowingRepository followingRepository;
+    FriendRepository friendRepository;
+
+    @Transactional(readOnly = true)
+    public Map<Long, FriendshipStatus> resolveStatuses(Long clientUserId, Collection<Long> targetUserIds) {
+        if (targetUserIds == null || targetUserIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Set<Long> distinctIds = targetUserIds.stream()
+                .filter(Objects::nonNull)
+                .filter(id -> !id.equals(clientUserId))
+                .collect(Collectors.toSet());
+
+        Set<Long> outgoingIds = distinctIds.isEmpty()
+                ? Set.of()
+                : followingRepository.findFollowingIdsIn(clientUserId, distinctIds);
+        Set<Long> incomingIds = distinctIds.isEmpty()
+                ? Set.of()
+                : followingRepository.findFollowerIdsIn(clientUserId, distinctIds);
+
+        Map<Long, FriendshipStatus> result = new HashMap<>();
+        for (Long targetId : targetUserIds) {
+            if (targetId == null) {
+                continue;
+            }
+            if (targetId.equals(clientUserId)) {
+                result.put(targetId, FriendshipStatus.SELF);
+                continue;
+            }
+            boolean out = outgoingIds.contains(targetId);
+            boolean in = incomingIds.contains(targetId);
+            if (out && in) {
+                result.put(targetId, FriendshipStatus.FRIEND);
+            } else if (out) {
+                result.put(targetId, FriendshipStatus.FOLLOWING);
+            } else if (in) {
+                result.put(targetId, FriendshipStatus.FOLLOWER);
+            } else {
+                result.put(targetId, FriendshipStatus.NONE);
+            }
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> resolveMutualFriendCounts(Long clientUserId, Collection<Long> targetUserIds) {
+        if (targetUserIds == null || targetUserIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Set<Long> distinctIds = targetUserIds.stream()
+                .filter(Objects::nonNull)
+                .filter(id -> !id.equals(clientUserId))
+                .collect(Collectors.toSet());
+
+        if (distinctIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Long, Long> counts = new HashMap<>();
+        List<Object[]> rows = friendRepository.countMutualFriendsInBatch(clientUserId, distinctIds);
+        if (rows != null) {
+            for (Object[] row : rows) {
+                if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
+                    Long candidateId = ((Number) row[0]).longValue();
+                    Long count = ((Number) row[1]).longValue();
+                    counts.put(candidateId, count);
+                }
+            }
+        }
+        return counts;
+    }
+
+}

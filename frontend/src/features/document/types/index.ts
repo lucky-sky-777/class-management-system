@@ -12,6 +12,7 @@ export interface FileItem {
   name: string;
   size: string; // VD: "71.4 MB" hoặc "--"
   uploader: string;
+  uploaderId?: number;
   uploaderAvatar?: string;
   fileExtension: string; // pdf, docx, pptx...
   directoryId?: string | number;
@@ -121,6 +122,7 @@ export interface DocumentBookmarkResponseDto {
 // ==========================================
 export interface RagAskRequestDto {
   question: string;
+  useHyde: boolean;
 }
 
 export interface AskContextualQuestionRequestDto {
@@ -140,4 +142,13 @@ export interface ApiResponse<T> {
   code?: number;
   message: string;
   data: T;
+}
+//search
+export interface SearchDocumentParams {
+  q: string;
+  classId?: string | number;
+  directoryId?: string | number;
+  documentId?: string | number;
+  limit?: number;
+  minSimilarity?: number;
 }

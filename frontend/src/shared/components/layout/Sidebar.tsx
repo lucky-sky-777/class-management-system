@@ -11,6 +11,7 @@ import {
   Globe,
   Heart,
   User,
+  UserPlus,
 } from "lucide-react";
 import { useHome } from "@features/home/hooks/useHome";
 import { useUIStore, useToastStore } from "@app/store";
@@ -221,6 +222,25 @@ export const Sidebar = () => {
               )}
             </div>
           )}
+
+          {/* Menu Bạn bè */}
+          <NavLink to="/friends">
+            {({ isActive }: { isActive: boolean }) => (
+              <div
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--r-xl)] transition-all font-medium mt-1 ${
+                  isActive
+                    ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
+                    : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
+                }`}
+              >
+                <UserPlus size={20} className="shrink-0" />
+                <span>Bạn bè</span>
+                {isActive && (
+                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary-text)]"></span>
+                )}
+              </div>
+            )}
+          </NavLink>
 
           {/* Menu Yêu thích */}
           <NavLink to="/favorites">

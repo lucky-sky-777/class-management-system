@@ -5,6 +5,7 @@ import type {
   DocumentResponseDto,
   DocumentMetadataResponseDto,
   TagResponse,
+  SearchDocumentParams,
 } from "@features/document/types";
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
@@ -233,7 +234,7 @@ export const classDocumentsAPI = {
   },
 
   // Giữ nguyên mock do Backend DocumentController chưa có endpoint đổi tên document
-  renameFile: async (id: string | number, newName: string): Promise<void> => {
+  renameFile: async (_id: string | number, _newName: string): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve, 300));
   },
 
@@ -287,5 +288,14 @@ export const classDocumentsAPI = {
       `document-bookmarks/documents/${documentId}`,
       {},
     );
+  },
+
+  // --- SEARCH DOCUMENT ---
+  searchDocuments: async (
+    params: SearchDocumentParams,
+  ): Promise<ResponseDTO<DocumentResponseDto[]>> => {
+    return apiClient.get<ResponseDTO<DocumentResponseDto[]>>("/search", {
+      params: { ...params },
+    });
   },
 };

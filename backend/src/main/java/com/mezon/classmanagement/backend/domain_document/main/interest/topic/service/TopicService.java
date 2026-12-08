@@ -11,8 +11,11 @@ import com.mezon.classmanagement.backend.domain_document.main.interest.topic.rep
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @SuppressWarnings({WarningConstant.UNUSED})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -21,6 +24,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class TopicService {
 
     TopicRepository topicRepository;
+
+    @Transactional(readOnly = true)
+    public List<TopicResponse> getAllTopics() {
+        return topicRepository.findAll(Sort.by(Sort.Direction.ASC, "name")).stream()
+                .map(topic -> TopicResponse.builder()
+                        .id(topic.getId())
+                        .name(topic.getName())
+                        .slug(topic.getSlug())
+                        .build())
+                .toList();
+    }
 
     @Transactional
     public TopicResponse createTopic(CreateTopicRequest request) {

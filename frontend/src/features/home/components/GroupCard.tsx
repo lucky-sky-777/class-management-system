@@ -1,11 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   MoreVertical,
-  ArrowRight,
+  ArrowUpRight,
   Edit2,
   Trash2,
   LogOut,
+  Clock,
   Lock,
+  Globe,
+  Check,
+  Copy,
 } from "lucide-react";
 import { ClassPrivacy, ClassStatus } from "@shared/domain/enums";
 import type { ClassItems } from "@features/home/types";
@@ -14,6 +18,7 @@ interface GroupCardProps {
   item: ClassItems;
   isAdmin: boolean;
   isOpenMenu: boolean;
+  featured?: boolean;
   onToggleMenu: (e: React.MouseEvent) => void;
   onEdit: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
@@ -21,147 +26,186 @@ interface GroupCardProps {
   onClick: () => void;
 }
 
+const CARD_ACCENTS = [
+  { bg: "bg-[#E0F2FE] dark:bg-sky-950/60", tag: "bg-sky-500 text-white" },
+  {
+    bg: "bg-[#DCFCE7] dark:bg-emerald-950/60",
+    tag: "bg-emerald-600 text-white",
+  },
+  { bg: "bg-[#FEF3C7] dark:bg-amber-950/60", tag: "bg-amber-500 text-black" },
+  { bg: "bg-[#F3E8FF] dark:bg-purple-950/60", tag: "bg-purple-600 text-white" },
+  { bg: "bg-[#FFE4E6] dark:bg-rose-950/60", tag: "bg-rose-500 text-white" },
+];
+
 export const GroupCard: React.FC<GroupCardProps> = ({
   item,
   isAdmin,
   isOpenMenu,
+  featured = false,
   onToggleMenu,
   onEdit,
   onDelete,
   onLeave,
   onClick,
 }) => {
+  const [copied, setCopied] = useState(false);
+  const isPublic = item.privacy === ClassPrivacy.PUBLIC;
+  const isPending = item.status === ClassStatus.PENDING_REQUEST;
+  const accent = CARD_ACCENTS[item.id % CARD_ACCENTS.length];
+
+  const handleCopyCode = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(item.code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
   return (
     <div
       onClick={onClick}
-      // Dùng h-full và min-h để thẻ tự co giãn nội dung nhưng vẫn đều nhau khi xếp dạng Grid
-      className="group bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] overflow-hidden shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-lg)] transition-all duration-300 cursor-pointer flex flex-col h-full min-h-[240px]"
+      className={`group relative bg-[var(--bg-surface)] border-2 border-[var(--ink-1)]/15 hover:border-[var(--primary)]/60 rounded-2xl p-5 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.06)] ${
+        featured ? "md:col-span-2" : "col-span-1"
+      }`}
     >
-      {/* Banner lớp học */}
-      <div
-        className={`relative h-[90px] sm:h-[100px] p-3 sm:p-4 transition-colors duration-300 flex-shrink-0 ${
-          item.privacy === ClassPrivacy.PUBLIC
-            ? "bg-gradient-to-br from-[var(--primary)] to-[var(--primary-hover)]"
-            : "bg-gradient-to-br from-[var(--ink-1)] to-[var(--ink-3)]"
-        }`}
-      >
-        <div className="flex justify-between items-start gap-2">
-          {/* Vùng chứa Tên & Code: Thêm flex-1 và min-w-0 để text không đẩy menu ra ngoài */}
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 pr-2">
-            <h3 className="font-bold text-base sm:text-lg leading-tight truncate group-hover:underline text-white max-w-full">
-              {item.name}
-            </h3>
+      <div>
+        {/* Thanh trên: Mã lớp + Trạng thái + Menu */}
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Mã lớp bấm sao chép */}
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              title="Bấm để sao chép mã lớp"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-bold tracking-wider uppercase transition-transform active:scale-95 ${accent.tag}`}
+            >
+              <span>{item.code}</span>
+              {copied ? (
+                <Check size={12} />
+              ) : (
+                <Copy size={11} className="opacity-80" />
+              )}
+            </button>
 
-            {/* shrink-0 giúp badge CODE không bị bóp méo khi màn hình quá hẹp */}
-            <span className="text-[10px] sm:text-[12px] shrink-0 font-bold uppercase px-2 py-0.5 rounded-full bg-white/15 text-white/80 border border-white/10">
-              {item.code}
+            {/* Nhãn Công khai / Riêng tư */}
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--ink-2)] bg-[var(--bg-surface-2)] px-2.5 py-1 rounded-md">
+              {isPublic ? <Globe size={11} /> : <Lock size={11} />}
+              {isPublic ? "Công khai" : "Riêng tư"}
             </span>
           </div>
 
-          {/* KHU VỰC MENU 3 CHẤM (Giữ nguyên kích thước) */}
-          <div className="relative shrink-0">
+          {/* Menu 3 chấm */}
+          <div className="relative">
             <button
+              type="button"
               onClick={onToggleMenu}
-              className="text-white/70 hover:text-white hover:bg-white/20 transition-colors p-1 rounded-full"
+              aria-label="Tùy chọn lớp"
+              className="p-1.5 rounded-lg text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors focus:outline-none shadow-none"
             >
-              <MoreVertical size={18} />
+              <MoreVertical size={17} />
             </button>
 
-            {/* DROPDOWN MENU */}
             {isOpenMenu && (
-              <div className="absolute right-0 mt-2 w-40 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-md)] shadow-[var(--shadow-xl)] py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="absolute right-0 mt-1.5 w-40 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-xl shadow-none py-1 z-50"
+              >
                 {isAdmin ? (
                   <>
                     <button
+                      type="button"
                       onClick={onEdit}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm font-medium text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors text-left"
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] text-left focus:outline-none active:shadow-none shadow-none"
                     >
-                      <Edit2 size={15} /> Chỉnh sửa
+                      <Edit2 size={14} /> Chỉnh sửa
                     </button>
                     <button
+                      type="button"
                       onClick={onDelete}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors text-left"
+                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left focus:outline-none active:shadow-none shadow-none"
                     >
-                      <Trash2 size={15} /> Xóa lớp
+                      <Trash2 size={14} /> Xóa lớp
                     </button>
                   </>
                 ) : (
                   <button
+                    type="button"
                     onClick={onLeave}
-                    className="flex items-center gap-2 w-full px-4 py-2 text-sm font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors text-left"
+                    className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left focus:outline-none active:shadow-none shadow-none"
                   >
-                    <LogOut size={15} /> Rời lớp
+                    <LogOut size={14} /> Rời lớp
                   </button>
                 )}
               </div>
             )}
           </div>
         </div>
-        
-        {/* Tên GV */}
-        <p className="text-white/80 text-[11px] sm:text-xs mt-1 truncate opacity-90 max-w-[80%]">
-          {item.owner_display_name || "Giáo viên"}
-        </p>
 
-        {/* Avatar viết tắt chủ phòng: Điều chỉnh kích thước nhỏ hơn một chút trên mobile */}
-        <div className="absolute -bottom-5 right-3 sm:-bottom-6 sm:right-4 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--bg-surface)] shadow-[var(--shadow-md)] flex items-center justify-center border-[3px] sm:border-4 border-[var(--bg-surface)] overflow-hidden">
-          <div className="w-full h-full bg-[var(--primary-fill)] flex items-center justify-center text-[var(--primary-text)] font-bold text-xs sm:text-sm overflow-hidden">
+        {/* Nội dung chính */}
+        <div className="space-y-2">
+          <h3
+            className={`font-extrabold text-[var(--ink-1)] tracking-tight leading-snug line-clamp-1 ${
+              featured ? "text-xl sm:text-2xl" : "text-lg"
+            }`}
+          >
+            {item.name}
+          </h3>
+          <p
+            className={`text-[var(--ink-2)] leading-relaxed ${
+              featured
+                ? "text-sm line-clamp-2 max-w-2xl"
+                : "text-xs line-clamp-2"
+            }`}
+          >
+            {item.description ||
+              "Không gian lưu trữ tài liệu, bài tập và thảo luận nhóm."}
+          </p>
+        </div>
+      </div>
+
+      {/* Chân thẻ: Người tạo & Nút vào lớp */}
+      <div
+        className={`mt-6 p-3 rounded-xl flex items-center justify-between gap-3 ${accent.bg}`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 flex items-center justify-center font-bold text-xs text-[var(--ink-1)] shrink-0 overflow-hidden">
             {item.owner_avatar_url ? (
               <img
                 src={item.owner_avatar_url}
                 alt={item.owner_display_name}
-                className="w-full h-full object-cover rounded-full"
+                className="w-full h-full object-cover"
               />
-            ) : item.owner_display_name ? (
-              item.owner_display_name
+            ) : (
+              (item.owner_display_name || "G")
                 .trim()
                 .split(" ")
                 .pop()
                 ?.charAt(0)
                 ?.toUpperCase()
-            ) : (
-              "G"
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Nội dung bên dưới banner */}
-      <div className="p-3 sm:p-4 pt-6 sm:pt-8 flex-1 flex flex-col justify-between bg-[var(--bg-surface)]">
-        <div className="space-y-2.5 sm:space-y-3">
-          <div className="flex items-center gap-2">
-            <span
-              className={`text-[10px] px-2.5 py-0.5 rounded-[var(--r-sm)] font-extrabold uppercase tracking-wider ${
-                item.privacy === ClassPrivacy.PUBLIC
-                  ? "bg-[var(--green-fill)] text-[var(--green-text)] border border-[var(--green-border)]"
-                  : "bg-[var(--amber-fill)] text-[var(--amber-text)] border border-[var(--amber-border)]"
-              }`}
-            >
-              {item.privacy === ClassPrivacy.PUBLIC ? "Công khai" : "Riêng tư"}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {item.status === ClassStatus.PENDING_REQUEST && (
-              <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[var(--amber-text)] font-medium">
-                <Lock size={14} />
-                <span>Chờ duyệt</span>
-              </div>
-            )}
-          </div>
-          
-          {/* Đổi từ truncate (1 dòng) thành line-clamp-2 (tối đa 2 dòng) để mô tả không bị cụt trên mobile */}
-          <div className="text-[11px] sm:text-xs text-[var(--ink-2)] font-medium line-clamp-2 pt-1">
-            {item.description || "Nhóm chia sẻ tài liệu học tập"}
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold text-[var(--ink-3)] leading-none">
+              Trưởng nhóm
+            </p>
+            <p className="text-xs font-bold text-[var(--ink-1)] truncate mt-0.5">
+              {item.owner_display_name || "Quản trị viên"}
+            </p>
           </div>
         </div>
 
-        {/* Nút vào lớp chân thẻ */}
-        <div className="pt-3 mt-3 border-t border-[var(--rule)] flex justify-end">
-          <span className="text-[11px] sm:text-xs font-bold text-[var(--primary)] group-hover:text-[var(--primary-hover)] flex items-center gap-1 group-hover:translate-x-1 transition-all">
-            VÀO LỚP <ArrowRight size={14} />
+        {isPending ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--amber-text)] bg-[var(--bg-surface)] px-2.5 py-1.5 rounded-lg border border-[var(--amber-border)] shrink-0">
+            <Clock size={12} /> Chờ duyệt
           </span>
-        </div>
+        ) : (
+          <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--ink-1)] text-[var(--bg-surface)] text-xs font-bold group-hover:bg-[var(--primary)] group-hover:text-white transition-colors shrink-0">
+            <span>Vào lớp</span>
+            <ArrowUpRight
+              size={15}
+              className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

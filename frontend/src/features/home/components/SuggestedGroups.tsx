@@ -1,96 +1,113 @@
-// src/features/home/components/SuggestedGroups.tsx
 import React, { useState } from "react";
-import { Image as ImageIcon, Loader2, Users } from "lucide-react";
+import { Loader2, Users, Plus, Globe, Lock, Compass } from "lucide-react";
 import { ClassPrivacy } from "@shared/domain/enums";
 import type { ClassItems } from "@features/home/types";
 
 interface SuggestedGroupsProps {
-  suggestions: ClassItems[];
-  isLoading: boolean;
-  onJoin: (id: number, code: string) => Promise<void>;
+    suggestions: ClassItems[];
+    isLoading: boolean;
+    onJoin: (id: number, code: string) => Promise<void>;
+    onRefresh?: () => void;
 }
 
-export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({ 
-  suggestions, 
-  isLoading, 
-  onJoin 
+export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
+  suggestions,
+  isLoading,
+  onJoin,
 }) => {
-  const [joiningId, setJoiningId] = useState<number | null>(null);
+    const [joiningId, setJoiningId] = useState<number | null>(null);
 
-  const handleJoinClick = async (id: number, code: string) => {
-    try {
-      setJoiningId(id);
-      await onJoin(id, code);
-    } finally {
-      setJoiningId(null);
-    }
-  };
+    const handleJoinClick = async (id: number, code: string) => {
+        try {
+            setJoiningId(id);
+            await onJoin(id, code);
+        } finally {
+            setJoiningId(null);
+        }
+    };
+
+  if (!isLoading && suggestions.length === 0) return null;
 
   return (
     <section>
-      <h2 className="text-xl font-bold text-[var(--ink-1)] mb-4">Gợi ý cho bạn</h2>
-      
-      <div className="flex flex-col gap-3">
-        {isLoading && (
-          <div className="py-8 flex justify-center items-center">
-            <Loader2 className="animate-spin text-[var(--ink-3)]" size={24} />
-          </div>
-        )}
-
-        {!isLoading && suggestions.map((item) => (
-          <div 
-            key={item.id} 
-            // ĐIỂM SỬA 1: flex-col trên mobile, sm:flex-row trên desktop
-            className="bg-[var(--bg-surface)] border border-[var(--rule)] p-4 rounded-[var(--r-xl)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-[var(--shadow-sm)] transition-all hover:shadow-[var(--shadow-md)]"
-          >
-            {/* THÊM w-full để khối bên trái chiếm hết chiều ngang trên mobile */}
-            <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 w-full">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-[var(--ink-1)] rounded-[var(--r-md)] flex items-center justify-center text-[var(--bg-surface)] shrink-0">
-                <ImageIcon size={24} />
-              </div>
-              
-              <div className="flex flex-col flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-sm text-[var(--ink-1)] truncate">
-                    {item.name}
-                  </h4>
-                  <span className={`shrink-0 whitespace-nowrap px-2 py-0.5 border text-[10px] font-bold rounded-[var(--r-xs)] ${
-                    item.privacy === ClassPrivacy.PUBLIC
-                      ? "bg-[var(--green-fill)] text-[var(--green-text)] border-[var(--green-border)]"
-                      : "bg-[var(--amber-fill)] text-[var(--amber-text)] border-[var(--amber-border)]"
-                  }`}>
-                    {item.privacy === ClassPrivacy.PUBLIC ? "CÔNG KHAI" : "RIÊNG TƯ"}
-                  </span>
-                </div>
-                
-                <p className="text-xs text-[var(--ink-2)] mt-0.5 sm:mt-1 truncate">
-                  {item.description}
-                </p>
-
-                {/* ĐIỂM SỬA 2: Thêm số lượng thành viên */}
-                <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-[var(--ink-3)] font-medium">
-                  <Users size={12} />
-                  {/* Giả sử API trả về trường member_count, bạn nhớ cập nhật bên interface ClassItems nếu chưa có nhé */}
-                  <span>{item.member_count || 0} thành viên</span>
-                </div>
-              </div>
-            </div>
-            
-            {/* ĐIỂM SỬA 3: Thêm w-full trên mobile, sm:w-auto trên desktop */}
-            <button 
-              onClick={() => handleJoinClick(item.id, item.code)}
-              disabled={joiningId === item.id}
-              className="w-full sm:w-auto shrink-0 flex items-center justify-center min-w-[90px] text-[var(--sky)] border border-[var(--sky)] rounded-[var(--r-md)] px-4 py-2 sm:py-1.5 text-xs font-bold hover:bg-[var(--sky-fill)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {joiningId === item.id ? (
-                <Loader2 size={16} className="animate-spin text-[var(--sky)]" />
-              ) : (
-                "THAM GIA"
-              )}
-            </button>
-          </div>
-        ))}
+      <div className="flex items-end justify-between border-b-2 border-[var(--ink-1)] pb-3 mb-5">
+        <div className="flex items-center gap-2.5">
+          <Compass size={20} className="text-[var(--primary)]" />
+          <h2 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
+            Khám phá cộng đồng
+          </h2>
+        </div>
+        <span className="font-mono text-xs font-bold text-[var(--ink-3)]">
+          {String(suggestions.length).padStart(2, "0")} đề xuất
+        </span>
       </div>
+
+      {isLoading ? (
+        <div className="py-10 flex justify-center">
+          <Loader2 className="animate-spin text-[var(--ink-2)]" size={24} />
+        </div>
+      ) : (
+        <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-1)]/15 rounded-2xl divide-y-2 divide-[var(--ink-1)]/10 overflow-hidden">
+          {suggestions.map((item, idx) => {
+            const isPublic = item.privacy === ClassPrivacy.PUBLIC;
+            return (
+              <div
+                key={item.id}
+                className="group p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface-2)]/70 transition-colors"
+              >
+                {/* Cột trái */}
+                <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
+                  <span className="font-mono text-sm font-extrabold text-[var(--ink-3)] group-hover:text-[var(--primary)] transition-colors pt-0.5 sm:pt-0">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h4 className="font-extrabold text-base text-[var(--ink-1)] truncate">
+                        {item.name}
+                      </h4>
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--bg-surface-2)] border border-[var(--rule-md)] text-[var(--ink-2)]">
+                        #{item.code}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--ink-2)] line-clamp-1 mt-1">
+                      {item.description || "Nhóm học tập mở dành cho sinh viên cùng chuyên ngành."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Cột phải */}
+                <div className="flex items-center justify-between sm:justify-end gap-4 pl-8 sm:pl-0 shrink-0">
+                  <div className="flex items-center gap-3 text-xs font-medium text-[var(--ink-2)]">
+                    <span className="inline-flex items-center gap-1">
+                      <Users size={13} />
+                      {item.member_count || 0} thành viên
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      {isPublic ? <Globe size={13} /> : <Lock size={13} />}
+                      {isPublic ? "Công khai" : "Riêng tư"}
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={() => handleJoinClick(item.id, item.code)}
+                    disabled={joiningId === item.id}
+                    className="inline-flex items-center justify-center gap-1.5 min-w-[115px] px-4 py-2 rounded-xl border-2 border-[var(--ink-1)] bg-[var(--bg-surface)] hover:bg-[var(--ink-1)] text-[var(--ink-1)] hover:text-[var(--bg-surface)] text-xs font-bold transition-all active:translate-y-0.5 disabled:opacity-50"
+                  >
+                    {joiningId === item.id ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <>
+                        <Plus size={14} /> Tham gia
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 };

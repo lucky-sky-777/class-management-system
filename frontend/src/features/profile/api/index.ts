@@ -1,35 +1,123 @@
-import type { UserProfile, ProfileDocument } from "@/features/profile/types";
+import { apiClient } from "@services/api-client";
+import type { ResponseDTO } from "@shared/types";
+import type { FriendshipStatusType } from "@features/friend";
+import type {
+  ProfileDocument,
+  TopicItem,
+  UpdateProfilePayload,
+  UserProfile,
+} from "../types";
+
+interface BackendUserProfileDto {
+  user: {
+    id: number;
+    username: string;
+    display_name?: string | null;
+    avatar_url?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    school?: string | null;
+    major?: string | null;
+    joined_at?: string | null;
+  };
+  relationship_status: FriendshipStatusType;
+  stats: {
+    friend_count: number;
+    follower_count: number;
+    following_count: number;
+    mutual_friend_count: number;
+    document_count: number;
+    download_count: number;
+    class_count: number;
+  };
+  topics?: TopicItem[];
+}
+
+interface BackendDocumentDto {
+  id: number;
+  title?: string | null;
+  description?: string | null;
+  file_name?: string | null;
+  view_count?: number;
+  download_count?: number;
+  bookmark_count?: number;
+  created_at?: string | null;
+}
+
+const extractExt = (
+  title?: string | null,
+  fileName?: string | null,
+): string => {
+  const source = fileName || title || "";
+  const match = source.match(/\.([0-9a-z]+)(?:[?#]|$)/i);
+  return match ? match[1].toLowerCase() : "pdf";
+};
 
 export const profileAPI = {
-  getProfile: async (): Promise<UserProfile> => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+  getProfile: async (userId: number): Promise<UserProfile> => {
+    const res = await apiClient.get<ResponseDTO<BackendUserProfileDto>>(
+      `/users/${userId}/profile`,
+    );
+    const data = res.data;
+    const u = data.user;
+    const subtitle =
+      [u.major, u.school].filter(Boolean).join(" · ") || `@${u.username}`;
+
     return {
-      id: "u1",
-      name: "Phong Hào",
-      title: "Kỹ thuật phần mềm - QNU",
-      avatarUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=PhongHao", // Avatar giả lập
+      id: u.id,
+      username: u.username,
+      name: u.display_name || u.username,
+      title: subtitle,
+      avatarUrl: u.avatar_url || "",
+      phone: u.phone,
+      email: u.email,
+      school: u.school,
+      major: u.major,
+      joinedAt: u.joined_at,
+      relationshipStatus: data.relationship_status,
       stats: {
-        documents: 15,
-        downloads: 150,
-        groups: 2,
+        friends: data.stats?.friend_count ?? 0,
+        followers: data.stats?.follower_count ?? 0,
+        followings: data.stats?.following_count ?? 0,
+        mutualFriends: data.stats?.mutual_friend_count ?? 0,
+        documents: data.stats?.document_count ?? 0,
+        downloads: data.stats?.download_count ?? 0,
+        groups: data.stats?.class_count ?? 0,
       },
-      personalInfo: {
-        gender: "Nam",
-        dob: "07/07/2005",
-        phone: "098 937 4254",
-      },
-      profession: "Sinh viên",
-      hobbies: ["Xem phim", "Code", "Thiết kế", "Bóng đá"],
-      links: [{ label: "iclass.website", url: "https://iclass.website" }],
+      topics: data.topics ?? [],
     };
   },
 
-  getUserDocuments: async (): Promise<ProfileDocument[]> => {
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    return [
-      { id: "d1", name: "Tài liệu đặc tả.docx", size: "50.1 MB", extension: "docx", groupName: "KTPM46 - QNU", postedByMe: true },
-      { id: "d2", name: "NCKHSV 26-27.pptx", size: "171.4 MB", extension: "pptx", groupName: "KTPM46 - QNU", postedByMe: true },
-      { id: "d3", name: "NCKHSV 26-27.pptx", size: "171.4 MB", extension: "pptx", groupName: "KTPM46 - QNU", postedByMe: true },
-    ];
-  }
+  getUserDocuments: async (userId: number): Promise<ProfileDocument[]> => {
+    const res = await apiClient.get<ResponseDTO<BackendDocumentDto[]>>(
+      `/users/${userId}/documents`,
+    );
+    const docs = res.data || [];
+    return docs.map((doc) => ({
+      id: doc.id,
+      name: doc.title || doc.file_name || "Tài liệu không tên",
+      description: doc.description,
+      extension: extractExt(doc.title, doc.file_name),
+      downloads: doc.download_count ?? 0,
+      views: doc.view_count ?? 0,
+      likes: doc.bookmark_count ?? 0,
+      createdAt: doc.created_at,
+    }));
+  },
+
+  updateUser: async (userId: number, payload: UpdateProfilePayload) => {
+    return apiClient.patch<ResponseDTO<BackendUserProfileDto["user"]>>(
+      `/users/${userId}`,
+      payload,
+    );
+  },
+
+  getAllTopics: async (): Promise<TopicItem[]> => {
+    const res = await apiClient.get<ResponseDTO<TopicItem[]>>("/topics");
+    return res.data || [];
+  },
+
+  updateUserInterests: async (userId: number, topicIds: number[]) => {
+    return apiClient.put(`/interests/users/${userId}`, { topicIds });
+  },
 };

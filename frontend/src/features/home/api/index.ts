@@ -8,34 +8,6 @@ import type {
 } from "@features/home/types";
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
-import { ClassPrivacy } from "@shared/domain/enums";
-
-export const MOCK_SUGGESTED_CLASSES: ClassItems[] = [
-  {
-    id: 991,
-    name: "Cộng đồng lập trình",
-    owner_user_id: 1,
-    owner_avatar_url: "",
-    description: "Cộng đồng lập trình Việt Nam",
-    code: "CODE_PUBLIC",
-    member_count: "1000",
-    owner_display_name: "Cộng đồng",
-    privacy: ClassPrivacy.PUBLIC,
-    status: "" as any,
-  },
-  {
-    id: 992,
-    name: "Đồ án cuối kì",
-    owner_user_id: 2,
-    owner_avatar_url: "",
-    description: "Đồ án 1 - QNU",
-    code: "CODE_PRIVATE",
-    member_count: "1000",
-    owner_display_name: "Giảng viên",
-    privacy: ClassPrivacy.PRIVATE,
-    status: "" as any,
-  },
-];
 
 // Dữ liệu Mock cho tài liệu mới
 export const MOCK_RECENT_DOCUMENTS: RecentGroupDocument[] = [
@@ -247,20 +219,12 @@ export const homeAPI = {
     );
   },
 
-  //gợi ý lớp
-  getSuggestedClasses: async (): Promise<ResponseDTO<ClassItems[]>> => {
-    // Giả lập delay mạng 800ms
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    // Bổ sung thêm 'code' và 'time' cho đủ format của ResponseDTO
-    return {
-      success: true,
-      message: "Lấy gợi ý thành công",
-      data: MOCK_SUGGESTED_CLASSES,
-      code: 200,
-      time: new Date().toISOString(),
-    };
-  },
+    // Gợi ý lớp học (Hybrid Backend API)
+    getSuggestedClasses: async (limit: number = 10): Promise<ResponseDTO<ClassItems[]>> => {
+        return apiClient.get<ResponseDTO<ClassItems[]>>("/classes/suggestions", {
+            params: { limit },
+        });
+    },
   
   //tài liệu mới
   getRecentDocuments: async (): Promise<ResponseDTO<RecentGroupDocument[]>> => {

@@ -27,6 +27,14 @@ export const useClassDocuments = (classId: string | number | undefined) => {
 
   const lastClassIdRef = useRef<string | number | undefined>(undefined);
 
+  // --- SEARCH ---
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<FileItem[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
+
+  const searchRequestRef = useRef(0);
+
   // Ánh xạ từ DTO Backend sang FileItem UI
   const mapDtoToFileItem = useCallback(
     (
@@ -160,6 +168,8 @@ export const useClassDocuments = (classId: string | number | undefined) => {
   // Mở thư mục
   const handleOpenFolder = async (folder: FolderItem) => {
     if (!classId || !folder?.id) return;
+    resetSearch();
+
     setCurrentFolder(folder);
     setIsFolderLoading(true);
 
@@ -187,7 +197,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     explicitNextState?: boolean,
   ) => {
     const strId = String(id);
-    const currentFile = [...folderFiles, ...recentFiles].find(
+    const currentFile = [...folderFiles, ...recentFiles, ...searchResults].find(
       (f) => String(f.id) === strId,
     );
     const nextLiked =
@@ -209,6 +219,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       );
     setFolderFiles(applyLike);
     setRecentFiles(applyLike);
+    setSearchResults(applyLike);
 
     // 2. Gọi API Backend nếu người dùng bấm trực tiếp từ Card
     if (explicitNextState === undefined) {
@@ -229,6 +240,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
           );
         setFolderFiles(revertLike);
         setRecentFiles(revertLike);
+        setSearchResults(revertLike);
         console.error("Lỗi yêu thích tài liệu:", error);
       }
     }
@@ -318,6 +330,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
 
       setRecentFiles(updateFiles);
       setFolderFiles(updateFiles);
+      setSearchResults(updateFiles);
     } catch (error) {
       console.error("Lỗi khi đổi tên file:", error);
     }
@@ -341,18 +354,84 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       const filterFiles = (prev: FileItem[]) => prev.filter((f) => f.id !== id);
       setRecentFiles(filterFiles);
       setFolderFiles(filterFiles);
+      setSearchResults(filterFiles);
     } catch (error) {
       console.error("Lỗi khi xóa file:", error);
     }
   };
 
   const handleGoToRoot = () => {
+    resetSearch();
     setCurrentFolder(null);
     setFolderFiles([]);
   };
 
   const handleSearch = (term: string) => {
-    console.log("Tìm kiếm:", term);
+    searchRequestRef.current += 1;
+
+    setSearchQuery(term);
+    setIsSearching(Boolean(term.trim()));
+    setIsSearchLoading(Boolean(term.trim()));
+    setSearchResults([]);
+  };
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+
+    if (!query || !classId) {
+      setIsSearching(false);
+      setIsSearchLoading(false);
+      setSearchResults([]);
+      return;
+    }
+
+    const requestId = ++searchRequestRef.current;
+
+    setIsSearching(true);
+    setIsSearchLoading(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await classDocumentsAPI.searchDocuments({
+          q: query,
+          classId: classId,
+          directoryId: currentFolder?.id,
+          limit: 30,
+        });
+
+        // Bỏ qua kết quả từ request cũ
+        if (requestId !== searchRequestRef.current) return;
+
+        const documents = (res.data || []).map((doc) =>
+          mapDtoToFileItem(doc, currentFolder?.id),
+        );
+
+        setSearchResults(documents);
+      } catch (error) {
+        if (requestId !== searchRequestRef.current) return;
+
+        console.error("Lỗi tìm kiếm tài liệu:", error);
+        setSearchResults([]);
+      } finally {
+        if (requestId === searchRequestRef.current) {
+          setIsSearchLoading(false);
+        }
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      searchRequestRef.current += 1;
+    };
+  }, [searchQuery, classId, currentFolder?.id, mapDtoToFileItem]);
+
+  const resetSearch = () => {
+    searchRequestRef.current += 1;
+
+    setSearchQuery("");
+    setSearchResults([]);
+    setIsSearching(false);
+    setIsSearchLoading(false);
   };
 
   return {
@@ -373,5 +452,11 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     handleRenameFile,
     handleUploadDocument,
     handleToggleFileLike,
+    // Search
+    searchQuery,
+    searchResults,
+    isSearching,
+    isSearchLoading,
+    resetSearch,
   };
 };

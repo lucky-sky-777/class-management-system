@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain_document.main.interest.topic.controller;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.request.CreateTopicRequest;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.request.UpdateTopicRequest;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.response.TopicIdResponse;
@@ -14,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @SuppressWarnings({WarningConstant.UNUSED})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RestController
@@ -22,6 +25,12 @@ import org.springframework.web.bind.annotation.*;
 public class TopicController {
 
     TopicService topicService;
+
+    @GetMapping
+    public ResponseDTO<List<TopicResponse>> getAllTopics() {
+        List<TopicResponse> response = topicService.getAllTopics();
+        return ResponseDTO.ok("Get topic list successful", response);
+    }
 
     @PostMapping
     public ResponseEntity<TopicResponse> createTopic(

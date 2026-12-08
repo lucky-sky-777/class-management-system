@@ -1,5 +1,6 @@
 // src/features/member/pages/MemberPermissionsModal.tsx
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Shield, Users, Check } from "lucide-react";
 import { useParams } from "react-router-dom";
 import type {
@@ -84,14 +85,10 @@ export const MemberPermissionsModal = ({
     if (role === selectedRole) return;
 
     setSelectedRole(role);
-    // Khi đổi role (lên Ban cán sự hoặc xuống Thành viên), đều xóa trắng mảng quyền lẻ
-    // Nếu xuống Thành viên: User sẽ tự tick lại.
-    // Nếu lên Ban cán sự: Admin ngầm hiểu là full quyền, không cần lưu mảng.
     setSelectedPermissions([]);
   };
 
   const handlePermissionToggle = (code: string) => {
-    // Đang là Ban cán sự thì khóa các nút quyền (không cho thao tác lẻ)
     if (selectedRole === "CLASS_ADMIN") return;
 
     const permCode = code as PermissionCode;
@@ -100,7 +97,6 @@ export const MemberPermissionsModal = ({
         ? prev.filter((c) => c !== permCode)
         : [...prev, permCode];
 
-      // Auto-Promote: Tick đủ quyền tự động nhảy lên Ban cán sự
       if (
         newPerms.length > 0 &&
         newPerms.length === availablePermissions.length
@@ -117,9 +113,15 @@ export const MemberPermissionsModal = ({
     await onSave(selectedRole, selectedPermissions);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-xs p-4">
-      <div className="bg-[var(--bg-surface)] w-full max-w-lg rounded-xl shadow-[var(--shadow-lg)] border border-[var(--rule)] overflow-hidden flex flex-col max-h-[90vh]">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 transition-opacity"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[var(--bg-surface)] w-full max-w-lg rounded-xl shadow-[var(--shadow-lg)] border border-[var(--rule)] overflow-hidden flex flex-col max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-5 border-b border-[var(--rule)] flex items-center justify-between">
           <div>
@@ -298,6 +300,7 @@ export const MemberPermissionsModal = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

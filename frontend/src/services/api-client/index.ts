@@ -155,7 +155,7 @@ export const apiClient = {
     endpoint: string,
     options: ApiClientOptions = {},
   ): Promise<T> {
-    return runRequest<T>("delete", endpoint, undefined, options);
+    return runRequest<T>("delete", endpoint, options.data, options);
   },
 };
 

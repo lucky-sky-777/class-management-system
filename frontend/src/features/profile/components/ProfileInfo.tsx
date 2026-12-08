@@ -1,71 +1,147 @@
-import React from "react";
-import { Edit2, User, Calendar, Phone, Briefcase, Film, Code, PenTool, Trophy, Link as LinkIcon } from "lucide-react";
+// src/features/profile/components/ProfileInfo.tsx
+import React, { useState } from "react";
+import {
+  Edit2,
+  GraduationCap,
+  BookOpen,
+  Phone,
+  AtSign,
+  Sparkles,
+} from "lucide-react";
 import type { UserProfile } from "@/features/profile/types";
+import { EditProfileModal } from "./EditProfileModal";
 
-export const ProfileInfo: React.FC<{ profile: UserProfile }> = ({ profile }) => {
-  // Map chữ hobby ra Icon tương ứng
-  const getHobbyIcon = (hobby: string) => {
-    switch (hobby) {
-      case "Xem phim": return <Film size={14} />;
-      case "Code": return <Code size={14} />;
-      case "Thiết kế": return <PenTool size={14} />;
-      case "Bóng đá": return <Trophy size={14} />;
-      default: return <span className="w-1.5 h-1.5 bg-gray-400 rounded-full"></span>;
-    }
-  };
+interface ProfileInfoProps {
+  profile: UserProfile;
+  isOwnProfile?: boolean;
+  onProfileUpdated?: () => void;
+}
+
+export const ProfileInfo: React.FC<ProfileInfoProps> = ({
+  profile,
+  isOwnProfile = true,
+  onProfileUpdated,
+}) => {
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--rule)] p-5 shadow-sm h-fit">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-bold text-[var(--ink-1)]">Hồ sơ cá nhân</h2>
-        <button className="text-[var(--ink-3)] hover:text-[var(--primary)] border border-[var(--rule)] p-1.5 rounded-md transition-colors">
-          <Edit2 size={16} />
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-5 text-sm">
-        {/* Thông tin cá nhân */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Thông tin cá nhân</h3>
-          <div className="flex flex-col gap-2.5 text-[var(--ink-2)]">
-            <div className="flex items-center gap-3"><User size={16} /> {profile.personalInfo.gender}</div>
-            <div className="flex items-center gap-3"><Calendar size={16} /> {profile.personalInfo.dob}</div>
-            <div className="flex items-center gap-3"><Phone size={16} /> {profile.personalInfo.phone}</div>
+    <>
+      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--ink-1)]/15 p-5 sm:p-6 h-fit space-y-6">
+        {/* Tiêu đề cột */}
+        <div className="flex justify-between items-center pb-4 border-b border-[var(--ink-1)]/10">
+          <div>
+            <h2 className="text-base font-extrabold text-[var(--ink-1)] tracking-tight">
+              Giới thiệu bản thân
+            </h2>
+            <p className="text-xs text-[var(--ink-3)] mt-0.5">
+              Thông tin học tập và liên hệ
+            </p>
           </div>
+          {isOwnProfile && (
+            <button
+              type="button"
+              onClick={() => setIsEditOpen(true)}
+              title="Chỉnh sửa hồ sơ"
+              className="p-2 rounded-xl text-[var(--ink-2)] hover:text-[var(--primary)] bg-[var(--bg-surface-2)] hover:bg-[var(--primary)]/10 border border-[var(--ink-1)]/15 transition-all active:scale-95"
+            >
+              <Edit2 size={15} />
+            </button>
+          )}
         </div>
 
-        {/* Nghề nghiệp */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Nghề nghiệp</h3>
-          <div className="flex items-center gap-3 text-[var(--ink-2)]">
-            <Briefcase size={16} /> {profile.profession}
-          </div>
-        </div>
-
-        {/* Sở thích */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Sở thích</h3>
-          <div className="flex flex-col gap-2.5 text-[var(--ink-2)]">
-            {profile.hobbies.map((hobby, index) => (
-              <div key={index} className="flex items-center gap-3">
-                {getHobbyIcon(hobby)} {hobby}
+        {/* Thông tin cơ bản */}
+        <div className="space-y-3">
+          <h3 className="text-[11px] font-bold text-[var(--ink-3)] uppercase tracking-wider">
+            Thông tin cá nhân
+          </h3>
+          <div className="space-y-2.5 text-xs">
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--ink-1)]/10">
+              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] border border-[var(--ink-1)]/10 flex items-center justify-center text-[var(--primary)] shrink-0">
+                <AtSign size={15} />
               </div>
-            ))}
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-[var(--ink-3)]">
+                  Tên người dùng
+                </p>
+                <p className="font-bold text-[var(--ink-1)] truncate mt-0.5">
+                  {profile.username || "Chưa cập nhật"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--ink-1)]/10">
+              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] border border-[var(--ink-1)]/10 flex items-center justify-center text-sky-500 shrink-0">
+                <GraduationCap size={15} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-[var(--ink-3)]">
+                  Trường học
+                </p>
+                <p className="font-bold text-[var(--ink-1)] truncate mt-0.5">
+                  {profile.school || "Chưa cập nhật"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--ink-1)]/10">
+              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] border border-[var(--ink-1)]/10 flex items-center justify-center text-purple-500 shrink-0">
+                <BookOpen size={15} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-[var(--ink-3)]">
+                  Chuyên ngành
+                </p>
+                <p className="font-bold text-[var(--ink-1)] truncate mt-0.5">
+                  {profile.major || "Chưa cập nhật"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--ink-1)]/10">
+              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] border border-[var(--ink-1)]/10 flex items-center justify-center text-amber-500 shrink-0">
+                <Phone size={15} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-[var(--ink-3)]">
+                  Số điện thoại
+                </p>
+                <p className="font-bold text-[var(--ink-1)] truncate mt-0.5">
+                  {profile.phone || "Chưa cập nhật"}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Liên kết */}
-        <div>
-          <h3 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-3">Liên kết</h3>
-          <div className="flex flex-col gap-2.5">
-            {profile.links.map((link, index) => (
-              <a key={index} href={link.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-[var(--ink-2)] hover:text-[var(--primary)] transition-colors">
-                <LinkIcon size={16} /> {link.label}
-              </a>
-            ))}
+        {/* Chủ đề quan tâm */}
+        {profile.topics && profile.topics.length > 0 && (
+          <div className="space-y-3 pt-2 border-t border-[var(--ink-1)]/10">
+            <h3 className="text-[11px] font-bold text-[var(--ink-3)] uppercase tracking-wider">
+              Chủ đề quan tâm
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {profile.topics.map((topic) => (
+                <span
+                  key={topic.id}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/15 text-xs font-bold text-[var(--ink-1)]"
+                >
+                  <Sparkles size={12} className="text-[var(--primary)]" />
+                  <span>{topic.name}</span>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
-    </div>
+
+      {isOwnProfile && (
+        <EditProfileModal
+          isOpen={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          profile={profile}
+          onSaved={() => onProfileUpdated?.()}
+        />
+      )}
+    </>
   );
 };
