@@ -9,6 +9,7 @@ import com.mezon.classmanagement.backend.domain_document.component.vector.entity
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.document.repository.DocumentRepository;
+import com.mezon.classmanagement.backend.domain_document.main.history.search_history.service.SearchHistoryService;
 import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchMatchProjection;
 import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchResultDto;
 import com.mezon.classmanagement.backend.domain_document.main.search.repository.SearchRepository;
@@ -38,6 +39,9 @@ public class SearchService {
 	/*
 	 * Chức năng tìm kiếm viết ở đây
 	 */
+
+	//======================== LỊCH SỬ TÌM KIẾM =================
+	SearchHistoryService searchHistoryService;
 
 	// ================= TÌM KIẾM CHO NGƯỜI DÙNG =================
 
@@ -103,6 +107,7 @@ public class SearchService {
 		}
 		String mode = (modeParam == null) ? MODE_HYBRID : modeParam.trim().toLowerCase();
 		if (MODE_HYBRID.equals(mode)) {
+			searchHistoryService.saveAsync(userId, query);
 			return hybridSearch(userId, query, classId, directoryId, documentId, size, minScore);
 		}
 		List<SearchMatchProjection> rows;
@@ -140,6 +145,9 @@ public class SearchService {
 					"mode phải là semantic, keyword, exact, autotag hoặc hybrid"
 			);
 		}
+
+		searchHistoryService.saveAsync(userId, query);
+
 		List<SearchMatchProjection> matches = dedupeById(rows, size);
 		return hydrateResults(userId, matches, null);
 	}
@@ -201,15 +209,22 @@ public class SearchService {
 			double minScore
 	) {
 		int candidateLimit = size * CANDIDATE_FACTOR;
+
 		float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
-		List<SearchMatchProjection> exactRows = searchRepository.exactSearchForUser(
-				userId, normalizeExact(query),
-				classId, directoryId, documentId, candidateLimit
+
+		List<SearchMatchProjection> exactRows = dedupeById(
+				searchRepository.exactSearchForUser(
+						userId, normalizeExact(query),
+						classId, directoryId, documentId, candidateLimit
+				),
+				candidateLimit
 		);
+
 		List<SearchMatchProjection> keywordRows = searchRepository.keywordSearchForUser(
 				userId, "%" + escapeLike(query) + "%",
 				classId, directoryId, documentId, candidateLimit
 		);
+
 		// semantic trả về chunk-level -> phải gom 1 dòng/tài liệu TRƯỚC khi tính rank
 		List<SearchMatchProjection> semanticRows = dedupeById(
 				searchRepository.searchForUser(
@@ -218,20 +233,27 @@ public class SearchService {
 				),
 				candidateLimit
 		);
+
 		List<String> queryTags = extractQueryTags(query);
 		List<SearchMatchProjection> autotagRows = queryTags.isEmpty()
 				? List.of()
-				: searchRepository.autotagSearchForUser(
-				userId, String.join(",", queryTags),
-				classId, directoryId, documentId, candidateLimit
+				: dedupeById(
+				searchRepository.autotagSearchForUser(
+						userId, String.join(",", queryTags),
+						classId, directoryId, documentId, candidateLimit
+				),
+				candidateLimit
 		);
+
 		Map<Long, Double> rrfScores = new HashMap<>();
 		Map<Long, Double> bestContribution = new HashMap<>();
 		Map<Long, SearchMatchProjection> bestRows = new HashMap<>();
+
 		mergeRrf(rrfScores, bestContribution, bestRows, exactRows, WEIGHT_EXACT);
 		mergeRrf(rrfScores, bestContribution, bestRows, keywordRows, WEIGHT_KEYWORD);
 		mergeRrf(rrfScores, bestContribution, bestRows, autotagRows, WEIGHT_AUTOTAG);
 		mergeRrf(rrfScores, bestContribution, bestRows, semanticRows, WEIGHT_SEMANTIC);
+
 		List<SearchMatchProjection> topMatches = rrfScores.entrySet().stream()
 				.sorted((a, b) -> {
 					int cmp = Double.compare(b.getValue(), a.getValue());
@@ -240,8 +262,10 @@ public class SearchService {
 				.limit(size)
 				.map(entry -> bestRows.get(entry.getKey()))
 				.toList();
+
 		return hydrateResults(userId, topMatches, rrfScores);
 	}
+	
 	private void mergeRrf(
 			Map<Long, Double> rrfScores,
 			Map<Long, Double> bestContribution,

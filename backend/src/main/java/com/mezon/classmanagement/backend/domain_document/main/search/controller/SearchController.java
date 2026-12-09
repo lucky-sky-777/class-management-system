@@ -4,6 +4,8 @@ import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
+import com.mezon.classmanagement.backend.domain_document.main.history.search_history.dto.SearchHistoryResponseDto;
+import com.mezon.classmanagement.backend.domain_document.main.history.search_history.service.SearchHistoryService;
 import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchResultDtoProjection;
 import com.mezon.classmanagement.backend.domain_document.main.search.service.SearchService;
 import lombok.AccessLevel;
@@ -11,10 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -30,6 +29,7 @@ public class SearchController {
     JwtService jwtService;
 
     SearchService searchService;
+    SearchHistoryService searchHistoryService;
 
     @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/search")
@@ -58,4 +58,34 @@ public class SearchController {
         return ResponseDTO.ok("Tìm kiếm thành công", data);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
+    @GetMapping("/search/history")
+    public ResponseDTO<List<SearchHistoryResponseDto>> getSearchHistory(
+            @RequestParam(value = "limit", required = false) Integer limit
+    ) {
+        Authentication authentication = authService.getAuthentication();
+        Long userId = jwtService.extractUserIdFromAuthentication(authentication);
+        return ResponseDTO.ok(
+                "Lấy lịch sử tìm kiếm thành công",
+                searchHistoryService.getRecent(userId, limit)
+        );
+    }
+
+    @PreAuthorize("@TokenSecurity.isValid()")
+    @DeleteMapping("/search/history/{historyId}")
+    public ResponseDTO<Void> deleteSearchHistory(@PathVariable("historyId") Long historyId) {
+        Authentication authentication = authService.getAuthentication();
+        Long userId = jwtService.extractUserIdFromAuthentication(authentication);
+        searchHistoryService.deleteOne(userId, historyId);
+        return ResponseDTO.ok("Xóa lịch sử tìm kiếm thành công");
+    }
+
+    @PreAuthorize("@TokenSecurity.isValid()")
+    @DeleteMapping("/search/history")
+    public ResponseDTO<Void> deleteAllSearchHistory() {
+        Authentication authentication = authService.getAuthentication();
+        Long userId = jwtService.extractUserIdFromAuthentication(authentication);
+        searchHistoryService.deleteAll(userId);
+        return ResponseDTO.ok("Đã xóa toàn bộ lịch sử tìm kiếm");
+    }
 }
