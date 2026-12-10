@@ -1,8 +1,8 @@
 package com.mezon.classmanagement.backend.domain_document.main.search.repository;
 
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
-import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchResultDtoProjection;
-import org.springframework.data.domain.Pageable;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
+import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchMatchProjection;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -11,81 +11,302 @@ import java.util.List;
 
 public interface SearchRepository extends Repository<DocumentChunk, Long> {
 
-    @Query(value = """
-	SELECT
-	    s.document_id      AS "id",
-	    doc.title          AS "title",
-	    doc.description    AS "description",
-	    doc.file_name      AS "fileName",
-
-	    (SELECT COUNT(*) FROM document_downloads dl
-	      WHERE dl.document_id = s.document_id) AS "downloadCount",
-
-	    EXISTS (
-	        SELECT 1 FROM document_bookmarks bm
-	        WHERE bm.document_id = s.document_id
-	          AND bm.creator_user_id = :userId
-	    ) AS "isBookmarked",
-
-	    u.id           AS "creatorUserId",
-	    u.display_name AS "creatorDisplayName",
-	    u.avatar_url   AS "creatorAvatarUrl",
-	    doc.created_at AS "createdAt",
-
-	    s.class_id       AS "classId",
-	    s.class_name     AS "className",
-	    s.directory_id   AS "directoryId",
-	    s.directory_name AS "directoryName",
-	    s.chunk_index    AS "chunkIndex",
-	    s.chunk_text     AS "chunkText",
-	    s.score          AS "score",
-	    'semantic'       AS "matchType"
-	FROM (
-	    SELECT
-	        dc.document_id,
-	        dc.index   AS chunk_index,
-	        dc.content AS chunk_text,
-	        dir.id     AS directory_id,
-	        dir.name   AS directory_name,
-	        cls.id     AS class_id,
-	        cls.name   AS class_name,
-	        1 - (dc.embedding <=> CAST(:embedding AS vector)) AS score
-	    FROM document_chunks dc
-	    JOIN documents dstat        ON dstat.id = dc.document_id
-	                               AND dstat.status = 'UPLOADED'
-	    JOIN directory_documents dd ON dd.document_id = dc.document_id
-	    JOIN directories dir        ON dir.id = dd.directory_id
-	    JOIN classes cls            ON cls.id = dir.class_id
-	                               AND (
-	                                   cls.privacy = 'PUBLIC'
-	                                   OR EXISTS (
-	                                       SELECT 1 FROM class_users cu
-	                                       WHERE cu.class_id = cls.id
-	                                         AND cu.user_id = :userId
-	                                   )
-	                               )
-	    WHERE
-	        (CAST(:classId AS bigint)         IS NULL OR cls.id = :classId)
-	        AND (CAST(:directoryId AS bigint) IS NULL OR dir.id = :directoryId)
-	        AND (CAST(:documentId AS bigint)  IS NULL OR dc.document_id = :documentId)
-		    AND LENGTH(TRIM(dc.content)) >= 50
-	    ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
-	    LIMIT :candidateLimit
-	) s
-	JOIN documents doc ON doc.id = s.document_id
-	JOIN users u       ON u.id = doc.creator_user_id
-	WHERE s.score >= :minScore
-	ORDER BY s.score DESC
-	""", nativeQuery = true)
-    List<SearchResultDtoProjection> searchForUser(
-            @Param("userId") Long userId,
-            @Param("classId") Long classId,
-            @Param("directoryId") Long directoryId,
-            @Param("documentId") Long documentId,
-            @Param("embedding") float[] embedding,
+	@Query(value = """
+        SELECT
+            s.document_id    AS "documentId",
+            s.class_id       AS "classId",
+            s.class_name     AS "className",
+            s.directory_id   AS "directoryId",
+            s.directory_name AS "directoryName",
+            s.chunk_index    AS "chunkIndex",
+            s.chunk_text     AS "chunkText",
+            s.score          AS "score",
+            'semantic'       AS "matchType"
+        FROM (
+            SELECT
+                dc.document_id,
+                dc.index   AS chunk_index,
+                dc.content AS chunk_text,
+                dir.id     AS directory_id,
+                dir.name   AS directory_name,
+                cls.id     AS class_id,
+                cls.name   AS class_name,
+                1 - (dc.embedding <=> CAST(:embedding AS vector)) AS score
+            FROM document_chunks dc
+            JOIN documents dstat        ON dstat.id = dc.document_id
+                                       AND dstat.status = 'UPLOADED'
+            JOIN directory_documents dd ON dd.document_id = dc.document_id
+            JOIN directories dir        ON dir.id = dd.directory_id
+            JOIN classes cls            ON cls.id = dir.class_id
+                                       AND (
+                                           cls.privacy = 'PUBLIC'
+                                           OR EXISTS (
+                                               SELECT 1 FROM class_users cu
+                                               WHERE cu.class_id = cls.id
+                                                 AND cu.user_id = :userId
+                                           )
+                                       )
+            WHERE
+                (CAST(:classId AS bigint)         IS NULL OR cls.id = :classId)
+                AND (CAST(:directoryId AS bigint) IS NULL OR dir.id = :directoryId)
+                AND (CAST(:documentId AS bigint)  IS NULL OR dc.document_id = :documentId)
+                AND LENGTH(TRIM(dc.content)) >= 50
+            ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
+            LIMIT :candidateLimit
+        ) s
+        WHERE s.score >= :minScore
+        ORDER BY s.score DESC
+        """, nativeQuery = true)
+	List<SearchMatchProjection> searchForUser(
+			@Param("userId") Long userId,
+			@Param("classId") Long classId,
+			@Param("directoryId") Long directoryId,
+			@Param("documentId") Long documentId,
+			@Param("embedding") float[] embedding,
 			@Param("candidateLimit") int candidateLimit,
-            @Param("minScore") double minScore
-    );
+			@Param("minScore") double minScore
+	);
 
+	@Query(value = """
+        SELECT
+            t.document_id    AS "documentId",
+            t.class_id       AS "classId",
+            t.class_name     AS "className",
+            t.directory_id   AS "directoryId",
+            t.directory_name AS "directoryName",
+            t.chunk_index    AS "chunkIndex",
+            t.chunk_text     AS "chunkText",
+            t.score          AS "score",
+            'keyword'        AS "matchType"
+        FROM (
+            SELECT DISTINCT ON (d2.id)
+                d2.id      AS document_id,
+                dc.index   AS chunk_index,
+                dc.content AS chunk_text,
+                dir.id     AS directory_id,
+                dir.name   AS directory_name,
+                cls.id     AS class_id,
+                cls.name   AS class_name,
+                (
+                    CASE WHEN d2.title       ILIKE :pattern THEN 3 ELSE 0 END
+                    + CASE WHEN d2.file_name   ILIKE :pattern THEN 2 ELSE 0 END
+                    + CASE WHEN d2.description ILIKE :pattern THEN 1 ELSE 0 END
+                    + CASE WHEN dc.content     ILIKE :pattern THEN 1 ELSE 0 END
+                )::float8 AS score
+            FROM documents d2
+            JOIN directory_documents dd  ON dd.document_id = d2.id
+            JOIN directories dir         ON dir.id = dd.directory_id
+            JOIN classes cls             ON cls.id = dir.class_id
+                                        AND (
+                                            cls.privacy = 'PUBLIC'
+                                            OR EXISTS (
+                                                SELECT 1 FROM class_users cu
+                                                WHERE cu.class_id = cls.id
+                                                  AND cu.user_id = :userId
+                                            )
+                                        )
+            LEFT JOIN document_chunks dc ON dc.document_id = d2.id
+            WHERE
+                d2.status = 'UPLOADED'
+                AND (
+                    d2.title       ILIKE :pattern
+                    OR d2.file_name   ILIKE :pattern
+                    OR d2.description ILIKE :pattern
+                    OR dc.content     ILIKE :pattern
+                )
+                AND (CAST(:classId AS bigint)     IS NULL OR cls.id = :classId)
+                AND (CAST(:directoryId AS bigint) IS NULL OR dir.id = :directoryId)
+                AND (CAST(:documentId AS bigint)  IS NULL OR d2.id = :documentId)
+            ORDER BY d2.id, score DESC, dc.index NULLS LAST
+        ) t
+        ORDER BY t.score DESC, t.document_id, t.chunk_index NULLS LAST
+        LIMIT :candidateLimit
+        """, nativeQuery = true)
+	List<SearchMatchProjection> keywordSearchForUser(
+			@Param("userId") Long userId,
+			@Param("pattern") String pattern,
+			@Param("classId") Long classId,
+			@Param("directoryId") Long directoryId,
+			@Param("documentId") Long documentId,
+			@Param("candidateLimit") int candidateLimit
+	);
+
+	@Query(value = """
+        SELECT
+            s.document_id    AS "documentId",
+            s.class_id       AS "classId",
+            s.class_name     AS "className",
+            s.directory_id   AS "directoryId",
+            s.directory_name AS "directoryName",
+            chunk.index      AS "chunkIndex",
+            chunk.content    AS "chunkText",
+            s.score          AS "score",
+            'exact'          AS "matchType"
+        FROM (
+            SELECT
+                d2.id    AS document_id,
+                dir.id   AS directory_id,
+                dir.name AS directory_name,
+                cls.id   AS class_id,
+                cls.name AS class_name,
+                (
+                    CASE WHEN LOWER(REGEXP_REPLACE(
+                                REGEXP_REPLACE(d2.title, '\\.[^.]+$', ''),
+                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                         THEN 3 ELSE 0 END
+                    + CASE WHEN LOWER(REGEXP_REPLACE(
+                                REGEXP_REPLACE(d2.file_name, '\\.[^.]+$', ''),
+                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                           THEN 2 ELSE 0 END
+                    + CASE WHEN EXISTS (
+                                SELECT 1
+                                FROM document_tags dt
+                                JOIN tags t ON t.id = ANY (dt.tag_ids)
+                                WHERE dt.document_id = d2.id
+                                  AND LOWER(t.name) = :q
+                           ) THEN 1 ELSE 0 END
+                )::float8 AS score
+            FROM documents d2
+            JOIN directory_documents dd ON dd.document_id = d2.id
+            JOIN directories dir        ON dir.id = dd.directory_id
+            JOIN classes cls            ON cls.id = dir.class_id
+                                       AND (
+                                           cls.privacy = 'PUBLIC'
+                                           OR EXISTS (
+                                               SELECT 1 FROM class_users cu
+                                               WHERE cu.class_id = cls.id
+                                                 AND cu.user_id = :userId
+                                           )
+                                       )
+            WHERE
+                d2.status = 'UPLOADED'
+                AND (
+                    LOWER(REGEXP_REPLACE(
+                           REGEXP_REPLACE(d2.title, '\\.[^.]+$', ''),
+                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                    OR LOWER(d2.file_name) = :q
+                    OR LOWER(REGEXP_REPLACE(
+                           REGEXP_REPLACE(d2.file_name, '\\.[^.]+$', ''),
+                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                    OR EXISTS (
+                        SELECT 1
+                        FROM document_tags dt2
+                        JOIN tags t2 ON t2.id = ANY (dt2.tag_ids)
+                        WHERE dt2.document_id = d2.id
+                          AND LOWER(t2.name) = :q
+                    )
+                )
+                AND (CAST(:classId AS bigint)     IS NULL OR cls.id = :classId)
+                AND (CAST(:directoryId AS bigint) IS NULL OR dir.id = :directoryId)
+                AND (CAST(:documentId AS bigint)  IS NULL OR d2.id = :documentId)
+            ORDER BY score DESC, d2.id
+            LIMIT :candidateLimit
+        ) s
+        LEFT JOIN LATERAL (
+            SELECT dc.index, dc.content
+            FROM document_chunks dc
+            WHERE dc.document_id = s.document_id
+            ORDER BY dc.index
+            LIMIT 1
+        ) chunk ON TRUE
+        ORDER BY s.score DESC, s.document_id
+        """, nativeQuery = true)
+	List<SearchMatchProjection> exactSearchForUser(
+			@Param("userId") Long userId,
+			@Param("q") String q,
+			@Param("classId") Long classId,
+			@Param("directoryId") Long directoryId,
+			@Param("documentId") Long documentId,
+			@Param("candidateLimit") int candidateLimit
+	);
+
+	@Query(value = """
+        SELECT
+            s.document_id    AS "documentId",
+            s.class_id       AS "classId",
+            s.class_name     AS "className",
+            s.directory_id   AS "directoryId",
+            s.directory_name AS "directoryName",
+            chunk.index      AS "chunkIndex",
+            chunk.content    AS "chunkText",
+            s.score          AS "score",
+            'autotag'        AS "matchType"
+        FROM (
+            SELECT
+                d2.id    AS document_id,
+                dir.id   AS directory_id,
+                dir.name AS directory_name,
+                cls.id   AS class_id,
+                cls.name AS class_name,
+                (
+                    SELECT COUNT(*)
+                    FROM unnest(dt.internal_tags) it
+                    WHERE it = ANY (string_to_array(:queryTags, ','))
+                )::float8 AS score
+            FROM documents d2
+            JOIN document_tags dt       ON dt.document_id = d2.id
+            JOIN directory_documents dd ON dd.document_id = d2.id
+            JOIN directories dir        ON dir.id = dd.directory_id
+            JOIN classes cls            ON cls.id = dir.class_id
+                                       AND (
+                                           cls.privacy = 'PUBLIC'
+                                           OR EXISTS (
+                                               SELECT 1 FROM class_users cu
+                                               WHERE cu.class_id = cls.id
+                                                 AND cu.user_id = :userId
+                                           )
+                                       )
+            WHERE
+                d2.status = 'UPLOADED'
+                AND dt.internal_tags && string_to_array(:queryTags, ',')
+                AND (CAST(:classId AS bigint)     IS NULL OR cls.id = :classId)
+                AND (CAST(:directoryId AS bigint) IS NULL OR dir.id = :directoryId)
+                AND (CAST(:documentId AS bigint)  IS NULL OR d2.id = :documentId)
+            ORDER BY score DESC, d2.id
+            LIMIT :candidateLimit
+        ) s
+        LEFT JOIN LATERAL (
+            SELECT dc.index, dc.content
+            FROM document_chunks dc
+            WHERE dc.document_id = s.document_id
+            ORDER BY dc.index
+            LIMIT 1
+        ) chunk ON TRUE
+        ORDER BY s.score DESC, s.document_id
+        """, nativeQuery = true)
+	List<SearchMatchProjection> autotagSearchForUser(
+			@Param("userId") Long userId,
+			@Param("queryTags") String queryTags,
+			@Param("classId") Long classId,
+			@Param("directoryId") Long directoryId,
+			@Param("documentId") Long documentId,
+			@Param("candidateLimit") int candidateLimit
+	);
+
+	@Query(value = """
+        SELECT
+            doc.id          AS "id",
+            doc.title       AS "title",
+            doc.description AS "description",
+            doc.file_name   AS "fileName",
+            (SELECT COUNT(*) FROM document_downloads dl
+              WHERE dl.document_id = doc.id) AS "downloadCount",
+            EXISTS (
+                SELECT 1 FROM document_bookmarks bm
+                WHERE bm.document_id = doc.id
+                  AND bm.creator_user_id = :userId
+            ) AS "isBookmarked",
+            u.id            AS "creatorUserId",
+            u.display_name  AS "creatorDisplayName",
+            u.avatar_url    AS "creatorAvatarUrl",
+            doc.created_at  AS "createdAt"
+        FROM documents doc
+        JOIN users u ON u.id = doc.creator_user_id
+        WHERE doc.id IN (:docIds)
+        """, nativeQuery = true)
+	List<DocumentResponseDtoProjection> findDocumentDetailsByIds(
+			@Param("userId") Long userId,
+			@Param("docIds") List<Long> docIds
+	);
 
 }

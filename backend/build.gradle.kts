@@ -17,7 +17,7 @@ java {
 repositories {
     mavenCentral()
 }
-
+//test1
 extra["tomcat.version"] = "11.0.22"
 extra["netty.version"] = "4.2.14.Final"
 val springCloudVersion by extra("2025.1.2")

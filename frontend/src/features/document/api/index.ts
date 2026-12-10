@@ -234,7 +234,7 @@ export const classDocumentsAPI = {
   },
 
   // Giữ nguyên mock do Backend DocumentController chưa có endpoint đổi tên document
-  renameFile: async (id: string | number, newName: string): Promise<void> => {
+  renameFile: async (_id: string | number, _newName: string): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve, 300));
   },
 
@@ -295,9 +295,7 @@ export const classDocumentsAPI = {
     params: SearchDocumentParams,
   ): Promise<ResponseDTO<DocumentResponseDto[]>> => {
     return apiClient.get<ResponseDTO<DocumentResponseDto[]>>("/search", {
-      axiosConfig: {
-        params,
-      },
+      params: { ...params },
     });
   },
 };
