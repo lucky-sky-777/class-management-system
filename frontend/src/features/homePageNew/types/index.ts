@@ -2,6 +2,7 @@ export interface SearchDocument {
   id: number | string;
   title: string;
   category: string;
+  chunkText?: string;
   author: string;
   authorId?: number;
   date: string;
@@ -14,6 +15,7 @@ export interface DocumentResponseDto {
   title?: string;
   description?: string;
   file_name?: string;
+  chunk_text?: string;
   view_count?: number;
   download_count?: number;
   bookmark_count?: number;
@@ -32,4 +34,10 @@ export interface SearchParams {
   documentId?: number;
   limit?: number;
   minSimilarity?: number;
+}
+
+export interface SearchHistoryItem {
+  id: number;
+  search_query: string;
+  searched_at: string;
 }

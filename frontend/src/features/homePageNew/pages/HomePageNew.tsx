@@ -20,6 +20,8 @@ export const HomePageNew = () => {
     searchQuery,
     searchResults,
     handleSearch,
+    handleDeleteHistory,
+    handleClearHistory,
   } = useDocumentSearch();
 
   const [isGlobalAIOpen, setIsGlobalAIOpen] = useState(false);
@@ -82,6 +84,8 @@ export const HomePageNew = () => {
           }}
           currentQuery={searchQuery}
           recentSearches={!isSearching ? recentSearches : []}
+          onDeleteHistory={handleDeleteHistory}
+          onClearHistory={handleClearHistory}
           selectedExt={selectedExt}
           onSelectExt={setSelectedExt}
           onOpenAI={() => setIsGlobalAIOpen(true)}

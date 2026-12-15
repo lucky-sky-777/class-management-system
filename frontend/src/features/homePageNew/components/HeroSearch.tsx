@@ -1,14 +1,17 @@
 // src/features/homePageNew/components/HeroSearch.tsx
 import React, { useState } from "react";
 import { Search, X, Sparkles, Compass } from "lucide-react";
+import type { SearchHistoryItem } from "@features/homePageNew/types";
 
 interface HeroSearchProps {
   onSearch: (term: string) => void;
   currentQuery: string;
-  recentSearches?: string[];
   selectedExt: string;
   onSelectExt: (ext: string) => void;
   onOpenAI: () => void;
+  recentSearches?: SearchHistoryItem[];
+  onDeleteHistory?: (id: number) => void;
+  onClearHistory?: () => void;
 }
 
 const FILE_FILTERS = [
@@ -26,6 +29,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   selectedExt,
   onSelectExt,
   onOpenAI,
+  onDeleteHistory,
+  onClearHistory,
 }) => {
   const [inputValue, setInputValue] = useState(currentQuery);
   const [prevQuery, setPrevQuery] = useState(currentQuery);
@@ -131,15 +136,39 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           {recentSearches.length > 0 && (
             <div className="hidden sm:flex items-center gap-2 text-xs shrink-0">
               <span className="text-[var(--ink-4)]">Gần đây:</span>
-              {recentSearches.slice(0, 4).map((term, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => onSearch(term)}
-                  className="px-2.5 py-0.5 rounded-full border border-[var(--rule)] text-[var(--ink-2)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors"
+              {recentSearches.map((item) => (
+                <div
+                  key={item.id}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[var(--rule)] text-[var(--ink-2)] hover:border-[var(--primary)] transition-colors"
                 >
-                  {term}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onSearch(item.search_query)}
+                    className="hover:text-[var(--primary)]"
+                  >
+                    {item.search_query}
+                  </button>
+                  {onDeleteHistory && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteHistory(item.id)}
+                      className="text-[var(--ink-4)] hover:text-rose-500 ml-0.5"
+                      title="Xóa"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
               ))}
+              {onClearHistory && (
+                <button
+                  type="button"
+                  onClick={onClearHistory}
+                  className="text-[var(--ink-4)] hover:text-rose-500 underline ml-1"
+                >
+                  Xóa hết
+                </button>
+              )}
             </div>
           )}
         </div>

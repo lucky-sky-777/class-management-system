@@ -148,6 +148,13 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
             <span className="hidden sm:inline">•</span>
             <span className="hidden sm:inline shrink-0">{document.date}</span>
           </div>
+
+          {document.chunkText && (
+            <p className="text-xs text-[var(--ink-3)] mt-1.5 line-clamp-2 leading-relaxed">
+              {document.chunkText}
+            </p>
+          )}
+          
         </div>
       </div>
 
