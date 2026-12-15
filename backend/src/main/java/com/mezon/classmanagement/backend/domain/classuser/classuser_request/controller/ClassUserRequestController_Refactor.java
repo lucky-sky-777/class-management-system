@@ -31,7 +31,7 @@ public class ClassUserRequestController_Refactor {
 
 	ClassUserRequestService classUserRequestService;
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PatchMapping("/{joinClassRequestId}/approve")
 	public ResponseDTO<ClassUserRequestIdResponseDto> approve(
 			@PathVariable Long classId,
@@ -49,7 +49,7 @@ public class ClassUserRequestController_Refactor {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PatchMapping("/{joinClassRequestId}/reject")
 	public ResponseDTO<ClassUserRequestIdResponseDto> reject(
 			@PathVariable Long classId,
@@ -85,7 +85,7 @@ public class ClassUserRequestController_Refactor {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@GetMapping
 	public ResponseDTO<List<ClassUserRequestResponseDto>> getListByClass(
 			@PathVariable Long classId

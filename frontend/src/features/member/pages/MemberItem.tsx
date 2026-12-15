@@ -69,11 +69,9 @@ export const MemberItem = ({
 
   // từ điển map từ PermissionCode sang Tiếng Việt
   const PERMISSION_LABELS: Record<string, string> = {
-    MANAGE_ACTIVITY: "Duyệt sự kiện",
-    MANAGE_POINT: "Quyền ghi điểm",
-    MANAGE_FUND: "Quyền thủ quỹ",
-    MANAGE_ABSENCE_REQUEST: "Duyệt phép",
-    MANAGE_GROUP: "Quyền nhân sự",
+    MANAGE_MEMBER: "Quản lý thành viên",
+    MANAGE_DIRECTORY: "Quản lý thư mục",
+    MANAGE_DOCUMENT: "Quản lý tài liệu",
   };
 
   return (

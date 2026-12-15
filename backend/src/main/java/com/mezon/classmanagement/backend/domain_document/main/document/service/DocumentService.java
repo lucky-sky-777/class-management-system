@@ -2,9 +2,12 @@ package com.mezon.classmanagement.backend.domain_document.main.document.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
+import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
 import com.mezon.classmanagement.backend.domain_document.component.s3.service.S3Service;
@@ -15,6 +18,7 @@ import com.mezon.classmanagement.backend.domain_document.main.directory.service.
 import com.mezon.classmanagement.backend.domain_document.main.directory_document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.DeleteDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.InternalUpdateDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.UpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.RecommendationProjection;
@@ -37,6 +41,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -71,6 +76,7 @@ public class DocumentService {
 	DirectoryDocumentService directoryDocumentService;
 	DocumentMapper documentMapper;
 	S3Service s3Service;
+	ClassUserRepository classUserRepository;
 
 	@Transactional
 	public boolean isPublicOrInAnyClassJoinedByUser(
@@ -195,18 +201,33 @@ public class DocumentService {
 			Long directoryId,
 			DeleteDocumentRequestDto request
 	) {
+		List<Long> documentIdList = request == null || request.getDocumentIdList() == null
+				? List.of()
+				: request.getDocumentIdList().stream()
+						.filter(Objects::nonNull)
+						.distinct()
+						.toList();
+		if (documentIdList.isEmpty()) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					"Danh sách tài liệu cần xóa không được để trống"
+			);
+		}
+
 		Directory directory = directoryService.findByClassIdAndIdOrThrow(classId, directoryId);
 
-		Set<Long> documentIdListByCreatorAndClassAndDirectory = new HashSet<>(
-				documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
-						clientUserId,
-						classId,
-						directoryId
-				)
-		);
-		if (!documentIdListByCreatorAndClassAndDirectory.containsAll(request.getDocumentIdList())) {
-			List<Long> invalidDocumentIdList = new ArrayList<>(request.getDocumentIdList());
-			invalidDocumentIdList.removeAll(documentIdListByCreatorAndClassAndDirectory);
+		Set<Long> allowedDocumentIds = hasManageDocumentPermission(clientUserId, classId)
+				? new HashSet<>(directoryDocumentService.getDocumentIdListByDirectoryId(directoryId))
+				: new HashSet<>(
+						documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
+								clientUserId,
+								classId,
+								directoryId
+						)
+				);
+		if (!allowedDocumentIds.containsAll(documentIdList)) {
+			List<Long> invalidDocumentIdList = new ArrayList<>(documentIdList);
+			invalidDocumentIdList.removeAll(allowedDocumentIds);
 
 			int index = 0;
 
@@ -227,17 +248,115 @@ public class DocumentService {
 			);
 		}
 
-		List<Document> documentList = documentRepository.findAllById(request.getDocumentIdList());
+		List<Document> documentList = documentRepository.findAllById(documentIdList);
+
+		documentRepository.deleteAllByIdInBatch(documentIdList);
 
 		for (Document document : documentList) {
+			if (document.getKey() != null) {
+				s3Service.deleteClassFile(
+						classId,
+						directory.getSlug(),
+						document.getKey() + "." + document.getFileExtension()
+				);
+			}
+		}
+	}
+
+	@Transactional
+	public DocumentResponseDto update(
+			Long clientUserId,
+			Long documentId,
+			UpdateDocumentRequestDto request
+	) {
+		if (request == null || (request.getTitle() == null && request.getDescription() == null)) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					"Yêu cầu không hợp lệ"
+			);
+		}
+
+		if (request.getTitle() != null && request.getTitle().isBlank()) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					"Tiêu đề tài liệu không được để trống"
+			);
+		}
+
+		Document document = findByIdOrThrow(documentId);
+		Long classId = documentRepository.findClassByDocumentId(documentId)
+				.map(Class::getId)
+				.orElse(null);
+
+		ensureCanManageDocument(clientUserId, document, classId);
+
+		if (request.getTitle() != null) {
+			document.setTitle(request.getTitle().trim());
+		}
+
+		if (request.getDescription() != null) {
+			String normalizedDescription = request.getDescription().isBlank()
+					? null
+					: request.getDescription().trim();
+			document.setDescription(normalizedDescription);
+		}
+
+		documentRepository.saveAndFlush(document);
+
+		return findByIdOrThrow(clientUserId, documentId);
+	}
+
+	@Transactional
+	public void deleteById(
+			Long clientUserId,
+			Long documentId
+	) {
+		Document document = findByIdOrThrow(documentId);
+		Class clazz = documentRepository.findClassByDocumentId(documentId).orElse(null);
+		Directory directory = documentRepository.findDirectoryByDocumentId(documentId).orElse(null);
+		Long classId = clazz != null ? clazz.getId() : null;
+
+		ensureCanManageDocument(clientUserId, document, classId);
+
+		documentRepository.delete(document);
+		documentRepository.flush();
+
+		if (clazz != null && directory != null && document.getKey() != null) {
 			s3Service.deleteClassFile(
-					classId,
+					clazz.getId(),
 					directory.getSlug(),
 					document.getKey() + "." + document.getFileExtension()
 			);
 		}
+	}
 
-		documentRepository.deleteAllByIdInBatch(request.getDocumentIdList());
+	private boolean hasManageDocumentPermission(
+			Long clientUserId,
+			Long classId
+	) {
+		return classId != null && classUserRepository.findByClazz_IdAndUser_Id(classId, clientUserId)
+				.map(cu -> ClassRole.CLASS_ADMIN == cu.getRole()
+						|| (cu.getPermissions() != null && cu.getPermissions().contains(ClassPermission.MANAGE_DOCUMENT)))
+				.orElse(false);
+	}
+
+	private void ensureCanManageDocument(
+			Long clientUserId,
+			Document document,
+			Long classId
+	) {
+		boolean isCreator = document.getCreator() != null
+				&& document.getCreator().getId().equals(clientUserId);
+		if (isCreator) {
+			return;
+		}
+
+		if (!hasManageDocumentPermission(clientUserId, classId)) {
+			throw new GlobalException(
+					GlobalException.Type.PERMISSION_DENIED,
+					"Bạn không có quyền thao tác với tài liệu này"
+			);
+		}
 	}
 
 	@Transactional

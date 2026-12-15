@@ -1,15 +1,16 @@
 package com.mezon.classmanagement.backend.domain_document.main.directory.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.common.security.annotation.Public;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.CreateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.DirectoryResponseDto;
+import com.mezon.classmanagement.backend.domain_document.main.directory.dto.UpdateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.directory.service.DirectoryService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +35,7 @@ public class DirectoryController {
 
 	DirectoryService directoryService;
 
-	@Public
+	@PreAuthorize("@ClassSecurity.manageDirectory(#classId)")
 	@PostMapping
 	//@PostMapping("/classes/{classId}")
 	public ResponseDTO<DirectoryResponseDto> create(
@@ -52,20 +53,41 @@ public class DirectoryController {
 		);
 	}
 
+	@PreAuthorize("@ClassSecurity.manageDirectoryItem(#classId, #directoryId)")
 	@PatchMapping("/{directoryId}")
-	public void update(
+	public ResponseDTO<DirectoryResponseDto> update(
+			@PathVariable Long classId,
+			@PathVariable Long directoryId,
+			@RequestBody UpdateDirectoryRequestDto request
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		DirectoryResponseDto response = directoryService.update(classId, directoryId, userId, request);
+
+		return ResponseDTO.ok(
+				"Update directory successful",
+				response
+		);
+	}
+
+	@PreAuthorize("@ClassSecurity.manageDirectoryItem(#classId, #directoryId)")
+	@DeleteMapping("/{directoryId}")
+	public ResponseDTO<Void> delete(
+			@PathVariable Long classId,
 			@PathVariable Long directoryId
 	) {
-		//
+		Authentication authentication = authService.getAuthentication();
+		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		directoryService.delete(classId, directoryId, userId);
+
+		return ResponseDTO.ok(
+				"Delete directory successful"
+		);
 	}
 
-	@DeleteMapping("/{directoryId}")
-	public void delete(
-			@PathVariable Long directoryId
-	) throws Exception {
-		//
-	}
-
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping
 	//@GetMapping("/classes/{classId}")
 	public ResponseDTO<List<DirectoryResponseDto>> getList(

@@ -28,7 +28,7 @@ public class ClassUserController {
 
 	ClassUserService classUserService;
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PostMapping
 	public ResponseDTO<ClassUserResponseDto> createClassUser(
 			@PathVariable Long classId,
@@ -75,7 +75,7 @@ public class ClassUserController {
 //				.build();
 //	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@DeleteMapping("/{userId}")
 	public ResponseDTO<ClassUserIdResponseDto> deleteClassUser(
 			@PathVariable Long classId,

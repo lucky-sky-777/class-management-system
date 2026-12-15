@@ -9,6 +9,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,6 +29,7 @@ public class RagController {
 	 * 1. Hỏi trên toàn hệ thống (Global)
 	 * URL: POST /api/rag/global
 	 */
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping("/global")
 	public ResponseEntity<RagAnswerResponseDto> askGlobal(
 			@Valid @RequestBody RagAskRequestDto request
@@ -44,6 +46,7 @@ public class RagController {
 	 * 2. Hỏi trong phạm vi 1 lớp học (Class-level)
 	 * URL: POST /api/rag/classes/{classId}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@PostMapping("/classes/{classId}")
 	public ResponseEntity<RagAnswerResponseDto> askInClass(
 			@PathVariable Long classId,
@@ -61,6 +64,7 @@ public class RagController {
 	 * 3. Hỏi trong 1 tài liệu cụ thể (Document-level)
 	 * URL: POST /api/rag/classes/{classId}/documents/{documentId}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@PostMapping("/classes/{classId}/documents/{documentId}")
 	public ResponseEntity<RagAnswerResponseDto> askInDocument(
 			@PathVariable Long classId,
