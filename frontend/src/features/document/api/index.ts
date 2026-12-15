@@ -2,6 +2,7 @@ import type {
   FolderItem,
   FileItem,
   CreateDirectoryRequestDto,
+  DeleteDocumentRequestDto,
   DocumentResponseDto,
   DocumentMetadataResponseDto,
   DocumentPreviewUrlResponseDto,
@@ -97,11 +98,7 @@ export const getExtension = (fileName?: string, mimeType?: string): string => {
   return "file";
 };
 
-export interface DeleteDocumentRequestDto {
-  documentIds?: (number | string)[];
-  // Khai báo thêm các trường khác nếu DTO bên Java có quy định
-  [key: string]: any;
-}
+export type { DeleteDocumentRequestDto };
 
 export const classDocumentsAPI = {
   // --- DIRECTORY ---
@@ -198,6 +195,12 @@ export const classDocumentsAPI = {
     documentId: string | number,
   ): Promise<ResponseDTO<DocumentResponseDto>> => {
     return apiClient.get(`/documents/${documentId}`);
+  },
+
+  deleteDocument: async (
+    documentId: string | number,
+  ): Promise<ResponseDTO<void>> => {
+    return apiClient.delete(`/documents/${documentId}`);
   },
 
   // ĐÃ SỬA: Khớp @DeleteMapping("/classes/{classId}/directories/{directoryId}/documents")

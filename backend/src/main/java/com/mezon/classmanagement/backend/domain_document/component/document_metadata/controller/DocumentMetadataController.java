@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.domain_document.component.document_meta
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -19,6 +20,7 @@ public class DocumentMetadataController {
 
     DocumentMetadataService documentMetadataService;
 
+    @PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
     @GetMapping("/{documentId}/metadata")
     public ResponseDTO<DocumentMetadataResponseDto> getMetadata(
             @PathVariable
@@ -46,6 +48,7 @@ public class DocumentMetadataController {
         );
     }
 
+    @PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
     @PatchMapping("/{documentId}/metadata")
     public ResponseDTO<Void> patchMetadata(
             @PathVariable

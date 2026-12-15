@@ -14,12 +14,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
@@ -224,6 +228,86 @@ public class S3Service {
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
 					"Can not create Directory"
+			);
+		}
+	}
+
+	public void renameDirectory(
+			String bucketName,
+			String oldDirectoryName,
+			String newDirectoryName
+	) {
+		String oldPrefix = ensureForwardSlash(oldDirectoryName);
+		String newPrefix = ensureForwardSlash(newDirectoryName);
+		if (oldPrefix.equals(newPrefix)) {
+			return;
+		}
+
+		try {
+			createDirectory(bucketName, newPrefix);
+
+			var listRequest = ListObjectsV2Request.builder()
+					.bucket(bucketName)
+					.prefix(oldPrefix)
+					.build();
+
+			for (var page : s3Client.listObjectsV2Paginator(listRequest)) {
+				for (S3Object s3Object : page.contents()) {
+					String oldKey = s3Object.key();
+					if (!oldKey.equals(oldPrefix)) {
+						String newKey = newPrefix + oldKey.substring(oldPrefix.length());
+						s3Client.copyObject(
+								CopyObjectRequest.builder()
+										.sourceBucket(bucketName)
+										.sourceKey(oldKey)
+										.destinationBucket(bucketName)
+										.destinationKey(newKey)
+										.build()
+						);
+					}
+					s3Client.deleteObject(
+							DeleteObjectRequest.builder()
+									.bucket(bucketName)
+									.key(oldKey)
+									.build()
+					);
+				}
+			}
+		} catch (Exception e) {
+			throw new GlobalException(
+					GlobalException.Type.INTERNAL_SERVER_ERROR,
+					"Can not rename Directory",
+					e
+			);
+		}
+	}
+
+	public void deleteDirectory(
+			String bucketName,
+			String directoryName
+	) {
+		String prefix = ensureForwardSlash(directoryName);
+		try {
+			var listRequest = ListObjectsV2Request.builder()
+					.bucket(bucketName)
+					.prefix(prefix)
+					.build();
+
+			for (var page : s3Client.listObjectsV2Paginator(listRequest)) {
+				for (S3Object s3Object : page.contents()) {
+					s3Client.deleteObject(
+							DeleteObjectRequest.builder()
+									.bucket(bucketName)
+									.key(s3Object.key())
+									.build()
+					);
+				}
+			}
+		} catch (Exception e) {
+			throw new GlobalException(
+					GlobalException.Type.INTERNAL_SERVER_ERROR,
+					"Can not delete Directory",
+					e
 			);
 		}
 	}

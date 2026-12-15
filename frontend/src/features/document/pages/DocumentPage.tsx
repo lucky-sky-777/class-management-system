@@ -253,10 +253,12 @@ export const DocumentPage = () => {
               onDownload={handleDownloadFile}
               onToggleLike={handleToggleActiveFileLike}
               onEdit={() => console.log("Edit")}
-              onDelete={() => {
+              onDelete={async () => {
                 if (window.confirm("Bạn có chắc chắn muốn xóa tài liệu này?")) {
-                  handleDeleteFile(activeFile.id);
-                  clearFileFromUrl();
+                  const deleted = await handleDeleteFile(activeFile.id);
+                  if (deleted) {
+                    clearFileFromUrl();
+                  }
                 }
               }}
             />
@@ -284,7 +286,7 @@ export const DocumentPage = () => {
                     viewMode={viewMode}
                     onClick={() => handleOpenFile(file)}
                     onEdit={handleRenameFile}
-                    onDelete={() => handleDeleteFile(file.id, file.directoryId)}
+                    onDelete={handleDeleteFile}
                     onToggleLike={handleToggleFileLike}
                   />
                 ))}

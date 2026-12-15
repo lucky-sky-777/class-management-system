@@ -54,4 +54,8 @@ public interface DirectoryRepository extends JpaRepository<Directory, Long> {
 
 	boolean existsByClazz_IdAndSlug(Long classId, String slug);
 
+	boolean existsByClazz_IdAndSlugAndIdNot(Long classId, String slug, Long id);
+
+	boolean existsByClazz_IdAndNameAndIdNot(Long classId, String name, Long id);
+
 }

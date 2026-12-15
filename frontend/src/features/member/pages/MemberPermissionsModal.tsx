@@ -20,16 +20,12 @@ interface MemberPermissionsModalProps {
 }
 
 const PERMISSION_DESCRIPTIONS: Record<string, string> = {
-  [PermissionCode.MANAGE_ACTIVITY]:
-    "Tạo và phê duyệt đăng ký hoạt động, quản lý điểm rèn luyện.",
-  [PermissionCode.MANAGE_GROUP]:
-    "Tạo, chỉnh sửa tổ và quản lý sơ đồ chỗ ngồi của lớp.",
-  [PermissionCode.MANAGE_FUND]:
-    "Quản lý quỹ lớp, tạo yêu cầu đóng góp và phê duyệt hóa đơn.",
-  [PermissionCode.MANAGE_ABSENCE_REQUEST]:
-    "Phê duyệt hoặc từ chối các đơn xin nghỉ học của thành viên.",
-  [PermissionCode.MANAGE_POINT]:
-    "Ghi nhận điểm thi đua cho các cá nhân và tổ chức trong lớp.",
+  [PermissionCode.MANAGE_MEMBER]:
+    "Thêm, xóa thành viên và phê duyệt yêu cầu tham gia lớp.",
+  [PermissionCode.MANAGE_DIRECTORY]:
+    "Tạo, chỉnh sửa và xóa các thư mục tài liệu trong lớp.",
+  [PermissionCode.MANAGE_DOCUMENT]:
+    "Chỉnh sửa, xóa và quản lý metadata, từ khóa tài liệu trong lớp.",
 };
 
 export const MemberPermissionsModal = ({

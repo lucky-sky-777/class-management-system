@@ -12,11 +12,9 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 public enum ClassPermission implements ClassRoleOrPermission {
 
-	MANAGE_ACTIVITY("Quản lý hoạt động"),
-	MANAGE_GROUP("Quản lý tổ"),
-	MANAGE_FUND("Quản lý thu chi"),
-	MANAGE_ABSENCE_REQUEST("Quản lý đơn xin nghỉ"),
-	MANAGE_POINT("Quản lý điểm thi đua");
+	MANAGE_MEMBER("Quản lý thành viên"),
+	MANAGE_DIRECTORY("Quản lý thư mục"),
+	MANAGE_DOCUMENT("Quản lý tài liệu");
 
 	String label;
 

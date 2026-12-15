@@ -11,6 +11,7 @@ import com.mezon.classmanagement.backend.domain_document.component.ingest.servic
 import com.mezon.classmanagement.backend.domain_document.component.validator.ValidFile;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.DeleteDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentPreviewUrlResponseDto;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.UpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
@@ -23,9 +24,11 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -86,6 +89,7 @@ public class DocumentController {
 	 * @param multipartFileList Danh sách tài liệu muốn đăng
 	 * @return {@code List<DTO>}
 	 */
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@PostMapping(
 			path = "/classes/{classId}/directories/{directoryId}/documents",
 			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -118,6 +122,7 @@ public class DocumentController {
 	 * @param documentId ID tài liệu muốn tải
 	 * @return {@code Blob}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}/download")
 	public ResponseEntity<StreamingResponseBody> download(
 			@PathVariable Long documentId
@@ -161,6 +166,7 @@ public class DocumentController {
 	 * @param request     {@code DTO}
 	 * @return {@code Void}
 	 */
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@DeleteMapping("/classes/{classId}/directories/{directoryId}/documents")
 	public ResponseDTO<Void> delete(
 			@PathVariable Long classId,
@@ -178,11 +184,57 @@ public class DocumentController {
 	}
 
 	/**
+	 * Cập nhật tiêu đề và mô tả tài liệu
+	 *
+	 * @param documentId ID tài liệu
+	 * @param request    {@code DTO}
+	 * @return {@code DTO}
+	 */
+	@PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
+	@PatchMapping("/documents/{documentId}")
+	public ResponseDTO<DocumentResponseDto> update(
+			@PathVariable Long documentId,
+			@RequestBody UpdateDocumentRequestDto request
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		DocumentResponseDto response = documentService.update(clientUserId, documentId, request);
+
+		return ResponseDTO.ok(
+				"Update document successful",
+				response
+		);
+	}
+
+	/**
+	 * Xóa một tài liệu
+	 *
+	 * @param documentId ID tài liệu
+	 * @return {@code Void}
+	 */
+	@PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
+	@DeleteMapping("/documents/{documentId}")
+	public ResponseDTO<Void> deleteById(
+			@PathVariable Long documentId
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		documentService.deleteById(clientUserId, documentId);
+
+		return ResponseDTO.ok(
+				"Delete document successful"
+		);
+	}
+
+	/**
 	 * Lấy thông tin một tài liệu
 	 *
 	 * @param documentId - ID tài liệu muốn lấy thông tin
 	 * @return {@code DTO}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}")
 	public ResponseDTO<DocumentResponseDto> get(
 			@PathVariable Long documentId
@@ -207,6 +259,7 @@ public class DocumentController {
 	 * @param directoryId ID thư mục
 	 * @return {@code List<DTO>}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/classes/{classId}/directories/{directoryId}")
 	public ResponseDTO<List<DocumentResponseDto>> getList(
 			@PathVariable Long classId,
@@ -215,6 +268,7 @@ public class DocumentController {
 		return getList_Refactor(directoryId);
 	}
 
+	@PreAuthorize("@ClassSecurity.canViewDirectory(#directoryId)")
 	@GetMapping("/directories/{directoryId}")
 	public ResponseDTO<List<DocumentResponseDto>> getList_Refactor(
 			@PathVariable Long directoryId
@@ -236,6 +290,7 @@ public class DocumentController {
 	 * @param documentId ID tài liệu muốn đọc
 	 * @return {@code Blob}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}/file")
 	public ResponseEntity<StreamingResponseBody> readFile(
 			@PathVariable Long documentId
