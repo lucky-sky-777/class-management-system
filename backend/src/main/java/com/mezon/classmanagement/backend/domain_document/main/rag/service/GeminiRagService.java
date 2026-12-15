@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.env.GeminiEnv;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
 import com.mezon.classmanagement.backend.domain_document.main.rag.constant.RagConstant;
+import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
 import com.mezon.classmanagement.backend.domain_document.main.ai_model.service.chat.GeminiChatService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -59,11 +60,23 @@ public class GeminiRagService {
 			String question,
 			List<DocumentChunk> chunks
 	) throws IOException, InterruptedException {
+		return askGeminiRag(question, chunks, List.of());
+	}
+
+	/**
+	 * Nhận List<DocumentChunk> kèm lịch sử trò chuyện gần đây để duy trì ngữ cảnh
+	 */
+	public String askGeminiRag(
+			String question,
+			List<DocumentChunk> chunks,
+			List<RagChat> history
+	) throws IOException, InterruptedException {
 		// 3. Kỹ thuật XML Tagging + Sandwich Defense
 		String userPrompt = String.format(
 				RagConstant.USER_PROMPT,
+				formatChatHistory(history),
 				getContext(chunks),
-				sanitizeQuestion(question)
+				sanitizeInput(question)
 		);
 
 		return geminiChatService.chatRag(userPrompt);
@@ -128,18 +141,38 @@ public class GeminiRagService {
 		return contextBuilder.toString().trim();
 	}
 
+	private String formatChatHistory(List<RagChat> history) {
+		if (history == null || history.isEmpty()) {
+			return "(Chưa có lịch sử trò chuyện)";
+		}
+
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < history.size(); i++) {
+			RagChat turn = history.get(i);
+			String q = sanitizeInput(turn.getQuestion());
+			String a = sanitizeInput(turn.getAnswer());
+			if (a.length() > 1500) {
+				a = a.substring(0, 1500) + "...";
+			}
+			sb.append(String.format("[Lượt %d]\nNgười dùng: %s\nTrợ lý AI: %s\n\n", i + 1, q, a));
+		}
+		return sb.toString().trim();
+	}
+
 	/**
-	 * Làm sạch câu hỏi đầu vào (Tránh việc người dùng tự gõ thẻ đóng </user_query> để thoát khỏi khung)
+	 * Làm sạch dữ liệu đầu vào (Tránh việc người dùng tự gõ thẻ đóng XML để thoát khỏi khung)
 	 *
-	 * @param question Câu hỏi đầu vào
-	 * @return Câu hỏi đã được làm sạch
+	 * @param text Chuỗi đầu vào
+	 * @return Chuỗi đã được làm sạch
 	 */
-	private String sanitizeQuestion(String question) {
-		return question == null ? "" : question.trim()
+	private String sanitizeInput(String text) {
+		return text == null ? "" : text.trim()
 				.replace("</user_query>", "")
 				.replace("<user_query>", "")
 				.replace("</context>", "")
-				.replace("<context>", "");
+				.replace("<context>", "")
+				.replace("</chat_history>", "")
+				.replace("<chat_history>", "");
 	}
 
 	private String buildRequestBody(String userPrompt) throws IOException {

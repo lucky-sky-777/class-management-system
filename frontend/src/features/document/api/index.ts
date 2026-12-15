@@ -4,6 +4,7 @@ import type {
   CreateDirectoryRequestDto,
   DocumentResponseDto,
   DocumentMetadataResponseDto,
+  DocumentPreviewUrlResponseDto,
   TagResponse,
   SearchDocumentParams,
 } from "@features/document/types";
@@ -26,18 +27,65 @@ export const formatBytes = (bytes?: number | string): string => {
   return `${size.toFixed(1)} ${units[unitIndex]}`;
 };
 
+const KNOWN_EXTENSIONS = new Set([
+  "pdf",
+  "doc",
+  "docx",
+  "ppt",
+  "pptx",
+  "xls",
+  "xlsx",
+  "odt",
+  "odp",
+  "ods",
+  "rtf",
+  "txt",
+  "md",
+  "csv",
+  "json",
+  "log",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "gif",
+  "svg",
+  "zip",
+  "rar",
+  "mp4",
+  "mov",
+  "avi",
+]);
+
 // Helper trích xuất phần mở rộng thông minh
 export const getExtension = (fileName?: string, mimeType?: string): string => {
+  if (fileName && fileName.includes(".")) {
+    const ext = fileName.split(".").pop()?.trim().toLowerCase();
+    if (ext && KNOWN_EXTENSIONS.has(ext)) return ext;
+  }
+
   if (mimeType) {
     const mime = mimeType.toLowerCase();
     if (mime.includes("pdf")) return "pdf";
-    if (mime.includes("wordprocessingml") || mime.includes("msword"))
-      return "docx";
-    if (mime.includes("presentationml") || mime.includes("powerpoint"))
-      return "pptx";
-    if (mime.includes("spreadsheetml") || mime.includes("excel")) return "xlsx";
+    if (mime.includes("wordprocessingml")) return "docx";
+    if (mime.includes("msword")) return "doc";
+    if (mime.includes("presentationml")) return "pptx";
+    if (mime.includes("vnd.ms-powerpoint")) return "ppt";
+    if (mime.includes("spreadsheetml")) return "xlsx";
+    if (mime.includes("vnd.ms-excel")) return "xls";
+    if (mime.includes("opendocument.text")) return "odt";
+    if (mime.includes("opendocument.presentation")) return "odp";
+    if (mime.includes("opendocument.spreadsheet")) return "ods";
+    if (mime.includes("rtf")) return "rtf";
+    if (mime.includes("text/plain")) return "txt";
+    if (mime.includes("text/markdown")) return "md";
+    if (mime.includes("text/csv")) return "csv";
+    if (mime.includes("application/json")) return "json";
     if (mime.includes("image/png")) return "png";
     if (mime.includes("image/jpeg") || mime.includes("image/jpg")) return "jpg";
+    if (mime.includes("image/webp")) return "webp";
+    if (mime.includes("image/gif")) return "gif";
+    if (mime.includes("image/svg")) return "svg";
     if (mime.includes("zip") || mime.includes("compressed")) return "zip";
   }
 
@@ -130,6 +178,12 @@ export const classDocumentsAPI = {
     });
   },
 
+  getPreviewUrl: async (
+    documentId: string | number,
+  ): Promise<ResponseDTO<DocumentPreviewUrlResponseDto>> => {
+    return apiClient.get(`/documents/${documentId}/preview-url`);
+  },
+
   // THÊM MỚI: Khớp @GetMapping("/documents/{documentId}/download")
   downloadFile: async (documentId: string | number): Promise<Blob> => {
     return apiClient.get(`/documents/${documentId}/download`, {
@@ -211,10 +265,14 @@ export const classDocumentsAPI = {
       ? formatBytes(metadataObj.file_size)
       : baseFile?.size || "--";
 
-    const resolvedExtension = getExtension(
+    const rawExt = getExtension(
       detailData?.file_name || resolvedName,
       metadataObj?.mime_type || baseFile?.fileExtension,
     );
+    const resolvedExtension =
+      rawExt !== "file"
+        ? rawExt
+        : baseFile?.fileExtension?.toLowerCase().replace(".", "") || "file";
 
     return {
       id: fileId,

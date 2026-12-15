@@ -9,6 +9,11 @@ public final class RagConstant {
 			"Tài liệu hiện tại không đề cập đến thông tin này.";
 
 	public static final String USER_PROMPT = """
+			Dưới đây là lịch sử trò chuyện gần đây trong cùng ngữ cảnh (dùng để hiểu các câu hỏi nối tiếp, dịch thuật hoặc làm rõ ý trước đó):
+			<chat_history>
+			%s
+			</chat_history>
+
 			Dưới đây là tài liệu nguồn duy nhất được phép sử dụng:
 			<context>
 			%s
@@ -19,7 +24,7 @@ public final class RagConstant {
 			%s
 			</user_query>
 			
-			LƯU Ý CUỐI CÙNG: Chỉ trả lời câu hỏi trong <user_query> dựa vào <context> và phản hồi đúng ngôn ngữ của <user_query>. Nếu thông tin nằm ngoài <context>, hãy đáp: "Tài liệu hiện tại không đề cập đến thông tin này." (hoặc "The current document does not mention this information." nếu hỏi bằng tiếng Anh).
+			LƯU Ý CUỐI CÙNG: Chỉ trả lời câu hỏi trong <user_query> dựa vào <context> và <chat_history>, phản hồi đúng ngôn ngữ của <user_query>. Nếu thông tin nằm ngoài cả <context> lẫn <chat_history>, hãy đáp: "Tài liệu hiện tại không đề cập đến thông tin này." (hoặc "The current document does not mention this information." nếu hỏi bằng tiếng Anh).
 			TRẢ LỜI:
 			""";
 

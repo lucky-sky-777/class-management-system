@@ -1,20 +1,34 @@
 package com.mezon.classmanagement.backend.domain_document.main.rag.controller;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
+import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.RagAnswerResponseDto;
+import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.RagChatResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.rag.dto.request.RagAskRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
+import com.mezon.classmanagement.backend.domain_document.main.rag.service.RagChatService;
 import com.mezon.classmanagement.backend.domain_document.main.rag.service.RagService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
+@Slf4j
 @SuppressWarnings(value = {WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
@@ -22,7 +36,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class RagController {
 
+	AuthService authService;
+	JwtService jwtService;
 	RagService ragService;
+	RagChatService ragChatService;
+
+	private Long getCurrentUserId() {
+		Authentication authentication = authService.getAuthentication();
+		return jwtService.extractUserIdFromAuthentication(authentication);
+	}
 
 	/**
 	 * 1. Hỏi trên toàn hệ thống (Global)
@@ -33,9 +55,11 @@ public class RagController {
 			@Valid @RequestBody RagAskRequestDto request
 	) {
 		try {
-			RagAnswerResponseDto response = ragService.askGlobal(request.getQuestion(), request.isUseHyde());
+			Long userId = getCurrentUserId();
+			RagAnswerResponseDto response = ragService.askGlobal(userId, request.getQuestion(), request.isUseHyde());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
+			log.error("Error in askGlobal", e);
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -50,9 +74,11 @@ public class RagController {
 			@Valid @RequestBody RagAskRequestDto request
 	) {
 		try {
-			RagAnswerResponseDto response = ragService.askInClass(classId, request.getQuestion(), request.isUseHyde());
+			Long userId = getCurrentUserId();
+			RagAnswerResponseDto response = ragService.askInClass(userId, classId, request.getQuestion(), request.isUseHyde());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
+			log.error("Error in askInClass classId={}", classId, e);
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -68,11 +94,93 @@ public class RagController {
 			@Valid @RequestBody RagAskRequestDto request
 	) {
 		try {
-			RagAnswerResponseDto response = ragService.askInDocument(documentId, request.getQuestion(), request.isUseHyde());
+			Long userId = getCurrentUserId();
+			RagAnswerResponseDto response = ragService.askInDocument(userId, classId, documentId, request.getQuestion(), request.isUseHyde());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
+			log.error("Error in askInDocument classId={}, documentId={}", classId, documentId, e);
 			return ResponseEntity.internalServerError().build();
 		}
+	}
+
+	/**
+	 * Lấy lịch sử chat AI phạm vi Global
+	 */
+	@GetMapping("/global/history")
+	public ResponseDTO<List<RagChatResponseDto>> getGlobalHistory(
+			@RequestParam(defaultValue = "30") int limit
+	) {
+		Long userId = getCurrentUserId();
+		return ResponseDTO.ok(
+				"Get RAG chat history successful",
+				ragChatService.getHistoryDtos(userId, RagChat.Scope.GLOBAL, null, null, limit)
+		);
+	}
+
+	/**
+	 * Xóa lịch sử chat AI phạm vi Global
+	 */
+	@DeleteMapping("/global/history")
+	public ResponseDTO<Void> clearGlobalHistory() {
+		Long userId = getCurrentUserId();
+		ragChatService.clearHistory(userId, RagChat.Scope.GLOBAL, null, null);
+		return ResponseDTO.ok("Clear RAG chat history successful");
+	}
+
+	/**
+	 * Lấy lịch sử chat AI phạm vi Lớp học
+	 */
+	@GetMapping("/classes/{classId}/history")
+	public ResponseDTO<List<RagChatResponseDto>> getClassHistory(
+			@PathVariable Long classId,
+			@RequestParam(defaultValue = "30") int limit
+	) {
+		Long userId = getCurrentUserId();
+		return ResponseDTO.ok(
+				"Get RAG chat history successful",
+				ragChatService.getHistoryDtos(userId, RagChat.Scope.CLASS, classId, null, limit)
+		);
+	}
+
+	/**
+	 * Xóa lịch sử chat AI phạm vi Lớp học
+	 */
+	@DeleteMapping("/classes/{classId}/history")
+	public ResponseDTO<Void> clearClassHistory(
+			@PathVariable Long classId
+	) {
+		Long userId = getCurrentUserId();
+		ragChatService.clearHistory(userId, RagChat.Scope.CLASS, classId, null);
+		return ResponseDTO.ok("Clear RAG chat history successful");
+	}
+
+	/**
+	 * Lấy lịch sử chat AI phạm vi Tài liệu
+	 */
+	@GetMapping("/classes/{classId}/documents/{documentId}/history")
+	public ResponseDTO<List<RagChatResponseDto>> getDocumentHistory(
+			@PathVariable Long classId,
+			@PathVariable Long documentId,
+			@RequestParam(defaultValue = "30") int limit
+	) {
+		Long userId = getCurrentUserId();
+		return ResponseDTO.ok(
+				"Get RAG chat history successful",
+				ragChatService.getHistoryDtos(userId, RagChat.Scope.DOCUMENT, classId, documentId, limit)
+		);
+	}
+
+	/**
+	 * Xóa lịch sử chat AI phạm vi Tài liệu
+	 */
+	@DeleteMapping("/classes/{classId}/documents/{documentId}/history")
+	public ResponseDTO<Void> clearDocumentHistory(
+			@PathVariable Long classId,
+			@PathVariable Long documentId
+	) {
+		Long userId = getCurrentUserId();
+		ragChatService.clearHistory(userId, RagChat.Scope.DOCUMENT, classId, documentId);
+		return ResponseDTO.ok("Clear RAG chat history successful");
 	}
 
 }

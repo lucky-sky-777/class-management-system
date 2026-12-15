@@ -20,9 +20,12 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.time.Duration;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ import java.io.InputStream;
 public class S3Service {
 
 	S3Client s3Client;
+	S3Presigner s3Presigner;
 
 	private boolean bucketNotExists(String bucketName) {
 		return !bucketExists(bucketName);
@@ -141,6 +145,20 @@ public class S3Service {
 						.key(filePath)
 						.build()
 		);
+	}
+
+	public String generatePresignedGetUrl(String filePath, Duration duration) {
+		GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+				.bucket(S3Config.Bucket.ROOT)
+				.key(filePath)
+				.build();
+
+		GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+				.signatureDuration(duration)
+				.getObjectRequest(getObjectRequest)
+				.build();
+
+		return s3Presigner.presignGetObject(presignRequest).url().toString();
 	}
 
 	public void deleteTempFile(String fileName) {
