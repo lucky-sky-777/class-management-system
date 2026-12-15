@@ -99,6 +99,13 @@ export interface DocumentMetadataResponseDto {
   metadata: DocumentRawMetadata;
 }
 
+export interface DocumentPreviewUrlResponseDto {
+  url: string;
+  expires_in_seconds: number;
+  file_name?: string;
+  file_extension?: string;
+}
+
 export interface TagResponse {
   id: number;
   name: string;
@@ -135,6 +142,16 @@ export interface RagAnswerResponseDto {
   question?: string;
   answer: string;
   sources?: DocumentSourceDto[];
+}
+
+export interface RagChatHistoryItemDto {
+  id: number;
+  question: string;
+  answer: string;
+  scope: "GLOBAL" | "CLASS" | "DOCUMENT";
+  classId?: number | null;
+  documentId?: number | null;
+  createdAt?: string;
 }
 
 export interface ApiResponse<T> {

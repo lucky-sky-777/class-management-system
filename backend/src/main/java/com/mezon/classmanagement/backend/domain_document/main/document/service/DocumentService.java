@@ -18,6 +18,7 @@ import com.mezon.classmanagement.backend.domain_document.main.directory.service.
 import com.mezon.classmanagement.backend.domain_document.main.directory_document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.DeleteDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.InternalUpdateDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.UpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
@@ -38,6 +39,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -117,6 +119,18 @@ public class DocumentService {
 				.findAllByEmbeddingCompare(userId, embedding, limit);
 	}
 
+	private String buildDocumentS3Path(Document document) {
+		Class clazz = findClassByDocumentIdOrThrow(document.getId());
+		Directory directory = findDirectoryByDocumentIdOrThrow(document.getId());
+
+		return FileUtils.buildPath(
+				S3Config.Directory.UPLOAD_CLASS,
+				String.valueOf(clazz.getId()),
+				directory.getSlug(),
+				document.getKey() + "." + document.getFileExtension()
+		);
+	}
+
 	@Transactional
 	public InputStream openStream(
 			Long clientUserId,
@@ -129,16 +143,31 @@ public class DocumentService {
 			);
 		}
 
-		Class clazz = findClassByDocumentIdOrThrow(document.getId());
-		Directory directory = findDirectoryByDocumentIdOrThrow(document.getId());
+		return s3Service.getFile(buildDocumentS3Path(document));
+	}
 
-		return s3Service.getFile(
-				FileUtils.buildPath(
-						S3Config.Directory.UPLOAD_CLASS,
-						String.valueOf(clazz.getId()),
-						directory.getSlug(),
-						document.getKey() + "." + document.getFileExtension()
-				)
+	@Transactional(readOnly = true)
+	public DocumentPreviewUrlResponseDto getPreviewUrl(
+			Long clientUserId,
+			Long documentId
+	) {
+		Document document = findByIdOrThrow(documentId);
+
+		if (isPrivate(clientUserId, document.getId())) {
+			throw new GlobalException(
+					GlobalException.Type.PERMISSION_DENIED,
+					"Permission denied"
+			);
+		}
+
+		Duration duration = Duration.ofMinutes(15);
+		String url = s3Service.generatePresignedGetUrl(buildDocumentS3Path(document), duration);
+
+		return new DocumentPreviewUrlResponseDto(
+				url,
+				duration.toSeconds(),
+				document.getFileName(),
+				document.getFileExtension()
 		);
 	}
 

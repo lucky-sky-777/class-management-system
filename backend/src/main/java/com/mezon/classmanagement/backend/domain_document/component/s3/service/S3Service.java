@@ -37,6 +37,7 @@ import java.time.Duration;
 public class S3Service {
 
 	S3Client s3Client;
+	S3Presigner s3Presigner;
 
 	private boolean bucketNotExists(String bucketName) {
 		return !bucketExists(bucketName);
@@ -148,6 +149,20 @@ public class S3Service {
 						.key(filePath)
 						.build()
 		);
+	}
+
+	public String generatePresignedGetUrl(String filePath, Duration duration) {
+		GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+				.bucket(S3Config.Bucket.ROOT)
+				.key(filePath)
+				.build();
+
+		GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+				.signatureDuration(duration)
+				.getObjectRequest(getObjectRequest)
+				.build();
+
+		return s3Presigner.presignGetObject(presignRequest).url().toString();
 	}
 
 	public void deleteTempFile(String fileName) {

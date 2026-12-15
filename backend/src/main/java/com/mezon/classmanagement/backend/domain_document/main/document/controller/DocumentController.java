@@ -10,6 +10,7 @@ import com.mezon.classmanagement.backend.domain_document.component.ingest.dto.In
 import com.mezon.classmanagement.backend.domain_document.component.ingest.service.IngestService;
 import com.mezon.classmanagement.backend.domain_document.component.validator.ValidFile;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.DeleteDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.UpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
@@ -324,6 +325,27 @@ public class DocumentController {
 				)
 				//.contentLength(file.size())
 				.body(body);
+	}
+
+	/**
+	 * Lấy URL xem trước tạm thời (Presigned URL) cho tài liệu
+	 *
+	 * @param documentId ID tài liệu muốn xem trước
+	 * @return {@code DocumentPreviewUrlResponseDto}
+	 */
+	@GetMapping("/documents/{documentId}/preview-url")
+	public ResponseDTO<DocumentPreviewUrlResponseDto> getPreviewUrl(
+			@PathVariable Long documentId
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		DocumentPreviewUrlResponseDto response = documentService.getPreviewUrl(clientUserId, documentId);
+
+		return ResponseDTO.ok(
+				"Get document preview URL successful",
+				response
+		);
 	}
 
 }

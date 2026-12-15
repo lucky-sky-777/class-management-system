@@ -4,6 +4,7 @@ import com.mezon.classmanagement.backend.domain_document.component.document_chun
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.DocumentSourceDto;
 import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.RagAnswerResponseDto;
+import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
 import com.mezon.classmanagement.backend.domain_document.main.search.service.SearchService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -19,41 +20,63 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Service
-@Transactional(readOnly = true)
+@Transactional
 public class RagService {
+
+	private static final int HISTORY_CONTEXT_TURNS = 6;
 
 	GeminiRagService geminiRagService;
 	SearchService searchService;
 	HydeService hydeService;
+	RagChatService ragChatService;
 	int limit = 4;
 
 	public RagAnswerResponseDto askInDocument(
+			Long userId,
+			Long classId,
 			Long documentId,
 			String question,
 			boolean useHyde
 	) throws Exception {
+		List<RagChat> history = ragChatService.getRecentHistory(
+				userId, RagChat.Scope.DOCUMENT, classId, documentId, HISTORY_CONTEXT_TURNS
+		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
 		List<DocumentChunk> chunks = searchService.searchDocument(documentId, searchQuery, limit);
-		return processChunksAndCallGemini(chunks, question);
+		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, RagChat.Scope.DOCUMENT, classId, documentId, question, response.getAnswer());
+		return response;
 	}
 
 	public RagAnswerResponseDto askInClass(
+			Long userId,
 			Long classId,
 			String question,
 			boolean useHyde
 	) throws Exception {
+		List<RagChat> history = ragChatService.getRecentHistory(
+				userId, RagChat.Scope.CLASS, classId, null, HISTORY_CONTEXT_TURNS
+		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
 		List<DocumentChunk> chunks = searchService.searchClass(classId, searchQuery, limit);
-		return processChunksAndCallGemini(chunks, question);
+		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, RagChat.Scope.CLASS, classId, null, question, response.getAnswer());
+		return response;
 	}
 
 	public RagAnswerResponseDto askGlobal(
+			Long userId,
 			String question,
 			boolean useHyde
 	) throws Exception {
+		List<RagChat> history = ragChatService.getRecentHistory(
+				userId, RagChat.Scope.GLOBAL, null, null, HISTORY_CONTEXT_TURNS
+		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
 		List<DocumentChunk> chunks = searchService.searchAll(searchQuery, limit);
-		return processChunksAndCallGemini(chunks, question);
+		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, RagChat.Scope.GLOBAL, null, null, question, response.getAnswer());
+		return response;
 	}
 
 	private RagAnswerResponseDto ofEmpty(String question) {
@@ -66,14 +89,20 @@ public class RagService {
 
 	private RagAnswerResponseDto processChunksAndCallGemini(
 			List<DocumentChunk> chunkList,
-			String question
+			String question,
+			List<RagChat> history
 	) throws Exception {
-		if (chunkList == null || chunkList.isEmpty()) {
+		boolean hasChunks = chunkList != null && !chunkList.isEmpty();
+		boolean hasHistory = history != null && !history.isEmpty();
+
+		if (!hasChunks && !hasHistory) {
 			return ofEmpty(question);
 		}
 
+		List<DocumentChunk> safeChunks = hasChunks ? chunkList : List.of();
+
 		// 1. Trích xuất danh sách nguồn tài liệu độc lập (Lọc trùng an toàn theo ID của Document)
-		List<DocumentSourceDto> sources = chunkList.stream()
+		List<DocumentSourceDto> sources = safeChunks.stream()
 				.map(DocumentChunk::getDocument)
 				.filter(Objects::nonNull)
 				.collect(Collectors.toMap(
@@ -89,8 +118,8 @@ public class RagService {
 				.stream()
 				.toList();
 
-		// 2. Truyền thẳng List<DocumentChunk> vào GeminiRagService
-		String answer = geminiRagService.askGeminiRag(question, chunkList);
+		// 2. Truyền List<DocumentChunk> cùng lịch sử hội thoại vào GeminiRagService
+		String answer = geminiRagService.askGeminiRag(question, safeChunks, history);
 
 		// 3. Trả về kết quả hoàn chỉnh kèm sources cho Frontend
 		return RagAnswerResponseDto.builder()

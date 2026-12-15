@@ -10,6 +10,8 @@ import {
   Zap,
   Brain,
   Check,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -81,7 +83,7 @@ const injectSourceLinks = (text: string, sources?: ExtendedSourceDto[]) => {
 
   // 1. Bắt dạng có ngoặc: [Nguồn: ...] hoặc (Nguồn: ...)
   formattedText = formattedText.replace(
-    /(?:\[|\()((?:Nguồn|nguồn|Tài liệu|tài liệu):\s*([^\]\)]+))(?:\]|\))(?!\()/gi,
+    /(?:\[|\()((?:Nguồn|nguồn|Tài liệu|tài liệu):\s*([^\])]+))(?:\]|\))(?!\()/gi,
     (fullMatch, innerLabel, rawCitedName) => {
       const citedKey = normalizeForMatch(rawCitedName);
       if (!citedKey) return fullMatch;
@@ -103,7 +105,7 @@ const injectSourceLinks = (text: string, sources?: ExtendedSourceDto[]) => {
 
   // 2. Bắt dạng đứng trần trên dòng: "Nguồn: ..."
   formattedText = formattedText.replace(
-    /(^|\n)((?:Nguồn|nguồn|Tài liệu|tài liệu):\s*([^\n\[]+))(?=\n|$)/gi,
+    /(^|\n)((?:Nguồn|nguồn|Tài liệu|tài liệu):\s*([^\n[]+))(?=\n|$)/gi,
     (fullMatch, prefix, innerLabel, rawCitedName) => {
       const citedKey = normalizeForMatch(rawCitedName);
       if (!citedKey) return fullMatch;
@@ -143,9 +145,12 @@ const DocumentAIChatContent: React.FC<{
     input,
     setInput,
     isLoading,
+    isHistoryLoading,
+    isClearingHistory,
     messages,
     messagesEndRef,
     handleSend,
+    handleClearHistory,
     handleKeyDown,
     retrievalMode,
     setRetrievalMode,
@@ -168,21 +173,47 @@ const DocumentAIChatContent: React.FC<{
               Trợ lý AI
             </span>
             <span className="text-[12px] text-[var(--ink-2)] truncate max-w-[250px]">
-              {(file as any)?.title || file?.name || "Hỗ trợ nhóm học"}
+              {(file as (FileItem & { title?: string }) | null)?.title ||
+                file?.name ||
+                "Hỗ trợ nhóm học"}
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-[var(--ink-3)] hover:text-[var(--ink-1)] p-2 rounded-full hover:bg-[var(--bg-surface-2)] transition-colors"
-        >
-          <X size={20} />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={handleClearHistory}
+              disabled={isClearingHistory || isLoading}
+              className="text-[var(--ink-3)] hover:text-rose-500 p-2 rounded-full hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+              title="Xóa lịch sử trò chuyện"
+            >
+              {isClearingHistory ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <Trash2 size={18} />
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[var(--ink-3)] hover:text-[var(--ink-1)] p-2 rounded-full hover:bg-[var(--bg-surface-2)] transition-colors"
+            title="Đóng"
+          >
+            <X size={20} />
+          </button>
+        </div>
       </div>
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-8 bg-[var(--bg-surface)] no-scrollbar">
+        {isHistoryLoading && (
+          <div className="flex items-center justify-center gap-2 text-xs text-[var(--ink-3)] py-1">
+            <Loader2 size={14} className="animate-spin text-[var(--primary)]" />
+            <span>Đang tải lịch sử trò chuyện...</span>
+          </div>
+        )}
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -565,7 +596,7 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
       >
         {isOpen && (
           <DocumentAIChatContent
-            key={file?.id ?? "empty"}
+            key={`${file?.id ?? "none"}-${classId ?? "global"}`}
             file={file}
             classId={classId}
             onClose={onClose}
