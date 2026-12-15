@@ -338,25 +338,19 @@ export const useClassDocuments = (classId: string | number | undefined) => {
 
   const handleDeleteFile = async (
     id: string | number,
-    folderId?: string | number,
-  ) => {
-    const targetDirId = folderId ?? currentFolder?.id;
-    if (!classId || !targetDirId) {
-      console.error("Thiếu classId hoặc directoryId để thực hiện xóa");
-      return;
-    }
-
+  ): Promise<boolean> => {
     try {
-      await classDocumentsAPI.deleteDocuments(classId, targetDirId, {
-        documentIds: [Number(id)],
-      });
+      await classDocumentsAPI.deleteDocument(id);
 
-      const filterFiles = (prev: FileItem[]) => prev.filter((f) => f.id !== id);
+      const filterFiles = (prev: FileItem[]) =>
+        prev.filter((f) => String(f.id) !== String(id));
       setRecentFiles(filterFiles);
       setFolderFiles(filterFiles);
       setSearchResults(filterFiles);
+      return true;
     } catch (error) {
       console.error("Lỗi khi xóa file:", error);
+      return false;
     }
   };
 

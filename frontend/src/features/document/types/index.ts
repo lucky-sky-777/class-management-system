@@ -67,8 +67,7 @@ export interface CreateDocumentRequestDto {
 }
 
 export interface DeleteDocumentRequestDto {
-  documentIds?: (number | string)[];
-  [key: string]: any;
+  document_id_list: (number | string)[];
 }
 
 export interface DocumentResponseDto {
