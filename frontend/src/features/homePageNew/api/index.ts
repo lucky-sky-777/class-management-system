@@ -1,5 +1,6 @@
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
+import type { SearchHistoryItem } from "@features/homePageNew/types";
 import type {
   SearchDocument,
   DocumentResponseDto,
@@ -15,9 +16,25 @@ const extractExtension = (dto: DocumentResponseDto): string => {
 };
 
 export const searchDocumentAPI = {
-  getRecentSearches: async (): Promise<string[]> => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    return ["Thuật toán K-mean", "Mô hình RAG", "Tài liệu NCKH sinh viên"];
+  getRecentSearches: async (): Promise<SearchHistoryItem[]> => {
+    try {
+      const res =
+        await apiClient.get<ResponseDTO<SearchHistoryItem[]>>(
+          "/search/history",
+        );
+      return res.data || [];
+    } catch (error) {
+      console.error("Lỗi khi lấy lịch sử tìm kiếm:", error);
+      return [];
+    }
+  },
+
+  deleteSearchHistory: async (historyId: number): Promise<void> => {
+    await apiClient.delete(`/search/history/${historyId}`);
+  },
+
+  clearSearchHistory: async (): Promise<void> => {
+    await apiClient.delete("/search/history");
   },
 
   getRecommendedDocs: async (): Promise<SearchDocument[]> => {
@@ -69,6 +86,7 @@ export const searchDocumentAPI = {
       date: doc.created_at || "Mới cập nhật",
       downloads: doc.download_count ?? 0,
       fileExtension: extractExtension(doc),
+      chunkText: doc.chunk_text,
     }));
   },
 };
