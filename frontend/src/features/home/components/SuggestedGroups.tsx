@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Users, Plus, Globe, Lock, Compass } from "lucide-react";
+import { Icons, UICard, UISectionHeader } from "@/components/lg";
 import { ClassPrivacy } from "@shared/domain/enums";
 import { Badge, Button, LoadingState } from "@shared/components/ui";
 import type { ClassItems } from "@features/home/types";
@@ -29,66 +29,52 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
   if (!isLoading && suggestions.length === 0) return null;
 
   return (
-    <section aria-labelledby="suggested-classes-heading">
-      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[var(--rule)] mb-5">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 rounded-[var(--r-md)] bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] flex items-center justify-center shrink-0"
-            aria-hidden="true"
-          >
-            <Compass size={17} />
-          </div>
-          <h2
-            id="suggested-classes-heading"
-            className="text-lg font-bold text-[var(--ink-1)] tracking-tight"
-          >
-            Khám phá cộng đồng
-          </h2>
-        </div>
-        {!isLoading && (
-          <span className="text-xs font-medium text-[var(--ink-3)] tabular-nums shrink-0">
-            {suggestions.length} đề xuất
-          </span>
-        )}
-      </div>
+    <section>
+      <UISectionHeader
+        title="Khám phá cộng đồng"
+        action={
+          !isLoading ? (
+            <span className="shrink-0 text-ui-subhead tabular-nums text-ink-2">
+              {suggestions.length} đề xuất
+            </span>
+          ) : undefined
+        }
+      />
 
       {isLoading ? (
-        <LoadingState size="sm" label="Đang tải nhóm gợi ý…" />
+        <UICard>
+          <LoadingState size="sm" label="Đang tải nhóm gợi ý…" />
+        </UICard>
       ) : (
-        <div className="rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] divide-y divide-[var(--rule)] overflow-hidden">
+        <UICard padded={false} className="divide-y divide-hairline overflow-hidden">
           {suggestions.map((item) => {
             const isPublic = item.privacy === ClassPrivacy.PUBLIC;
             return (
               <div
                 key={item.id}
-                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface-2)]/60 transition-[background-color] duration-140"
+                className="flex flex-col justify-between gap-4 px-card-ui py-3.5 transition-colors duration-fast hover:bg-ink/[0.025] sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold text-[15px] text-[var(--ink-1)] truncate">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate text-ui-headline text-ink">
                       {item.name}
                     </h3>
-                    <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-[var(--r-xs)] bg-[var(--bg-surface-2)] border border-[var(--rule)] text-[var(--ink-2)] tabular-nums">
+                    <span className="rounded-ui-control bg-surface-2 px-1.5 py-0.5 font-mono text-ui-caption tabular-nums text-ink-2">
                       #{item.code}
                     </span>
                     <Badge variant={isPublic ? "success" : "warning"}>
-                      {isPublic ? (
-                        <Globe size={11} aria-hidden="true" />
-                      ) : (
-                        <Lock size={11} aria-hidden="true" />
-                      )}
                       {isPublic ? "Công khai" : "Riêng tư"}
                     </Badge>
                   </div>
-                  <p className="text-xs sm:text-sm text-[var(--ink-2)] line-clamp-1">
+                  <p className="line-clamp-1 text-ui-callout text-ink-2">
                     {item.description ||
                       "Nhóm học tập mở dành cho sinh viên cùng chuyên ngành."}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-3)] tabular-nums whitespace-nowrap">
-                    <Users size={14} aria-hidden="true" />
+                <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ui-caption tabular-nums text-ink-2">
+                    <Icons.Users size={14} />
                     {item.member_count || 0} thành viên
                   </span>
 
@@ -98,7 +84,7 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
                     onClick={() => handleJoinClick(item.id, item.code)}
                     isLoading={joiningId === item.id}
                     loadingText="Đang gửi…"
-                    leftIcon={<Plus size={14} aria-hidden="true" />}
+                    leftIcon={<Icons.Plus size={14} />}
                   >
                     Tham gia
                   </Button>
@@ -106,7 +92,7 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
               </div>
             );
           })}
-        </div>
+        </UICard>
       )}
     </section>
   );

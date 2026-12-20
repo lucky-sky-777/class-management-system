@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, GraduationCap, School } from "lucide-react";
+import { Glass, Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { useUniversities } from "@features/university/hooks/useUniversities";
 import { InterestSelector } from "@features/interest/components/InterestSelector";
 import { Button, FormField, Input } from "@shared/components/ui";
@@ -52,7 +53,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
   }, []);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 sm:px-8 pb-8 pt-2">
+    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
       <div className="relative" ref={schoolDropdownRef}>
         <FormField label="Trường học">
           {(fieldProps) => (
@@ -75,7 +76,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                 onChange((prev) => ({ ...prev, school: e.target.value }));
                 setShowSchoolDropdown(true);
               }}
-              leftIcon={<School size={16} />}
+              leftIcon={<Icons.Bank size={16} />}
               rightElement={
                 <button
                   type="button"
@@ -85,14 +86,14 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                       ? "Đóng danh sách trường"
                       : "Mở danh sách trường"
                   }
-                  className="p-1 -mr-1 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-[color,transform] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
                 >
-                  <ChevronDown
+                  <Icons.ChevronDown
                     size={16}
-                    aria-hidden="true"
-                    className={`transition-transform duration-150 ${
-                      showSchoolDropdown ? "rotate-180" : ""
-                    }`}
+                    className={cn(
+                      "transition-transform duration-fast",
+                      showSchoolDropdown && "rotate-180",
+                    )}
                   />
                 </button>
               }
@@ -101,21 +102,23 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
         </FormField>
 
         {showSchoolDropdown && (
-          <div
+          <Glass
+            variant="thick"
+            shape="card"
             id={listboxId}
             role="listbox"
-            className="popover-surface origin-top absolute left-0 right-0 top-full mt-1.5 z-[200] max-h-52 overflow-y-auto rounded-[var(--r-lg)] border border-[var(--rule-md)] bg-[var(--bg-surface)] shadow-[var(--shadow-lg)] py-1 custom-scrollbar"
+            className="custom-scrollbar absolute top-full right-0 left-0 z-popover mt-1.5 max-h-52 overflow-y-auto rounded-ui-card p-1.5"
           >
             {formData.school.trim().length < 3 ? (
-              <div className="px-3.5 py-2.5 text-xs text-[var(--ink-3)]">
+              <div className="px-3 py-2 text-ui-caption text-ink-2">
                 Nhập ít nhất 3 ký tự để tìm trường.
               </div>
             ) : isLoadingUniversities ? (
-              <div className="px-3.5 py-2.5 text-xs text-[var(--ink-3)]">
+              <div className="px-3 py-2 text-ui-caption text-ink-2">
                 Đang tải danh sách trường…
               </div>
             ) : universityError ? (
-              <div className="px-3.5 py-2.5 text-xs text-[var(--ink-3)]">
+              <div className="px-3 py-2 text-ui-caption text-ink-2">
                 {universityError}. Bạn vẫn có thể giữ tên trường đã nhập.
               </div>
             ) : universities.length > 0 ? (
@@ -131,23 +134,21 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                       onChange((prev) => ({ ...prev, school: schoolName }));
                       setShowSchoolDropdown(false);
                     }}
-                    className={[
-                      "w-full text-left px-3.5 py-2 text-sm transition-[background-color,color] duration-120",
-                      isSelected
-                        ? "bg-[var(--primary-fill)] text-[var(--primary-text)] font-semibold"
-                        : "text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]",
-                    ].join(" ")}
+                    className={cn(
+                      "lg-menu__item h-auto py-2",
+                      isSelected && "bg-accent-fill text-accent-ink",
+                    )}
                   >
                     {schoolName}
                   </button>
                 );
               })
             ) : (
-              <div className="px-3.5 py-2.5 text-xs text-[var(--ink-3)]">
+              <div className="px-3 py-2 text-ui-caption text-ink-2">
                 Không tìm thấy trường phù hợp. Bạn có thể giữ tên đã nhập.
               </div>
             )}
-          </div>
+          </Glass>
         )}
       </div>
 
@@ -162,7 +163,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, major: e.target.value }))
             }
-            leftIcon={<GraduationCap size={16} />}
+            leftIcon={<Icons.AcademicCap size={16} />}
           />
         )}
       </FormField>
@@ -186,12 +187,12 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
         Hoàn thành đăng ký
       </Button>
 
-      <div className="text-center pt-4 border-t border-[var(--rule)]">
-        <p className="text-sm text-[var(--ink-2)]">
+      <div className="border-t border-hairline pt-4 text-center">
+        <p className="text-ui-callout text-ink-2">
           Đã có tài khoản?{" "}
           <Link
             to="/login"
-            className="text-[var(--primary)] font-semibold hover:underline"
+            className="font-medium text-accent-strong hover:underline"
           >
             Đăng nhập
           </Link>

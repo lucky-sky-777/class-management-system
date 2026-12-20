@@ -7,7 +7,8 @@ import type {
   CreateFundRequestDto,
   BankConfig,
 } from "../types";
-import { toast } from "react-toastify";
+import { useToastStore } from "@app/store/useToastStore";
+import { ToastType } from "@shared/domain/enums";
 
 export const useFundInternal = (classId: ID) => {
   const [summary, setSummary] = useState<FundSummaryResponseDto | null>(null);
@@ -45,7 +46,7 @@ export const useFundInternal = (classId: ID) => {
         } catch {
           // ignore storage quota errors
         }
-        toast.success("Cập nhật thông tin tài khoản thành công.");
+        useToastStore.getState().showToast("Cập nhật thông tin tài khoản thành công.", ToastType.SUCCESS);
       } catch (err) {
         setError("Lỗi kết nối khi cập nhật thông tin tài khoản.");
         console.error("Failed to update payment account:", err);
@@ -88,7 +89,7 @@ export const useFundInternal = (classId: ID) => {
         const response = await fundAPI.createFund(classId, data);
         if (response.success) {
           await fetchData();
-          toast.success("Tạo giao dịch thành công.");
+          useToastStore.getState().showToast("Tạo giao dịch thành công.", ToastType.SUCCESS);
           return true;
         }
         setError(response.message);
@@ -110,7 +111,7 @@ export const useFundInternal = (classId: ID) => {
         const response = await fundAPI.deleteFund(classId, fundId);
         if (response.success) {
           await fetchData();
-          toast.success("Xóa giao dịch thành công.");
+          useToastStore.getState().showToast("Xóa giao dịch thành công.", ToastType.SUCCESS);
           return true;
         }
         setError(response.message);
@@ -131,7 +132,7 @@ export const useFundInternal = (classId: ID) => {
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      useToastStore.getState().showToast(error, ToastType.ERROR);
     }
   }, [error]);
 

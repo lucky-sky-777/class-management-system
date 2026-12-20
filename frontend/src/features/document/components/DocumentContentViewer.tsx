@@ -1,6 +1,7 @@
 // src/features/document/components/DocumentContentViewer.tsx
 import React, { useEffect, useState, useRef } from "react";
-import { AlertCircle, Download, Loader2, Maximize2, RefreshCw } from "lucide-react";
+import { Icons, UICard } from "@/components/lg";
+import { Button } from "@shared/components/ui";
 import { classDocumentsAPI } from "@/features/document/api";
 import {
   buildOfficeExternalUrl,
@@ -277,10 +278,10 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
       <div
         role="status"
         aria-live="polite"
-        className="w-full h-full flex flex-col items-center justify-center gap-3 text-[var(--ink-3)] p-6"
+        className="flex size-full flex-col items-center justify-center gap-3 p-6 text-ink-2"
       >
-        <Loader2 className="animate-spin text-[var(--primary)]" size={30} aria-hidden="true" />
-        <p className="text-sm font-medium">
+        <Icons.Refresh size={24} className="animate-spin" />
+        <p className="text-ui-callout">
           {isOffice
             ? "Đang chuẩn bị bản xem trước tài liệu…"
             : "Đang tải dữ liệu tài liệu…"}
@@ -291,33 +292,31 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
 
   if (error) {
     return (
-      <div role="alert" className="w-full h-full flex items-center justify-center p-6">
-        <div className="text-center text-[var(--ink-2)] p-6 sm:p-8 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] max-w-md shadow-[var(--shadow-sm)]">
-          <AlertCircle
-            size={36}
-            className="mx-auto mb-3 text-[var(--red)]"
-            aria-hidden="true"
-          />
-          <p className="text-sm font-medium text-[var(--red-text)] mb-4">{error}</p>
+      <div role="alert" className="flex size-full items-center justify-center p-6">
+        <UICard as="div" className="max-w-md text-center">
+          <Icons.AlertCircle size={28} className="mx-auto mb-3 text-danger-text" />
+          <p className="mb-4 text-ui-callout text-danger-text">{error}</p>
           <div className="flex items-center justify-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleReloadOffice}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)] text-[var(--ink-1)] border border-[var(--rule-md)] rounded-[var(--r-md)] text-xs font-semibold transition-[background-color] duration-140"
+              leftIcon={<Icons.Refresh size={14} />}
             >
-              <RefreshCw size={14} aria-hidden="true" /> Thử lại
-            </button>
+              Thử lại
+            </Button>
             {onDownload && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={onDownload}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--primary-solid)] hover:bg-[var(--primary-solid-hover)] text-white rounded-[var(--r-md)] text-xs font-semibold transition-[background-color] duration-140"
+                leftIcon={<Icons.Download size={14} />}
               >
-                <Download size={14} aria-hidden="true" /> Tải về máy
-              </button>
+                Tải về máy
+              </Button>
             )}
           </div>
-        </div>
+        </UICard>
       </div>
     );
   }
@@ -344,36 +343,34 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
 
   if (isPdf && blobUrl) {
     return (
-      <div className="w-full h-full flex flex-col rounded-[var(--r-lg)] overflow-hidden border border-[var(--rule)] bg-[var(--bg-surface)]">
-        <div className="shrink-0 px-3 py-1.5 border-b border-[var(--rule)] bg-[var(--bg-surface-2)] flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold font-mono text-[var(--ink-3)] uppercase">
-            PDF
-          </span>
+      <div className="flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface-2 px-3 py-1.5">
+          <span className="font-mono text-ui-caption text-ink-2">PDF</span>
           <div className="flex items-center gap-2">
-            <a
+            <a // lg-audit-ignore: blob URL viewer fallback
               href={blobUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--r-sm)] bg-[var(--bg-surface)] border border-[var(--rule-md)] text-xs font-semibold text-[var(--ink-1)]"
+              className="rounded-pill bg-surface px-2.5 py-1 text-ui-caption font-medium text-ink shadow-hairline sm:hidden"
             >
               Mở tab mới
             </a>
             {mode === "inline" && onOpenFullScreen && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="xs"
                 onClick={onOpenFullScreen}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--primary-solid)] hover:bg-[var(--primary-solid-hover)] text-white rounded-[var(--r-sm)] text-xs font-semibold transition-[background-color] duration-140"
+                leftIcon={<Icons.ArrowsPointingOut size={13} />}
               >
-                <Maximize2 size={13} aria-hidden="true" />
-                <span>Toàn màn hình</span>
-              </button>
+                Toàn màn hình
+              </Button>
             )}
           </div>
         </div>
         <iframe
           key={`pdf-${documentId}`}
           src={blobUrl}
-          className="w-full flex-1 min-h-0 border-0 bg-white"
+          className="min-h-0 w-full flex-1 border-0 bg-canvas"
           title={fileName}
         />
       </div>

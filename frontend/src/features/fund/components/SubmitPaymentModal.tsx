@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Upload } from "lucide-react";
 import { Button, FormField, Input, Modal } from "@shared/components/ui";
 import type { ID } from "@shared/utils/common";
 import { useFundPayment } from "../hooks/useFund";
@@ -50,12 +49,7 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
       closeOnBackdrop={!isLoading}
       size="md"
       mobileSheet
-      title={
-        <span className="inline-flex items-center gap-2">
-          <Upload className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-          <span>Nộp minh chứng thanh toán</span>
-        </span>
-      }
+      title="Nộp minh chứng thanh toán"
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
@@ -75,31 +69,28 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
       }
     >
       <form id="submit-payment-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-lg)] space-y-1">
-          <p className="text-xs font-medium text-[var(--ink-3)]">Khoản thu</p>
-          <p className="text-sm font-bold text-[var(--ink-1)]">{fundTitle}</p>
-          <p className="text-base font-bold text-[var(--primary)] tabular-nums">
+        <div className="space-y-1 rounded-ui-card bg-surface-2 p-3.5">
+          <p className="text-ui-caption text-ink-2">Khoản thu</p>
+          <p className="text-ui-headline text-ink">{fundTitle}</p>
+          <p className="text-ui-title-2 tabular-nums text-ink">
             {new Intl.NumberFormat("vi-VN").format(fundAmount)} đ
           </p>
           {fundDescription && (
-            <p className="text-xs text-[var(--ink-2)] pt-1">{fundDescription}</p>
+            <p className="pt-1 text-ui-caption text-ink-2">{fundDescription}</p>
           )}
         </div>
 
         {qrCodeUrl && (
-          <div className="flex flex-col items-center justify-center p-4 border border-[var(--rule)] rounded-[var(--r-xl)] bg-[var(--bg-surface-2)]/60 space-y-2.5">
-            <p className="text-xs font-semibold text-[var(--ink-2)] uppercase tracking-wider">
-              Quét mã để thanh toán
-            </p>
-            {/* White quiet-zone solely behind the QR image so scanners read reliably in dark mode */}
-            <div className="p-2.5 bg-white rounded-[var(--r-lg)] shadow-[var(--shadow-xs)]">
+          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-ui-card bg-surface-2 p-4">
+            <p className="text-ui-subhead text-ink-2">Quét mã để thanh toán</p>
+            <div className="rounded-ui-control bg-white p-2.5 shadow-elev-1"> {/* lg-audit-ignore: QR code requires white quiet zone */}
               <img
                 src={qrCodeUrl}
                 alt="Mã QR thanh toán"
-                className="w-44 h-44 object-contain"
+                className="size-44 object-contain"
               />
             </div>
-            <p className="text-xs text-[var(--ink-3)] text-center max-w-[240px]">
+            <p className="max-w-60 text-center text-ui-caption text-ink-2">
               Vui lòng kiểm tra kỹ số tiền và nội dung trước khi chuyển khoản.
             </p>
           </div>

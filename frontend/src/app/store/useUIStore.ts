@@ -7,13 +7,14 @@ export type ThemeMode = "light" | "dark";
 function applyThemeToDOM(theme: ThemeMode) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.classList.toggle("dark", theme === "dark");
+  root.setAttribute("data-theme", theme);
   root.style.colorScheme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "#0B1120" : "#F8FAFC");
+    meta.setAttribute("content", theme === "dark" ? "#000000" : "#F5F5F7"); // lg-audit-ignore: meta theme-color requires hex
   }
   try {
+    localStorage.setItem("lg-theme", theme);
     localStorage.setItem("theme", theme);
   } catch {
     // ignore storage errors
@@ -23,7 +24,11 @@ function applyThemeToDOM(theme: ThemeMode) {
 function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
   try {
-    return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    const saved = localStorage.getItem("lg-theme") || localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   } catch {
     return "light";
   }

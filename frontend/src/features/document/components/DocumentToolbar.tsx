@@ -1,16 +1,7 @@
 import React, { useState } from "react";
-import {
-  Folder,
-  ChevronRight,
-  Search,
-  Plus,
-  Upload,
-  Sparkles,
-  LayoutGrid,
-  List,
-  X,
-} from "lucide-react";
-import { Button, Input } from "@shared/components/ui";
+import { Icons, SearchField, SegmentedControl } from "@/components/lg";
+import { cn } from "@/lib/cn";
+import { Button } from "@shared/components/ui";
 import type { FolderItem } from "@features/document/types";
 import { UploadDocumentModal } from "@features/document/components/UploadDocumentModal";
 import { CreateFolderModal } from "@features/document/components/CreateFolderModal";
@@ -70,49 +61,41 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   return (
     <>
       <div
-        className={`flex flex-col justify-between gap-4 ${
-          isClassAIOpen ? "items-start" : "lg:flex-row lg:items-center"
-        }`}
+        className={cn(
+          "flex flex-col justify-between gap-3",
+          isClassAIOpen ? "items-start" : "lg:flex-row lg:items-center",
+        )}
       >
-        {/* Semantic Breadcrumb Navigation */}
         <nav
           aria-label="Đường dẫn thư mục"
-          className="min-w-0 flex-1 overflow-x-auto no-scrollbar"
+          className="no-scrollbar min-w-0 flex-1 overflow-x-auto"
         >
-          <ol className="flex items-center gap-1.5 text-base sm:text-lg font-bold text-[var(--ink-1)] whitespace-nowrap">
-            <li className="inline-flex items-center gap-1.5 shrink-0">
-              <Folder
-                className="text-[var(--sky)] shrink-0"
-                fill="currentColor"
-                size={20}
-                aria-hidden="true"
-              />
+          <ol className="flex items-center gap-1.5 whitespace-nowrap text-ui-title-2 text-ink">
+            <li className="inline-flex shrink-0 items-center gap-1.5">
+              <Icons.Folder size={18} className="shrink-0 text-ink-2" />
               <button
                 type="button"
                 onClick={onGoToRoot}
-                className={`rounded-[var(--r-xs)] hover:underline transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
+                className={cn(
+                  "rounded-ui-control hover:underline",
                   !currentFolder && !currentFileName
-                    ? "text-[var(--primary)]"
-                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-                }`}
+                    ? "text-ink"
+                    : "text-ink-2 hover:text-ink",
+                )}
               >
                 Gốc
               </button>
             </li>
 
             {currentFolder && (
-              <li className="inline-flex items-center gap-1.5 min-w-0">
-                <ChevronRight
-                  size={16}
-                  className="text-[var(--ink-3)] shrink-0"
-                  aria-hidden="true"
-                />
+              <li className="inline-flex min-w-0 items-center gap-1.5">
+                <Icons.ChevronRight size={16} className="shrink-0 text-ink-3" />
                 {currentFileName ? (
                   <button
                     type="button"
                     onClick={onBackToFolder}
                     title={currentFolder.name}
-                    className="max-w-[140px] sm:max-w-[200px] truncate text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:underline rounded-[var(--r-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    className="max-w-44 truncate text-ink-2 hover:text-ink hover:underline"
                   >
                     {formatBreadcrumbName(currentFolder.name, 20)}
                   </button>
@@ -120,7 +103,7 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
                   <span
                     title={currentFolder.name}
                     aria-current="page"
-                    className="max-w-[220px] sm:max-w-[320px] truncate text-[var(--primary)]"
+                    className="max-w-64 truncate text-ink"
                   >
                     {formatBreadcrumbName(currentFolder.name, 30)}
                   </span>
@@ -129,16 +112,12 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
             )}
 
             {currentFileName && (
-              <li className="inline-flex items-center gap-1.5 min-w-0">
-                <ChevronRight
-                  size={16}
-                  className="text-[var(--ink-3)] shrink-0"
-                  aria-hidden="true"
-                />
+              <li className="inline-flex min-w-0 items-center gap-1.5">
+                <Icons.ChevronRight size={16} className="shrink-0 text-ink-3" />
                 <span
                   title={currentFileName}
                   aria-current="page"
-                  className="max-w-[180px] sm:max-w-[280px] truncate text-[var(--primary)]"
+                  className="max-w-64 truncate text-ink"
                 >
                   {formatBreadcrumbName(currentFileName, 30)}
                 </span>
@@ -147,78 +126,31 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           </ol>
         </nav>
 
-        {/* Actions */}
         <div
-          className={`flex items-center gap-2 flex-wrap min-w-0 ${
-            isClassAIOpen
-              ? "w-full justify-start"
-              : "w-full lg:w-auto lg:justify-end"
-          }`}
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-2",
+            isClassAIOpen ? "w-full justify-start" : "w-full lg:w-auto lg:justify-end",
+          )}
         >
           {!isViewingFile && (
-            <div
-              role="group"
+            <SegmentedControl
               aria-label="Chế độ hiển thị"
-              className="inline-flex bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-md)] p-0.5 shrink-0"
-            >
-              <button
-                type="button"
-                aria-label="Chế độ lưới"
-                aria-pressed={viewMode === "grid"}
-                onClick={() => onViewModeChange("grid")}
-                className={`p-1.5 rounded-[var(--r-sm)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
-                  viewMode === "grid"
-                    ? "bg-[var(--bg-surface)] text-[var(--primary)] shadow-[var(--shadow-xs)]"
-                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <LayoutGrid size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Chế độ danh sách"
-                aria-pressed={viewMode === "list"}
-                onClick={() => onViewModeChange("list")}
-                className={`p-1.5 rounded-[var(--r-sm)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
-                  viewMode === "list"
-                    ? "bg-[var(--bg-surface)] text-[var(--primary)] shadow-[var(--shadow-xs)]"
-                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <List size={16} aria-hidden="true" />
-              </button>
-            </div>
+              size="sm"
+              value={viewMode}
+              onChange={onViewModeChange}
+              options={[
+                { value: "grid", label: <Icons.Grid size={16} /> },
+                { value: "list", label: <Icons.List size={16} /> },
+              ]}
+            />
           )}
 
-          <div className="flex-1 min-w-[160px] sm:max-w-[260px]">
-            <Input
-              type="search"
+          <div className="min-w-40 flex-1 sm:max-w-64">
+            <SearchField
               value={searchQuery}
-              aria-label={
-                currentFolder
-                  ? "Tìm kiếm trong thư mục này"
-                  : "Tìm kiếm trong lớp học"
-              }
+              onChange={onSearch}
               placeholder={
-                currentFolder
-                  ? "Tìm trong thư mục…"
-                  : "Tìm trong lớp học…"
-              }
-              onChange={(e) => onSearch(e.target.value)}
-              leftIcon={<Search size={15} />}
-              wrapperClassName="h-9"
-              className="py-1.5 [&::-webkit-search-cancel-button]:hidden"
-              rightElement={
-                searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => onSearch("")}
-                    aria-label="Xóa tìm kiếm"
-                    className="p-0.5 rounded-full text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                ) : null
+                currentFolder ? "Tìm trong thư mục…" : "Tìm trong lớp học…"
               }
             />
           </div>
@@ -227,19 +159,10 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
             variant="outline"
             size="md"
             onClick={() => setIsCreateFolderModalOpen(true)}
-            leftIcon={<Plus size={15} aria-hidden="true" />}
+            leftIcon={<Icons.Plus size={16} />}
           >
             <span className="hidden sm:inline">Tạo thư mục</span>
             <span className="sm:hidden">Thư mục</span>
-          </Button>
-
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setIsUploadModalOpen(true)}
-            leftIcon={<Upload size={15} aria-hidden="true" />}
-          >
-            Tải lên
           </Button>
 
           {!isViewingFile && onOpenAIChat && (
@@ -248,13 +171,21 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
               size="md"
               onClick={onOpenAIChat}
               title="Hỏi AI về toàn bộ tài liệu trong lớp"
-              leftIcon={<Sparkles size={15} className="text-[var(--primary)]" aria-hidden="true" />}
-              className="border-[var(--primary-border)] bg-[var(--primary-fill)] text-[var(--primary-text)] hover:brightness-95"
+              leftIcon={<Icons.Assistant size={16} />}
             >
               <span className="hidden sm:inline">Hỏi AI</span>
               <span className="sm:hidden">AI</span>
             </Button>
           )}
+
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => setIsUploadModalOpen(true)}
+            leftIcon={<Icons.Upload size={16} />}
+          >
+            Tải lên
+          </Button>
         </div>
       </div>
 

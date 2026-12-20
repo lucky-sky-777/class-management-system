@@ -1,5 +1,5 @@
 import React from "react";
-import { Award } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { Avatar, EmptyState, Skeleton } from "@shared/components/ui";
 import type { ActivitySummary } from "@features/activity/types";
 import Rank1 from "@assets/rank1.png";
@@ -17,9 +17,9 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <div role="status" aria-label="Đang tải thống kê…" className="space-y-3">
+      <div role="status" aria-label="Đang tải thống kê…" className="space-y-3 p-card-ui">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-12 w-full rounded-[var(--r-md)]" />
+          <Skeleton key={i} className="h-10 w-full" />
         ))}
       </div>
     );
@@ -28,35 +28,39 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
   if (summaries.length === 0) {
     return (
       <EmptyState
-        icon={<Award size={22} />}
+        icon={<Icons.Trophy size={22} />}
         title="Chưa có dữ liệu thống kê"
         description="Điểm rèn luyện của thành viên sẽ được tổng hợp sau khi hoạt động hoàn tất."
-        className="border-0 py-12"
+        className="py-12"
       />
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="data-table">
+    <div className="lg-table__scroll">
+      <table className="lg-table">
         <thead>
           <tr>
-            <th className="w-20 text-center">Hạng</th>
-            <th>Thành viên</th>
-            <th className="text-right w-32">Điểm tích lũy</th>
+            <th scope="col" className="w-20">
+              Hạng
+            </th>
+            <th scope="col">Thành viên</th>
+            <th scope="col" data-align="end" className="w-36">
+              Điểm tích lũy
+            </th>
           </tr>
         </thead>
         <tbody>
           {summaries.map((summary) => (
             <tr key={summary.userId}>
-              <td className="text-center tabular-nums">
+              <td className="tabular-nums">
                 {summary.rank === 1 ? (
                   <img
                     src={Rank1}
                     alt="Hạng 1"
                     width={24}
                     height={24}
-                    className="w-6 h-6 object-contain mx-auto"
+                    className="size-6 object-contain"
                   />
                 ) : summary.rank === 2 ? (
                   <img
@@ -64,7 +68,7 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
                     alt="Hạng 2"
                     width={24}
                     height={24}
-                    className="w-6 h-6 object-contain mx-auto"
+                    className="size-6 object-contain"
                   />
                 ) : summary.rank === 3 ? (
                   <img
@@ -72,29 +76,29 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
                     alt="Hạng 3"
                     width={24}
                     height={24}
-                    className="w-6 h-6 object-contain mx-auto"
+                    className="size-6 object-contain"
                   />
                 ) : (
-                  <span className="text-xs font-semibold text-[var(--ink-3)]">
+                  <span className="text-ui-subhead text-ink-2">
                     {summary.rank ?? "—"}
                   </span>
                 )}
               </td>
 
-              <td className="max-w-[260px]">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <td>
+                <div className="flex min-w-0 items-center gap-2.5">
                   <Avatar
                     src={summary.userAvatarUrl ?? undefined}
                     name={summary.userDisplayName || "Thành viên"}
                     size="sm"
                   />
-                  <span className="font-medium text-[var(--ink-1)] truncate">
+                  <span className="truncate text-ui-body text-ink">
                     {summary.userDisplayName || "Không rõ"}
                   </span>
                 </div>
               </td>
 
-              <td className="font-bold text-[var(--primary)] text-right tabular-nums whitespace-nowrap">
+              <td data-align="end" className="tabular-nums text-ui-headline text-ink">
                 {new Intl.NumberFormat("vi-VN").format(summary.totalPoint)} đ
               </td>
             </tr>

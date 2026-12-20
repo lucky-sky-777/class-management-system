@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Loader2, Sparkles, UserCheck, UserPlus, Users } from "lucide-react";
-import { ConfirmModal } from "@shared/components/ui";
+import { Icons } from "@/components/lg";
+import { Button, ConfirmModal } from "@shared/components/ui";
 import { useFriendAction } from "../hooks/useFriendAction";
 import { FriendshipStatus, type FriendshipStatusType } from "../types";
 
@@ -29,21 +29,6 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
   }
 
   const isBusy = Boolean(loadingIds[targetUserId]);
-  const sizeClasses =
-    size === "sm"
-      ? "h-8 px-3 text-xs rounded-[var(--r-md)] gap-1.5"
-      : "h-9 px-4 text-sm rounded-[var(--r-md)] gap-2";
-
-  const baseClasses = [
-    "inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0",
-    "transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out)]",
-    "active:scale-[0.97] disabled:opacity-55 disabled:cursor-not-allowed",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
-    sizeClasses,
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
 
   const handleDirectFollow = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -64,37 +49,31 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
 
   if (status === FriendshipStatus.NONE) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="primary"
+        size={size === "sm" ? "xs" : "md"}
         onClick={handleDirectFollow}
-        disabled={isBusy}
-        className={`${baseClasses} bg-[var(--primary-solid)] text-white hover:bg-[var(--primary-solid-hover)] border border-[var(--primary-solid)]`}
+        isLoading={isBusy}
+        leftIcon={<Icons.UserPlus size={14} />}
+        className={className}
       >
-        {isBusy ? (
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-        ) : (
-          <UserPlus size={14} aria-hidden="true" />
-        )}
-        <span>Theo dõi</span>
-      </button>
+        Theo dõi
+      </Button>
     );
   }
 
   if (status === FriendshipStatus.FOLLOWER) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size={size === "sm" ? "xs" : "md"}
         onClick={handleDirectFollow}
-        disabled={isBusy}
-        className={`${baseClasses} bg-[var(--primary-fill)] text-[var(--primary-text)] border border-[var(--primary-border)] hover:bg-[var(--primary-solid)] hover:text-white hover:border-[var(--primary-solid)]`}
+        isLoading={isBusy}
+        leftIcon={<Icons.UserPlus size={14} />}
+        className={className}
       >
-        {isBusy ? (
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-        ) : (
-          <Sparkles size={14} aria-hidden="true" />
-        )}
-        <span>Theo dõi lại</span>
-      </button>
+        Theo dõi lại
+      </Button>
     );
   }
 
@@ -102,29 +81,22 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size={size === "sm" ? "xs" : "md"}
         onClick={(e) => {
           e.stopPropagation();
           setConfirmOpen(true);
         }}
-        disabled={isBusy}
+        isLoading={isBusy}
         title={isFriend ? "Nhấn để hủy kết bạn" : "Nhấn để bỏ theo dõi"}
-        className={
-          isFriend
-            ? `${baseClasses} bg-[var(--green-fill)] text-[var(--green-text)] border border-[var(--green-border)] hover:border-[var(--red-border)] hover:bg-[var(--red-fill)] hover:text-[var(--red-text)]`
-            : `${baseClasses} bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule-md)] hover:border-[var(--red-border)] hover:bg-[var(--red-fill)] hover:text-[var(--red-text)]`
+        leftIcon={
+          isFriend ? <Icons.Users size={14} /> : <Icons.Check size={14} />
         }
+        className={className}
       >
-        {isBusy ? (
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-        ) : isFriend ? (
-          <Users size={14} aria-hidden="true" />
-        ) : (
-          <UserCheck size={14} aria-hidden="true" />
-        )}
-        <span>{isFriend ? "Bạn bè" : "Đang theo dõi"}</span>
-      </button>
+        {isFriend ? "Bạn bè" : "Đang theo dõi"}
+      </Button>
 
       <ConfirmModal
         isOpen={confirmOpen}
@@ -137,7 +109,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
           isFriend ? (
             <>
               Bạn có chắc chắn muốn hủy kết bạn với{" "}
-              <strong className="text-[var(--ink-1)]">
+              <strong className="font-medium text-ink">
                 {targetName || "người dùng này"}
               </strong>{" "}
               không?
@@ -145,7 +117,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
           ) : (
             <>
               Bạn có chắc chắn muốn bỏ theo dõi{" "}
-              <strong className="text-[var(--ink-1)]">
+              <strong className="font-medium text-ink">
                 {targetName || "người dùng này"}
               </strong>{" "}
               không?

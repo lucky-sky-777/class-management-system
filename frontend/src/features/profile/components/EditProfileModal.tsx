@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import { useAuthStore } from "@features/auth/hooks/useAuthStore";
@@ -139,7 +140,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
       size="md"
       mobileSheet
       title="Chỉnh sửa hồ sơ cá nhân"
-      subtitle="Cập nhật thông tin hiển thị và chủ đề quan tâm"
+      subtitle="Cập nhật thông tin hiển thị và chủ đề quan tâm."
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isSaving}>
@@ -158,8 +159,12 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
       }
     >
       <form id="edit-profile-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-3 p-3 rounded-[var(--r-lg)] bg-[var(--bg-surface-2)] border border-[var(--rule)]">
-          <Avatar src={avatarUrl.trim() || undefined} name={displayName || profile.username} size="lg" />
+        <div className="flex items-center gap-3 rounded-ui-card bg-surface-2 p-3">
+          <Avatar
+            src={avatarUrl.trim() || undefined}
+            name={displayName || profile.username}
+            size="lg"
+          />
           <div className="min-w-0 flex-1">
             <FormField label="URL ảnh đại diện">
               {(fieldProps) => (
@@ -190,7 +195,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
           )}
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <FormField label="Trường học">
             {(fieldProps) => (
               <Input
@@ -230,25 +235,26 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-2)]">
-              <Sparkles size={13} className="text-[var(--primary)]" aria-hidden="true" />
-              <span>Chủ đề quan tâm</span>
-            </span>
+            <span className="text-ui-subhead text-ink-2">Chủ đề quan tâm</span>
             {allTopics.length > 0 && (
-              <span className="text-xs text-[var(--ink-3)] tabular-nums">
+              <span className="text-ui-caption tabular-nums text-ink-2">
                 Đã chọn {selectedTopicIds.length}
               </span>
             )}
           </div>
 
-          <div className="min-h-[64px] max-h-40 overflow-y-auto p-3 bg-[var(--bg-surface-2)]/60 rounded-[var(--r-lg)] border border-[var(--rule)] custom-scrollbar">
+          <div className="custom-scrollbar min-h-16 max-h-40 overflow-y-auto rounded-ui-card bg-surface-2 p-3">
             {isLoadingTopics ? (
-              <div className="flex items-center justify-center py-3 text-[var(--ink-3)] gap-2 text-xs">
-                <Loader2 size={15} className="animate-spin text-[var(--primary)]" aria-hidden="true" />
+              <div className="flex items-center justify-center gap-2 py-3 text-ui-caption text-ink-2">
+                <Icons.Refresh size={14} className="animate-spin" />
                 <span>Đang tải chủ đề…</span>
               </div>
             ) : allTopics.length > 0 ? (
-              <div role="group" aria-label="Chọn chủ đề quan tâm" className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label="Chọn chủ đề quan tâm"
+                className="flex flex-wrap gap-2"
+              >
                 {allTopics.map((topic) => {
                   const selected = selectedTopicIds.includes(topic.id);
                   return (
@@ -257,14 +263,12 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleTopic(topic.id)}
-                      className={[
-                        "px-3 py-1.5 rounded-full text-xs font-semibold border",
-                        "transition-[background-color,border-color,color,transform] duration-140 active:scale-[0.96]",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                      className={cn(
+                        "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
                         selected
-                          ? "bg-[var(--primary-solid)] text-white border-[var(--primary-solid)]"
-                          : "bg-[var(--bg-surface)] text-[var(--ink-2)] border-[var(--rule-md)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]",
-                      ].join(" ")}
+                          ? "bg-ink text-canvas"
+                          : "border border-hairline-strong bg-surface text-ink-2 hover:text-ink",
+                      )}
                     >
                       {topic.name}
                     </button>
@@ -272,7 +276,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
                 })}
               </div>
             ) : (
-              <p className="text-xs text-[var(--ink-3)] text-center py-2">
+              <p className="py-2 text-center text-ui-caption text-ink-2">
                 Chưa có danh sách chủ đề từ hệ thống.
               </p>
             )}

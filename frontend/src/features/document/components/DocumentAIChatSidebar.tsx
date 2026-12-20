@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Sparkles, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Glass, Icons, usePrefersReducedMotion } from "@/components/lg";
 import { useAIChat } from "@/features/document/hooks/useAIChat";
 import type { FileItem } from "@/features/document/types";
 import { ConfirmModal } from "@shared/components/ui";
@@ -56,25 +57,18 @@ const DocumentAIChatContent: React.FC<{
 
   return (
     <>
-      <div className="h-14 shrink-0 flex items-center justify-between px-4 bg-[var(--bg-surface)] border-b border-[var(--rule)] gap-2">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div
-            className="w-8 h-8 rounded-[var(--r-md)] bg-[var(--primary-fill)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0"
-            aria-hidden="true"
-          >
-            <Sparkles size={16} />
-          </div>
+      <div className="flex h-toolbar shrink-0 items-center justify-between gap-2 border-b border-hairline px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Icons.Assistant size={20} className="shrink-0 text-ink" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-bold text-[var(--ink-1)] leading-tight">
-              Trợ lý AI
-            </h2>
-            <p className="text-xs text-[var(--ink-3)] truncate" title={subtitle}>
+            <h2 className="text-ui-headline text-ink">Trợ lý AI</h2>
+            <p className="truncate text-ui-caption text-ink-2" title={subtitle}>
               {subtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex shrink-0 items-center gap-1">
           {messages.length > 1 && (
             <button
               type="button"
@@ -82,12 +76,12 @@ const DocumentAIChatContent: React.FC<{
               disabled={isClearingHistory || isLoading}
               aria-label="Xóa lịch sử trò chuyện"
               title="Xóa lịch sử trò chuyện"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-[background-color,color] duration-140 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text disabled:opacity-40"
             >
               {isClearingHistory ? (
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <Icons.Refresh size={16} className="animate-spin" />
               ) : (
-                <Trash2 size={16} aria-hidden="true" />
+                <Icons.Trash size={16} />
               )}
             </button>
           )}
@@ -96,24 +90,20 @@ const DocumentAIChatContent: React.FC<{
             onClick={onClose}
             aria-label="Đóng trợ lý AI"
             title="Đóng"
-            className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="lg-toolbar__btn lg-hit"
           >
-            <X size={18} aria-hidden="true" />
+            <Icons.X size={18} />
           </button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6 bg-[var(--bg-surface)] custom-scrollbar overscroll-contain">
+      <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-5">
         {isHistoryLoading && (
           <div
             role="status"
-            className="flex items-center justify-center gap-2 text-xs text-[var(--ink-3)] py-1"
+            className="flex items-center justify-center gap-2 py-1 text-ui-caption text-ink-2"
           >
-            <Loader2
-              size={14}
-              className="animate-spin text-[var(--primary)]"
-              aria-hidden="true"
-            />
+            <Icons.Refresh size={14} className="animate-spin" />
             <span>Đang tải lịch sử trò chuyện…</span>
           </div>
         )}
@@ -127,15 +117,12 @@ const DocumentAIChatContent: React.FC<{
         ))}
 
         {isLoading && (
-          <div role="status" aria-live="polite" className="flex gap-3 items-center">
-            <div
-              className="w-8 h-8 rounded-full bg-[var(--primary-solid)] text-white flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              <Sparkles size={15} />
+          <div role="status" aria-live="polite" className="flex items-center gap-3">
+            <div className="grid size-8 shrink-0 place-items-center rounded-pill bg-ink text-canvas">
+              <Icons.Assistant size={15} />
             </div>
-            <div className="flex items-center gap-2 text-sm text-[var(--ink-3)]">
-              <Loader2 size={14} className="animate-spin text-[var(--primary)]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-ui-callout text-ink-2">
+              <Icons.Refresh size={14} className="animate-spin" />
               <span>Đang suy nghĩ…</span>
             </div>
           </div>
@@ -181,6 +168,8 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
   file,
   classId,
 }) => {
+  const reduce = usePrefersReducedMotion();
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -191,33 +180,41 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
   }, [isOpen, onClose]);
 
   return (
-    <>
+    <AnimatePresence>
       {isOpen && (
-        <div
-          className="fixed inset-0 top-14 bg-[var(--bg-overlay)] backdrop-blur-[1px] z-[510] xl:hidden modal-backdrop"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
-
-      <aside
-        aria-label="Trợ lý AI"
-        aria-hidden={!isOpen}
-        className={[
-          "fixed top-14 right-0 bottom-0 w-full sm:w-[440px] bg-[var(--bg-surface)] border-l border-[var(--rule)] z-[520] flex flex-col shadow-[var(--shadow-lg)]",
-          "transition-transform duration-[280ms] ease-[var(--ease-drawer)]",
-          isOpen ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none",
-        ].join(" ")}
-      >
-        {isOpen && (
-          <DocumentAIChatContent
-            key={`${file?.id ?? "none"}-${classId ?? "global"}`}
-            file={file}
-            classId={classId}
-            onClose={onClose}
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-overlay bg-scrim xl:hidden"
+            onClick={onClose}
+            aria-hidden="true"
           />
-        )}
-      </aside>
-    </>
+
+          <motion.aside
+            aria-label="Trợ lý AI"
+            initial={reduce ? { opacity: 0 } : { x: "105%" }}
+            animate={reduce ? { opacity: 1 } : { x: 0 }}
+            exit={reduce ? { opacity: 0 } : { x: "105%" }}
+            transition={{ type: "spring", duration: 0.45, bounce: 0.08 }}
+            className="fixed inset-y-app-inset right-app-inset z-modal flex w-96 max-w-full flex-col"
+          >
+            <Glass
+              variant="thick"
+              shape="card"
+              className="flex h-full flex-col overflow-hidden rounded-ui-panel"
+            >
+              <DocumentAIChatContent
+                key={`${file?.id ?? "none"}-${classId ?? "global"}`}
+                file={file}
+                classId={classId}
+                onClose={onClose}
+              />
+            </Glass>
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
   );
 };

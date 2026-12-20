@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import { Building2, Inbox, Plus, QrCode, Search, X } from "lucide-react";
+import { Icons, SearchField, UICard, UISectionHeader } from "@/components/lg";
 import { useFund, useFundPayment } from "../hooks/useFund";
 import { FundFormModal } from "../components/FundFormModal";
 import { BankConfigModal } from "../components/BankConfigModal";
@@ -16,7 +16,6 @@ import {
   ConfirmModal,
   EmptyState,
   ErrorState,
-  Input,
   LoadingState,
   Tabs,
   type TabItem,
@@ -144,72 +143,50 @@ export const FundPage: React.FC = () => {
 
   if (error && !summary) {
     return (
-      <div className="max-w-md mx-auto py-16 px-4">
+      <div className="mx-auto max-w-md py-16">
         <ErrorState message={error} onRetry={refresh} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-16">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 pb-4 border-b border-[var(--rule)]">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
-            Quỹ lớp
-          </h1>
-          <p className="text-sm text-[var(--ink-3)] mt-1">
-            Quản lý thu chi và minh bạch tài chính trong lớp học.
-          </p>
-        </div>
-
-        <Tabs
-          items={tabs}
-          value={activeTab}
-          onChange={setActiveTab}
-          variant="pill"
-          ariaLabel="Loại giao dịch quỹ"
-        />
-      </div>
+    <div className="space-y-6">
+      <UISectionHeader
+        title="Quỹ lớp"
+        description="Quản lý thu chi và minh bạch tài chính trong lớp học."
+        action={
+          <Tabs
+            items={tabs}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Loại giao dịch quỹ"
+          />
+        }
+      />
 
       <FundSummaryCards summary={summary} />
 
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-          <div className="flex-1 max-w-md min-w-0">
-            <Input
-              type="search"
+      <div className="space-y-3">
+        <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1 sm:max-w-md">
+            <SearchField
               value={searchTerm}
-              aria-label="Tìm kiếm giao dịch quỹ"
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={setSearchTerm}
               placeholder={
                 activeTab === "INCOME"
                   ? "Tìm kiếm khoản thu…"
                   : "Tìm kiếm khoản chi…"
               }
-              leftIcon={<Search size={16} />}
-              className="[&::-webkit-search-cancel-button]:hidden"
-              rightElement={
-                searchTerm ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm("")}
-                    aria-label="Xóa từ khóa tìm kiếm"
-                    className="p-0.5 rounded-full text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                ) : null
-              }
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {activeTab === "INCOME" && bankConfig && (
               <Button
                 variant="outline"
                 size="md"
                 onClick={() => setIsQrOpen(true)}
-                leftIcon={<QrCode size={15} aria-hidden="true" />}
+                leftIcon={<Icons.QrCode size={16} />}
               >
                 Mã QR
               </Button>
@@ -222,7 +199,7 @@ export const FundPage: React.FC = () => {
                     variant="outline"
                     size="md"
                     onClick={() => setIsBankConfigOpen(true)}
-                    leftIcon={<Building2 size={15} aria-hidden="true" />}
+                    leftIcon={<Icons.Bank size={16} />}
                   >
                     <span className="hidden sm:inline">Cài đặt ngân hàng</span>
                     <span className="sm:hidden">Ngân hàng</span>
@@ -232,7 +209,7 @@ export const FundPage: React.FC = () => {
                   variant="primary"
                   size="md"
                   onClick={() => setIsFormOpen(true)}
-                  leftIcon={<Plus size={15} aria-hidden="true" />}
+                  leftIcon={<Icons.Plus size={16} />}
                 >
                   {activeTab === "INCOME" ? "Tạo khoản thu" : "Tạo khoản chi"}
                 </Button>
@@ -241,27 +218,30 @@ export const FundPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] overflow-hidden">
+        <UICard padded={false} className="overflow-hidden">
           {filteredFunds.length === 0 ? (
             <EmptyState
-              icon={<Inbox size={22} />}
+              icon={<Icons.Inbox size={22} />}
               title="Không tìm thấy giao dịch nào"
               description={
                 searchTerm
                   ? "Hãy thử thay đổi từ khóa tìm kiếm."
                   : `Chưa có ${activeTab === "INCOME" ? "khoản thu" : "khoản chi"} nào được tạo.`
               }
-              className="border-0 py-14"
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="lg-table__scroll">
+              <table className="lg-table">
                 <thead>
-                  <tr className="bg-[var(--bg-surface-2)] text-[var(--ink-3)] text-xs font-semibold border-b border-[var(--rule)]">
-                    <th className="px-4 sm:px-5 py-3">Giao dịch / Nội dung</th>
-                    <th className="px-3 sm:px-5 py-3 text-right">Số tiền</th>
-                    <th className="px-4 sm:px-5 py-3 hidden md:table-cell">Người tạo</th>
-                    <th className="px-3 sm:px-5 py-3 text-right">
+                  <tr>
+                    <th scope="col">Giao dịch</th>
+                    <th scope="col" data-align="end">
+                      Số tiền
+                    </th>
+                    <th scope="col" className="hidden md:table-cell">
+                      Người tạo
+                    </th>
+                    <th scope="col" data-align="end">
                       <span className="sr-only">Thao tác</span>
                     </th>
                   </tr>
@@ -300,10 +280,10 @@ export const FundPage: React.FC = () => {
               </table>
             </div>
           )}
-        </div>
+        </UICard>
 
         {filteredFunds.length > 0 && (
-          <p className="text-xs font-medium text-[var(--ink-3)] px-1 tabular-nums">
+          <p className="px-1 text-ui-caption tabular-nums text-ink-2">
             Hiển thị {filteredFunds.length} giao dịch
           </p>
         )}
@@ -368,7 +348,7 @@ export const FundPage: React.FC = () => {
         description={
           <>
             Bạn có chắc chắn muốn xóa giao dịch{" "}
-            <strong className="text-[var(--ink-1)]">
+            <strong className="font-medium text-ink">
               “{confirmDeleteFund?.title}”
             </strong>{" "}
             không? Hành động này không thể hoàn tác.

@@ -1,14 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Lock,
-  KeyRound,
-  ShieldCheck,
-  ArrowLeft,
-  Eye,
-  EyeOff,
-  AlertCircle,
-} from "lucide-react";
+import { Icons, UICard } from "@/components/lg";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
@@ -52,14 +44,12 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
             <button
               type="button"
               onClick={() => setVisible((prev) => !prev)}
-              aria-label={visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`}
-              className="p-1 -mr-1 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              aria-label={
+                visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`
+              }
+              className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
             >
-              {visible ? (
-                <EyeOff size={16} aria-hidden="true" />
-              ) : (
-                <Eye size={16} aria-hidden="true" />
-              )}
+              {visible ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
             </button>
           }
         />
@@ -102,29 +92,30 @@ export const ChangePasswordPage = () => {
   const displayError = localError || apiError;
 
   return (
-    <div className="min-h-full flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md rounded-2xl bg-[var(--bg-surface)] p-6 sm:p-8 shadow-[var(--shadow-sm)] border border-[var(--rule)] animate-fade-up">
+    <div className="mx-auto max-w-text py-4">
+      <UICard as="section" className="mx-auto max-w-md">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] mb-5 rounded-[var(--r-sm)] px-1 py-0.5 -ml-1 transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          className="lg-press mb-4 -ml-1 inline-flex items-center gap-1.5 rounded-ui-control px-1.5 py-1 text-ui-callout text-ink-2 hover:bg-ink/5 hover:text-ink"
         >
-          <ArrowLeft size={16} aria-hidden="true" />
+          <Icons.ArrowLeft size={16} />
           <span>Quay lại</span>
         </button>
 
-        <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
-          Đổi mật khẩu
-        </h1>
-        <p className="text-sm text-[var(--ink-3)] mt-1 mb-6">
+        <h2 className="text-ui-title-1 text-ink">Đổi mật khẩu</h2>
+        <p className="mt-1 mb-6 text-ui-callout text-ink-2">
           Sử dụng mật khẩu mạnh gồm tối thiểu 6 ký tự để bảo vệ tài khoản.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {displayError && (
-            <div role="alert" className="alert alert-danger">
-              <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span className="text-xs font-medium">{displayError}</span>
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+            >
+              <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <span>{displayError}</span>
             </div>
           )}
 
@@ -135,7 +126,7 @@ export const ChangePasswordPage = () => {
             placeholder="Nhập mật khẩu hiện tại…"
             value={oldPassword}
             onChange={setOldPassword}
-            icon={<Lock size={16} />}
+            icon={<Icons.Lock size={16} />}
           />
 
           <PasswordInput
@@ -145,7 +136,7 @@ export const ChangePasswordPage = () => {
             placeholder="Nhập mật khẩu mới…"
             value={newPassword}
             onChange={setNewPassword}
-            icon={<KeyRound size={16} />}
+            icon={<Icons.Key size={16} />}
           />
 
           <PasswordInput
@@ -155,22 +146,23 @@ export const ChangePasswordPage = () => {
             placeholder="Nhập lại mật khẩu mới…"
             value={confirmPassword}
             onChange={setConfirmPassword}
-            icon={<ShieldCheck size={16} />}
+            icon={<Icons.Shield size={16} />}
           />
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            isLoading={apiLoading}
-            loadingText="Đang cập nhật…"
-            className="mt-2"
-          >
-            Xác nhận đổi mật khẩu
-          </Button>
+          <div className="pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              isLoading={apiLoading}
+              loadingText="Đang cập nhật…"
+            >
+              Xác nhận đổi mật khẩu
+            </Button>
+          </div>
         </form>
-      </div>
+      </UICard>
     </div>
   );
 };

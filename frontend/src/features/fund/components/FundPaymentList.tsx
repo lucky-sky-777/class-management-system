@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle, XCircle, Clock, ExternalLink, ShieldCheck } from "lucide-react";
+import { Icons } from "@/components/lg";
 import {
   Avatar,
   Badge,
@@ -98,15 +98,13 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
     switch (status) {
       case "APPROVED":
         return (
-          <Badge variant="success">
-            <CheckCircle className="w-3 h-3" aria-hidden="true" />
+          <Badge variant="success" dot>
             Đã duyệt
           </Badge>
         );
       case "REJECTED":
         return (
-          <Badge variant="danger">
-            <XCircle className="w-3 h-3" aria-hidden="true" />
+          <Badge variant="danger" dot>
             Từ chối
           </Badge>
         );
@@ -115,8 +113,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
       case "PENDING":
       default:
         return (
-          <Badge variant="warning">
-            <Clock className="w-3 h-3" aria-hidden="true" />
+          <Badge variant="warning" dot>
             Chờ duyệt
           </Badge>
         );
@@ -129,19 +126,14 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
       onClose={onClose}
       size="md"
       mobileSheet
-      title={
-        <span className="inline-flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-          <span>Danh sách nộp minh chứng</span>
-        </span>
-      }
+      title="Danh sách nộp minh chứng"
     >
       <div className="space-y-4">
-        <div className="p-3.5 bg-[var(--bg-surface-2)] rounded-[var(--r-lg)] border border-[var(--rule)] space-y-1">
-          <p className="text-xs font-medium text-[var(--ink-3)]">Khoản thu</p>
-          <p className="text-sm font-bold text-[var(--ink-1)]">{fundTitle}</p>
+        <div className="space-y-1 rounded-ui-card bg-surface-2 p-3.5">
+          <p className="text-ui-caption text-ink-2">Khoản thu</p>
+          <p className="text-ui-headline text-ink">{fundTitle}</p>
           {fundDescription && (
-            <p className="text-xs text-[var(--ink-2)] pt-1">{fundDescription}</p>
+            <p className="pt-1 text-ui-caption text-ink-2">{fundDescription}</p>
           )}
         </div>
 
@@ -166,24 +158,24 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
               return (
                 <div
                   key={payment.id}
-                  className="border border-[var(--rule)] rounded-[var(--r-xl)] p-4 bg-[var(--bg-surface-2)]/40 space-y-3"
+                  className="space-y-3 rounded-ui-card bg-surface p-4 shadow-hairline"
                 >
-                  <div className="flex flex-wrap justify-between items-start gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <Avatar
                         src={payment.creator_avatar_url ?? undefined}
                         name={payment.creator_display_name || "Thành viên"}
                         size="md"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-[var(--ink-1)] truncate">
+                        <p className="truncate text-ui-headline text-ink">
                           {payment.creator_display_name}
                         </p>
-                        <p className="text-xs text-[var(--ink-3)] tabular-nums">
+                        <p className="text-ui-caption tabular-nums text-ink-2">
                           {formattedTime}
                         </p>
                         {payment.actor_display_name && (
-                          <p className="text-xs text-[var(--ink-3)] mt-0.5">
+                          <p className="mt-0.5 text-ui-caption text-ink-2">
                             Xử lý bởi {payment.actor_display_name}
                           </p>
                         )}
@@ -192,23 +184,23 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                     {renderStatus(payment.status)}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--rule)] bg-[var(--bg-surface)] px-3 py-2">
-                    <span className="text-xs font-medium text-[var(--ink-2)]">
+                  <div className="flex items-center justify-between gap-3 rounded-ui-control bg-surface-2 px-3 py-2">
+                    <span className="text-ui-caption text-ink-2">
                       Ảnh minh chứng
                     </span>
-                    <a
+                    <a // lg-audit-ignore: external payment proof image URL
                       href={payment.proof_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:underline"
+                      className="inline-flex items-center gap-1 text-ui-caption font-medium text-accent-strong hover:underline"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Icons.ArrowUpRight size={14} />
                       <span>Mở ảnh</span>
                     </a>
                   </div>
 
                   {payment.status === "PENDING" && (
-                    <div className="flex justify-end gap-2 pt-2 border-t border-[var(--rule)]">
+                    <div className="flex justify-end gap-2 border-t border-hairline pt-2.5">
                       {isAdminOrOwner ? (
                         <>
                           <Button

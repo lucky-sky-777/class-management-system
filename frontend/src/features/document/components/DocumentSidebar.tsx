@@ -1,5 +1,5 @@
 import React from "react";
-import { HardDrive, Download, Heart, Edit2, Trash2, FileCode } from "lucide-react";
+import { DescriptionList, Icons, UICard, UICardHeader } from "@/components/lg";
 import { Badge, Button } from "@shared/components/ui";
 import type { FileItem } from "@/features/document/types";
 
@@ -21,97 +21,61 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
 }) => {
   const fmt = new Intl.NumberFormat("vi-VN");
 
+  const metaItems = [
+    { label: "Dung lượng", value: file.size || "--" },
+    ...(file.rawMetadata?.mime_type
+      ? [
+          {
+            label: "Định dạng",
+            value: (
+              <span className="font-mono text-ui-caption">
+                {file.fileExtension?.toUpperCase()}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    { label: "Lượt tải xuống", value: fmt.format(file.downloads ?? 0) },
+    { label: "Yêu thích", value: fmt.format(file.likes ?? 0) },
+  ];
+
   return (
-    <aside className="w-full lg:w-[320px] xl:w-[350px] shrink-0 flex flex-col gap-4">
-      <div className="bg-[var(--bg-surface)] p-5 rounded-[var(--r-xl)] border border-[var(--rule)] space-y-5">
-        <h3 className="font-bold text-[var(--ink-1)] text-base">
-          Chi tiết tài liệu
-        </h3>
+    <aside className="flex w-full shrink-0 flex-col gap-app-gap lg:w-80">
+      <UICard as="div">
+        <UICardHeader title="Chi tiết tài liệu" className="mb-2" />
 
-        <dl className="space-y-3 text-sm">
-          <div className="flex justify-between items-center gap-3">
-            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
-              <HardDrive size={16} className="text-[var(--ink-3)]" aria-hidden="true" />
-              <span>Dung lượng</span>
-            </dt>
-            <dd className="font-semibold text-[var(--ink-1)] tabular-nums">
-              {file.size || "--"}
-            </dd>
-          </div>
+        <DescriptionList items={metaItems} />
 
-          {file.rawMetadata?.mime_type && (
-            <div className="flex justify-between items-center gap-3">
-              <dt className="flex items-center gap-2 text-[var(--ink-2)]">
-                <FileCode size={16} className="text-[var(--ink-3)]" aria-hidden="true" />
-                <span>Định dạng</span>
-              </dt>
-              <dd className="font-semibold text-[var(--ink-1)] uppercase font-mono text-xs">
-                {file.fileExtension}
-              </dd>
-            </div>
-          )}
-
-          <div className="flex justify-between items-center gap-3">
-            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
-              <Download size={16} className="text-[var(--ink-3)]" aria-hidden="true" />
-              <span>Lượt tải xuống</span>
-            </dt>
-            <dd className="font-semibold text-[var(--ink-1)] tabular-nums">
-              {fmt.format(file.downloads ?? 0)}
-            </dd>
-          </div>
-
-          <div className="flex justify-between items-center gap-3">
-            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
-              <Heart
-                size={16}
-                aria-hidden="true"
-                className={file.isLiked ? "fill-rose-500 text-rose-500" : "text-[var(--ink-3)]"}
-              />
-              <span>Yêu thích</span>
-            </dt>
-            <dd className="font-semibold text-[var(--ink-1)] tabular-nums">
-              {fmt.format(file.likes ?? 0)}
-            </dd>
-          </div>
-        </dl>
-
-        <hr className="border-[var(--rule)]" />
-
-        <div className="space-y-1.5">
-          <h4 className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wider">
-            Mô tả
-          </h4>
-          <p className="text-sm text-[var(--ink-2)] leading-relaxed whitespace-pre-line break-words">
+        <div className="mt-4 space-y-1.5 border-t border-hairline pt-4">
+          <h4 className="text-ui-subhead text-ink-2">Mô tả</h4>
+          <p className="whitespace-pre-line break-words text-ui-callout text-ink-2">
             {file.description?.trim() || "Chưa có mô tả cho tài liệu này."}
           </p>
         </div>
 
-        <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-wider">
-            Từ khóa
-          </h4>
+        <div className="mt-4 space-y-2 border-t border-hairline pt-4">
+          <h4 className="text-ui-subhead text-ink-2">Từ khóa</h4>
           {file.tags && file.tags.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {file.tags.map((tag) => (
-                <Badge key={tag} variant="primary" size="md">
+                <Badge key={tag} variant="neutral">
                   {tag.startsWith("#") ? tag : `#${tag}`}
                 </Badge>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[var(--ink-3)]">Không có từ khóa</p>
+            <p className="text-ui-caption text-ink-2">Không có từ khóa</p>
           )}
         </div>
-      </div>
+      </UICard>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2">
         <Button
           variant="primary"
           size="lg"
           fullWidth
           onClick={onDownload}
-          leftIcon={<Download size={16} aria-hidden="true" />}
+          leftIcon={<Icons.Download size={16} />}
         >
           Tải xuống tài liệu
         </Button>
@@ -123,25 +87,25 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
           aria-pressed={Boolean(file.isLiked)}
           onClick={onToggleLike}
           leftIcon={
-            <Heart
-              size={16}
-              aria-hidden="true"
-              className={file.isLiked ? "fill-rose-500 text-rose-500" : ""}
-            />
+            file.isLiked ? (
+              <Icons.HeartFilled size={16} className="text-danger-text" />
+            ) : (
+              <Icons.Heart size={16} />
+            )
           }
         >
           {file.isLiked ? "Đã yêu thích" : "Lưu vào yêu thích"}
         </Button>
 
         {(onEdit || onDelete) && (
-          <div className="flex gap-2.5">
+          <div className="flex gap-2">
             {onEdit && (
               <Button
                 variant="outline"
                 size="md"
                 fullWidth
                 onClick={onEdit}
-                leftIcon={<Edit2 size={15} aria-hidden="true" />}
+                leftIcon={<Icons.Edit size={16} />}
               >
                 Chỉnh sửa
               </Button>
@@ -152,7 +116,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
                 size="md"
                 fullWidth
                 onClick={onDelete}
-                leftIcon={<Trash2 size={15} aria-hidden="true" />}
+                leftIcon={<Icons.Trash size={16} />}
               >
                 Xóa tài liệu
               </Button>

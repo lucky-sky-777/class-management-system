@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { FolderOpen } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { Icons, UICard } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { useClassDocuments } from "@features/document/hooks/useClassDocuments";
 import { DocumentToolbar } from "@features/document/components/DocumentToolbar";
 import { FolderCard } from "@features/document/components/FolderCard";
@@ -183,14 +184,14 @@ export const DocumentPage = () => {
 
   const layoutClass =
     viewMode === "grid"
-      ? "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4"
-      : "flex flex-col gap-2.5";
+      ? "grid grid-cols-1 gap-app-gap sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      : "flex flex-col gap-2";
 
   const resolvedDirId = activeFile?.directoryId ?? currentFolder?.id ?? 0;
 
   return (
-    <div className={isClassAIOpen ? "xl:mr-[440px]" : ""}>
-      <div className="space-y-6 pb-16">
+    <div className={cn(isClassAIOpen && "xl:pr-96")}>
+      <div className="space-y-6">
         <DocumentToolbar
           currentFolder={currentFolder}
           currentFileName={
@@ -214,7 +215,7 @@ export const DocumentPage = () => {
         />
 
         {activeFile ? (
-          <div className="flex flex-col lg:flex-row gap-6">
+          <div className="flex flex-col gap-6 lg:flex-row">
             <DocumentPreview
               key={`preview-${activeFile.id}-${resolvedDirId}`}
               file={activeFile}
@@ -232,14 +233,14 @@ export const DocumentPage = () => {
             />
           </div>
         ) : isSearching ? (
-          <section className="animate-fade-in space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[var(--ink-2)]">
+              <h2 className="text-ui-subhead text-ink-2">
                 Kết quả tìm kiếm cho{" "}
-                <span className="text-[var(--primary)]">“{searchQuery}”</span>
+                <span className="text-accent-strong">“{searchQuery}”</span>
               </h2>
               {!isSearchLoading && (
-                <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                <span className="text-ui-caption tabular-nums text-ink-2">
                   {displayedFiles.length} tài liệu
                 </span>
               )}
@@ -262,21 +263,21 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <EmptyState
-                icon={<FolderOpen size={22} />}
-                title="Không tìm thấy tài liệu phù hợp"
-                description="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại chính tả."
-              />
+              <UICard>
+                <EmptyState
+                  icon={<Icons.FolderOpen size={22} />}
+                  title="Không tìm thấy tài liệu phù hợp"
+                  description="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại chính tả."
+                />
+              </UICard>
             )}
           </section>
         ) : !currentFolder ? (
           folders.length > 0 ? (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-3)]">
-                  Thư mục
-                </h2>
-                <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                <h2 className="text-ui-subhead text-ink-2">Thư mục</h2>
+                <span className="text-ui-caption tabular-nums text-ink-2">
                   {folders.length} thư mục
                 </span>
               </div>
@@ -294,14 +295,16 @@ export const DocumentPage = () => {
               </div>
             </section>
           ) : (
-            <EmptyState
-              icon={<FolderOpen size={22} />}
-              title="Chưa có thư mục nào"
-              description="Nhấn “Tạo thư mục” trên thanh công cụ để bắt đầu phân loại tài liệu của lớp."
-            />
+            <UICard>
+              <EmptyState
+                icon={<Icons.FolderOpen size={22} />}
+                title="Chưa có thư mục nào"
+                description="Nhấn “Tạo thư mục” trên thanh công cụ để bắt đầu phân loại tài liệu của lớp."
+              />
+            </UICard>
           )
         ) : (
-          <section className="animate-fade-in space-y-4">
+          <section className="space-y-4">
             {isFolderLoading ? (
               <LoadingState size="md" label="Đang mở thư mục…" />
             ) : folderFiles.length > 0 ? (
@@ -319,11 +322,13 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <EmptyState
-                icon={<FolderOpen size={22} />}
-                title="Thư mục chưa có tài liệu"
-                description="Nhấn “Tải lên” để thêm tệp học tập vào thư mục này."
-              />
+              <UICard>
+                <EmptyState
+                  icon={<Icons.FolderOpen size={22} />}
+                  title="Thư mục chưa có tài liệu"
+                  description="Nhấn “Tải lên” để thêm tệp học tập vào thư mục này."
+                />
+              </UICard>
             )}
           </section>
         )}
@@ -346,7 +351,7 @@ export const DocumentPage = () => {
           description={
             <>
               Bạn có chắc chắn muốn xóa{" "}
-              <strong className="text-[var(--ink-1)] break-all">
+              <strong className="break-all font-medium text-ink">
                 “{confirmDeleteFile?.name}”
               </strong>{" "}
               không? Hành động này không thể hoàn tác.

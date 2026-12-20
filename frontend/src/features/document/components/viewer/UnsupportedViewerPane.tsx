@@ -1,5 +1,5 @@
 import React from "react";
-import { Download } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 import { Button } from "@shared/components/ui";
 
@@ -14,13 +14,13 @@ export const UnsupportedViewerPane: React.FC<UnsupportedViewerPaneProps> = ({
   onDownload,
 }) => {
   return (
-    <div className="w-full h-full flex items-center justify-center p-6">
-      <div className="text-center p-6 sm:p-8 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] text-[var(--ink-2)] max-w-md flex flex-col items-center">
-        <DocumentIcon extension={ext || "file"} size={40} className="mb-4 p-3 rounded-[var(--r-lg)]" />
-        <h3 className="font-semibold text-[var(--ink-1)] mb-2 text-base">
+    <div className="flex size-full items-center justify-center p-6">
+      <div className="flex max-w-md flex-col items-center rounded-ui-card bg-surface p-8 text-center shadow-hairline">
+        <DocumentIcon extension={ext || "file"} size={40} className="mb-4" />
+        <h3 className="mb-2 text-ui-title-3 text-ink">
           Định dạng {ext ? ext.toUpperCase() : "này"} không hỗ trợ xem trực tiếp
         </h3>
-        <p className="text-xs sm:text-sm text-[var(--ink-3)] mb-5 leading-relaxed">
+        <p className="mb-5 text-ui-callout text-ink-2">
           Vui lòng tải tài liệu về thiết bị để mở bằng ứng dụng tương thích.
         </p>
         {onDownload && (
@@ -28,7 +28,7 @@ export const UnsupportedViewerPane: React.FC<UnsupportedViewerPaneProps> = ({
             variant="primary"
             size="md"
             onClick={onDownload}
-            leftIcon={<Download size={16} aria-hidden="true" />}
+            leftIcon={<Icons.Download size={16} />}
           >
             Tải tệp về máy
           </Button>

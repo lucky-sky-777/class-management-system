@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users } from "lucide-react";
+import { Icons } from "@/components/lg";
 import {
   Avatar,
   EmptyState,
@@ -104,16 +104,16 @@ const MutualFriendsModalContent: React.FC<{
   if (friends.length === 0) {
     return (
       <EmptyState
-        icon={<Users size={20} />}
+        icon={<Icons.Users size={20} />}
         title="Chưa có bạn bè chung"
         description="Khi hai bạn cùng kết nối với những thành viên khác, danh sách sẽ hiển thị tại đây."
-        className="border-0 py-8"
+        className="py-8"
       />
     );
   }
 
   return (
-    <div className="divide-y divide-[var(--rule)] -mx-2">
+    <div className="divide-y divide-hairline">
       {friends.map((item) => {
         const name = item.display_name || item.username;
         return (
@@ -124,14 +124,12 @@ const MutualFriendsModalContent: React.FC<{
               onClose();
               navigate(`/profile/${item.id}`);
             }}
-            className="w-full flex items-center gap-3 py-2.5 px-2 hover:bg-[var(--bg-surface-2)] rounded-[var(--r-md)] transition-[background-color] duration-140 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="flex w-full items-center gap-3 rounded-ui-control px-2 py-2.5 text-left transition-colors duration-fast hover:bg-ink/5"
           >
             <Avatar src={item.avatar_url ?? undefined} name={name} size="md" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-[var(--ink-1)] truncate">
-                {name}
-              </p>
-              <p className="text-xs text-[var(--ink-3)] truncate">
+              <p className="truncate text-ui-headline text-ink">{name}</p>
+              <p className="truncate text-ui-caption text-ink-2">
                 @{item.username}
                 {item.school ? ` · ${item.school}` : ""}
               </p>

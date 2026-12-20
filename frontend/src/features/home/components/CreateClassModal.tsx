@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Globe, Lock } from "lucide-react";
+import { Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { useHome } from "@features/home/hooks/useHome";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
@@ -56,7 +57,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
       size="md"
       mobileSheet
       title="Tạo lớp học mới"
-      subtitle="Khởi tạo không gian lưu trữ tài liệu và trao đổi nhóm"
+      subtitle="Khởi tạo không gian lưu trữ tài liệu và trao đổi nhóm."
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={handleClose} disabled={isCreating}>
@@ -103,40 +104,36 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
         </FormField>
 
         <fieldset className="space-y-1.5">
-          <legend className="text-xs font-semibold text-[var(--ink-2)] mb-1">
+          <legend className="mb-1 text-ui-subhead text-ink-2">
             Chế độ hiển thị
           </legend>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               aria-pressed={status === "PUBLIC"}
               onClick={() => setStatus("PUBLIC")}
-              className={[
-                "flex items-center justify-center gap-2 py-2.5 px-3 text-sm font-semibold rounded-[var(--r-md)] border",
-                "transition-[background-color,border-color,color,transform] duration-140 active:scale-[0.97]",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+              className={cn(
+                "lg-press flex h-control-md items-center justify-center gap-2 rounded-pill px-3 text-ui-callout font-medium transition-colors duration-fast",
                 status === "PUBLIC"
-                  ? "bg-[var(--primary-fill)] text-[var(--primary-text)] border-[var(--primary)]"
-                  : "bg-[var(--bg-surface)] text-[var(--ink-2)] border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)]",
-              ].join(" ")}
+                  ? "bg-ink text-canvas"
+                  : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+              )}
             >
-              <Globe size={15} aria-hidden="true" />
+              <Icons.Globe size={16} />
               <span>Cộng đồng</span>
             </button>
             <button
               type="button"
               aria-pressed={status === "PRIVATE"}
               onClick={() => setStatus("PRIVATE")}
-              className={[
-                "flex items-center justify-center gap-2 py-2.5 px-3 text-sm font-semibold rounded-[var(--r-md)] border",
-                "transition-[background-color,border-color,color,transform] duration-140 active:scale-[0.97]",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+              className={cn(
+                "lg-press flex h-control-md items-center justify-center gap-2 rounded-pill px-3 text-ui-callout font-medium transition-colors duration-fast",
                 status === "PRIVATE"
-                  ? "bg-[var(--primary-fill)] text-[var(--primary-text)] border-[var(--primary)]"
-                  : "bg-[var(--bg-surface)] text-[var(--ink-2)] border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)]",
-              ].join(" ")}
+                  ? "bg-ink text-canvas"
+                  : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+              )}
             >
-              <Lock size={15} aria-hidden="true" />
+              <Icons.Lock size={16} />
               <span>Nhóm kín</span>
             </button>
           </div>

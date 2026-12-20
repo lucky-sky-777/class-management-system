@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Plus } from "lucide-react";
+import { Icons, UICard, UICardHeader } from "@/components/lg";
 import { Avatar, Button } from "@shared/components/ui";
 import type { CompetitionHistory } from "@features/emulation/types";
 
@@ -24,82 +24,72 @@ export const HistoryTable = ({
   const label = selectedTeamName || `Tổ ${selectedTeam}`;
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-[var(--r-xl)] border border-[var(--rule)] overflow-hidden flex flex-col">
-      <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--rule)] bg-[var(--bg-surface)] flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-bold text-[var(--ink-1)] truncate">
-            Lịch sử thi đua — {label}
-          </h2>
-          <p className="text-xs text-[var(--ink-3)] tabular-nums">
-            {filteredHistory.length} ghi nhận
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={!selectedTeam}
-          onClick={onOpenPointModal}
-          leftIcon={<Plus size={14} aria-hidden="true" />}
-        >
-          Ghi điểm
-        </Button>
+    <UICard padded={false} className="overflow-hidden">
+      <div className="border-b border-hairline px-card-ui pt-4">
+        <UICardHeader
+          title={`Lịch sử thi đua — ${label}`}
+          caption={`${filteredHistory.length} ghi nhận`}
+          className="mb-3"
+          action={
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!selectedTeam}
+              onClick={onOpenPointModal}
+              leftIcon={<Icons.Plus size={15} />}
+            >
+              Ghi điểm
+            </Button>
+          }
+        />
       </div>
 
-      <div className="overflow-x-auto md:max-h-[440px] md:overflow-y-auto custom-scrollbar">
+      <div className="lg-table__scroll custom-scrollbar md:max-h-96 md:overflow-y-auto">
         {filteredHistory.length === 0 ? (
-          <div className="py-16 text-center text-sm text-[var(--ink-3)]">
+          <div className="py-16 text-center text-ui-callout text-ink-2">
             Chưa có lịch sử ghi điểm nào cho {label}.
           </div>
         ) : (
-          <table className="w-full text-left border-collapse">
-            <thead className="hidden md:table-header-group sticky top-0 bg-[var(--bg-surface-2)] text-[var(--ink-3)] font-semibold text-xs border-b border-[var(--rule)] z-10">
+          <table className="lg-table">
+            <thead>
               <tr>
-                <th className="px-5 py-3 w-40">Thời gian</th>
-                <th className="px-5 py-3">Nội dung</th>
-                <th className="px-5 py-3 text-right w-28">Biến động</th>
-                <th className="px-5 py-3 w-44">Người phê duyệt</th>
+                <th scope="col" className="w-36">
+                  Thời gian
+                </th>
+                <th scope="col">Nội dung</th>
+                <th scope="col" data-align="end" className="w-28">
+                  Biến động
+                </th>
+                <th scope="col" className="hidden w-44 md:table-cell">
+                  Người phê duyệt
+                </th>
               </tr>
             </thead>
-
-            <tbody className="divide-y divide-[var(--rule)]">
+            <tbody>
               {filteredHistory.map((log) => (
-                <tr
-                  key={log.id}
-                  className="hover:bg-[var(--bg-surface-2)]/50 transition-[background-color] duration-140 flex flex-col gap-2 p-4 md:p-0 md:table-row"
-                >
-                  <td className="md:table-cell md:px-5 md:py-3.5 align-middle">
-                    <span className="font-mono text-xs text-[var(--ink-2)] bg-[var(--bg-surface-2)] border border-[var(--rule)] px-2 py-0.5 rounded-[var(--r-xs)] tabular-nums">
-                      {log.date}
-                    </span>
+                <tr key={log.id}>
+                  <td className="font-mono text-ui-caption tabular-nums text-ink-2">
+                    {log.date}
                   </td>
-
-                  <td className="md:table-cell md:px-5 md:py-3.5 align-middle">
-                    <p className="text-sm text-[var(--ink-1)] font-medium leading-snug break-words">
-                      {log.content}
-                    </p>
+                  <td className="whitespace-normal text-ui-body text-ink">
+                    {log.content}
                   </td>
-
-                  <td className="md:table-cell md:px-5 md:py-3.5 md:text-right align-middle">
-                    <span
-                      className={`text-sm font-bold tabular-nums ${
-                        log.points >= 0
-                          ? "text-[var(--green-text)]"
-                          : "text-[var(--red-text)]"
-                      }`}
-                    >
-                      {log.points >= 0 ? `+${log.points}` : log.points} điểm
-                    </span>
+                  <td
+                    data-align="end"
+                    className={`tabular-nums text-ui-headline ${
+                      log.points >= 0 ? "text-success-text" : "text-danger-text"
+                    }`}
+                  >
+                    {log.points >= 0 ? `+${log.points}` : log.points} điểm
                   </td>
-
-                  <td className="md:table-cell md:px-5 md:py-3.5 align-middle">
-                    <div className="flex items-center gap-2 min-w-0">
+                  <td className="hidden md:table-cell">
+                    <div className="flex min-w-0 items-center gap-2">
                       <Avatar
                         src={log.actor_avatar_url ?? undefined}
                         name={log.actor || "?"}
                         size="xs"
                       />
-                      <span className="text-xs font-medium text-[var(--ink-2)] truncate">
+                      <span className="truncate text-ui-callout text-ink-2">
                         {log.actor}
                       </span>
                     </div>
@@ -110,6 +100,6 @@ export const HistoryTable = ({
           </table>
         )}
       </div>
-    </div>
+    </UICard>
   );
 };

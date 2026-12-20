@@ -1,4 +1,5 @@
 import { MemberItem } from "./MemberItem";
+import { UICard } from "@/components/lg";
 import type { Member, MemberRole } from "@features/member/types";
 import type { FriendshipStatusType } from "@features/friend";
 
@@ -20,9 +21,6 @@ interface GroupSectionProps {
 export const GroupSection = ({
   title,
   data,
-  accentClass = "text-[var(--ink-1)] border-[var(--rule-md)]",
-  borderColor,
-  textColor,
   myRole,
   onKick,
   onManagePermissions,
@@ -31,23 +29,15 @@ export const GroupSection = ({
   friendStatusMap,
   onFriendStatusChange,
 }: GroupSectionProps) => (
-  <section className="space-y-3">
-    <div
-      className={`flex justify-between items-center border-b pb-2.5 ${accentClass}`}
-      style={borderColor ? { borderColor } : undefined}
-    >
-      <h2
-        className="text-sm font-bold uppercase tracking-wider"
-        style={textColor ? { color: textColor } : undefined}
-      >
-        {title}
-      </h2>
-      <span className="text-xs font-medium text-[var(--ink-3)] tabular-nums">
+  <section className="space-y-2.5">
+    <div className="flex items-center justify-between gap-2 px-1">
+      <h2 className="text-ui-subhead text-ink-2">{title}</h2>
+      <span className="text-ui-caption tabular-nums text-ink-2">
         {data.length} người
       </span>
     </div>
 
-    <div className="rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] divide-y divide-[var(--rule)] overflow-hidden">
+    <UICard padded={false} className="divide-y divide-hairline overflow-hidden">
       {data.length > 0 ? (
         data.map((m) => (
           <MemberItem
@@ -63,10 +53,10 @@ export const GroupSection = ({
           />
         ))
       ) : (
-        <p className="text-sm text-[var(--ink-3)] py-6 px-4 text-center">
+        <p className="px-4 py-6 text-center text-ui-callout text-ink-2">
           Danh sách trống
         </p>
       )}
-    </div>
+    </UICard>
   </section>
 );

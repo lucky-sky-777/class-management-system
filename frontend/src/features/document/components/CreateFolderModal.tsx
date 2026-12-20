@@ -55,7 +55,7 @@ export const CreateFolderModal: React.FC<CreateFolderModalProps> = ({
       size="sm"
       mobileSheet
       title="Tạo thư mục mới"
-      subtitle="Phân loại và sắp xếp tài liệu trong lớp học"
+      subtitle="Phân loại và sắp xếp tài liệu trong lớp học."
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>

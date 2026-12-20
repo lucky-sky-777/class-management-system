@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Heart } from "lucide-react";
+import { Icons, UICard, UISectionHeader } from "@/components/lg";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
 import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
@@ -60,28 +60,26 @@ export const FavoritePage = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-20">
+    <div className="space-y-6">
       {selectedFileId !== null ? (
-        <div className="animate-fade-up space-y-5">
-          <div className="flex flex-wrap items-center gap-3 pb-3 border-b border-[var(--rule)]">
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-3 border-b border-hairline pb-3">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleBackToList}
-              leftIcon={<ArrowLeft size={16} aria-hidden="true" />}
+              leftIcon={<Icons.ArrowLeft size={16} />}
             >
               Quay lại danh sách
             </Button>
-            <div className="h-4 w-px bg-[var(--rule-md)] hidden sm:block" aria-hidden="true" />
-            <h1 className="text-lg font-bold text-[var(--ink-1)] truncate">
-              Chi tiết tài liệu
-            </h1>
+            <div className="hidden h-4 w-px bg-hairline-strong sm:block" aria-hidden="true" />
+            <h2 className="truncate text-ui-title-3 text-ink">Chi tiết tài liệu</h2>
           </div>
 
           {isDetailLoading || !fileDetail ? (
             <LoadingState size="lg" label="Đang tải nội dung tài liệu…" />
           ) : (
-            <div className="flex flex-col lg:flex-row gap-6">
+            <div className="flex flex-col gap-6 lg:flex-row">
               <DocumentPreview
                 file={fileDetail}
                 onOpenFullScreen={() => setIsViewerOpen(true)}
@@ -96,38 +94,36 @@ export const FavoritePage = () => {
           )}
         </div>
       ) : (
-        <div className="animate-fade-in space-y-6">
-          <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
-            <div>
-              <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
-                Tài liệu yêu thích
-              </h1>
-              <p className="text-sm text-[var(--ink-3)] mt-1">
-                Các tài liệu bạn đã lưu để xem lại nhanh chóng.
-              </p>
-            </div>
-            {favorites.length > 0 && (
-              <span className="tabular-nums text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] shrink-0">
-                {favorites.length} tài liệu
-              </span>
-            )}
-          </div>
+        <div className="space-y-4">
+          <UISectionHeader
+            title="Tài liệu đã lưu"
+            description="Các tài liệu bạn đã đánh dấu để xem lại nhanh chóng."
+            action={
+              favorites.length > 0 ? (
+                <span className="shrink-0 text-ui-subhead tabular-nums text-ink-2">
+                  {favorites.length} tài liệu
+                </span>
+              ) : undefined
+            }
+          />
 
           {error ? (
             <ErrorState message={error} onRetry={refresh} />
           ) : favorites.length === 0 ? (
-            <EmptyState
-              icon={<Heart size={22} />}
-              title="Chưa có tài liệu yêu thích"
-              description="Nhấn biểu tượng lưu trên tài liệu bạn quan tâm để truy cập lại tại đây."
-              action={
-                <Button variant="primary" size="sm" onClick={() => navigate("/")}>
-                  Khám phá học liệu
-                </Button>
-              }
-            />
+            <UICard>
+              <EmptyState
+                icon={<Icons.Heart size={22} />}
+                title="Chưa có tài liệu yêu thích"
+                description="Nhấn biểu tượng lưu trên tài liệu bạn quan tâm để truy cập lại tại đây."
+                action={
+                  <Button variant="primary" size="sm" onClick={() => navigate("/")}>
+                    Khám phá học liệu
+                  </Button>
+                }
+              />
+            </UICard>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {favorites.map((file) => (
                 <FilePreviewCard
                   key={file.id}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Clock, CheckCircle2 } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { useHome } from "@features/home/hooks/useHome";
 import type { JoinClassResult } from "@features/home/types";
 import { useToastStore } from "@app/store";
@@ -150,7 +150,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
             : "Tham gia thành công"
       }
       subtitle={
-        step === "INPUT" ? "Nhập mã lớp do trưởng nhóm cung cấp" : undefined
+        step === "INPUT" ? "Nhập mã lớp do trưởng nhóm cung cấp." : undefined
       }
       footer={
         step === "INPUT" ? (
@@ -191,9 +191,9 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
                   setCode(e.target.value.toUpperCase());
                   if (error) setError("");
                 }}
-                placeholder="VD: AB12CD…"
+                placeholder="VD: AB12CD"
                 hasError={Boolean(error)}
-                className="font-mono font-semibold text-center tracking-widest uppercase text-base placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder:text-sm"
+                className="text-center font-mono text-ui-title-3 tabular-nums"
               />
             )}
           </FormField>
@@ -202,15 +202,12 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       {step === "PENDING" && (
         <div className="flex items-start gap-3">
-          <div
-            className="w-10 h-10 rounded-full bg-[var(--amber-fill)] text-[var(--amber-text)] border border-[var(--amber-border)] flex items-center justify-center shrink-0"
-            aria-hidden="true"
-          >
-            <Clock size={20} />
+          <div className="grid size-10 shrink-0 place-items-center rounded-pill bg-warning/14 text-warning-text">
+            <Icons.Clock size={20} />
           </div>
-          <p className="text-sm text-[var(--ink-2)] leading-relaxed">
+          <p className="text-ui-body text-ink-2">
             Bạn đã gửi yêu cầu tham gia lớp{" "}
-            <strong className="text-[var(--ink-1)]">{foundClass?.name}</strong>.
+            <strong className="font-medium text-ink">{foundClass?.name}</strong>.
             Vui lòng chờ trưởng nhóm phê duyệt.
           </p>
         </div>
@@ -218,15 +215,12 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       {step === "SUCCESS" && (
         <div className="flex items-start gap-3">
-          <div
-            className="w-10 h-10 rounded-full bg-[var(--green-fill)] text-[var(--green-text)] border border-[var(--green-border)] flex items-center justify-center shrink-0"
-            aria-hidden="true"
-          >
-            <CheckCircle2 size={20} />
+          <div className="grid size-10 shrink-0 place-items-center rounded-pill bg-success/12 text-success-text">
+            <Icons.Success size={20} />
           </div>
-          <p className="text-sm text-[var(--ink-2)] leading-relaxed">
+          <p className="text-ui-body text-ink-2">
             Chào mừng bạn đến với lớp{" "}
-            <strong className="text-[var(--ink-1)]">{foundClass?.name}</strong>.
+            <strong className="font-medium text-ink">{foundClass?.name}</strong>.
           </p>
         </div>
       )}

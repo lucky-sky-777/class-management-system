@@ -1,4 +1,6 @@
 import React from "react";
+import { UICard } from "@/components/lg";
+import { cn } from "@/lib/cn";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
@@ -10,18 +12,19 @@ export const Card: React.FC<CardProps> = ({
   children,
   ...props
 }) => (
-  <div
-    className={[
-      "rounded-[var(--r-lg)] border border-[var(--rule)] bg-[var(--bg-surface)]",
-      interactive ? "hover-lift" : "",
+  <UICard
+    as="div"
+    padded={false}
+    className={cn(
+      "overflow-hidden",
+      interactive &&
+        "transition-shadow duration-fast ease-lg-out hover:shadow-elev-2",
       className,
-    ]
-      .filter(Boolean)
-      .join(" ")}
+    )}
     {...props}
   >
     {children}
-  </div>
+  </UICard>
 );
 
 export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
@@ -30,7 +33,10 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={`flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--rule)] ${className}`}
+    className={cn(
+      "flex items-start justify-between gap-3 border-b border-hairline px-card-ui py-4",
+      className,
+    )}
     {...props}
   >
     {children}
@@ -42,7 +48,7 @@ export const CardBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   children,
   ...props
 }) => (
-  <div className={`p-5 ${className}`} {...props}>
+  <div className={cn("p-card-ui", className)} {...props}>
     {children}
   </div>
 );
@@ -53,7 +59,10 @@ export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={`flex items-center justify-end gap-2 px-5 py-3.5 border-t border-[var(--rule)] bg-[var(--bg-surface-2)] ${className}`}
+    className={cn(
+      "flex items-center justify-end gap-2 border-t border-hairline bg-surface-2 px-card-ui py-3",
+      className,
+    )}
     {...props}
   >
     {children}

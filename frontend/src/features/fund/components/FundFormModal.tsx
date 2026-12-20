@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
+import { SegmentedControl } from "@/components/lg";
 import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
 import type { CreateFundRequestDto } from "../types";
 
@@ -99,39 +99,23 @@ const FundFormModalContent: React.FC<FundFormModalProps> = ({
       }
     >
       <form id="fund-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-lg)]">
-          <button
-            type="button"
-            aria-pressed={type === "INCOME"}
-            onClick={() => setType("INCOME")}
-            className={[
-              "flex items-center justify-center gap-2 py-2 rounded-[var(--r-md)] text-sm font-semibold transition-[background-color,color,box-shadow] duration-140",
-              type === "INCOME"
-                ? "bg-[var(--bg-surface)] text-[var(--green-text)] shadow-[var(--shadow-xs)]"
-                : "text-[var(--ink-3)] hover:text-[var(--ink-1)]",
-            ].join(" ")}
-          >
-            <ArrowDownCircle className="w-4 h-4" aria-hidden="true" />
-            <span>Khoản thu</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={type === "EXPENSE"}
-            onClick={() => setType("EXPENSE")}
-            className={[
-              "flex items-center justify-center gap-2 py-2 rounded-[var(--r-md)] text-sm font-semibold transition-[background-color,color,box-shadow] duration-140",
-              type === "EXPENSE"
-                ? "bg-[var(--bg-surface)] text-[var(--primary-text)] shadow-[var(--shadow-xs)]"
-                : "text-[var(--ink-3)] hover:text-[var(--ink-1)]",
-            ].join(" ")}
-          >
-            <ArrowUpCircle className="w-4 h-4" aria-hidden="true" />
-            <span>Khoản chi</span>
-          </button>
-        </div>
+        <SegmentedControl
+          aria-label="Loại giao dịch"
+          size="sm"
+          block
+          value={type}
+          onChange={setType}
+          options={[
+            { value: "INCOME", label: "Khoản thu" },
+            { value: "EXPENSE", label: "Khoản chi" },
+          ]}
+        />
 
         {error && (
-          <div role="alert" className="alert alert-danger text-xs font-medium">
+          <div
+            role="alert"
+            className="rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+          >
             {error}
           </div>
         )}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Download, ArrowUpRight, FileText, Folder } from "lucide-react";
+import { Badge, Icons, UICard, type Tone } from "@/components/lg";
 import { Avatar } from "@shared/components/ui";
 import type { SearchDocument } from "@features/home-search/types";
 
@@ -9,41 +9,21 @@ export interface DocumentCardProps {
   onClick?: (id: string | number) => void;
 }
 
-function getFileVisual(ext: string) {
+function getFileVisual(ext: string): { tone: Tone; label: string } {
   switch (ext) {
     case "pdf":
-      return {
-        badge:
-          "bg-[var(--red-fill)] text-[var(--red-text)] border-[var(--red-border)]",
-        label: "PDF",
-      };
+      return { tone: "danger", label: "PDF" };
     case "doc":
     case "docx":
-      return {
-        badge:
-          "bg-[var(--primary-fill)] text-[var(--primary-text)] border-[var(--primary-border)]",
-        label: "WORD",
-      };
+      return { tone: "info", label: "Word" };
     case "ppt":
     case "pptx":
-      return {
-        badge:
-          "bg-[var(--amber-fill)] text-[var(--amber-text)] border-[var(--amber-border)]",
-        label: "SLIDE",
-      };
+      return { tone: "warning", label: "Slide" };
     case "xls":
     case "xlsx":
-      return {
-        badge:
-          "bg-[var(--green-fill)] text-[var(--green-text)] border-[var(--green-border)]",
-        label: "EXCEL",
-      };
+      return { tone: "success", label: "Excel" };
     default:
-      return {
-        badge:
-          "bg-[var(--violet-fill)] text-[var(--violet-text)] border-[var(--violet-border)]",
-        label: ext ? ext.toUpperCase() : "TỆP",
-      };
+      return { tone: "neutral", label: ext ? ext.toUpperCase() : "Tệp" };
   }
 }
 
@@ -59,58 +39,56 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
 
   if (variant === "binder") {
     return (
-      <button
-        type="button"
-        onClick={() => onClick?.(document.id)}
-        className="group hover-lift w-full text-left bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] p-5 flex flex-col justify-between min-h-[196px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] active:scale-[0.985]"
+      <UICard
+        as="article"
+        className="group relative flex min-h-48 flex-col justify-between transition-shadow duration-fast hover:shadow-elev-2"
       >
-        <div className="space-y-3.5 w-full min-w-0">
+        <div className="w-full min-w-0 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-[var(--r-sm)] border text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 ${visual.badge}`}
-            >
+            <Badge tone={visual.tone} dot={false}>
               {visual.label}
-            </span>
-
-            <span
-              aria-hidden="true"
-              className="w-7 h-7 rounded-full bg-[var(--bg-surface-2)] text-[var(--ink-3)] group-hover:bg-[var(--primary-solid)] group-hover:text-white flex items-center justify-center transition-[background-color,color] duration-150 shrink-0"
-            >
-              <ArrowUpRight size={14} />
-            </span>
+            </Badge>
+            <Icons.ArrowUpRight
+              size={16}
+              className="shrink-0 text-ink-3 transition-colors duration-fast group-hover:text-ink"
+            />
           </div>
 
-          <h3 className="font-semibold text-[15px] text-[var(--ink-1)] group-hover:text-[var(--primary)] leading-snug line-clamp-3 transition-[color] duration-140 break-words">
-            {document.title}
+          <h3 className="line-clamp-3 break-words text-ui-title-3 text-ink">
+            <button
+              type="button"
+              onClick={() => onClick?.(document.id)}
+              className="w-full text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+            >
+              {document.title}
+            </button>
           </h3>
         </div>
 
-        <div className="pt-4 w-full space-y-2.5 min-w-0">
+        <div className="w-full min-w-0 space-y-2.5 pt-4">
           {document.category && (
-            <div className="flex items-center gap-1.5 text-xs text-[var(--ink-3)] min-w-0">
-              <Folder size={13} className="shrink-0 opacity-75" aria-hidden="true" />
+            <div className="flex min-w-0 items-center gap-1.5 text-ui-caption text-ink-2">
+              <Icons.Folder size={14} className="shrink-0 text-ink-2" />
               <span className="truncate">{document.category}</span>
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2 text-xs min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex min-w-0 items-center justify-between gap-2 border-t border-hairline pt-2.5 text-ui-caption">
+            <div className="flex min-w-0 items-center gap-2">
               <Avatar name={document.author || "U"} size="xs" />
-              <span className="text-[var(--ink-2)] font-medium truncate">
-                {document.author}
-              </span>
+              <span className="truncate text-ink-2">{document.author}</span>
             </div>
 
             <span
               aria-label={`${formattedDownloads} lượt tải`}
-              className="inline-flex items-center gap-1 text-[var(--ink-3)] font-medium tabular-nums shrink-0"
+              className="inline-flex shrink-0 items-center gap-1 tabular-nums text-ink-2"
             >
-              <Download size={12} aria-hidden="true" />
+              <Icons.Download size={14} className="text-ink-2" />
               {formattedDownloads}
             </span>
           </div>
         </div>
-      </button>
+      </UICard>
     );
   }
 
@@ -118,26 +96,21 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
     <button
       type="button"
       onClick={() => onClick?.(document.id)}
-      className="group w-full text-left px-4 py-3.5 hover:bg-[var(--bg-surface-2)]/65 flex items-center justify-between gap-3 sm:gap-4 transition-[background-color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-inset"
+      className="group flex w-full items-center justify-between gap-3 px-card-ui py-3 text-left transition-colors duration-fast hover:bg-ink/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-strong"
     >
-      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-        <div
-          aria-hidden="true"
-          className={`w-10 h-10 rounded-[var(--r-md)] border flex items-center justify-center shrink-0 ${visual.badge}`}
-        >
-          <FileText size={18} />
+      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+        <div className="grid size-9 shrink-0 place-items-center rounded-ui-control bg-surface-2 text-ink-2">
+          <Icons.Document size={18} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-sm sm:text-[15px] text-[var(--ink-1)] group-hover:text-[var(--primary)] truncate transition-[color] duration-140">
+          <p className="truncate text-ui-headline text-ink group-hover:text-accent-strong">
             {document.title}
           </p>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--ink-3)] mt-0.5 min-w-0">
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-ui-caption text-ink-2">
             {document.category && (
               <>
-                <span className="truncate max-w-[180px] text-[var(--ink-2)]">
-                  {document.category}
-                </span>
+                <span className="max-w-44 truncate">{document.category}</span>
                 <span aria-hidden="true">·</span>
               </>
             )}
@@ -147,7 +120,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
                 <span className="hidden sm:inline" aria-hidden="true">
                   ·
                 </span>
-                <span className="hidden sm:inline shrink-0 tabular-nums">
+                <span className="hidden shrink-0 tabular-nums sm:inline">
                   {document.date}
                 </span>
               </>
@@ -155,32 +128,31 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
           </div>
 
           {document.chunkText && (
-            <p className="text-xs text-[var(--ink-3)] mt-1.5 line-clamp-2 leading-relaxed">
+            <p className="mt-1 line-clamp-2 text-ui-caption text-ink-2">
               {document.chunkText}
             </p>
           )}
         </div>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
-        <span
-          className={`hidden sm:inline-flex px-2 py-0.5 rounded-[var(--r-sm)] border text-[11px] font-semibold tracking-wide ${visual.badge}`}
-        >
-          {visual.label}
-        </span>
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="hidden sm:block">
+          <Badge tone={visual.tone} dot={false}>
+            {visual.label}
+          </Badge>
+        </div>
 
         <span
           aria-label={`${formattedDownloads} lượt tải`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-2)] tabular-nums min-w-[3.25rem] justify-end"
+          className="inline-flex min-w-12 items-center justify-end gap-1 text-ui-caption tabular-nums text-ink-2"
         >
-          <Download size={13} className="text-[var(--ink-3)]" aria-hidden="true" />
+          <Icons.Download size={14} className="text-ink-2" />
           {formattedDownloads}
         </span>
 
-        <ArrowUpRight
+        <Icons.ArrowUpRight
           size={16}
-          aria-hidden="true"
-          className="hidden sm:block text-[var(--ink-3)] opacity-40 group-hover:opacity-100 group-hover:text-[var(--primary)] transition-[opacity,color] duration-140"
+          className="hidden text-ink-3 transition-colors duration-fast group-hover:text-ink sm:block"
         />
       </div>
     </button>

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Checkbox } from "@/components/lg";
 import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
 import type { Activity, CreateActivityDTO } from "@features/activity/types";
 
@@ -21,7 +22,6 @@ const EMPTY_FORM: CreateActivityDTO = {
   isMandatory: false,
 };
 
-// Format ISO string to local YYYY-MM-DDTHH:mm so editing preserves user's timezone
 const toLocalInputValue = (iso: string | null | undefined) => {
   if (!iso) return "";
   const d = new Date(iso);
@@ -106,7 +106,10 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
   return (
     <form id="activity-form" onSubmit={handleSubmit} className="space-y-4">
       {formError && (
-        <div role="alert" className="alert alert-danger text-xs font-medium">
+        <div
+          role="alert"
+          className="rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+        >
           {formError}
         </div>
       )}
@@ -137,7 +140,7 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
         )}
       </FormField>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <FormField label="Thời gian bắt đầu">
           {(fieldProps) => (
             <Input
@@ -172,7 +175,7 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
         )}
       </FormField>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <FormField label="Địa điểm">
           {(fieldProps) => (
             <Input
@@ -207,22 +210,22 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
         </FormField>
       </div>
 
-      <label className="flex items-center gap-3 cursor-pointer select-none py-3 px-3.5 rounded-[var(--r-lg)] border border-[var(--rule)] bg-[var(--bg-surface-2)]/60 hover:bg-[var(--bg-surface-2)] transition-[background-color] duration-140">
-        <input
-          type="checkbox"
+      <div className="rounded-ui-card bg-surface-2 px-3.5 py-3">
+        <Checkbox
           checked={form.isMandatory}
-          onChange={(e) => set("isMandatory", e.target.checked)}
-          className="w-4 h-4 accent-[var(--primary-solid)] rounded shrink-0"
+          onChange={(checked) => set("isMandatory", checked)}
+          label={
+            <span>
+              <span className="block text-ui-headline text-ink">
+                Hoạt động bắt buộc
+              </span>
+              <span className="block text-ui-caption text-ink-2">
+                Tất cả thành viên bắt buộc phải tham gia
+              </span>
+            </span>
+          }
         />
-        <div>
-          <span className="block text-sm font-semibold text-[var(--ink-1)]">
-            Hoạt động bắt buộc
-          </span>
-          <span className="block text-xs text-[var(--ink-3)]">
-            Tất cả thành viên bắt buộc phải tham gia
-          </span>
-        </div>
-      </label>
+      </div>
     </form>
   );
 };

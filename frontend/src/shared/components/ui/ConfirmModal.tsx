@@ -1,6 +1,5 @@
 import React from "react";
-import { AlertTriangle, Info, Trash2 } from "lucide-react";
-import { Modal } from "./Modal";
+import { Dialog } from "@/components/lg";
 import { Button } from "./Button";
 
 export interface ConfirmModalProps {
@@ -26,23 +25,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   variant = "danger",
   isLoading = false,
 }) => {
-  const iconWrapClass =
-    variant === "danger"
-      ? "bg-[var(--red-fill)] border-[var(--red-border)] text-[var(--red-text)]"
-      : variant === "warning"
-        ? "bg-[var(--amber-fill)] border-[var(--amber-border)] text-[var(--amber-text)]"
-        : "bg-[var(--primary-fill)] border-[var(--primary-border)] text-[var(--primary-text)]";
-
   return (
-    <Modal
-      isOpen={isOpen}
+    <Dialog
+      open={isOpen}
       onClose={isLoading ? () => {} : onClose}
-      closeOnBackdrop={!isLoading}
-      size="sm"
-      zIndexClass="z-[550]"
       title={title}
-      footer={
-        <div className="flex items-center justify-end gap-2">
+      description={description}
+      actions={
+        <>
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
             {cancelText}
           </Button>
@@ -54,26 +44,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           >
             {confirmText}
           </Button>
-        </div>
+        </>
       }
-    >
-      <div className="flex items-start gap-3">
-        <div
-          className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${iconWrapClass}`}
-          aria-hidden="true"
-        >
-          {variant === "danger" ? (
-            <Trash2 className="w-4 h-4" />
-          ) : variant === "warning" ? (
-            <AlertTriangle className="w-4 h-4" />
-          ) : (
-            <Info className="w-4 h-4" />
-          )}
-        </div>
-        <div className="text-sm text-[var(--ink-2)] leading-relaxed min-w-0 flex-1">
-          {description}
-        </div>
-      </div>
-    </Modal>
+    />
   );
 };

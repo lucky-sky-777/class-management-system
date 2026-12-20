@@ -27,17 +27,17 @@ export const ClassDiagramMinimap = ({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onClick={(e) => e.stopPropagation()}
-      className="popover-surface origin-bottom-right absolute bottom-3 right-3 z-10 w-32 sm:w-40 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[var(--r-lg)] shadow-[var(--shadow-lg)] overflow-hidden cursor-move select-none"
+      className="absolute right-3 bottom-3 z-raised w-32 cursor-move select-none overflow-hidden rounded-ui-control bg-surface shadow-elev-2 sm:w-40"
       style={{ touchAction: "none" }}
     >
       <img
         src={minimapImg}
         alt="Bản xem trước sơ đồ lớp"
-        className="block w-full h-auto opacity-75 bg-[var(--bg-paper)]"
+        className="block h-auto w-full bg-canvas-subtle opacity-75"
       />
       <div
         ref={viewBoxRef}
-        className="absolute outline outline-[1.5px] outline-[var(--primary)] bg-[var(--primary)]/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.32)] pointer-events-none"
+        className="pointer-events-none absolute bg-accent/10 shadow-[0_0_0_9999px_var(--lg-scrim)] outline outline-1 outline-accent-strong" // lg-audit-ignore: minimap viewport mask
       />
     </div>
   );

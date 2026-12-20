@@ -1,5 +1,6 @@
 import React from "react";
-import { ExternalLink, Loader2, Maximize2, RefreshCw } from "lucide-react";
+import { Icons, SegmentedControl } from "@/components/lg";
+import { Button } from "@shared/components/ui";
 import type { OfficeViewerEngine } from "@/features/document/utils/documentPreviewUtils";
 
 interface OfficeViewerPaneProps {
@@ -37,35 +38,19 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
     activeEngine === "office" ? "google" : "office";
 
   return (
-    <div className="w-full h-full relative flex flex-col bg-[var(--bg-surface)] rounded-[var(--r-lg)] overflow-hidden border border-[var(--rule)]">
+    <div className="relative flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
       {mode === "inline" && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--rule)] bg-[var(--bg-surface-2)]">
-          <div className="inline-flex items-center bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-sm)] p-0.5 text-xs font-semibold">
-            <button
-              type="button"
-              aria-pressed={activeEngine === "office"}
-              onClick={() => onSwitchEngine("office")}
-              className={`px-2 py-1 rounded-[var(--r-xs)] transition-[background-color,color] duration-140 ${
-                activeEngine === "office"
-                  ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                  : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-              }`}
-            >
-              Office
-            </button>
-            <button
-              type="button"
-              aria-pressed={activeEngine === "google"}
-              onClick={() => onSwitchEngine("google")}
-              className={`px-2 py-1 rounded-[var(--r-xs)] transition-[background-color,color] duration-140 ${
-                activeEngine === "google"
-                  ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                  : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-              }`}
-            >
-              Google
-            </button>
-          </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-2 px-3 py-2">
+          <SegmentedControl
+            aria-label="Trình xem Office"
+            size="sm"
+            value={activeEngine}
+            onChange={onSwitchEngine}
+            options={[
+              { value: "office", label: "Office" },
+              { value: "google", label: "Google" },
+            ]}
+          />
 
           <div className="flex items-center gap-1.5">
             <button
@@ -73,48 +58,48 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
               onClick={onReload}
               aria-label="Tải lại bản xem trước"
               title="Tải lại bản xem trước"
-              className="p-1.5 rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] transition-[background-color,color] duration-140"
+              className="lg-toolbar__btn lg-hit"
             >
-              <RefreshCw size={14} aria-hidden="true" />
+              <Icons.Refresh size={16} />
             </button>
 
             {officeExternalUrl && (
-              <a
+              <a // lg-audit-ignore: external dynamic presigned viewer URL
                 href={officeExternalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 aria-label="Mở trong tab mới"
                 title="Mở trong tab mới"
-                className="p-1.5 rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] transition-[background-color,color] duration-140"
+                className="lg-toolbar__btn lg-hit"
               >
-                <ExternalLink size={14} aria-hidden="true" />
+                <Icons.ArrowUpRight size={16} />
               </a>
             )}
 
             {onOpenFullScreen && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="xs"
                 onClick={onOpenFullScreen}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--primary-solid)] hover:bg-[var(--primary-solid-hover)] text-white rounded-[var(--r-sm)] text-xs font-semibold transition-[background-color] duration-140"
+                leftIcon={<Icons.ArrowsPointingOut size={13} />}
               >
-                <Maximize2 size={12} aria-hidden="true" />
                 <span className="hidden sm:inline">Toàn màn hình</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
       )}
 
-      <div className="relative flex-1 min-h-0">
+      <div className="relative min-h-0 flex-1">
         {isIframeLoading && (
           <div
             role="status"
             aria-live="polite"
-            className="absolute inset-0 z-10 bg-[var(--bg-surface)]/92 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 pointer-events-none"
+            className="pointer-events-none absolute inset-0 z-raised flex flex-col items-center justify-center gap-3 bg-surface/90 text-ink-2"
           >
-            <Loader2 className="animate-spin text-[var(--primary)]" size={28} aria-hidden="true" />
-            <p className="text-xs sm:text-sm font-medium text-[var(--ink-2)] text-center px-4">
+            <Icons.Refresh size={22} className="animate-spin" />
+            <p className="px-4 text-center text-ui-callout">
               Đang tải bản xem trước qua{" "}
               {activeEngine === "office" ? "Office Online" : "Google Viewer"}…
             </p>
@@ -122,33 +107,25 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
         )}
 
         {showSlowHint && isIframeLoading && (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-24px)] max-w-xl bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[var(--r-lg)] px-4 py-2.5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-[var(--ink-2)]">
+          <div className="absolute bottom-3 left-1/2 z-sticky flex w-full max-w-xl -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-ui-card bg-surface px-4 py-2.5 shadow-elev-2">
+            <span className="text-ui-caption text-ink-2">
               Bản xem trước tải hơi lâu. Bạn có thể chuyển trình xem khác:
             </span>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="xs"
                 onClick={() => onSwitchEngine(alternateEngine)}
-                className="px-2.5 py-1 rounded-[var(--r-sm)] bg-[var(--primary-solid)] text-white text-xs font-semibold hover:bg-[var(--primary-solid-hover)]"
               >
                 Dùng {alternateEngine === "google" ? "Google Viewer" : "Office Online"}
-              </button>
-              <button
-                type="button"
-                onClick={onReload}
-                className="px-2.5 py-1 rounded-[var(--r-sm)] bg-[var(--bg-surface-2)] text-[var(--ink-1)] border border-[var(--rule)] text-xs font-medium"
-              >
+              </Button>
+              <Button variant="outline" size="xs" onClick={onReload}>
                 Tải lại
-              </button>
+              </Button>
               {onDownload && (
-                <button
-                  type="button"
-                  onClick={onDownload}
-                  className="px-2.5 py-1 rounded-[var(--r-sm)] bg-[var(--bg-surface-2)] text-[var(--ink-1)] border border-[var(--rule)] text-xs font-medium"
-                >
+                <Button variant="outline" size="xs" onClick={onDownload}>
                   Tải xuống
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -158,7 +135,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
           key={iframeKey}
           src={officeViewerUrl}
           title={fileName}
-          className="w-full h-full border-0 bg-white"
+          className="size-full border-0 bg-canvas"
           onLoad={onIframeLoad}
         />
       </div>

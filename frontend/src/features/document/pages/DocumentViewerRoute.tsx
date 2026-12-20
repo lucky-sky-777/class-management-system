@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { FileQuestion } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { Button, EmptyState } from "@shared/components/ui";
 
@@ -17,9 +17,9 @@ export const DocumentViewerRoute = () => {
 
   if (!documentId) {
     return (
-      <div className="min-h-screen min-h-dvh flex items-center justify-center p-6 bg-[var(--bg-paper)]">
+      <div className="flex min-h-dvh items-center justify-center bg-canvas-subtle p-6">
         <EmptyState
-          icon={<FileQuestion size={24} />}
+          icon={<Icons.Document size={22} />}
           title="Không tìm thấy tài liệu"
           description="Đường dẫn tài liệu không hợp lệ hoặc đã thiếu mã định danh."
           action={

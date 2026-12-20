@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Icons, usePrefersReducedMotion } from "@/components/lg";
+import { cn } from "@/lib/cn";
 
-// Ref-counted body scroll lock & topmost modal stack so nested modals work safely
 let lockCount = 0;
 const modalStack: string[] = [];
 
@@ -25,10 +26,10 @@ function unlockBodyScroll() {
 export type ModalSize = "sm" | "md" | "lg" | "xl";
 
 const SIZE_CLASSES: Record<ModalSize, string> = {
-  sm: "max-w-sm",
+  sm: "max-w-md",
   md: "max-w-lg",
-  lg: "max-w-2xl",
-  xl: "max-w-4xl",
+  lg: "max-w-text",
+  xl: "max-w-content",
 };
 
 export interface ModalProps {
@@ -56,13 +57,15 @@ export const Modal: React.FC<ModalProps> = ({
   mobileSheet = false,
   closeOnBackdrop = true,
   showCloseButton = true,
-  zIndexClass = "z-[500]",
+  zIndexClass = "z-modal",
 }) => {
   const titleId = useId();
   const instanceId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const reduce = usePrefersReducedMotion();
+
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
@@ -83,7 +86,6 @@ export const Modal: React.FC<ModalProps> = ({
 
     window.addEventListener("keydown", handleKeyDown);
 
-    // Move focus into dialog if focus isn't already inside
     requestAnimationFrame(() => {
       if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) {
         const autoFocusTarget = dialogRef.current.querySelector<HTMLElement>(
@@ -104,80 +106,86 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen, instanceId]);
 
-  if (!isOpen) return null;
+  if (typeof document === "undefined") return null;
 
-  const modalContent = (
-    <div
-      className={[
-        "fixed inset-0 flex justify-center",
-        mobileSheet ? "items-end sm:items-center sm:p-6" : "items-center p-4 sm:p-6",
-        zIndexClass,
-      ].join(" ")}
-    >
-      {/* Backdrop */}
-      <div
-        className="modal-backdrop absolute inset-0 bg-[var(--bg-overlay)] backdrop-blur-[2px]"
-        onClick={closeOnBackdrop ? onClose : undefined}
-        aria-hidden="true"
-      />
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          data-density="product"
+          className={cn(
+            "lg-root fixed inset-0 flex justify-center",
+            mobileSheet
+              ? "items-end sm:items-center sm:p-6"
+              : "items-center p-4 sm:p-6",
+            zIndexClass,
+          )}
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-scrim"
+            onClick={closeOnBackdrop ? onClose : undefined}
+            aria-hidden="true"
+          />
 
-      {/* Dialog Surface */}
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        tabIndex={-1}
-        className={[
-          "modal-surface relative flex flex-col w-full bg-[var(--bg-surface)] border border-[var(--rule-md)] shadow-[var(--shadow-lg)] overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] overscroll-contain",
-          SIZE_CLASSES[size],
-          mobileSheet
-            ? "max-h-[92dvh] rounded-t-2xl sm:rounded-2xl"
-            : "max-h-[90dvh] rounded-2xl",
-        ].join(" ")}
-      >
-        {(title || showCloseButton) && (
-          <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--rule)] shrink-0 bg-[var(--bg-surface)]">
-            <div className="min-w-0 flex-1">
-              {title && (
-                <div
-                  id={titleId}
-                  className="text-base font-bold text-[var(--ink-1)] leading-snug break-words"
-                >
-                  {title}
-                </div>
-              )}
-              {subtitle && (
-                <p className="text-xs text-[var(--ink-3)] mt-0.5 leading-snug">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            {showCloseButton && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 -mr-1 -mt-0.5 rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-[background-color,color,transform] duration-150 active:scale-[0.95] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                aria-label="Đóng"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
+          <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            tabIndex={-1}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+            transition={{ type: "spring", duration: 0.4, bounce: 0.16 }}
+            className={cn(
+              "relative flex w-full flex-col overflow-hidden bg-surface shadow-elev-3 outline-none",
+              SIZE_CLASSES[size],
+              mobileSheet
+                ? "max-h-dvh rounded-t-ui-window sm:max-h-[90dvh] sm:rounded-ui-window"
+                : "max-h-[90dvh] rounded-ui-window",
             )}
-          </div>
-        )}
+          >
+            {(title || showCloseButton) && (
+              <div className="flex shrink-0 items-start justify-between gap-3 px-6 pt-5 pb-3">
+                <div className="min-w-0 flex-1">
+                  {title && (
+                    <h2 id={titleId} className="break-words text-ui-title-2 text-ink">
+                      {title}
+                    </h2>
+                  )}
+                  {subtitle && (
+                    <p className="mt-1 text-ui-callout text-ink-2">{subtitle}</p>
+                  )}
+                </div>
+                {showCloseButton && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="lg-toolbar__btn lg-hit lg-press -mr-1.5 -mt-1 shrink-0"
+                    aria-label="Đóng"
+                  >
+                    <Icons.X size={18} />
+                  </button>
+                )}
+              </div>
+            )}
 
-        <div className="overflow-y-auto px-5 py-4 custom-scrollbar overscroll-contain flex-1 min-h-0">
-          {children}
+            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-2">
+              {children}
+            </div>
+
+            {footer && (
+              <div className="pb-safe shrink-0 px-6 pt-4 pb-5 sm:pb-5">
+                {footer}
+              </div>
+            )}
+          </motion.div>
         </div>
-
-        {footer && (
-          <div className="px-5 py-3.5 border-t border-[var(--rule)] shrink-0 bg-[var(--bg-surface-2)] pb-safe sm:pb-3.5">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+      )}
+    </AnimatePresence>,
+    document.body,
   );
-
-  return createPortal(modalContent, document.body);
 };

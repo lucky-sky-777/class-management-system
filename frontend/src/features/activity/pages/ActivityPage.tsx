@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { Icons, UICard, UISectionHeader } from "@/components/lg";
 import { useParams } from "react-router-dom";
-import { Calendar, Plus } from "lucide-react";
 import { useActivity } from "@features/activity/hooks/useActivity";
 import { useSummary } from "@features/activity/hooks/useSummary.ts";
 import { ActivityCard } from "@features/activity/components/ActivityCard";
@@ -57,7 +57,7 @@ export const ActivityPage: React.FC = () => {
 
   const tabs: TabItem<TabKey>[] = useMemo(
     () => [
-      { id: "ACTIVITIES", label: "Danh sách hoạt động", count: activities.length },
+      { id: "ACTIVITIES", label: "Hoạt động", count: activities.length },
       { id: "SUMMARY", label: "Thống kê rèn luyện" },
     ],
     [activities.length],
@@ -108,35 +108,28 @@ export const ActivityPage: React.FC = () => {
   const activeError = activeTab === "ACTIVITIES" ? actError : sumError;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--rule)]">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
-            Hoạt động lớp học
-          </h1>
-          <p className="text-sm text-[var(--ink-3)] mt-1">
-            Theo dõi sự kiện, đăng ký tham gia và điểm rèn luyện tích lũy.
-          </p>
-        </div>
-
-        {isAdminOrOwner && (
-          <Button
-            variant="primary"
-            size="md"
-            onClick={handleOpenCreate}
-            leftIcon={<Plus size={16} aria-hidden="true" />}
-          >
-            Tạo hoạt động
-          </Button>
-        )}
-      </div>
+    <div className="space-y-6">
+      <UISectionHeader
+        title="Hoạt động lớp học"
+        description="Theo dõi sự kiện, đăng ký tham gia và điểm rèn luyện tích lũy."
+        action={
+          isAdminOrOwner ? (
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handleOpenCreate}
+              leftIcon={<Icons.Plus size={16} />}
+            >
+              Tạo hoạt động
+            </Button>
+          ) : undefined
+        }
+      />
 
       <Tabs
         items={tabs}
         value={activeTab}
         onChange={setActiveTab}
-        variant="underline"
         ariaLabel="Chế độ xem hoạt động"
       />
 
@@ -148,43 +141,42 @@ export const ActivityPage: React.FC = () => {
             <div
               role="status"
               aria-label="Đang tải danh sách hoạt động…"
-              className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+              className="grid grid-cols-1 gap-app-gap lg:grid-cols-2"
             >
               {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] p-5 space-y-4"
-                >
+                <UICard key={i} className="space-y-4">
                   <Skeleton className="h-5 w-2/3" />
                   <Skeleton className="h-4 w-full" />
                   <Skeleton className="h-4 w-1/2" />
-                </div>
+                </UICard>
               ))}
             </div>
           ) : activities.length === 0 ? (
-            <EmptyState
-              icon={<Calendar size={22} />}
-              title="Chưa có hoạt động nào"
-              description={
-                isAdminOrOwner
-                  ? "Tạo hoạt động mới để các thành viên đăng ký và tích lũy điểm rèn luyện."
-                  : "Hiện chưa có hoạt động nào diễn ra trong lớp."
-              }
-              action={
-                isAdminOrOwner ? (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleOpenCreate}
-                    leftIcon={<Plus size={15} aria-hidden="true" />}
-                  >
-                    Tạo hoạt động
-                  </Button>
-                ) : undefined
-              }
-            />
+            <UICard>
+              <EmptyState
+                icon={<Icons.Calendar size={22} />}
+                title="Chưa có hoạt động nào"
+                description={
+                  isAdminOrOwner
+                    ? "Tạo hoạt động mới để các thành viên đăng ký và tích lũy điểm rèn luyện."
+                    : "Hiện chưa có hoạt động nào diễn ra trong lớp."
+                }
+                action={
+                  isAdminOrOwner ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleOpenCreate}
+                      leftIcon={<Icons.Plus size={15} />}
+                    >
+                      Tạo hoạt động
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </UICard>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-2">
               {activities.map((act) => (
                 <ActivityCard
                   key={act.id}
@@ -201,11 +193,10 @@ export const ActivityPage: React.FC = () => {
       )}
 
       {activeTab === "SUMMARY" && (
-        <div
-          role="tabpanel"
-          className="rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] p-4 sm:p-6"
-        >
-          <SummaryTable summaries={summaries} isLoading={sumLoading} />
+        <div role="tabpanel">
+          <UICard as="div" padded={false} className="overflow-hidden">
+            <SummaryTable summaries={summaries} isLoading={sumLoading} />
+          </UICard>
         </div>
       )}
 
@@ -234,7 +225,7 @@ export const ActivityPage: React.FC = () => {
         description={
           <>
             Bạn có chắc chắn muốn xóa hoạt động{" "}
-            <strong className="text-[var(--ink-1)]">
+            <strong className="font-medium text-ink">
               “{deletingActivity?.name}”
             </strong>{" "}
             không?

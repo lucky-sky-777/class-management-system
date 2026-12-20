@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/lib/cn";
 import { Avatar } from "@shared/components/ui";
 import type { StudentSeat } from "@features/class-diagram/types";
 
@@ -10,10 +11,10 @@ interface SeatProps {
 }
 
 const STATUS_META: Record<string, { color: string; label: string }> = {
-  present: { color: "bg-[var(--green)]", label: "Có mặt" },
-  absent_excused: { color: "bg-[var(--amber)]", label: "Vắng có phép" },
-  absent_unexcused: { color: "bg-[var(--red)]", label: "Vắng không phép" },
-  late: { color: "bg-[var(--violet)]", label: "Đi trễ" },
+  present: { color: "bg-success", label: "Có mặt" },
+  absent_excused: { color: "bg-warning", label: "Vắng có phép" },
+  absent_unexcused: { color: "bg-danger", label: "Vắng không phép" },
+  late: { color: "bg-info", label: "Đi trễ" },
 };
 
 const SeatBase = ({
@@ -33,27 +34,24 @@ const SeatBase = ({
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={Boolean(isSelected)}
-      className={[
-        "relative w-16 h-20 md:w-20 md:h-24 rounded-[var(--r-lg)] flex flex-col items-center justify-center p-1 cursor-pointer",
-        "transition-[transform,border-color,background-color,box-shadow] duration-150 ease-[var(--ease-out)] active:scale-[0.96]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
-        isTeacherView ? "rotate-180" : "",
+      className={cn(
+        "lg-press relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-ui-control p-1 md:h-24 md:w-20",
+        isTeacherView && "rotate-180",
         isSelected
-          ? "scale-[1.06] z-20 bg-[var(--primary-fill)] border-2 border-[var(--primary)] ring-4 ring-[var(--primary-border)] shadow-[var(--shadow-md)]"
+          ? "z-raised scale-105 bg-accent/10 ring-2 ring-accent-strong"
           : student
-            ? "border border-[var(--rule-md)] bg-[var(--bg-surface)] hover:border-[var(--primary)] shadow-[var(--shadow-xs)]"
-            : "border border-dashed border-[var(--rule-md)] bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)]",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+            ? "bg-surface shadow-hairline hover:ring-1 hover:ring-accent-strong"
+            : "border border-dashed border-hairline-strong bg-surface-2 hover:bg-surface-3",
+      )}
     >
       {student ? (
         <>
           <span
             aria-hidden="true"
-            className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full border border-[var(--bg-surface)] z-10 ${
-              statusInfo?.color ?? "bg-[var(--ink-4)]"
-            }`}
+            className={cn(
+              "absolute top-1.5 right-1.5 z-raised size-2 rounded-pill ring-1 ring-surface",
+              statusInfo?.color ?? "bg-ink-4",
+            )}
           />
           <Avatar
             src={student.avatarUrl ?? undefined}
@@ -61,12 +59,12 @@ const SeatBase = ({
             size="sm"
             className="mb-1"
           />
-          <span className="text-[10px] font-semibold text-[var(--ink-1)] text-center leading-tight line-clamp-2 w-full px-0.5 break-words">
+          <span className="line-clamp-2 w-full break-words px-0.5 text-center text-ui-caption leading-tight text-ink">
             {student.name}
           </span>
         </>
       ) : (
-        <span className="text-[var(--ink-3)] text-xl font-light" aria-hidden="true">
+        <span className="text-ui-title-2 text-ink-3" aria-hidden="true">
           +
         </span>
       )}

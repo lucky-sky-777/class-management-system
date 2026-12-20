@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { GraduationCap, Users, X } from "lucide-react";
+import { Icons, UICard } from "@/components/lg";
 import { Avatar, Badge } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
 import {
@@ -33,19 +33,22 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
   };
 
   return (
-    <article className="hover-lift bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] p-5 flex flex-col justify-between gap-4 relative">
+    <UICard
+      as="article"
+      className="relative flex flex-col justify-between gap-4 transition-shadow duration-fast hover:shadow-elev-2"
+    >
       <button
         type="button"
         onClick={() => onDismiss(user.id)}
         aria-label={`Ẩn gợi ý ${displayName}`}
         title="Ẩn gợi ý này"
-        className="absolute top-3 right-3 p-1.5 text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] rounded-full transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+        className="lg-toolbar__btn lg-hit absolute top-3 right-3 text-ink-2"
       >
-        <X size={15} aria-hidden="true" />
+        <Icons.X size={16} />
       </button>
 
-      <div className="space-y-3.5 min-w-0">
-        <div className="flex items-start gap-3 pr-7 min-w-0">
+      <div className="min-w-0 space-y-3">
+        <div className="flex min-w-0 items-start gap-3 pr-8">
           <Avatar
             src={user.avatar_url ?? undefined}
             name={displayName}
@@ -53,29 +56,25 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
             onClick={handleNavigateProfile}
           />
           <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleNavigateProfile}
-                className="text-left font-semibold text-[15px] text-[var(--ink-1)] hover:text-[var(--primary)] transition-[color] duration-140 truncate max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded-[var(--r-xs)]"
+                className="max-w-full truncate text-left text-ui-title-3 text-ink hover:text-accent-strong"
               >
                 {displayName}
               </button>
               {match_percent > 0 && (
-                <Badge variant="honor" className="tabular-nums">
+                <Badge variant="neutral" className="tabular-nums">
                   {match_percent}% phù hợp
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-[var(--ink-3)] truncate">@{user.username}</p>
+            <p className="truncate text-ui-caption text-ink-2">@{user.username}</p>
 
             {(user.major || user.school) && (
-              <p className="pt-0.5 flex items-center gap-1.5 text-xs text-[var(--ink-2)] min-w-0">
-                <GraduationCap
-                  size={13}
-                  className="shrink-0 text-[var(--ink-3)]"
-                  aria-hidden="true"
-                />
+              <p className="flex min-w-0 items-center gap-1.5 pt-0.5 text-ui-caption text-ink-2">
+                <Icons.AcademicCap size={14} className="shrink-0 text-ink-2" />
                 <span className="truncate">
                   {[user.major, user.school].filter(Boolean).join(" · ")}
                 </span>
@@ -93,7 +92,7 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
                   idx === 0 && isFollower
                     ? "warning"
                     : idx === 0
-                      ? "primary"
+                      ? "info"
                       : "neutral"
                 }
               >
@@ -104,18 +103,18 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
         )}
       </div>
 
-      <div className="pt-3 border-t border-[var(--rule)] flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-t border-hairline pt-3">
         {mutual_friend_count > 0 ? (
           <button
             type="button"
             onClick={() => onOpenMutualFriends(user.id, displayName)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-2)] hover:text-[var(--primary)] transition-[color] duration-140 rounded-[var(--r-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="inline-flex items-center gap-1.5 text-ui-caption text-ink-2 hover:text-accent-strong"
           >
-            <Users size={13} aria-hidden="true" />
+            <Icons.Users size={14} />
             <span className="tabular-nums">{mutual_friend_count} bạn chung</span>
           </button>
         ) : (
-          <span className="text-xs text-[var(--ink-3)]">Gợi ý kết nối</span>
+          <span className="text-ui-caption text-ink-2">Gợi ý kết nối</span>
         )}
 
         <FriendshipButton
@@ -126,6 +125,6 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
           size="sm"
         />
       </div>
-    </article>
+    </UICard>
   );
 };

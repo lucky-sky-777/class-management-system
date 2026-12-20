@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { AlertTriangle, Calendar } from "lucide-react";
+import { Icons, UISectionHeader } from "@/components/lg";
 import { useEmulation } from "@features/emulation/hooks/useEmulation";
 import { RankingTable } from "@features/emulation/components/RankingTable";
 import { HistoryTable } from "@features/emulation/components/HistoryTable";
@@ -50,7 +50,6 @@ export const Emulation = () => {
   const [groupToDelete, setGroupToDelete] = useState<number | null>(null);
   const [isDeletingGroup, setIsDeletingGroup] = useState(false);
 
-  // Derive valid selected group so deleting or differing backend IDs never leave an orphaned selection
   const selectedGroup = useMemo(() => {
     if (selectedTeamState !== null) {
       const match = groups.find((g) => g.id === selectedTeamState);
@@ -135,22 +134,14 @@ export const Emulation = () => {
   };
 
   return (
-    <div className="space-y-6 pb-16 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--rule)]">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
-            Thi đua lớp học
-          </h1>
-          <p className="text-sm text-[var(--ink-3)] mt-1">
-            Theo dõi điểm cộng trừ theo tổ và bảng xếp hạng tuần, tháng.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
-          <Calendar size={16} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+    <div className="space-y-6">
+      <UISectionHeader
+        title="Thi đua lớp học"
+        description="Theo dõi điểm cộng trừ theo tổ và bảng xếp hạng tuần, tháng."
+        action={
           <Select
             aria-label="Chọn tuần học"
-            wrapperClassName="flex-1 sm:w-72 min-w-0"
+            wrapperClassName="w-full sm:w-72 shrink-0"
             value={filters.startDate}
             onChange={(e) => {
               const selected = (weeks as WeekItem[]).find(
@@ -163,7 +154,6 @@ export const Emulation = () => {
                 });
               }
             }}
-            className="py-2 text-xs sm:text-sm font-medium truncate"
           >
             {(weeks as WeekItem[]).map((w) => (
               <option key={w.week} value={w.start_at}>
@@ -172,10 +162,10 @@ export const Emulation = () => {
               </option>
             ))}
           </Select>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+      <div className="grid grid-cols-1 items-start gap-app-gap lg:grid-cols-4">
         <div className="lg:col-span-1">
           <GroupSidebar
             classId={classId!}
@@ -202,7 +192,7 @@ export const Emulation = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-2">
         <RankingTable
           title="Xếp hạng tuần"
           rows={data.weeklyRanking}
@@ -215,7 +205,6 @@ export const Emulation = () => {
         />
       </div>
 
-      {/* Add Point Modal */}
       <Modal
         isOpen={showPointModal}
         onClose={
@@ -289,11 +278,9 @@ export const Emulation = () => {
                     setPointForm((prev) => ({ ...prev, points: val }));
                   }
                 }}
-                className="tabular-nums font-semibold"
+                className="tabular-nums"
                 rightElement={
-                  <span className="text-xs font-semibold text-[var(--ink-3)]">
-                    điểm
-                  </span>
+                  <span className="text-ui-caption text-ink-2">điểm</span>
                 }
                 required
               />
@@ -302,7 +289,6 @@ export const Emulation = () => {
         </form>
       </Modal>
 
-      {/* Delete Group Modal */}
       <Modal
         isOpen={showDeleteModal}
         onClose={
@@ -342,41 +328,34 @@ export const Emulation = () => {
         }
       >
         <div className="space-y-4">
-          <div className="alert alert-danger">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span className="text-xs font-medium leading-relaxed">
+          <div className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text">
+            <Icons.Warning size={16} className="mt-0.5 shrink-0" />
+            <span>
               Hành động này sẽ xóa toàn bộ điểm số của tổ đã chọn vĩnh viễn.
             </span>
           </div>
 
-          <fieldset className="space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
+          <fieldset className="custom-scrollbar max-h-60 space-y-2 overflow-y-auto">
             <legend className="sr-only">Chọn tổ cần xóa</legend>
             {groups.map((group) => {
               const isSelected = groupToDelete === group.id;
               return (
                 <label
                   key={group.id}
-                  className={[
-                    "flex items-center gap-3 p-3 rounded-[var(--r-lg)] border cursor-pointer transition-[background-color,border-color] duration-140",
+                  className={`flex cursor-pointer items-center gap-3 rounded-ui-control px-3 py-2.5 transition-colors duration-fast ${
                     isSelected
-                      ? "border-[var(--red-border)] bg-[var(--red-fill)]"
-                      : "border-[var(--rule)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-2)]",
-                  ].join(" ")}
+                      ? "bg-danger/12 text-danger-text"
+                      : "bg-surface-2 text-ink hover:bg-surface-3"
+                  }`}
                 >
                   <input
                     type="radio"
                     name="groupDelete"
                     checked={isSelected}
                     onChange={() => setGroupToDelete(group.id)}
-                    className="w-4 h-4 accent-[var(--red)] cursor-pointer"
+                    className="size-4 cursor-pointer accent-current"
                   />
-                  <span
-                    className={`text-sm font-semibold ${
-                      isSelected ? "text-[var(--red-text)]" : "text-[var(--ink-1)]"
-                    }`}
-                  >
-                    {group.name}
-                  </span>
+                  <span className="text-ui-body font-medium">{group.name}</span>
                 </label>
               );
             })}

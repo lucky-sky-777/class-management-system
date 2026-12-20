@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CircleX, Check, X, Shield } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Icons } from "@/components/lg";
 import { memberAPI } from "@features/member/api";
 import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
@@ -93,8 +93,8 @@ export const MemberItem = ({
 
   return (
     <>
-      <div className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 px-4 hover:bg-[var(--bg-surface-2)]/60 transition-[background-color] duration-140">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex flex-col justify-between gap-3 px-card-ui py-3 transition-colors duration-fast hover:bg-ink/[0.025] sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar
             src={avatarSrc}
             name={name}
@@ -106,27 +106,27 @@ export const MemberItem = ({
             <button
               type="button"
               onClick={handleOpenProfile}
-              className="text-left text-sm font-semibold text-[var(--ink-1)] hover:text-[var(--primary)] transition-[color] duration-140 truncate block max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded-[var(--r-xs)]"
+              className="block max-w-full truncate text-left text-ui-headline text-ink hover:text-accent-strong"
             >
               {name}
             </button>
 
             <div className="flex flex-wrap items-center gap-1.5">
               {joinedDate && (
-                <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                <span className="text-ui-caption tabular-nums text-ink-2">
                   {isPending ? "Yêu cầu:" : "Tham gia:"} {joinedDate}
                 </span>
               )}
 
               {member.role !== "CLASS_MEMBER" && !isPending && (
-                <Badge variant={member.role === "OWNER" ? "danger" : "primary"}>
+                <Badge variant={member.role === "OWNER" ? "danger" : "info"}>
                   {member.role === "OWNER" ? "Chủ lớp" : "Quản trị viên"}
                 </Badge>
               )}
 
               {Array.isArray(member.permissions) &&
                 member.permissions.map((perm) => (
-                  <Badge key={perm} variant="info">
+                  <Badge key={perm} variant="neutral">
                     {PERMISSION_LABELS[perm] || perm.replace("MANAGE_", "")}
                   </Badge>
                 ))}
@@ -134,7 +134,7 @@ export const MemberItem = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 shrink-0 pl-13 sm:pl-0">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           {!isPending && friendshipStatus && member.userId && (
             <FriendshipButton
               targetUserId={Number(member.userId)}
@@ -148,16 +148,16 @@ export const MemberItem = ({
           )}
 
           {isPending ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={isBusy}
                 onClick={handleApprove}
                 aria-label={`Duyệt ${name}`}
                 title="Duyệt vào lớp"
-                className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] bg-[var(--green-fill)] border border-[var(--green-border)] text-[var(--green-text)] hover:brightness-95 transition-[filter,transform] duration-140 active:scale-[0.95] disabled:opacity-50"
+                className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
               >
-                <Check size={16} aria-hidden="true" />
+                <Icons.Check size={18} />
               </button>
               <button
                 type="button"
@@ -165,9 +165,9 @@ export const MemberItem = ({
                 onClick={() => setIsRejectOpen(true)}
                 aria-label={`Từ chối ${name}`}
                 title="Từ chối yêu cầu"
-                className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] bg-[var(--red-fill)] border border-[var(--red-border)] text-[var(--red-text)] hover:brightness-95 transition-[filter,transform] duration-140 active:scale-[0.95] disabled:opacity-50"
+                className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
               >
-                <X size={16} aria-hidden="true" />
+                <Icons.X size={18} />
               </button>
             </div>
           ) : canManage ? (
@@ -177,18 +177,18 @@ export const MemberItem = ({
                 onClick={() => onManagePermissions?.(member)}
                 aria-label={`Phân quyền cho ${name}`}
                 title="Phân quyền chi tiết"
-                className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--primary)] hover:bg-[var(--primary-fill)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
               >
-                <Shield size={16} aria-hidden="true" />
+                <Icons.Shield size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => onKick?.(member.userId)}
                 aria-label={`Xóa ${name} khỏi lớp`}
                 title="Mời ra khỏi lớp"
-                className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text"
               >
-                <CircleX size={16} aria-hidden="true" />
+                <Icons.Error size={16} />
               </button>
             </div>
           ) : null}
@@ -205,7 +205,7 @@ export const MemberItem = ({
         description={
           <>
             Bạn có chắc chắn muốn từ chối yêu cầu tham gia lớp của{" "}
-            <strong className="text-[var(--ink-1)]">{name}</strong> không?
+            <strong className="font-medium text-ink">{name}</strong> không?
           </>
         }
         confirmText="Từ chối"

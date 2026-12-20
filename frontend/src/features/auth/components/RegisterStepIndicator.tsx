@@ -1,5 +1,6 @@
 import React from "react";
-import { Check } from "lucide-react";
+import { Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 
 interface RegisterStepIndicatorProps {
   step: 1 | 2 | 3;
@@ -15,8 +16,8 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
   step,
 }) => {
   return (
-    <nav aria-label="Tiến trình đăng ký" className="w-full max-w-[460px] mb-6">
-      <ol className="flex items-start w-full px-2 sm:px-4">
+    <nav aria-label="Tiến trình đăng ký" className="mb-6 w-full max-w-md">
+      <ol className="flex w-full items-start px-2 sm:px-4">
         {STEPS.map((item, idx) => {
           const isCompleted = step > item.id;
           const isCurrent = step === item.id;
@@ -26,40 +27,37 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
             <React.Fragment key={item.id}>
               <li
                 aria-current={isCurrent ? "step" : undefined}
-                className="flex flex-col items-center shrink-0 min-w-[68px]"
+                className="flex min-w-16 shrink-0 flex-col items-center"
               >
                 <span
-                  className={[
-                    "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold tabular-nums border-2",
-                    "transition-[background-color,border-color,color] duration-200 ease-[var(--ease-out)]",
+                  className={cn(
+                    "grid size-8 place-items-center rounded-pill text-ui-subhead tabular-nums transition-colors duration-fast",
                     isCompleted
-                      ? "bg-[var(--primary-solid)] border-[var(--primary-solid)] text-white"
+                      ? "bg-accent-fill text-accent-ink"
                       : isCurrent
-                        ? "bg-[var(--bg-surface)] border-[var(--primary)] text-[var(--primary)] ring-4 ring-[var(--primary-fill)]"
-                        : "bg-[var(--bg-surface)] border-[var(--rule-md)] text-[var(--ink-3)]",
-                  ].join(" ")}
-                >
-                  {isCompleted ? (
-                    <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-                  ) : (
-                    item.id
+                        ? "bg-surface text-accent-strong ring-1 ring-accent-strong"
+                        : "border border-hairline-strong bg-surface text-ink-2",
                   )}
+                >
+                  {isCompleted ? <Icons.Check size={14} strokeWidth={2.2} /> : item.id}
                 </span>
                 <span
-                  className={`text-xs mt-2 font-semibold whitespace-nowrap ${
-                    isActive ? "text-[var(--ink-1)]" : "text-[var(--ink-3)]"
-                  }`}
+                  className={cn(
+                    "mt-2 whitespace-nowrap text-ui-caption",
+                    isActive ? "text-ink" : "text-ink-2",
+                  )}
                 >
                   {item.label}
                 </span>
               </li>
 
               {idx < STEPS.length - 1 && (
-                <li aria-hidden="true" className="flex-1 mt-[15px]">
+                <li aria-hidden="true" className="mt-4 flex-1 px-2">
                   <div
-                    className={`h-0.5 rounded-full transition-colors duration-200 ${
-                      step > item.id ? "bg-[var(--primary-solid)]" : "bg-[var(--rule-md)]"
-                    }`}
+                    className={cn(
+                      "h-px transition-colors duration-fast",
+                      step > item.id ? "bg-accent-fill" : "bg-hairline-strong",
+                    )}
                   />
                 </li>
               )}

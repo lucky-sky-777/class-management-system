@@ -1,7 +1,8 @@
 import { storage } from "@shared/storages";
 import { useAuthStore } from "@features/auth/hooks/useAuthStore";
 import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
-import { toast } from "react-toastify";
+import { useToastStore } from "@app/store/useToastStore";
+import { ToastType } from "@shared/domain/enums";
 
 export function handler401() {
     storage.remove(AUTH_STORAGE_KEY.TOKEN);
@@ -10,5 +11,5 @@ export function handler401() {
 }
 
 export function handler403(message?: string | null) {
-    toast.error( message || "bạn không có quyền làm việc này.");
+    useToastStore.getState().showToast(message || "Bạn không có quyền thực hiện thao tác này.", ToastType.ERROR);
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Shuffle } from "lucide-react";
+import { Icons, SmartLink, UICard } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { Button, ConfirmModal } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
@@ -47,20 +47,18 @@ export const UnseatedMembersPanel = ({
   };
 
   return (
-    <div className="bg-[var(--primary-fill)] p-3.5 sm:p-4 rounded-[var(--r-xl)] border border-[var(--primary-border)] space-y-3">
-      <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2.5">
+    <UICard as="div" className="space-y-3">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <h2 className="text-xs font-bold text-[var(--primary-text)] uppercase tracking-wider">
-            Danh sách xếp chỗ
-          </h2>
-          <p className="text-xs text-[var(--ink-2)] mt-0.5">
+          <h2 className="text-ui-headline text-ink">Danh sách xếp chỗ</h2>
+          <p className="mt-0.5 text-ui-caption text-ink-2">
             Cần phân tổ trước khi xếp chỗ.{" "}
-            <Link
-              to={`/class/${classId}/emulation`}
-              className="font-semibold text-[var(--primary)] underline hover:opacity-80"
+            <SmartLink
+              href={`/class/${classId}/emulation`}
+              className="font-medium text-accent-strong hover:underline"
             >
               Phân tổ tại đây
-            </Link>
+            </SmartLink>
           </p>
         </div>
 
@@ -68,19 +66,19 @@ export const UnseatedMembersPanel = ({
           variant="outline"
           size="sm"
           onClick={() => setConfirmShuffleOpen(true)}
-          leftIcon={<Shuffle size={14} aria-hidden="true" />}
-          className="self-start xs:self-auto"
+          leftIcon={<Icons.ArrowsUpDown size={14} />}
+          className="self-start sm:self-auto"
         >
           Xếp tự động
         </Button>
       </div>
 
       {unseatedMembers.length === 0 ? (
-        <p className="text-xs text-[var(--ink-3)] py-1">
+        <p className="py-1 text-ui-caption text-ink-2">
           Tất cả thành viên đã được xếp chỗ.
         </p>
       ) : (
-        <div className="flex flex-wrap gap-2 max-h-28 overflow-y-auto pr-1 custom-scrollbar">
+        <div className="custom-scrollbar flex max-h-28 flex-wrap gap-2 overflow-y-auto pr-1">
           {unseatedMembers.map((m) => {
             const isAssigned = assignedIds.has(m.id);
             const isSelected = selectedStudentId === m.id;
@@ -90,15 +88,14 @@ export const UnseatedMembersPanel = ({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectStudent(m.id)}
-                className={[
-                  "px-3 py-1.5 rounded-[var(--r-md)] text-xs font-semibold border",
-                  "transition-[background-color,border-color,color,transform] duration-140 active:scale-[0.96]",
+                className={cn(
+                  "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
                   isSelected
-                    ? "bg-[var(--primary-solid)] text-white border-[var(--primary-solid)]"
+                    ? "bg-accent-fill text-accent-ink"
                     : isAssigned
-                      ? "bg-[var(--bg-surface-2)] text-[var(--ink-3)] border-[var(--rule)]"
-                      : "bg-[var(--bg-surface)] text-[var(--ink-1)] border-[var(--rule-md)] hover:border-[var(--primary)]",
-                ].join(" ")}
+                      ? "bg-surface-2 text-ink-3"
+                      : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                )}
               >
                 {m.name} {isAssigned ? "✓" : ""}
               </button>
@@ -117,6 +114,6 @@ export const UnseatedMembersPanel = ({
         description="Vị trí ngồi hiện tại của cả lớp sẽ được sắp xếp lại ngẫu nhiên theo tổ."
         confirmText="Xếp tự động"
       />
-    </div>
+    </UICard>
   );
 };

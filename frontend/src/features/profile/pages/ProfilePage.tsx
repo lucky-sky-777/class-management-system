@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { FolderKanban, ArrowUpDown, FileText } from "lucide-react";
+import { Icons, UICard, UICardHeader } from "@/components/lg";
 import { useAuth } from "@/features/auth";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
@@ -57,7 +57,7 @@ export const ProfilePage = () => {
 
   if (error || !profile) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16">
+      <div className="mx-auto max-w-md py-16">
         <ErrorState
           title="Không thể tải thông tin hồ sơ"
           message={error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
@@ -68,14 +68,14 @@ export const ProfilePage = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-20">
+    <div className="space-y-app-gap">
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
         onRelationshipChange={updateRelationshipStatusLocal}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 items-start gap-app-gap lg:grid-cols-3">
         <div className="lg:col-span-1">
           <ProfileInfo
             profile={profile}
@@ -84,62 +84,32 @@ export const ProfilePage = () => {
           />
         </div>
 
-        <section
-          aria-labelledby="profile-docs-heading"
-          className="lg:col-span-2 rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-[var(--r-md)] bg-[var(--primary-fill)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0"
-                aria-hidden="true"
-              >
-                <FolderKanban size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h2
-                    id="profile-docs-heading"
-                    className="text-base font-bold text-[var(--ink-1)] tracking-tight truncate"
-                  >
-                    Tài liệu đã đăng
-                  </h2>
-                  <span className="tabular-nums text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] shrink-0">
-                    {sortedDocuments.length}
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--ink-3)] mt-0.5 truncate">
-                  {isOwnProfile
-                    ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
-                    : `Các tài liệu ${profile.name} đã chia sẻ`}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-              <ArrowUpDown
-                size={14}
-                className="text-[var(--ink-3)] shrink-0"
-                aria-hidden="true"
-              />
+        <UICard as="section" className="lg:col-span-2">
+          <UICardHeader
+            title={`Tài liệu đã đăng (${sortedDocuments.length})`}
+            caption={
+              isOwnProfile
+                ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
+                : `Các tài liệu ${profile.name} đã chia sẻ`
+            }
+            action={
               <Select
                 aria-label="Sắp xếp tài liệu"
                 value={sortBy}
                 onChange={(e) =>
                   setSortBy(e.target.value as "newest" | "oldest" | "downloads")
                 }
-                wrapperClassName="w-40"
-                className="py-1.5 text-xs font-semibold"
+                wrapperClassName="w-40 shrink-0"
               >
                 <option value="newest">Mới nhất</option>
                 <option value="oldest">Cũ nhất</option>
                 <option value="downloads">Nhiều lượt tải</option>
               </Select>
-            </div>
-          </div>
+            }
+          />
 
           {sortedDocuments.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2">
               {sortedDocuments.map((doc) => (
                 <ProfileDocumentCard
                   key={doc.id}
@@ -150,17 +120,16 @@ export const ProfilePage = () => {
             </div>
           ) : (
             <EmptyState
-              icon={<FileText size={20} />}
+              icon={<Icons.Document size={22} />}
               title="Chưa có tài liệu nào được đăng"
               description={
                 isOwnProfile
                   ? "Hãy tải tài liệu lên các nhóm học tập để chia sẻ cùng mọi người."
                   : "Người dùng này chưa chia sẻ tài liệu nào."
               }
-              className="border-0 py-10"
             />
           )}
-        </section>
+        </UICard>
       </div>
 
       {selectedFileId !== null && (

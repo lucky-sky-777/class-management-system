@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { GraduationCap, Trash2, Users } from "lucide-react";
+import { Icons, UICard } from "@/components/lg";
 import { Avatar } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
 import type { FriendshipStatusType, SocialUserDto } from "../types";
@@ -34,8 +34,11 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
   };
 
   return (
-    <article className="bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] p-4 hover:border-[var(--rule-md)] transition-[border-color,box-shadow] duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+    <UICard
+      as="article"
+      className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <Avatar
           src={user.avatar_url ?? undefined}
           name={displayName}
@@ -47,19 +50,15 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
           <button
             type="button"
             onClick={handleOpenProfile}
-            className="text-left font-semibold text-[15px] text-[var(--ink-1)] hover:text-[var(--primary)] transition-[color] duration-140 truncate block max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded-[var(--r-xs)]"
+            className="block max-w-full truncate text-left text-ui-title-3 text-ink hover:text-accent-strong"
           >
             {displayName}
           </button>
-          <p className="text-xs text-[var(--ink-3)] truncate">@{user.username}</p>
+          <p className="truncate text-ui-caption text-ink-2">@{user.username}</p>
 
           {(user.major || user.school) && (
-            <p className="pt-0.5 flex items-center gap-1.5 text-xs text-[var(--ink-2)] min-w-0">
-              <GraduationCap
-                size={12}
-                className="shrink-0 text-[var(--ink-3)]"
-                aria-hidden="true"
-              />
+            <p className="flex min-w-0 items-center gap-1.5 pt-0.5 text-ui-caption text-ink-2">
+              <Icons.AcademicCap size={14} className="shrink-0 text-ink-2" />
               <span className="truncate">
                 {[user.major, user.school].filter(Boolean).join(" · ")}
               </span>
@@ -67,26 +66,26 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
           )}
 
           {(mutualCount > 0 || subLabel) && (
-            <div className="flex items-center gap-3 pt-1 flex-wrap">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {mutualCount > 0 && onOpenMutualFriends && (
                 <button
                   type="button"
                   onClick={() => onOpenMutualFriends(user.id, displayName)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-2)] hover:text-[var(--primary)] transition-[color] duration-140 rounded-[var(--r-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  className="inline-flex items-center gap-1 text-ui-caption text-ink-2 hover:text-accent-strong"
                 >
-                  <Users size={12} aria-hidden="true" />
+                  <Icons.Users size={14} />
                   <span className="tabular-nums">{mutualCount} bạn chung</span>
                 </button>
               )}
               {subLabel && (
-                <span className="text-xs text-[var(--ink-3)]">{subLabel}</span>
+                <span className="text-ui-caption text-ink-2">{subLabel}</span>
               )}
             </div>
           )}
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--rule)]">
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-hairline pt-2 sm:border-t-0 sm:pt-0">
         <FriendshipButton
           targetUserId={user.id}
           targetName={displayName}
@@ -101,12 +100,12 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
             disabled={isRemovingFollower}
             aria-label={`Gỡ người theo dõi ${displayName}`}
             title="Gỡ người theo dõi này"
-            className="h-8 w-8 inline-flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] rounded-[var(--r-md)] transition-[background-color,color] duration-140 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text disabled:opacity-40"
           >
-            <Trash2 size={15} aria-hidden="true" />
+            <Icons.Trash size={16} />
           </button>
         )}
       </div>
-    </article>
+    </UICard>
   );
 };

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Plus, Minus } from "lucide-react";
+import { Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { useTopics } from "../hooks/useTopics";
 
 interface InterestSelectorProps {
@@ -27,20 +28,18 @@ export const InterestSelector = ({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--ink-2)]">
-          Lĩnh vực quan tâm
-        </span>
-        <span className="text-xs text-[var(--ink-3)]">Chọn nhiều</span>
+        <span className="text-ui-subhead text-ink-2">Lĩnh vực quan tâm</span>
+        <span className="text-ui-caption text-ink-2">Chọn nhiều</span>
       </div>
 
       {isLoading ? (
-        <p className="text-xs text-[var(--ink-3)]">Đang tải lĩnh vực…</p>
+        <p className="text-ui-caption text-ink-2">Đang tải lĩnh vực…</p>
       ) : error ? (
-        <p role="alert" className="text-xs text-[var(--red-text)]">
+        <p role="alert" className="text-ui-caption text-danger-text">
           {error}
         </p>
       ) : topics.length === 0 ? (
-        <p className="text-xs text-[var(--ink-3)]">Chưa có lĩnh vực quan tâm.</p>
+        <p className="text-ui-caption text-ink-2">Chưa có lĩnh vực quan tâm.</p>
       ) : (
         <>
           <div
@@ -56,14 +55,12 @@ export const InterestSelector = ({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => toggleInterest(topic.name)}
-                  className={[
-                    "px-3 py-1.5 rounded-full text-xs font-medium border",
-                    "transition-[background-color,border-color,color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.96]",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                  className={cn(
+                    "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
                     isSelected
-                      ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)] font-semibold"
-                      : "border-[var(--rule-md)] bg-[var(--bg-surface)] text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
-                  ].join(" ")}
+                      ? "bg-ink text-canvas"
+                      : "border border-hairline-strong bg-surface text-ink-2 hover:bg-ink/5 hover:text-ink",
+                  )}
                 >
                   {topic.name}
                 </button>
@@ -76,16 +73,16 @@ export const InterestSelector = ({
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="text-xs text-[var(--primary)] hover:underline font-semibold inline-flex items-center gap-1 rounded-[var(--r-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="inline-flex items-center gap-1 text-ui-caption font-medium text-accent-strong hover:underline"
               >
                 {showAll ? (
                   <>
-                    <Minus size={12} aria-hidden="true" />
+                    <Icons.Minus size={12} />
                     <span>Thu gọn</span>
                   </>
                 ) : (
                   <>
-                    <Plus size={12} aria-hidden="true" />
+                    <Icons.Plus size={12} />
                     <span className="tabular-nums">
                       Xem thêm ({topics.length - 8})
                     </span>

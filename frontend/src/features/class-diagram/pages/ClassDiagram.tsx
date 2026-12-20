@@ -1,13 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import {
-  GraduationCap,
-  Presentation,
-  ZoomIn,
-  ZoomOut,
-  Maximize,
-  Map as MapIcon,
-} from "lucide-react";
+import { Icons, ToolbarButton, ToolbarGroup, UISectionHeader } from "@/components/lg";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { useClassDiagram } from "@features/class-diagram/hooks/useClassDiagram";
 import { useClassDiagramMinimap } from "@features/class-diagram/hooks/useClassDiagramMinimap";
@@ -125,37 +118,32 @@ export const ClassDiagram = () => {
 
   return (
     <div
-      className="space-y-4 select-none max-w-7xl mx-auto pb-12"
+      className="select-none space-y-app-gap"
       onClick={() => setSelectedStudentId(null)}
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
-            Sơ đồ lớp học
-          </h1>
-          <p className="text-sm text-[var(--ink-3)] mt-0.5">
-            Chạm và kéo để di chuyển, dùng nút phóng to/thu nhỏ để điều chỉnh góc nhìn.
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            setPerspective(isTeacherView ? "student" : "teacher");
-          }}
-          leftIcon={
-            isTeacherView ? (
-              <Presentation size={15} aria-hidden="true" />
-            ) : (
-              <GraduationCap size={16} aria-hidden="true" />
-            )
-          }
-        >
-          Góc nhìn: {isTeacherView ? "Giáo viên" : "Học sinh"}
-        </Button>
-      </div>
+      <UISectionHeader
+        title="Sơ đồ lớp học"
+        description="Chạm và kéo để di chuyển, dùng điều khiển để phóng to hoặc thu nhỏ."
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPerspective(isTeacherView ? "student" : "teacher");
+            }}
+            leftIcon={
+              isTeacherView ? (
+                <Icons.Presentation size={16} />
+              ) : (
+                <Icons.AcademicCap size={16} />
+              )
+            }
+          >
+            Góc nhìn: {isTeacherView ? "Giáo viên" : "Học sinh"}
+          </Button>
+        }
+      />
 
       <ClassDiagramToolbar mode={mode} onModeChange={handleModeChange} data={data} />
 
@@ -176,7 +164,7 @@ export const ClassDiagram = () => {
 
       <div
         ref={wrapperRef}
-        className="w-full h-[68vh] min-h-[420px] relative overflow-hidden bg-[var(--bg-surface-2)] rounded-[var(--r-xl)] border border-[var(--rule-md)]"
+        className="relative h-[68svh] min-h-96 w-full overflow-hidden rounded-ui-panel bg-surface-2 shadow-hairline" // lg-audit-ignore: interactive diagram canvas viewport
       >
         <TransformWrapper
           initialScale={0.55}
@@ -198,54 +186,42 @@ export const ClassDiagram = () => {
             const minimapHandlers = createMinimapHandlers(setTransform);
 
             return (
-              <div className="w-full h-full relative">
-                {/* Zoom & Minimap Controls */}
+              <div className="relative size-full">
                 <div
-                  className="absolute top-3 left-3 z-10 flex flex-col gap-0.5 bg-[var(--bg-surface)]/95 backdrop-blur-md p-1 rounded-[var(--r-lg)] shadow-[var(--shadow-md)] border border-[var(--rule-md)]"
+                  className="absolute top-3 left-3 z-raised"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => zoomIn()}
-                    aria-label="Phóng to sơ đồ"
-                    title="Phóng to"
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
-                  >
-                    <ZoomIn size={17} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => zoomOut()}
-                    aria-label="Thu nhỏ sơ đồ"
-                    title="Thu nhỏ"
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
-                  >
-                    <ZoomOut size={17} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => resetTransform()}
-                    aria-label="Căn giữa sơ đồ"
-                    title="Căn giữa"
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
-                  >
-                    <Maximize size={17} aria-hidden="true" />
-                  </button>
-                  <div className="h-px bg-[var(--rule)] my-0.5" aria-hidden="true" />
-                  <button
-                    type="button"
-                    onClick={() => setShowMinimap((prev) => !prev)}
-                    aria-label="Bật hoặc tắt sơ đồ thu nhỏ"
-                    aria-pressed={showMinimap}
-                    title="Bật/Tắt sơ đồ thu nhỏ"
-                    className={`h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] transition-[color,background-color] duration-140 ${
-                      showMinimap
-                        ? "bg-[var(--primary-fill)] text-[var(--primary)]"
-                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
-                    }`}
-                  >
-                    <MapIcon size={17} aria-hidden="true" />
-                  </button>
+                  <ToolbarGroup label="Điều khiển sơ đồ">
+                    <ToolbarButton
+                      onClick={() => zoomIn()}
+                      aria-label="Phóng to sơ đồ"
+                      title="Phóng to"
+                    >
+                      <Icons.ZoomIn size={18} />
+                    </ToolbarButton>
+                    <ToolbarButton
+                      onClick={() => zoomOut()}
+                      aria-label="Thu nhỏ sơ đồ"
+                      title="Thu nhỏ"
+                    >
+                      <Icons.ZoomOut size={18} />
+                    </ToolbarButton>
+                    <ToolbarButton
+                      onClick={() => resetTransform()}
+                      aria-label="Căn giữa sơ đồ"
+                      title="Căn giữa"
+                    >
+                      <Icons.ArrowsPointingOut size={18} />
+                    </ToolbarButton>
+                    <ToolbarButton
+                      onClick={() => setShowMinimap((prev) => !prev)}
+                      pressed={showMinimap}
+                      aria-label="Bật hoặc tắt sơ đồ thu nhỏ"
+                      title="Bật/Tắt sơ đồ thu nhỏ"
+                    >
+                      <Icons.Map size={18} />
+                    </ToolbarButton>
+                  </ToolbarGroup>
                 </div>
 
                 {showMinimap && minimapImg && (
@@ -262,32 +238,30 @@ export const ClassDiagram = () => {
                   contentStyle={{ width: "max-content", height: "max-content" }}
                 >
                   <div ref={contentRef} className="p-10">
-                    <div className="p-12 flex flex-col items-center bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-3xl shadow-[var(--shadow-sm)]">
+                    <div className="flex flex-col items-center rounded-ui-window bg-surface p-12 shadow-elev-1">
                       <div
-                        className={`flex ${
+                        className={`flex gap-14 ${
                           isTeacherView ? "flex-col-reverse" : "flex-col"
-                        } gap-14`}
+                        }`}
                       >
-                        {/* Teacher desk & chalkboard */}
                         <div
                           className={`flex w-full items-center justify-center gap-14 ${
                             isTeacherView ? "flex-row-reverse" : "flex-row"
                           }`}
                         >
-                          <div className="bg-[var(--primary-fill)] px-10 py-3.5 rounded-[var(--r-lg)] border border-[var(--primary-border)] flex items-center justify-center shrink-0 min-w-[160px]">
-                            <span className="text-xs font-bold text-[var(--primary-text)] uppercase tracking-widest">
+                          <div className="flex min-w-40 shrink-0 items-center justify-center rounded-ui-control bg-surface-2 px-10 py-3.5 shadow-hairline">
+                            <span className="text-ui-subhead text-ink">
                               Bàn giáo viên
                             </span>
                           </div>
-                          <div className="flex flex-col items-center gap-1.5 shrink-0">
-                            <span className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-widest">
-                              Bảng đen
+                          <div className="flex shrink-0 flex-col items-center gap-1.5">
+                            <span className="text-ui-caption text-ink-2">
+                              Bảng viết
                             </span>
-                            <div className="w-80 h-4 bg-slate-800 rounded-[var(--r-sm)] border-b-[3px] border-amber-900/70" />
+                            <div className="h-3 w-80 rounded-ui-control bg-ink" />
                           </div>
                         </div>
 
-                        {/* Seat grid */}
                         <div
                           className={`flex flex-nowrap justify-center gap-10 ${
                             isTeacherView ? "rotate-180" : "rotate-0"

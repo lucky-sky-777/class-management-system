@@ -1,5 +1,11 @@
 import React from "react";
-import { AlertCircle, Inbox, Loader2, RefreshCw } from "lucide-react";
+import {
+  EmptyState as LGEmptyState,
+  Icons,
+  Skeleton as LGSkeleton,
+  UICard,
+} from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 
 export interface EmptyStateProps {
@@ -17,23 +23,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
   className = "",
 }) => (
-  <div
-    className={`flex flex-col items-center justify-center text-center px-6 py-12 rounded-[var(--r-xl)] border border-dashed border-[var(--rule-md)] bg-[var(--bg-surface)] ${className}`}
-  >
-    <div
-      className="w-12 h-12 rounded-full bg-[var(--bg-surface-2)] text-[var(--ink-3)] flex items-center justify-center mb-3.5"
-      aria-hidden="true"
-    >
-      {icon ?? <Inbox className="w-5 h-5" />}
-    </div>
-    <h3 className="text-base font-semibold text-[var(--ink-1)]">{title}</h3>
-    {description && (
-      <p className="text-sm text-[var(--ink-3)] mt-1 max-w-md leading-relaxed">
-        {description}
-      </p>
-    )}
-    {action && <div className="mt-5">{action}</div>}
-  </div>
+  <LGEmptyState
+    icon={icon ?? <Icons.Inbox size={22} />}
+    title={title}
+    body={description}
+    action={action}
+    className={className}
+  />
 );
 
 export interface ErrorStateProps {
@@ -51,34 +47,39 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   retryLabel = "Thử lại",
   className = "",
 }) => (
-  <div
-    role="alert"
-    className={`flex flex-col items-center justify-center text-center px-6 py-10 rounded-[var(--r-xl)] border border-[var(--red-border)] bg-[var(--red-fill)] ${className}`}
+  <UICard
+    as="div"
+    className={cn(
+      "grid justify-items-center gap-2 py-10 text-center",
+      className,
+    )}
   >
     <div
-      className="w-11 h-11 rounded-full bg-[var(--bg-surface)] text-[var(--red-text)] flex items-center justify-center mb-3 border border-[var(--red-border)]"
-      aria-hidden="true"
+      role="alert"
+      className="grid grid-cols-1 justify-items-center gap-2"
     >
-      <AlertCircle className="w-5 h-5" />
+      <div className="mb-1 grid size-11 place-items-center rounded-pill bg-danger/12 text-danger-text">
+        <Icons.AlertCircle size={22} />
+      </div>
+      <h3 className="text-ui-title-3 text-ink">{title}</h3>
+      {message && (
+        <p className="max-w-md break-words text-ui-callout text-ink-2">
+          {message}
+        </p>
+      )}
+      {onRetry && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          leftIcon={<Icons.Refresh size={16} />}
+          className="mt-2"
+        >
+          {retryLabel}
+        </Button>
+      )}
     </div>
-    <h3 className="text-base font-semibold text-[var(--red-text)]">{title}</h3>
-    {message && (
-      <p className="text-sm text-[var(--red-text)]/90 mt-1 max-w-md break-words">
-        {message}
-      </p>
-    )}
-    {onRetry && (
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onRetry}
-        leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-        className="mt-4"
-      >
-        {retryLabel}
-      </Button>
-    )}
-  </div>
+  </UICard>
 );
 
 export interface LoadingStateProps {
@@ -97,14 +98,18 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-col items-center justify-center gap-3 text-[var(--ink-3)] ${padClass} ${className}`}
+      className={cn(
+        "flex flex-col items-center justify-center gap-3 text-ink-2",
+        padClass,
+        className,
+      )}
     >
-      <Loader2 className="w-6 h-6 animate-spin text-[var(--primary)]" aria-hidden="true" />
-      <span className="text-sm font-medium">{label}</span>
+      <Icons.Refresh size={20} className="animate-spin text-ink-2" />
+      <span className="text-ui-callout">{label}</span>
     </div>
   );
 };
 
-export const Skeleton: React.FC<{ className?: string }> = ({ className = "h-4 w-full" }) => (
-  <div aria-hidden="true" className={`skeleton rounded-[var(--r-sm)] ${className}`} />
-);
+export const Skeleton: React.FC<{ className?: string }> = ({
+  className = "h-4 w-full",
+}) => <LGSkeleton className={className} />;

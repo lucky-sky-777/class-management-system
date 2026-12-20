@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
 
 interface LeaveFormModalProps {
@@ -85,7 +85,6 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
             isLoading={isSubmitting}
             loadingText="Đang gửi…"
             disabled={!reason.trim() || !fromDate || !toDate}
-            leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
           >
             Gửi đơn xin nghỉ
           </Button>
@@ -94,15 +93,18 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
     >
       <form id="leave-form" onSubmit={handleFormSubmit} className="space-y-4">
         {submitError && (
-          <div role="alert" className="alert alert-danger">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span className="text-xs font-medium">{submitError}</span>
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+          >
+            <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <span>{submitError}</span>
           </div>
         )}
 
-        <div className="alert alert-warning">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="text-xs leading-relaxed">
+        <div className="flex items-start gap-2 rounded-ui-control bg-warning/12 px-3 py-2.5 text-ui-caption text-warning-text">
+          <Icons.Warning size={16} className="mt-0.5 shrink-0" />
+          <p>
             Đơn sau khi được phê duyệt sẽ tự động cập nhật vào điểm danh của lớp. Vui lòng nêu rõ lý do.
           </p>
         </div>
@@ -121,7 +123,7 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
           )}
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <FormField label="Từ ngày" required>
             {(fieldProps) => (
               <Input

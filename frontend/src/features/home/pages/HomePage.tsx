@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { FolderKanban, ChevronDown, ChevronUp, Inbox } from "lucide-react";
+import { Icons, UICard, UISectionHeader } from "@/components/lg";
 import { useHome } from "@features/home/hooks/useHome";
 import { useSuggestedClasses } from "@features/home/hooks/useSuggestedClasses";
 import { useAuth } from "@features/auth";
@@ -156,70 +156,50 @@ export const HomePage = () => {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-12 pb-20">
-      {/* Section 1: My Classes */}
-      <section aria-labelledby="my-classes-heading">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[var(--rule)] mb-6">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-[var(--r-md)] bg-[var(--primary-fill)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              <FolderKanban size={17} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1
-                  id="my-classes-heading"
-                  className="text-xl font-bold text-[var(--ink-1)] tracking-tight"
-                >
-                  Không gian học tập
-                </h1>
-                {!isLoading && myClasses.length > 0 && (
-                  <span className="tabular-nums text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)]">
-                    {myClasses.length}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {myClasses.length > 6 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAll((prev) => !prev)}
-              rightIcon={
-                showAll ? (
-                  <ChevronUp size={15} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={15} aria-hidden="true" />
-                )
-              }
-            >
-              {showAll ? "Thu gọn" : `Xem tất cả (${myClasses.length})`}
-            </Button>
-          )}
-        </div>
+    <div className="space-y-8">
+      <section>
+        <UISectionHeader
+          title="Không gian học tập"
+          description={
+            !isLoading && myClasses.length > 0
+              ? `${myClasses.length} nhóm đã tham gia hoặc chờ duyệt.`
+              : "Các nhóm học bạn đã tham gia."
+          }
+          action={
+            myClasses.length > 6 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAll((prev) => !prev)}
+                rightIcon={
+                  showAll ? (
+                    <Icons.ChevronUp size={15} />
+                  ) : (
+                    <Icons.ChevronDown size={15} />
+                  )
+                }
+              >
+                {showAll ? "Thu gọn" : `Xem tất cả (${myClasses.length})`}
+              </Button>
+            ) : undefined
+          }
+        />
 
         {isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] p-5 space-y-4 h-[200px]"
-              >
+              <UICard key={i} className="space-y-4">
                 <div className="flex justify-between">
                   <Skeleton className="h-5 w-20" />
                   <Skeleton className="h-5 w-16" />
                 </div>
                 <Skeleton className="h-5 w-3/4" />
                 <Skeleton className="h-4 w-full" />
-                <div className="pt-4 flex items-center justify-between">
+                <div className="flex items-center justify-between pt-4">
                   <Skeleton className="h-7 w-28" />
                   <Skeleton className="h-7 w-20" />
                 </div>
-              </div>
+              </UICard>
             ))}
           </div>
         )}
@@ -233,7 +213,7 @@ export const HomePage = () => {
         )}
 
         {!isLoading && !error && myClasses.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2 lg:grid-cols-3">
             {showClasses.map((item) => {
               const isAdmin = Boolean(
                 user?.id &&
@@ -270,22 +250,22 @@ export const HomePage = () => {
         )}
 
         {!isLoading && !error && myClasses.length === 0 && (
-          <EmptyState
-            icon={<Inbox size={22} />}
-            title="Bạn chưa tham gia nhóm học nào"
-            description="Tạo nhóm mới ở thanh trên cùng hoặc chọn một nhóm gợi ý bên dưới để bắt đầu."
-          />
+          <UICard>
+            <EmptyState
+              icon={<Icons.Inbox size={22} />}
+              title="Bạn chưa tham gia nhóm học nào"
+              description="Tạo nhóm mới ở thanh công cụ hoặc chọn một nhóm gợi ý bên dưới để bắt đầu."
+            />
+          </UICard>
         )}
       </section>
 
-      {/* Section 2: Suggested Groups */}
       <SuggestedGroups
         suggestions={suggestedClasses}
         isLoading={isSuggestedLoading}
         onJoin={handleJoinSuggested}
       />
 
-      {/* Confirm Delete / Leave Modal */}
       <ConfirmModal
         isOpen={confirmModal.isOpen}
         onClose={() =>
@@ -299,13 +279,13 @@ export const HomePage = () => {
           confirmModal.type === "delete" ? (
             <>
               Bạn có chắc chắn muốn xóa lớp{" "}
-              <strong className="text-[var(--ink-1)]">{confirmModal.className}</strong>{" "}
+              <strong className="font-medium text-ink">{confirmModal.className}</strong>{" "}
               không? Toàn bộ dữ liệu liên quan sẽ bị xóa vĩnh viễn.
             </>
           ) : (
             <>
               Bạn có chắc chắn muốn rời khỏi lớp{" "}
-              <strong className="text-[var(--ink-1)]">{confirmModal.className}</strong>{" "}
+              <strong className="font-medium text-ink">{confirmModal.className}</strong>{" "}
               không?
             </>
           )
@@ -313,7 +293,6 @@ export const HomePage = () => {
         confirmText={confirmModal.type === "delete" ? "Xóa lớp" : "Rời lớp"}
       />
 
-      {/* Edit Class Modal */}
       <Modal
         isOpen={editModal.isOpen}
         onClose={
@@ -324,7 +303,7 @@ export const HomePage = () => {
         closeOnBackdrop={!isProcessing}
         size="md"
         title="Chỉnh sửa thông tin nhóm"
-        subtitle="Cập nhật tên và mô tả hiển thị của lớp học"
+        subtitle="Cập nhật tên và mô tả hiển thị của lớp học."
         footer={
           <div className="flex items-center justify-end gap-2">
             <Button

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, EyeOff, Lock, User } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { Button, FormField, Input } from "@shared/components/ui";
 import type { RegisterFormData } from "../utils/registerValidation";
 
@@ -19,7 +19,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 sm:px-8 pb-8 pt-2">
+    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
       <FormField label="Họ và tên" required>
         {(fieldProps) => (
           <Input
@@ -33,7 +33,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               onChange((prev) => ({ ...prev, displayName: e.target.value }))
             }
             required
-            leftIcon={<User size={16} />}
+            leftIcon={<Icons.User size={16} />}
           />
         )}
       </FormField>
@@ -52,7 +52,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               onChange((prev) => ({ ...prev, username: e.target.value }))
             }
             required
-            leftIcon={<User size={16} />}
+            leftIcon={<Icons.User size={16} />}
           />
         )}
       </FormField>
@@ -70,19 +70,15 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               onChange((prev) => ({ ...prev, password: e.target.value }))
             }
             required
-            leftIcon={<Lock size={16} />}
+            leftIcon={<Icons.Lock size={16} />}
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                className="p-1 -mr-1 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
               >
-                {showPassword ? (
-                  <EyeOff size={16} aria-hidden="true" />
-                ) : (
-                  <Eye size={16} aria-hidden="true" />
-                )}
+                {showPassword ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
               </button>
             }
           />
@@ -105,7 +101,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               }))
             }
             required
-            leftIcon={<Lock size={16} />}
+            leftIcon={<Icons.Lock size={16} />}
             rightElement={
               <button
                 type="button"
@@ -115,12 +111,12 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
                     ? "Ẩn mật khẩu xác nhận"
                     : "Hiện mật khẩu xác nhận"
                 }
-                className="p-1 -mr-1 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
               >
                 {showConfirmPassword ? (
-                  <EyeOff size={16} aria-hidden="true" />
+                  <Icons.EyeOff size={16} />
                 ) : (
-                  <Eye size={16} aria-hidden="true" />
+                  <Icons.Eye size={16} />
                 )}
               </button>
             }
@@ -132,12 +128,12 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
         Tiếp tục
       </Button>
 
-      <div className="text-center pt-4 border-t border-[var(--rule)]">
-        <p className="text-sm text-[var(--ink-2)]">
+      <div className="border-t border-hairline pt-4 text-center">
+        <p className="text-ui-callout text-ink-2">
           Đã có tài khoản?{" "}
           <Link
             to="/login"
-            className="text-[var(--primary)] font-semibold hover:underline"
+            className="font-medium text-accent-strong hover:underline"
           >
             Đăng nhập
           </Link>

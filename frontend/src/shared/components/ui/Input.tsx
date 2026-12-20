@@ -1,5 +1,6 @@
 import React, { useId } from "react";
-import { ChevronDown } from "lucide-react";
+import { Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 
 interface FormFieldProps {
   label?: React.ReactNode;
@@ -33,15 +34,15 @@ export function FormField({
   const describedBy = [errorId, helperId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={`flex flex-col gap-1.5 min-w-0 ${className}`}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {label && (
         <label
           htmlFor={id}
-          className="text-xs font-semibold text-[var(--ink-2)] flex items-center gap-1 cursor-pointer select-none"
+          className="flex cursor-pointer select-none items-center gap-1 text-ui-subhead text-ink-2"
         >
           <span>{label}</span>
           {required && (
-            <span className="text-[var(--red)]" aria-hidden="true">
+            <span className="text-danger-text" aria-hidden="true">
               *
             </span>
           )}
@@ -55,11 +56,11 @@ export function FormField({
           })
         : children}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs font-medium text-[var(--red-text)]">
+        <p id={errorId} role="alert" className="text-ui-caption text-danger-text">
           {error}
         </p>
       ) : helper ? (
-        <p id={helperId} className="text-xs text-[var(--ink-3)]">
+        <p id={helperId} className="text-ui-caption text-ink-2">
           {helper}
         </p>
       ) : null}
@@ -76,47 +77,47 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
-    { leftIcon, rightElement, hasError = false, wrapperClassName = "", className = "", ...props },
+    {
+      leftIcon,
+      rightElement,
+      hasError = false,
+      wrapperClassName = "",
+      className = "",
+      ...props
+    },
     ref,
   ) => {
     return (
       <div
-        className={[
-          "flex items-center gap-2 min-w-0 rounded-[var(--r-md)] border bg-[var(--bg-surface)] px-3",
-          "transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)]",
-          hasError
-            ? "border-[var(--red)] focus-within:ring-2 focus-within:ring-[var(--red)]/20"
-            : "border-[var(--rule-md)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15",
-          props.disabled ? "opacity-60 bg-[var(--bg-surface-2)] cursor-not-allowed" : "",
+        className={cn(
+          "lg-ui-input",
+          hasError &&
+            "border border-danger focus-within:border-danger-text focus-within:ring-2 focus-within:ring-danger/20",
+          props.disabled && "cursor-not-allowed opacity-50",
           wrapperClassName,
-        ]
-          .filter(Boolean)
-          .join(" ")}
+        )}
       >
         {leftIcon && (
-          <span className="shrink-0 text-[var(--ink-3)] inline-flex" aria-hidden="true">
+          <span className="inline-flex shrink-0 text-ink-2" aria-hidden="true">
             {leftIcon}
           </span>
         )}
         <input
           ref={ref}
-          className={[
-            "w-full min-w-0 flex-1 bg-transparent border-0 outline-none py-2.5 text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-3)]",
-            "disabled:cursor-not-allowed",
-            className,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          className={cn("min-w-0 flex-1 bg-transparent disabled:cursor-not-allowed", className)}
           {...props}
         />
-        {rightElement && <span className="shrink-0 inline-flex items-center">{rightElement}</span>}
+        {rightElement && (
+          <span className="inline-flex shrink-0 items-center">{rightElement}</span>
+        )}
       </div>
     );
   },
 );
 Input.displayName = "Input";
 
-export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+export interface TextareaProps
+  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   hasError?: boolean;
 }
 
@@ -125,17 +126,15 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         ref={ref}
-        className={[
-          "w-full min-w-0 rounded-[var(--r-md)] border bg-[var(--bg-surface)] px-3 py-2.5 text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-3)]",
-          "transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] outline-none",
-          hasError
-            ? "border-[var(--red)] focus:ring-2 focus:ring-[var(--red)]/20"
-            : "border-[var(--rule-md)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15",
-          "disabled:opacity-60 disabled:bg-[var(--bg-surface-2)] disabled:cursor-not-allowed",
+        className={cn(
+          "min-h-24 w-full min-w-0 rounded-ui-control bg-ink/5 px-3 py-2 text-ui-body text-ink outline-none placeholder:text-ink-3",
+          "transition-[box-shadow,background-color] duration-fast ease-lg-out",
+          "hover:bg-ink/7 focus:border focus:border-accent-strong focus:bg-surface focus:ring-2 focus:ring-accent/20",
+          hasError &&
+            "border border-danger focus:border-danger-text focus:ring-2 focus:ring-danger/20",
+          "disabled:cursor-not-allowed disabled:opacity-50",
           className,
-        ]
-          .filter(Boolean)
-          .join(" ")}
+        )}
         {...props}
       />
     );
@@ -143,36 +142,36 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 );
 Textarea.displayName = "Textarea";
 
-export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+export interface SelectProps
+  extends React.SelectHTMLAttributes<HTMLSelectElement> {
   hasError?: boolean;
   wrapperClassName?: string;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ hasError = false, wrapperClassName = "", className = "", children, ...props }, ref) => {
+  (
+    { hasError = false, wrapperClassName = "", className = "", children, ...props },
+    ref,
+  ) => {
     return (
-      <div className={`relative min-w-0 ${wrapperClassName}`}>
+      <div
+        className={cn(
+          "lg-ui-input relative pr-8",
+          hasError && "border border-danger",
+          props.disabled && "cursor-not-allowed opacity-50",
+          wrapperClassName,
+        )}
+      >
         <select
           ref={ref}
-          className={[
-            "w-full min-w-0 appearance-none rounded-[var(--r-md)] border bg-[var(--bg-surface)] pl-3 pr-9 py-2.5 text-sm text-[var(--ink-1)]",
-            "transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] outline-none cursor-pointer",
-            hasError
-              ? "border-[var(--red)] focus:ring-2 focus:ring-[var(--red)]/20"
-              : "border-[var(--rule-md)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15",
-            "disabled:opacity-60 disabled:bg-[var(--bg-surface-2)] disabled:cursor-not-allowed",
-            className,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          className={cn("min-w-0 flex-1 cursor-pointer bg-transparent", className)}
           {...props}
         >
           {children}
         </select>
-        <ChevronDown
-          size={16}
-          aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink-3)]"
+        <Icons.ChevronDown
+          size={14}
+          className="pointer-events-none absolute right-2.5 text-ink-2"
         />
       </div>
     );

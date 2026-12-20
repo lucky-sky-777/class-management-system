@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/lib/cn";
 import pdfIcon from "@/shared/components/icons/file_icon/pdf.png";
 import wordIcon from "@/shared/components/icons/file_icon/docx.png";
 import pptIcon from "@/shared/components/icons/file_icon/pptx.png";
@@ -10,77 +11,54 @@ import txtIcon from "@/shared/components/icons/file_icon/txt.png";
 
 interface DocumentIconProps {
   extension: string;
-  size?: number; // Tùy chỉnh kích thước icon
-  className?: string; // Cho phép tùy chỉnh thêm CSS cho khung bọc bên ngoài
+  size?: number;
+  className?: string;
 }
 
 export const DocumentIcon: React.FC<DocumentIconProps> = ({
   extension,
-  size = 16, // Kích thước mặc định nếu không truyền
+  size = 16,
   className = "",
 }) => {
-  const getIconData = (ext: string) => {
+  const getIconSrc = (ext: string) => {
     switch (ext.toLowerCase()) {
       case "txt":
-        return {
-          iconSrc: txtIcon,
-          bgClass: "bg-gray-50",
-        };
+        return txtIcon;
       case "pdf":
-        return {
-          iconSrc: pdfIcon,
-          bgClass: "bg-red-50",
-        };
+        return pdfIcon;
       case "docx":
       case "doc":
-        return {
-          iconSrc: wordIcon,
-          bgClass: "bg-blue-50",
-        };
+        return wordIcon;
       case "pptx":
       case "ppt":
-        return {
-          iconSrc: pptIcon,
-          bgClass: "bg-orange-50",
-        };
+        return pptIcon;
       case "jpg":
-        return {
-          iconSrc: jpgIcon,
-          bgClass: "bg-green-50",
-        };
+        return jpgIcon;
       case "png":
       case "jpeg":
       case "webp":
-        return {
-          iconSrc: pngIcon,
-          bgClass: "bg-gray-50",
-        };
+        return pngIcon;
       case "mp4":
       case "mov":
       case "avi":
-        return {
-          iconSrc: videoIcon,
-          bgClass: "bg-purple-50",
-        };
+        return videoIcon;
       default:
-        return {
-          iconSrc: defaultIcon,
-          bgClass: "bg-[var(--bg-surface-3)]",
-        };
+        return defaultIcon;
     }
   };
 
-  const { iconSrc, bgClass } = getIconData(extension);
-
   return (
     <div
-      className={`flex items-center justify-center p-2 rounded-[var(--r-sm)] shrink-0 ${bgClass} ${className}`}
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-ui-control bg-surface-2 p-2",
+        className,
+      )}
     >
       <img
-        src={iconSrc}
+        src={getIconSrc(extension)}
         alt={`${extension} icon`}
         style={{ width: size, height: size }}
-        className="object-contain" // Đảm bảo ảnh không bị méo
+        className="object-contain"
       />
     </div>
   );

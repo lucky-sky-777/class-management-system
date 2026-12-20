@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Shield, Users, Check } from "lucide-react";
 import { useParams } from "react-router-dom";
+import { Checkbox, Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import type {
   Member,
   MemberRole,
@@ -127,7 +128,7 @@ const MemberPermissionsModalContent: React.FC<
       subtitle={
         <>
           Thiết lập vai trò và quyền hạn cho{" "}
-          <strong className="text-[var(--ink-1)]">{member.displayName}</strong>
+          <strong className="font-medium text-ink">{member.displayName}</strong>.
         </>
       }
       footer={
@@ -152,28 +153,24 @@ const MemberPermissionsModalContent: React.FC<
         onSubmit={handleSubmit}
         className="space-y-6"
       >
-        <fieldset className="space-y-2.5">
-          <legend className="text-xs font-semibold text-[var(--ink-2)] mb-1">
-            Vai trò trong lớp
-          </legend>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <fieldset className="space-y-2">
+          <legend className="text-ui-subhead text-ink-2">Vai trò trong lớp</legend>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               aria-pressed={selectedRole === "CLASS_MEMBER"}
               onClick={() => handleRoleChange("CLASS_MEMBER")}
-              className={[
-                "flex items-start gap-3 p-3.5 rounded-[var(--r-lg)] border text-left",
-                "transition-[background-color,border-color,color,transform] duration-140 active:scale-[0.98]",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+              className={cn(
+                "lg-press flex items-start gap-3 rounded-ui-card p-3.5 text-left transition-shadow duration-fast",
                 selectedRole === "CLASS_MEMBER"
-                  ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                  : "border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-1)]",
-              ].join(" ")}
+                  ? "bg-accent/8 ring-1 ring-accent-strong"
+                  : "border border-hairline-strong bg-surface hover:bg-ink/[0.025]",
+              )}
             >
-              <Users className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              <Icons.Users size={18} className="mt-0.5 shrink-0 text-ink-2" />
               <div className="min-w-0">
-                <div className="font-semibold text-sm">Quyền giới hạn</div>
-                <p className="text-xs text-[var(--ink-2)] mt-0.5 leading-snug">
+                <div className="text-ui-headline text-ink">Quyền giới hạn</div>
+                <p className="mt-0.5 text-ui-caption text-ink-2">
                   Chỉ thao tác trong các quyền được cấp.
                 </p>
               </div>
@@ -183,19 +180,17 @@ const MemberPermissionsModalContent: React.FC<
               type="button"
               aria-pressed={selectedRole === "CLASS_ADMIN"}
               onClick={() => handleRoleChange("CLASS_ADMIN")}
-              className={[
-                "flex items-start gap-3 p-3.5 rounded-[var(--r-lg)] border text-left",
-                "transition-[background-color,border-color,color,transform] duration-140 active:scale-[0.98]",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+              className={cn(
+                "lg-press flex items-start gap-3 rounded-ui-card p-3.5 text-left transition-shadow duration-fast",
                 selectedRole === "CLASS_ADMIN"
-                  ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                  : "border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-1)]",
-              ].join(" ")}
+                  ? "bg-accent/8 ring-1 ring-accent-strong"
+                  : "border border-hairline-strong bg-surface hover:bg-ink/[0.025]",
+              )}
             >
-              <Shield className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              <Icons.Shield size={18} className="mt-0.5 shrink-0 text-ink-2" />
               <div className="min-w-0">
-                <div className="font-semibold text-sm">Quyền quản trị</div>
-                <p className="text-xs text-[var(--ink-2)] mt-0.5 leading-snug">
+                <div className="text-ui-headline text-ink">Quyền quản trị</div>
+                <p className="mt-0.5 text-ui-caption text-ink-2">
                   Toàn quyền quản lý thành viên và tài liệu.
                 </p>
               </div>
@@ -203,24 +198,24 @@ const MemberPermissionsModalContent: React.FC<
           </div>
         </fieldset>
 
-        <fieldset className="space-y-2.5">
+        <fieldset className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <legend className="text-xs font-semibold text-[var(--ink-2)]">
+            <legend className="text-ui-subhead text-ink-2">
               Cấp quyền chi tiết
             </legend>
             {selectedRole === "CLASS_ADMIN" && (
-              <Badge variant="primary">Đã có toàn quyền</Badge>
+              <Badge variant="info">Đã có toàn quyền</Badge>
             )}
           </div>
 
           {isLoadingPermissions ? (
             <LoadingState size="sm" label="Đang tải danh sách quyền…" />
           ) : availablePermissions.length === 0 ? (
-            <p className="py-4 text-center text-sm text-[var(--ink-3)] bg-[var(--bg-surface-2)] rounded-[var(--r-lg)]">
+            <p className="rounded-ui-card bg-surface-2 py-4 text-center text-ui-callout text-ink-2">
               Không có dữ liệu quyền.
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-hairline rounded-ui-card bg-surface shadow-hairline">
               {availablePermissions.map((permission) => {
                 const isDisabled = selectedRole === "CLASS_ADMIN";
                 const isChecked =
@@ -232,48 +227,23 @@ const MemberPermissionsModalContent: React.FC<
                   PERMISSION_DESCRIPTIONS[permission.code] || "Quyền hệ thống.";
 
                 return (
-                  <label
-                    key={permission.code}
-                    className={[
-                      "flex items-start gap-3 p-3.5 rounded-[var(--r-lg)] border transition-[background-color,border-color] duration-140 select-none",
-                      isDisabled
-                        ? "opacity-65 bg-[var(--bg-surface-2)] border-[var(--rule)] cursor-not-allowed"
-                        : isChecked
-                          ? "border-[var(--primary-border)] bg-[var(--primary-fill)] cursor-pointer"
-                          : "border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)] cursor-pointer",
-                    ].join(" ")}
-                  >
-                    <input
-                      type="checkbox"
+                  <div key={permission.code} className="px-3.5 py-3">
+                    <Checkbox
                       checked={isChecked}
                       disabled={isDisabled}
                       onChange={() => handlePermissionToggle(permission.code)}
-                      className="sr-only peer"
+                      label={
+                        <span>
+                          <span className="block text-ui-headline text-ink">
+                            {permission.label}
+                          </span>
+                          <span className="block text-ui-caption text-ink-2">
+                            {description}
+                          </span>
+                        </span>
+                      }
                     />
-                    <span
-                      aria-hidden="true"
-                      className={[
-                        "w-5 h-5 mt-0.5 rounded-[var(--r-xs)] flex items-center justify-center border shrink-0 transition-[background-color,border-color] duration-140 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] peer-focus-visible:ring-offset-1",
-                        isChecked
-                          ? "border-[var(--primary-solid)] bg-[var(--primary-solid)] text-white"
-                          : "border-[var(--ink-3)] bg-[var(--bg-surface)]",
-                      ].join(" ")}
-                    >
-                      {isChecked && <Check className="w-3.5 h-3.5 stroke-[3px]" />}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <span
-                        className={`block font-semibold text-sm ${
-                          isChecked ? "text-[var(--primary-text)]" : "text-[var(--ink-1)]"
-                        }`}
-                      >
-                        {permission.label}
-                      </span>
-                      <span className="block text-xs text-[var(--ink-2)] mt-0.5 leading-snug">
-                        {description}
-                      </span>
-                    </div>
-                  </label>
+                  </div>
                 );
               })}
             </div>

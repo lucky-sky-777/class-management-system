@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { GraduationCap, Loader2, XCircle } from "lucide-react";
+import { Icons, UICard } from "@/components/lg";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { Button } from "@shared/components/ui";
@@ -59,41 +59,28 @@ export const OAuth2RedirectHandler = () => {
   }, [authCode, provider, backendError, fetchTokenWithAuthCode, refetch, navigate]);
 
   return (
-    <div className="min-h-screen min-h-dvh bg-[var(--bg-paper)] flex flex-col items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-[440px] rounded-2xl border border-[var(--rule)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] p-8 text-center flex flex-col items-center animate-fade-up">
-        <div
-          className="w-11 h-11 rounded-xl bg-[var(--primary-solid)] flex items-center justify-center text-white mb-6 shadow-[var(--shadow-sm)]"
-          aria-hidden="true"
-        >
-          <GraduationCap size={24} strokeWidth={2.2} />
-        </div>
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas-subtle p-4 sm:p-6">
+      <UICard
+        as="div"
+        className="flex w-full max-w-md flex-col items-center rounded-ui-window p-8 text-center shadow-elev-2"
+      >
+        <Icons.AcademicCap size={28} className="mb-6 text-ink" />
 
         {!errorMsg ? (
-          <div role="status" aria-live="polite" className="space-y-3 flex flex-col items-center">
-            <Loader2
-              size={30}
-              className="animate-spin text-[var(--primary)]"
-              aria-hidden="true"
-            />
-            <h1 className="text-xl font-bold text-[var(--ink-1)] tracking-tight">
-              Đang kết nối tài khoản…
-            </h1>
-            <p className="text-sm text-[var(--ink-3)] max-w-xs">
+          <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
+            <Icons.Refresh size={24} className="animate-spin text-ink-2" />
+            <h1 className="text-ui-title-2 text-ink">Đang kết nối tài khoản…</h1>
+            <p className="max-w-xs text-ui-callout text-ink-2">
               Hệ thống đang thiết lập phiên đăng nhập an toàn của bạn. Vui lòng đợi trong giây lát.
             </p>
           </div>
         ) : (
-          <div role="alert" className="space-y-4 w-full">
-            <div
-              className="w-12 h-12 rounded-full bg-[var(--red-fill)] border border-[var(--red-border)] flex items-center justify-center text-[var(--red-text)] mx-auto"
-              aria-hidden="true"
-            >
-              <XCircle size={24} />
+          <div role="alert" className="w-full space-y-4">
+            <div className="mx-auto grid size-12 place-items-center rounded-pill bg-danger/12 text-danger-text">
+              <Icons.Error size={24} />
             </div>
-            <h1 className="text-xl font-bold text-[var(--red-text)] tracking-tight">
-              Đăng nhập không thành công
-            </h1>
-            <p className="text-sm text-[var(--ink-2)] bg-[var(--bg-surface-2)] p-3.5 rounded-[var(--r-md)] border border-[var(--rule)] break-words">
+            <h2 className="text-ui-title-2 text-ink">Đăng nhập không thành công</h2>
+            <p className="break-words rounded-ui-control bg-surface-2 px-3.5 py-3 text-ui-callout text-ink-2">
               {errorMsg}
             </p>
             <Button
@@ -106,7 +93,7 @@ export const OAuth2RedirectHandler = () => {
             </Button>
           </div>
         )}
-      </div>
+      </UICard>
     </div>
   );
 };

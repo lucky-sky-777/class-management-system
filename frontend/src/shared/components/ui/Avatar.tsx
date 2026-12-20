@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { cn } from "@/lib/cn";
 
 type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
 type AvatarShape = "circle" | "rounded";
@@ -19,24 +20,24 @@ const SIZE_MAP: Record<
   AvatarSize,
   { container: string; text: string; status: string; px: number }
 > = {
-  xs: { container: "w-6 h-6", text: "text-[10px]", status: "w-1.5 h-1.5 border", px: 24 },
-  sm: { container: "w-8 h-8", text: "text-xs", status: "w-2 h-2 border", px: 32 },
-  md: { container: "w-10 h-10", text: "text-sm", status: "w-2.5 h-2.5 border-[1.5px]", px: 40 },
-  lg: { container: "w-12 h-12", text: "text-base", status: "w-3 h-3 border-2", px: 48 },
-  xl: { container: "w-16 h-16", text: "text-xl", status: "w-3.5 h-3.5 border-2", px: 64 },
-  "2xl": { container: "w-20 h-20", text: "text-2xl", status: "w-4 h-4 border-2", px: 80 },
+  xs: { container: "size-6", text: "text-ui-caption", status: "size-1.5", px: 24 },
+  sm: { container: "size-8", text: "text-ui-caption", status: "size-2", px: 32 },
+  md: { container: "size-10", text: "text-ui-subhead", status: "size-2.5", px: 40 },
+  lg: { container: "size-12", text: "text-ui-headline", status: "size-3", px: 48 },
+  xl: { container: "size-16", text: "text-ui-title-2", status: "size-3.5", px: 64 },
+  "2xl": { container: "size-20", text: "text-ui-title-1", status: "size-4", px: 80 },
 };
 
 const SHAPE_MAP: Record<AvatarShape, string> = {
-  circle: "rounded-full",
-  rounded: "rounded-xl",
+  circle: "rounded-pill",
+  rounded: "rounded-ui-card",
 };
 
 const STATUS_COLOR: Record<AvatarStatus, string> = {
-  online: "bg-emerald-500",
-  offline: "bg-slate-400",
-  away: "bg-amber-400",
-  busy: "bg-rose-500",
+  online: "bg-success",
+  offline: "bg-ink-3",
+  away: "bg-warning",
+  busy: "bg-danger",
 };
 
 const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
@@ -59,37 +60,14 @@ function firstGrapheme(str: string): string {
 function getInitials(name: string): string {
   const rawParts = name.trim().split(/\s+/).filter(Boolean);
   if (rawParts.length === 0) return "?";
-
-  // Remove common generational suffixes when extracting initials
-  const parts = rawParts.filter((p) => !SUFFIXES.has(p.replace(/[.,]/g, "").toLowerCase()));
+  const parts = rawParts.filter(
+    (p) => !SUFFIXES.has(p.replace(/[.,]/g, "").toLowerCase()),
+  );
   const list = parts.length > 0 ? parts : rawParts;
-
   if (list.length === 1) {
-    const segs = Array.from(list[0]);
-    return segs.slice(0, 2).join("").toUpperCase();
+    return Array.from(list[0]).slice(0, 2).join("").toUpperCase();
   }
   return (firstGrapheme(list[0]) + firstGrapheme(list[list.length - 1])).toUpperCase();
-}
-
-const PALETTE = [
-  "bg-blue-600 text-white",
-  "bg-indigo-600 text-white",
-  "bg-sky-600 text-white",
-  "bg-teal-600 text-white",
-  "bg-emerald-600 text-white",
-  "bg-amber-600 text-white",
-  "bg-rose-600 text-white",
-  "bg-violet-600 text-white",
-  "bg-cyan-600 text-white",
-  "bg-slate-600 text-white",
-];
-
-function getColorIndex(name: string): number {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return Math.abs(hash) % PALETTE.length;
 }
 
 export function Avatar({
@@ -103,13 +81,7 @@ export function Avatar({
   className = "",
 }: AvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-
   const initials = useMemo(() => (name ? getInitials(name) : "?"), [name]);
-  const colorClass = useMemo(
-    () => (name ? PALETTE[getColorIndex(name)] : "bg-slate-400 text-white"),
-    [name],
-  );
-
   const sizes = SIZE_MAP[size];
   const shapeClass = SHAPE_MAP[shape];
   const showImage = Boolean(src) && failedSrc !== src;
@@ -123,12 +95,16 @@ export function Avatar({
           width={sizes.px}
           height={sizes.px}
           loading="lazy"
-          className={`w-full h-full object-cover ${shapeClass}`}
+          className={cn("size-full object-cover", shapeClass)}
           onError={() => setFailedSrc(src ?? null)}
         />
       ) : (
         <span
-          className={`w-full h-full flex items-center justify-center font-semibold leading-none ${shapeClass} ${colorClass} ${sizes.text}`}
+          className={cn(
+            "grid size-full place-items-center bg-surface-3 font-medium leading-none text-ink-2",
+            shapeClass,
+            sizes.text,
+          )}
           aria-hidden={Boolean(alt || name)}
         >
           {initials}
@@ -137,21 +113,23 @@ export function Avatar({
 
       {status && (
         <span
-          className={`absolute bottom-0 right-0 rounded-full border-[var(--bg-surface)] ${sizes.status} ${STATUS_COLOR[status]}`}
+          className={cn(
+            "absolute right-0 bottom-0 rounded-pill ring-2 ring-surface",
+            sizes.status,
+            STATUS_COLOR[status],
+          )}
           aria-label={status}
         />
       )}
     </>
   );
 
-  const wrapperClasses = [
+  const wrapperClasses = cn(
     "relative inline-flex shrink-0 select-none overflow-visible",
     sizes.container,
     shapeClass,
     className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
 
   if (onClick) {
     return (
@@ -159,7 +137,10 @@ export function Avatar({
         type="button"
         onClick={onClick}
         aria-label={alt ?? name ?? "Ảnh đại diện"}
-        className={`${wrapperClasses} cursor-pointer transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]`}
+        className={cn(
+          wrapperClasses,
+          "lg-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+        )}
       >
         {content}
       </button>
@@ -195,14 +176,18 @@ export function AvatarGroup({
       {visible.map((av, i) => (
         <div
           key={`${av.name ?? "u"}-${i}`}
-          className="-ml-2 first:ml-0 ring-2 ring-[var(--bg-surface)] rounded-full"
+          className="-ml-2 rounded-pill ring-2 ring-surface first:ml-0"
         >
           <Avatar {...av} size={size} shape={shape} />
         </div>
       ))}
       {overflow > 0 && (
         <div
-          className={`-ml-2 ring-2 ring-[var(--bg-surface)] rounded-full flex items-center justify-center bg-[var(--bg-surface-2)] text-[var(--ink-2)] font-semibold tabular-nums ${sizes.container} ${sizes.text}`}
+          className={cn(
+            "-ml-2 flex items-center justify-center rounded-pill bg-surface-2 font-medium tabular-nums text-ink-2 ring-2 ring-surface",
+            sizes.container,
+            sizes.text,
+          )}
         >
           +{overflow}
         </div>

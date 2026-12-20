@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { GraduationCap, Loader2 } from "lucide-react";
+import { Icons } from "@/components/lg";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 
 interface CurrentUserInitializerProps {
@@ -20,20 +20,15 @@ export const CurrentUserInitializer = ({
       <div
         role="status"
         aria-live="polite"
-        className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[var(--bg-paper)] px-6"
+        data-density="product"
+        className="lg-root fixed inset-0 z-modal flex flex-col items-center justify-center bg-canvas-subtle px-6"
       >
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-[var(--r-lg)] bg-[var(--primary-solid)] text-white shadow-[var(--shadow-sm)]">
-            <GraduationCap className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col items-center gap-1.5 text-center">
-            <p className="text-sm font-semibold tracking-tight text-[var(--ink-1)]">
-              Class Management
-            </p>
-            <div className="flex items-center gap-2 text-xs text-[var(--ink-3)]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--primary)]" aria-hidden="true" />
-              <span>Đang khởi tạo hệ thống…</span>
-            </div>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Icons.AcademicCap size={28} className="text-ink" />
+          <p className="text-ui-headline text-ink">Class Management</p>
+          <div className="flex items-center gap-2 text-ui-caption text-ink-2">
+            <Icons.Refresh size={14} className="animate-spin" />
+            <span>Đang khởi tạo hệ thống…</span>
           </div>
         </div>
       </div>

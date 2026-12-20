@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Glass, Icons } from "@/components/lg";
 
 interface ImageViewerPaneProps {
   documentId: string | number;
@@ -41,20 +41,19 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
   const zoomPercent = Math.round(imageZoom * 100);
 
   return (
-    <div className="w-full h-full relative bg-[var(--bg-surface-2)] rounded-[var(--r-lg)] overflow-hidden">
+    <div className="relative size-full overflow-hidden rounded-ui-card bg-surface-2">
       {mode === "inline" && onOpenFullScreen && (
         <button
           type="button"
           onClick={onOpenFullScreen}
-          className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/80 hover:bg-slate-900 text-white rounded-[var(--r-md)] text-xs font-semibold shadow-[var(--shadow-sm)] backdrop-blur transition-[background-color,transform] duration-140 active:scale-[0.97]"
+          className="lg-glass lg-glass--clear lg-glass--dim lg-press absolute top-3 right-3 z-raised inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-ui-caption font-medium"
         >
-          <Maximize2 size={13} aria-hidden="true" />
+          <Icons.ArrowsPointingOut size={14} />
           <span>Toàn màn hình</span>
         </button>
       )}
 
-      {/* Using explicit width scaling instead of CSS transform scale avoids negative-scroll clipping */}
-      <div className="w-full h-full overflow-auto custom-scrollbar grid place-items-center p-4">
+      <div className="custom-scrollbar grid size-full place-items-center overflow-auto p-4">
         <img
           key={`img-${documentId}`}
           src={blobUrl}
@@ -64,12 +63,17 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
               ? { width: `${zoomPercent}%`, maxWidth: "none", maxHeight: "none" }
               : undefined
           }
-          className="max-h-full max-w-full object-contain rounded-[var(--r-md)] select-none"
+          className="max-h-full max-w-full select-none rounded-ui-control object-contain"
         />
       </div>
 
       {mode === "fullscreen" && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/85 backdrop-blur-md text-white px-2 py-1 rounded-full shadow-[var(--shadow-lg)] border border-white/10">
+        <Glass
+          variant="clear"
+          dim
+          shape="pill"
+          className="absolute bottom-4 left-1/2 z-sticky flex -translate-x-1/2 items-center gap-1 px-2 py-1"
+        >
           <button
             type="button"
             onClick={() =>
@@ -77,11 +81,11 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
             }
             aria-label="Thu nhỏ ảnh"
             title="Thu nhỏ (-)"
-            className="p-1.5 rounded-full hover:bg-white/15 transition-[background-color] duration-140"
+            className="lg-hit grid size-8 place-items-center rounded-pill"
           >
-            <ZoomOut size={16} aria-hidden="true" />
+            <Icons.ZoomOut size={16} />
           </button>
-          <span className="text-xs font-semibold min-w-[46px] text-center tabular-nums">
+          <span className="min-w-12 text-center text-ui-caption font-medium tabular-nums">
             {zoomPercent}%
           </span>
           <button
@@ -91,9 +95,9 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
             }
             aria-label="Phóng to ảnh"
             title="Phóng to (+)"
-            className="p-1.5 rounded-full hover:bg-white/15 transition-[background-color] duration-140"
+            className="lg-hit grid size-8 place-items-center rounded-pill"
           >
-            <ZoomIn size={16} aria-hidden="true" />
+            <Icons.ZoomIn size={16} />
           </button>
           {imageZoom !== 1 && (
             <button
@@ -101,12 +105,12 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
               onClick={() => onZoomChange(1)}
               aria-label="Đặt lại tỷ lệ 100%"
               title="Đặt lại 100% (0)"
-              className="p-1.5 rounded-full hover:bg-white/15 transition-[background-color] duration-140"
+              className="lg-hit grid size-8 place-items-center rounded-pill"
             >
-              <RotateCcw size={15} aria-hidden="true" />
+              <Icons.ArrowUturnLeft size={15} />
             </button>
           )}
-        </div>
+        </Glass>
       )}
     </div>
   );

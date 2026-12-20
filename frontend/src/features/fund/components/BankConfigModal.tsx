@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { Building2, Save } from "lucide-react";
 import { Button, FormField, Input, Modal, Select } from "@shared/components/ui";
 import { fundAPI } from "../api";
 import type { VietQrBankResponseDto, BankConfig } from "../types";
@@ -106,12 +105,7 @@ const BankConfigModalContent: React.FC<BankConfigModalProps> = ({
       closeOnBackdrop={!isSaving}
       size="md"
       mobileSheet
-      title={
-        <span className="inline-flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-          <span>Cài đặt tài khoản ngân hàng</span>
-        </span>
-      }
+      title="Cài đặt tài khoản ngân hàng"
       subtitle="Dùng làm tài khoản nhận tiền mặc định cho các khoản thu của lớp."
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -125,7 +119,6 @@ const BankConfigModalContent: React.FC<BankConfigModalProps> = ({
             isLoading={isSaving}
             loadingText="Đang lưu…"
             disabled={isLoading || !selectedBankBin || !accountNumber.trim()}
-            leftIcon={<Save size={15} aria-hidden="true" />}
           >
             Lưu cấu hình
           </Button>
@@ -134,7 +127,10 @@ const BankConfigModalContent: React.FC<BankConfigModalProps> = ({
     >
       <form id="bank-config-form" onSubmit={handleSave} className="space-y-4">
         {fetchError && (
-          <div role="alert" className="alert alert-danger text-xs font-medium">
+          <div
+            role="alert"
+            className="rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+          >
             {fetchError}
           </div>
         )}
@@ -173,7 +169,7 @@ const BankConfigModalContent: React.FC<BankConfigModalProps> = ({
               placeholder="Nhập số tài khoản…"
               required
               disabled={isSaving}
-              className="tabular-nums font-mono"
+              className="font-mono tabular-nums"
             />
           )}
         </FormField>

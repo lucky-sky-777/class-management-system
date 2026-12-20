@@ -1,12 +1,13 @@
 import React, { useState, useRef } from "react";
-import { CloudUpload, Trash2, File as FileIcon } from "lucide-react";
+import { Icons } from "@/components/lg";
+import { cn } from "@/lib/cn";
 import { Button, FormField, Modal, Select } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import type { FolderItem } from "@features/document/types";
 
-const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
-const MAX_TOTAL_SIZE_BYTES = 500 * 1024 * 1024; // 500 MB
+const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
+const MAX_TOTAL_SIZE_BYTES = 500 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = new Set([
   "doc",
   "docx",
@@ -158,15 +159,15 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
       size="md"
       mobileSheet
       title="Tải lên tài liệu"
-      subtitle="Hỗ trợ doc, docx, pdf, pptx, txt, png, jpg, webp"
+      subtitle="Hỗ trợ doc, docx, pdf, pptx, txt, png, jpg, webp."
       footer={
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs text-[var(--ink-2)] tabular-nums">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <p className="text-ui-caption tabular-nums text-ink-2">
             Tổng dung lượng:{" "}
-            <strong className="text-[var(--primary)]">
+            <strong className="font-medium text-ink">
               {totalSizeMB.toFixed(2)} MB
             </strong>{" "}
-            <span className="text-[var(--ink-3)]">/ 500 MB</span>
+            / 500 MB
           </p>
           <div className="flex items-center justify-end gap-2">
             <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
@@ -193,23 +194,18 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={[
-            "rounded-[var(--r-xl)] border-2 border-dashed p-6 flex flex-col items-center justify-center text-center transition-[background-color,border-color] duration-150",
+          className={cn(
+            "flex flex-col items-center justify-center rounded-ui-card border border-dashed p-6 text-center transition-colors duration-fast",
             isDragging
-              ? "border-[var(--primary)] bg-[var(--primary-fill)]"
-              : "border-[var(--rule-md)] bg-[var(--bg-surface-2)]/60 hover:border-[var(--primary)]",
-          ].join(" ")}
+              ? "border-accent-strong bg-accent/8"
+              : "border-hairline-strong bg-surface-2",
+          )}
         >
-          <div
-            className="w-11 h-11 rounded-full bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--rule)] flex items-center justify-center mb-3"
-            aria-hidden="true"
-          >
-            <CloudUpload size={20} />
+          <div className="mb-3 grid size-11 place-items-center rounded-pill bg-surface text-ink-2 shadow-hairline">
+            <Icons.Upload size={20} />
           </div>
-          <p className="text-sm font-semibold text-[var(--ink-1)]">
-            Kéo thả tệp vào đây
-          </p>
-          <p className="text-xs text-[var(--ink-3)] mt-1 mb-3">
+          <p className="text-ui-headline text-ink">Kéo thả tệp vào đây</p>
+          <p className="mt-1 mb-3 text-ui-caption text-ink-2">
             Tối đa 100 MB/tệp, tổng cộng 500 MB
           </p>
           <Button
@@ -231,26 +227,21 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
         </div>
 
         {selectedFiles.length > 0 && (
-          <ul className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+          <ul className="custom-scrollbar max-h-48 space-y-1.5 overflow-y-auto">
             {selectedFiles.map((file) => {
               const key = getFileKey(file);
               return (
                 <li
                   key={key}
-                  className="flex items-center justify-between gap-3 p-2.5 border border-[var(--rule)] rounded-[var(--r-lg)] bg-[var(--bg-surface-2)]/60"
+                  className="flex items-center justify-between gap-3 rounded-ui-control bg-surface-2 px-3 py-2"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div
-                      className="w-8 h-8 rounded-[var(--r-sm)] bg-[var(--bg-surface)] border border-[var(--rule)] text-[var(--primary)] flex items-center justify-center shrink-0"
-                      aria-hidden="true"
-                    >
-                      <FileIcon size={15} />
-                    </div>
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <Icons.Document size={16} className="shrink-0 text-ink-2" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-[var(--ink-1)] truncate">
+                      <p className="truncate text-ui-callout text-ink">
                         {file.name}
                       </p>
-                      <p className="text-[11px] text-[var(--ink-3)] tabular-nums">
+                      <p className="text-ui-caption tabular-nums text-ink-2">
                         {(file.size / (1024 * 1024)).toFixed(2)} MB
                       </p>
                     </div>
@@ -261,9 +252,9 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
                     onClick={() => removeFile(key)}
                     disabled={isSubmitting}
                     aria-label={`Xóa tệp ${file.name}`}
-                    className="p-1.5 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-[background-color,color] duration-140 disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    className="lg-toolbar__btn lg-hit shrink-0 text-ink-2 hover:text-danger-text disabled:opacity-40"
                   >
-                    <Trash2 size={15} aria-hidden="true" />
+                    <Icons.Trash size={16} />
                   </button>
                 </li>
               );

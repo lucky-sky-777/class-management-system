@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle, XCircle, ExternalLink, Users } from "lucide-react";
+import { Icons } from "@/components/lg";
 import {
   Avatar,
   Badge,
@@ -99,7 +99,7 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
       size="md"
       mobileSheet
       title={
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className="inline-flex flex-wrap items-center gap-2">
           <span>Danh sách đăng ký</span>
           {counts.pending > 0 && (
             <Badge variant="warning" className="tabular-nums">
@@ -113,18 +113,15 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
         !isLoading && registrations.length > 0 ? (
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              { label: "Đã duyệt", count: counts.approved, cls: "text-[var(--green-text)]" },
-              { label: "Chờ duyệt", count: counts.pending, cls: "text-[var(--amber-text)]" },
-              { label: "Từ chối", count: counts.rejected, cls: "text-[var(--red-text)]" },
+              { label: "Đã duyệt", count: counts.approved, cls: "text-success-text" },
+              { label: "Chờ duyệt", count: counts.pending, cls: "text-warning-text" },
+              { label: "Từ chối", count: counts.rejected, cls: "text-danger-text" },
             ].map((s) => (
-              <div
-                key={s.label}
-                className="bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-md)] py-2"
-              >
-                <p className={`font-bold text-lg tabular-nums leading-tight ${s.cls}`}>
+              <div key={s.label} className="rounded-ui-control bg-surface-2 py-2">
+                <p className={`text-ui-title-2 tabular-nums ${s.cls}`}>
                   {s.count}
                 </p>
-                <p className="text-[11px] text-[var(--ink-3)]">{s.label}</p>
+                <p className="text-ui-caption text-ink-2">{s.label}</p>
               </div>
             ))}
           </div>
@@ -137,13 +134,13 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
         <ErrorState message={error} />
       ) : registrations.length === 0 ? (
         <EmptyState
-          icon={<Users size={20} />}
+          icon={<Icons.Users size={20} />}
           title="Chưa có ai đăng ký"
           description="Danh sách đăng ký hiện đang trống."
-          className="border-0 py-10"
+          className="py-10"
         />
       ) : (
-        <div className="divide-y divide-[var(--rule)]">
+        <div className="divide-y divide-hairline">
           {registrations.map((reg) => {
             const formattedDate = (() => {
               const d = new Date(reg.createdAt);
@@ -155,35 +152,35 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
             return (
               <div
                 key={reg.id}
-                className="py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
+                className="flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar
                     src={reg.creatorAvatarUrl ?? undefined}
                     name={reg.creatorDisplayName || "Thành viên"}
                     size="md"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-sm text-[var(--ink-1)] truncate">
+                    <p className="truncate text-ui-headline text-ink">
                       {reg.creatorDisplayName}
                     </p>
-                    <p className="text-xs text-[var(--ink-3)] tabular-nums">
+                    <p className="text-ui-caption tabular-nums text-ink-2">
                       {formattedDate}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex shrink-0 items-center gap-1">
                   {reg.proofUrl && (
-                    <a
+                    <a // lg-audit-ignore: external proof URL
                       href={reg.proofUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Xem minh chứng của ${reg.creatorDisplayName}`}
                       title="Xem minh chứng"
-                      className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--primary)] hover:bg-[var(--primary-fill)] transition-[background-color,color] duration-140"
+                      className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
                     >
-                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                      <Icons.ArrowUpRight size={16} />
                     </a>
                   )}
 
@@ -195,12 +192,12 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
                         aria-label={`Duyệt ${reg.creatorDisplayName}`}
                         title="Duyệt"
                         disabled={processingId !== null}
-                        className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] bg-[var(--green-fill)] border border-[var(--green-border)] text-[var(--green-text)] hover:brightness-95 transition-[filter] duration-140 disabled:opacity-50"
+                        className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
                       >
                         {processingId === reg.id && processingAction === "approve" ? (
-                          <span className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                          <Icons.Refresh size={16} className="animate-spin" />
                         ) : (
-                          <CheckCircle className="w-4 h-4" aria-hidden="true" />
+                          <Icons.Success size={18} />
                         )}
                       </button>
                       <button
@@ -209,12 +206,12 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
                         aria-label={`Từ chối ${reg.creatorDisplayName}`}
                         title="Từ chối"
                         disabled={processingId !== null}
-                        className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-md)] bg-[var(--red-fill)] border border-[var(--red-border)] text-[var(--red-text)] hover:brightness-95 transition-[filter] duration-140 disabled:opacity-50"
+                        className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
                       >
                         {processingId === reg.id && processingAction === "reject" ? (
-                          <span className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                          <Icons.Refresh size={16} className="animate-spin" />
                         ) : (
-                          <XCircle className="w-4 h-4" aria-hidden="true" />
+                          <Icons.Error size={18} />
                         )}
                       </button>
                     </>

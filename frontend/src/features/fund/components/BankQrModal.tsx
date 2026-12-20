@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { QrCode, Building2, CreditCard, User, ExternalLink } from "lucide-react";
+import { DescriptionList, Icons } from "@/components/lg";
 import { ErrorState, LoadingState, Modal } from "@shared/components/ui";
 import { fundAPI } from "../api";
 import type { BankConfig } from "../types";
@@ -21,12 +21,7 @@ export const BankQrModal: React.FC<BankQrModalProps> = ({
       onClose={onClose}
       size="lg"
       mobileSheet
-      title={
-        <span className="inline-flex items-center gap-2">
-          <QrCode className="w-5 h-5 text-[var(--primary)]" aria-hidden="true" />
-          <span>Mã QR thanh toán quỹ lớp</span>
-        </span>
-      }
+      title="Mã QR thanh toán quỹ lớp"
     >
       {isOpen && (
         <BankQrModalContent
@@ -83,63 +78,48 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
   }, [bankConfig]);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-      <dl className="bg-[var(--bg-surface-2)] rounded-[var(--r-xl)] p-4 border border-[var(--rule)] space-y-4">
-        <div>
-          <dt className="text-xs font-medium text-[var(--ink-3)]">Mã ngân hàng (BIN)</dt>
-          <dd className="text-sm font-semibold text-[var(--ink-1)] flex items-center gap-2 mt-1 tabular-nums font-mono">
-            <Building2 className="w-4 h-4 text-[var(--ink-3)]" aria-hidden="true" />
-            <span>{bankConfig?.bank_code || "—"}</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium text-[var(--ink-3)]">Số tài khoản</dt>
-          <dd className="text-sm font-semibold text-[var(--ink-1)] flex items-center gap-2 mt-1 tabular-nums font-mono">
-            <CreditCard className="w-4 h-4 text-[var(--ink-3)]" aria-hidden="true" />
-            <span>{bankConfig?.account_number || "—"}</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium text-[var(--ink-3)]">Chủ tài khoản</dt>
-          <dd className="text-sm font-semibold text-[var(--ink-1)] flex items-center gap-2 mt-1">
-            <User className="w-4 h-4 text-[var(--ink-3)]" aria-hidden="true" />
-            <span>{bankConfig?.account_name || "—"}</span>
-          </dd>
-        </div>
-      </dl>
+    <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
+      <div className="rounded-ui-card bg-surface-2 p-4">
+        <DescriptionList
+          items={[
+            { label: "Mã ngân hàng (BIN)", value: bankConfig?.bank_code || "—" },
+            { label: "Số tài khoản", value: bankConfig?.account_number || "—" },
+            { label: "Chủ tài khoản", value: bankConfig?.account_name || "—" },
+          ]}
+        />
+      </div>
 
-      <div className="flex flex-col items-center justify-center p-4 rounded-[var(--r-xl)] border border-dashed border-[var(--rule-md)] bg-[var(--bg-surface-2)]/50 min-h-[220px]">
+      <div className="flex min-h-56 flex-col items-center justify-center rounded-ui-card bg-surface-2 p-4">
         {isLoading ? (
           <LoadingState size="sm" label="Đang tạo mã QR…" />
         ) : error ? (
-          <ErrorState message={error} className="border-0 bg-transparent py-4" />
+          <ErrorState message={error} className="py-4 shadow-none" />
         ) : qrUrl ? (
-          <div className="text-center space-y-3">
-            {/* Dedicated white quiet-zone so QR scanners always read in dark mode */}
-            <div className="inline-block p-2.5 bg-white rounded-[var(--r-lg)] shadow-[var(--shadow-sm)]">
+          <div className="space-y-3 text-center">
+            <div className="inline-block rounded-ui-control bg-white p-2.5 shadow-elev-1"> {/* lg-audit-ignore: QR code requires white quiet zone */}
               <img
                 src={qrUrl}
                 alt="Mã QR ngân hàng quỹ lớp"
-                className="w-44 h-44 object-contain"
+                className="size-44 object-contain"
               />
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs text-[var(--ink-3)]">
+              <p className="text-ui-caption text-ink-2">
                 Quét mã để chuyển khoản vào quỹ lớp.
               </p>
-              <a
+              <a // lg-audit-ignore: external QR image URL
                 href={qrUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:underline"
+                className="inline-flex items-center gap-1 text-ui-caption font-medium text-accent-strong hover:underline"
               >
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <Icons.ArrowUpRight size={14} />
                 <span>Mở ảnh QR trong tab mới</span>
               </a>
             </div>
           </div>
         ) : (
-          <p className="text-sm text-[var(--ink-3)]">Chưa có mã QR.</p>
+          <p className="text-ui-callout text-ink-2">Chưa có mã QR.</p>
         )}
       </div>
     </div>
