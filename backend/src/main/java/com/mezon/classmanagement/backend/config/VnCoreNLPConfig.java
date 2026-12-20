@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.config;
 
 import com.mezon.classmanagement.backend.common.constant.VnCoreNLPConstant;
-import com.mezon.classmanagement.backend.domain_document.component.nlp.stopword.StopWordLoader;
+import com.mezon.classmanagement.backend.infrastructure.nlp.stopword.StopWordLoader;
 import org.apache.lucene.analysis.CharArraySet;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

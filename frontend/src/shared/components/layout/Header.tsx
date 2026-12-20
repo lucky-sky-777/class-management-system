@@ -6,8 +6,8 @@ import { useHome } from "@features/home/hooks/useHome";
 import { useAuth } from "@features/auth";
 import { ChevronRight } from "lucide-react";
 import { useUIStore } from "@app/store";
-import { CreateClassModal } from "@features/home/pages/CreateClass";
-import { JoinClassModal } from "@features/home/pages/JoinClass";
+import { CreateClassModal } from "@features/home/components/CreateClassModal";
+import { JoinClassModal } from "@features/home/components/JoinClassModal";
 import { Avatar } from "@shared/components/ui/Avatar";
 
 interface UIStoreState {

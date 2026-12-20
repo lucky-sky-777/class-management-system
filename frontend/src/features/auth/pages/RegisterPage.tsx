@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
-import { useUniversities } from "@features/university/hook/useUniversities";
+import { useUniversities } from "@features/university/hooks/useUniversities";
 import { InterestSelector } from "@features/interest/components/InterestSelector";
 import {
   User,

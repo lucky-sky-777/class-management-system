@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.moderation.extractor;
 
-import com.mezon.classmanagement.backend.domain_document.main.moderation.extractor.DocxTextExtractor;
+import com.mezon.classmanagement.backend.domain.moderation.extractor.DocxTextExtractor;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockMultipartFile;

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
-import { useTopics } from "../hook/useTopics";
+import { useTopics } from "../hooks/useTopics";
 
 interface InterestSelectorProps {
   selected: string[];

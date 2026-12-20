@@ -2,8 +2,8 @@ package com.mezon.classmanagement.backend.s3;
 
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
-import com.mezon.classmanagement.backend.domain_document.component.s3.service.S3Service;
-import com.mezon.classmanagement.backend.domain_document.main.directory.dto.CreateDirectoryRequestDto;
+import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
+import com.mezon.classmanagement.backend.domain.directory.dto.CreateDirectoryRequestDto;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

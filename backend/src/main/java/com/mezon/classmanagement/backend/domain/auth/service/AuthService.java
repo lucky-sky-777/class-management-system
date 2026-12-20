@@ -2,7 +2,7 @@ package com.mezon.classmanagement.backend.domain.auth.service;
 
 import com.mezon.classmanagement.backend.common.constant.ForgotPasswordConstant;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.EmailService;
 import com.mezon.classmanagement.backend.domain.auth.dto.changepassword.ChangePasswordRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword.ForgotPasswordRequestDto;
@@ -22,8 +22,8 @@ import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProje
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.GoogleUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthUser;
-import com.mezon.classmanagement.backend.domain_document.component.async.service.AsyncService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.infrastructure.async.service.AsyncService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

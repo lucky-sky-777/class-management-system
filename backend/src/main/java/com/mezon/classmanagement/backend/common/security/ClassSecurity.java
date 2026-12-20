@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.common.security;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
@@ -11,11 +11,11 @@ import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserServi
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassIdAndPrivacyProjection;
 import com.mezon.classmanagement.backend.domain.clazz.service.ClassService;
-import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectoryAccessProjection;
-import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectorySlugProjection;
-import com.mezon.classmanagement.backend.domain_document.main.directory.repository.DirectoryRepository;
-import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentCreatorProjection;
-import com.mezon.classmanagement.backend.domain_document.main.document.repository.DocumentRepository;
+import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryAccessProjection;
+import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
+import com.mezon.classmanagement.backend.domain.directory.repository.DirectoryRepository;
+import com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection;
+import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

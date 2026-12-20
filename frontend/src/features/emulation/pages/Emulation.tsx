@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useEmulation } from "@features/emulation/hooks/useEmulation";
-import { RankingTable } from "@features/emulation/pages/RankingTable";
-import { HistoryTable } from "@features/emulation/pages/HistoryTable";
-import { GroupSidebar } from "@features/emulation/pages/GroupSidebar";
+import { RankingTable } from "@features/emulation/components/RankingTable";
+import { HistoryTable } from "@features/emulation/components/HistoryTable";
+import { GroupSidebar } from "@features/emulation/components/GroupSidebar";
 import { Modal } from "@shared/components/ui/Modal";
 import type { WeekItem } from "@features/emulation/types";
 import { useToastStore } from "@app/store";

@@ -5,11 +5,11 @@ import { useMembers } from "@features/member/hooks/useMembers";
 import { useAuth } from "@features/auth";
 import { memberAPI } from "@features/member/api";
 import { UserCheck, AlertTriangle } from "lucide-react";
-import { GroupSection } from "@features/member/pages/GroupSection";
+import { GroupSection } from "@features/member/components/GroupSection";
 import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
 import { ToastType, PermissionCode } from "@shared/domain/enums";
-import { MemberPermissionsModal } from "@features/member/pages/MemberPermissionsModal";
+import { MemberPermissionsModal } from "@features/member/components/MemberPermissionsModal";
 import { createPortal } from "react-dom";
 import { useFriendBatchStatus } from "@features/friend";
 
