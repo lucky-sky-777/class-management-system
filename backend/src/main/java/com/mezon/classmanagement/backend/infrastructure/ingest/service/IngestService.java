@@ -209,138 +209,122 @@ public class IngestService {
 	public void ingestFromRabbit(
 			RabbitIngestRequest request
 	) {
-		System.out.println(
-				"Start ingest: " + request.originalFileName()
-		);
+		System.out.println("Start ingest: " + request.originalFileName());
 
-		// 1. Lấy file từ cloud
 		try (InputStream inputStream = s3Service.getFile(request.filePathInS3())) {
+			List<String> chunkList = extractChunks(inputStream, request.documentId());
+			if (chunkList == null) return;
 
-			// 2. Tạo danh sách chunk
-			DocumentSource documentSource = new InputStreamDocumentSource(inputStream);
-			List<String> chunkList;
-			try {
-				chunkList = chunkService
-						.getChunkList(
-								chunkByParagraphWithOverlapStrategy,
-								documentSource
-						);
-			} catch (Exception e) {
-				tryDeleteDocument(request.documentId());
-				return;
-			}
+			List<BaseVector> embeddingList = embedChunks(request.originalFileName(), chunkList, request.documentId());
+			if (embeddingList == null) return;
 
-			// 3. Tạo danh sách vector từ danh sách chunk
-			List<BaseVector> embeddingList;
-			try {
-				embeddingList = embeddingService
-						.embedMultipleDocumentText(
-								request.originalFileName(),
-								new ChunkFormatterPipeline(
-										List.of(
-												new GeminiChunkFormatter()
-										)
-								).formatList(
-										chunkList,
-										new Metadata().put("fileName", request.originalFileName())
-								)
-						);
-			} catch (Exception e) {
-				tryDeleteDocument(request.documentId());
-				return;
-			}
+			if (!saveChunks(request.documentId(), chunkList, embeddingList)) return;
 
-			// 5. Tạo và lưu danh sách DocumentChunk vào database
-			List<DocumentChunk> documentChunkList;
-			try {
-				documentChunkList = new ArrayList<>();
-				for (short i = 0; i < chunkList.size(); i++) {
-					documentChunkList.add(
-							DocumentChunk
-									.builder()
-									.document(Document.create(request.documentId()))
-									.index(i)
-									.content(chunkList.get(i))
-									.embedding(
-											new Vector1536(
-													embeddingList.get(i).getValues()
-											)
-									)
-									.build()
-					);
-				}
-				documentChunkService.insertBatch(documentChunkList);
-			} catch (Exception out) {
-				tryDeleteDocument(request.documentId());
-				return;
-			}
-
-			// 6. Lấy tối đa 2 chunk đầu tiên từ danh sách chunk
-			// và tạo vector đại diện cho tài liệu từ 2 chunk đó
-			String documentHeader;
-			try {
-				if (chunkList.size() >= 2) {
-					documentHeader = chunkList
-							.get(0) + " " + chunkList.get(1);
-				} else {
-					documentHeader = chunkList.getFirst();
-				}
-			} catch (Exception e) {
-				tryDeleteDocument(request.documentId());
-				return;
-			}
-
-			Vector1536 embedding;
-			try {
-				embedding = new Vector1536(
-						embeddingService
-								.embedSingleDocumentText(
-										request.originalFileName(),
-										documentHeader
-								)
-								.getValues());
-			} catch (Exception e) {
-				tryDeleteDocument(request.documentId());
-				return;
-			}
+			Vector1536 headerEmbedding = embedDocumentHeader(request.originalFileName(), chunkList, request.documentId());
+			if (headerEmbedding == null) return;
 
 			tagService.autoTag(request.documentId(), chunkList);
 
-			// 7. Đánh dấu document là đã upload
-			try {
-				documentService.updateInternal(
-						request.documentId(),
-						new InternalUpdateDocumentRequestDto(
-								Document.Status.UPLOADED,
-								embedding
-						)
-				);
-			} catch (Exception e) {
-				tryDeleteDocument(request.documentId());
-				return;
-			}
+			if (!markDocumentUploaded(request.documentId(), headerEmbedding)) return;
 
 			System.out.println("Ingest completed: " + request.originalFileName());
 		} catch (Exception e) {
-			try {
-				documentService.updateInternal(
-						request.documentId(),
-						new InternalUpdateDocumentRequestDto(
-								Document.Status.ERROR,
-								null
-						)
-				);
-			} catch (Exception e1) {
-				e.addSuppressed(e1);
-				return;
-			}
+			handleIngestFailure(request.documentId(), e);
+		}
+	}
 
-			throw new GlobalException(
-					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage() + e.getLocalizedMessage()
-			);
+	private List<String> extractChunks(InputStream inputStream, Long documentId) {
+		try {
+			DocumentSource documentSource = new InputStreamDocumentSource(inputStream);
+			return chunkService.getChunkList(chunkByParagraphWithOverlapStrategy, documentSource);
+		} catch (Exception e) {
+			tryDeleteDocument(documentId);
+			return null;
+		}
+	}
+
+	private List<BaseVector> embedChunks(String originalFileName, List<String> chunkList, Long documentId) {
+		try {
+			List<String> formattedChunks = new ChunkFormatterPipeline(
+					List.of(new GeminiChunkFormatter())
+			).formatList(chunkList, new Metadata().put("fileName", originalFileName));
+			return embeddingService.embedMultipleDocumentText(originalFileName, formattedChunks);
+		} catch (Exception e) {
+			tryDeleteDocument(documentId);
+			return null;
+		}
+	}
+
+	private boolean saveChunks(Long documentId, List<String> chunkList, List<BaseVector> embeddingList) {
+		try {
+			List<DocumentChunk> documentChunkList = new ArrayList<>();
+			for (short i = 0; i < chunkList.size(); i++) {
+				documentChunkList.add(
+						DocumentChunk.builder()
+								.document(Document.create(documentId))
+								.index(i)
+								.content(chunkList.get(i))
+								.embedding(new Vector1536(embeddingList.get(i).getValues()))
+								.build()
+				);
+			}
+			documentChunkService.insertBatch(documentChunkList);
+			return true;
+		} catch (Exception out) {
+			tryDeleteDocument(documentId);
+			return false;
+		}
+	}
+
+	private Vector1536 embedDocumentHeader(String originalFileName, List<String> chunkList, Long documentId) {
+		String documentHeader;
+		try {
+			documentHeader = chunkList.size() >= 2
+					? chunkList.get(0) + " " + chunkList.get(1)
+					: chunkList.getFirst();
+		} catch (Exception e) {
+			tryDeleteDocument(documentId);
+			return null;
 		}
 
+		try {
+			return new Vector1536(
+					embeddingService.embedSingleDocumentText(originalFileName, documentHeader).getValues()
+			);
+		} catch (Exception e) {
+			tryDeleteDocument(documentId);
+			return null;
+		}
+	}
+
+	private boolean markDocumentUploaded(Long documentId, Vector1536 embedding) {
+		try {
+			documentService.updateInternal(
+					documentId,
+					new InternalUpdateDocumentRequestDto(Document.Status.UPLOADED, embedding)
+			);
+			return true;
+		} catch (Exception e) {
+			tryDeleteDocument(documentId);
+			return false;
+		}
+	}
+
+	private void handleIngestFailure(Long documentId, Exception e) {
+		try {
+			documentService.updateInternal(
+					documentId,
+					new InternalUpdateDocumentRequestDto(Document.Status.ERROR, null)
+			);
+		} catch (Exception e1) {
+			e.addSuppressed(e1);
+			return;
+		}
+
+		throw new GlobalException(
+				GlobalException.Type.INTERNAL_SERVER_ERROR,
+				e.getMessage() + e.getLocalizedMessage()
+		);
 	}
 
 	public void tryDeleteDocument(Long documentId) {

@@ -1,22 +1,10 @@
 // src/features/document/components/DocumentAIChatSidebar.tsx
 import React from "react";
-import {
-  X,
-  Send,
-  User,
-  Sparkles,
-  ExternalLink,
-  ChevronDown,
-  Zap,
-  Brain,
-  Check,
-  Trash2,
-  Loader2,
-} from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { Loader2, Sparkles, Trash2, X } from "lucide-react";
 import { useAIChat } from "@/features/document/hooks/useAIChat";
-import type { FileItem, DocumentSourceDto } from "@/features/document/types";
+import type { FileItem } from "@/features/document/types";
+import { ChatMessageItem } from "./ai-chat/ChatMessageItem";
+import { ChatInputBar } from "./ai-chat/ChatInputBar";
 
 interface DocumentAIChatSidebarProps {
   isOpen: boolean;
@@ -25,122 +13,17 @@ interface DocumentAIChatSidebarProps {
   classId?: string | number;
 }
 
-interface ExtendedSourceDto extends DocumentSourceDto {
-  title?: string;
-  file_name?: string;
-  documentId?: number;
-  document_id?: number;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const cleanProps = <T extends Record<string, any>>(props: T) => {
-  const { node, ...rest } = props;
-  void node;
-  return rest;
-};
-
-// Lấy ID chuẩn của tài liệu nguồn
-const getSourceDocId = (
-  src: ExtendedSourceDto,
-): number | string | undefined => {
-  return src.id ?? src.documentId ?? src.document_id;
-};
-
-// Chuẩn hóa chuỗi về dạng chữ thường, không dấu, chỉ giữ chữ và số để so khớp chính xác dù lệch dấu/gạch dưới
-const normalizeForMatch = (str: string): string => {
-  return str
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .replace(/\.[a-z0-9]{1,6}$/i, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-};
-
-// Chuyển đổi trích dẫn nguồn trong câu trả lời sang Markdown link dạng #doc-{id}
-const injectSourceLinks = (text: string, sources?: ExtendedSourceDto[]) => {
-  if (!text) return "";
-  if (!sources || sources.length === 0) {
-    return text.replace(
-      /(?:^|\n|\s)(\[?(?:Nguồn|nguồn):\s*[^\n\]]+\]?)/gi,
-      " *$1* ",
-    );
-  }
-
-  const normalizedSources = sources
-    .map((src) => {
-      const docId = getSourceDocId(src);
-      const rawNames = [src.title, src.fileName, src.file_name].filter(
-        Boolean,
-      ) as string[];
-      const keys = rawNames.map(normalizeForMatch).filter(Boolean);
-      return { docId, keys };
-    })
-    .filter((item) => item.docId && item.keys.length > 0);
-
-  let formattedText = text;
-
-  // 1. Bắt dạng có ngoặc: [Nguồn: ...] hoặc (Nguồn: ...)
-  formattedText = formattedText.replace(
-    /(?:\[|\()((?:Nguồn|nguồn|Tài liệu|tài liệu):\s*([^\])]+))(?:\]|\))(?!\()/gi,
-    (fullMatch, innerLabel, rawCitedName) => {
-      const citedKey = normalizeForMatch(rawCitedName);
-      if (!citedKey) return fullMatch;
-
-      const matchedSrc =
-        normalizedSources.find((s) =>
-          s.keys.some(
-            (k) =>
-              k === citedKey || k.includes(citedKey) || citedKey.includes(k),
-          ),
-        ) || (normalizedSources.length === 1 ? normalizedSources[0] : null);
-
-      if (matchedSrc?.docId) {
-        return `[${innerLabel.trim()}](#doc-${matchedSrc.docId})`;
-      }
-      return fullMatch;
-    },
-  );
-
-  // 2. Bắt dạng đứng trần trên dòng: "Nguồn: ..."
-  formattedText = formattedText.replace(
-    /(^|\n)((?:Nguồn|nguồn|Tài liệu|tài liệu):\s*([^\n[]+))(?=\n|$)/gi,
-    (fullMatch, prefix, innerLabel, rawCitedName) => {
-      const citedKey = normalizeForMatch(rawCitedName);
-      if (!citedKey) return fullMatch;
-
-      const matchedSrc =
-        normalizedSources.find((s) =>
-          s.keys.some(
-            (k) =>
-              k === citedKey || k.includes(citedKey) || citedKey.includes(k),
-          ),
-        ) || (normalizedSources.length === 1 ? normalizedSources[0] : null);
-
-      if (matchedSrc?.docId) {
-        return `${prefix}[${innerLabel.trim()}](#doc-${matchedSrc.docId})`;
-      }
-      return fullMatch;
-    },
-  );
-
-  return formattedText;
-};
-
 const DocumentAIChatContent: React.FC<{
   file: FileItem | null;
   classId?: string | number;
   onClose: () => void;
 }> = ({ file, classId, onClose }) => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chatContext: any = file
-    ? { type: "document", file, classId }
+  const chatContext = file
+    ? { type: "document" as const, file, classId }
     : classId
-      ? { type: "classroom", classId, className: "Lớp học" }
-      : { type: "global" };
+      ? { type: "classroom" as const, classId, className: "Lớp học" }
+      : { type: "global" as const };
 
-  const [isModeOpen, setIsModeOpen] = React.useState(false);
   const {
     input,
     setInput,
@@ -215,210 +98,11 @@ const DocumentAIChatContent: React.FC<{
           </div>
         )}
         {messages.map((msg) => (
-          <div
+          <ChatMessageItem
             key={msg.id}
-            className={`flex gap-4 ${msg.sender === "user" ? "flex-row-reverse" : "flex-row"}`}
-          >
-            {/* Avatar */}
-            <div
-              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)] ${
-                msg.sender === "user"
-                  ? "bg-[var(--bg-surface-2)]"
-                  : "bg-gradient-to-tr from-[var(--primary)] to-[var(--violet)]"
-              }`}
-            >
-              {msg.sender === "user" ? (
-                <User size={18} className="text-[var(--ink-2)]" />
-              ) : (
-                <Sparkles size={18} className="text-white" />
-              )}
-            </div>
-
-            {/* Khối tin nhắn */}
-            <div
-              className={`max-w-[90%] px-1 py-1.5 text-[15px] leading-relaxed ${
-                msg.sender === "user"
-                  ? "bg-[var(--bg-surface-2)] text-[var(--ink-1)] rounded-[24px] rounded-tr-[4px] px-5 py-3.5 whitespace-pre-wrap shadow-[var(--shadow-xs)]"
-                  : "bg-transparent text-[var(--ink-1)]"
-              }`}
-            >
-              {msg.sender === "user" ? (
-                msg.text
-              ) : (
-                <div className="markdown-content space-y-3 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 w-full overflow-hidden">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      a: (props) => {
-                        const href = props.href || "";
-                        const docMatch = href.match(
-                          /^(?:#doc-|doc:\/\/|\/documents\/)(\d+)/,
-                        );
-
-                        if (docMatch) {
-                          const docId = Number(docMatch[1]);
-                          return (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleOpenSource(docId);
-                              }}
-                              title="Nhấn để mở tài liệu này"
-                              className="inline-flex items-center gap-1.5 text-[12px] italic font-medium text-[var(--primary)] hover:text-[var(--primary-hover)] underline underline-offset-4 hover:bg-[var(--primary-fill)] px-1.5 py-0.5 rounded-[var(--r-xs)] transition-colors cursor-pointer select-none mx-1 my-0.5"
-                            >
-                              <span>{props.children}</span>
-                              <ExternalLink
-                                size={12}
-                                className="inline opacity-80 shrink-0"
-                              />
-                            </button>
-                          );
-                        }
-                        return (
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[var(--primary)] underline underline-offset-2 hover:text-[var(--primary-hover)] break-words transition-colors"
-                            {...cleanProps(props)}
-                          >
-                            {props.children}
-                          </a>
-                        );
-                      },
-                      em: (props) => {
-                        const content = String(props.children ?? "");
-                        const isSource =
-                          content.includes("Nguồn:") ||
-                          content.includes("nguồn:");
-                        if (isSource) {
-                          return (
-                            <span
-                              className="text-[12px] italic font-medium text-[var(--ink-3)] inline-block px-1 opacity-80 select-none mx-1"
-                              {...cleanProps(props)}
-                            >
-                              {props.children}
-                            </span>
-                          );
-                        }
-                        return (
-                          <em
-                            className="text-[var(--ink-2)] italic"
-                            {...cleanProps(props)}
-                          >
-                            {props.children}
-                          </em>
-                        );
-                      },
-                      h1: (props) => (
-                        <h1
-                          className="text-lg font-bold text-[var(--ink-1)] mt-4 mb-2"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      h2: (props) => (
-                        <h2
-                          className="text-base font-bold text-[var(--ink-1)] mt-4 mb-2"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      h3: (props) => (
-                        <h3
-                          className="text-[15px] font-semibold text-[var(--primary)] mt-3 mb-2"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      p: (props) => (
-                        <p
-                          className="leading-7 mb-3 last:mb-0 text-[var(--ink-2)] break-words"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      ul: (props) => (
-                        <ul
-                          className="list-disc pl-6 space-y-1.5 mb-3 text-[var(--ink-2)] marker:text-[var(--ink-3)]"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      ol: (props) => (
-                        <ol
-                          className="list-decimal pl-6 space-y-1.5 mb-3 text-[var(--ink-2)] marker:text-[var(--ink-3)]"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      li: (props) => (
-                        <li
-                          className="pl-1 leading-relaxed break-words"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      strong: (props) => (
-                        <strong
-                          className="font-semibold text-[var(--ink-1)]"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      code: (props) => {
-                        const { className, children, ...restProps } =
-                          cleanProps(props);
-                        const isBlock = /language-/.test(className || "");
-                        return isBlock ? (
-                          <pre className="bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-md)] p-4 my-3 overflow-x-auto text-[13px] text-[var(--ink-1)] font-mono shadow-[var(--shadow-xs)] pb-5 w-full">
-                            <code className={className} {...restProps}>
-                              {children}
-                            </code>
-                          </pre>
-                        ) : (
-                          <code
-                            className="bg-[var(--bg-surface-2)] text-[var(--primary)] border border-[var(--rule)] rounded-[var(--r-xs)] px-1.5 py-0.5 text-[13px] font-mono break-all"
-                            {...restProps}
-                          >
-                            {children}
-                          </code>
-                        );
-                      },
-                      table: (props) => (
-                        <div className="overflow-x-auto my-4 rounded-[var(--r-md)] border border-[var(--rule-md)] pb-3 w-full">
-                          <table
-                            className="w-full text-left text-sm border-collapse bg-[var(--bg-surface)] min-w-[300px]"
-                            {...cleanProps(props)}
-                          />
-                        </div>
-                      ),
-                      thead: (props) => (
-                        <thead
-                          className="bg-[var(--bg-surface-2)] border-b border-[var(--rule-md)] text-[var(--ink-1)] font-medium"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      th: (props) => (
-                        <th
-                          className="px-4 py-3 border-r border-[var(--rule)] last:border-none"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      td: (props) => (
-                        <td
-                          className="px-4 py-3 border-t border-r border-[var(--rule)] last:border-none text-[var(--ink-2)]"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                      hr: (props) => (
-                        <hr
-                          className="border-[var(--rule-md)] my-6"
-                          {...cleanProps(props)}
-                        />
-                      ),
-                    }}
-                  >
-                    {injectSourceLinks(msg.text, msg.sources)}
-                  </ReactMarkdown>
-                </div>
-              )}
-            </div>
-          </div>
+            message={msg}
+            onOpenSource={handleOpenSource}
+          />
         ))}
 
         {isLoading && (
@@ -441,135 +125,20 @@ const DocumentAIChatContent: React.FC<{
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Area */}
-      <div className="p-4 sm:p-5 bg-[var(--bg-surface)] border-t border-[var(--rule)]">
-        <div className="relative flex flex-col bg-[var(--bg-surface-2)] rounded-[var(--r-xl)] border border-[var(--rule-md)] focus-within:border-[var(--primary)] focus-within:bg-[var(--bg-surface)] focus-within:shadow-[var(--shadow-sm)] overflow-visible transition-all">
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              file?.name
-                ? "Hỏi điều gì đó về tài liệu này..."
-                : "Đặt câu hỏi cho AI..."
-            }
-            className="w-full bg-transparent text-[var(--ink-1)] text-[15px] px-5 py-4 pb-14 max-h-40 outline-none resize-none overflow-y-auto no-scrollbar placeholder:text-[var(--ink-3)] leading-relaxed"
-            rows={1}
-          />
-          {/* Retrieval Mode Selector */}
-          <div className="absolute bottom-2.5 left-3">
-            {isModeOpen && (
-              <div
-                className="
-        absolute bottom-12 left-0 z-50
-        w-[280px] p-2
-        bg-[var(--bg-surface)]
-        border border-[var(--rule)]
-        rounded-xl shadow-lg
-      "
-              >
-                <div className="px-3 py-2 text-xs text-[var(--ink-3)]">
-                  Chế độ truy xuất
-                </div>
-
-                {/* Standard */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRetrievalMode("STANDARD");
-                    setIsModeOpen(false);
-                  }}
-                  className="
-          w-full flex items-center gap-3 p-3
-          rounded-lg text-left
-          hover:bg-[var(--bg-surface-2)]
-          transition-colors
-        "
-                >
-                  <Zap size={18} />
-
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">Tiêu chuẩn</div>
-
-                    <div className="text-xs text-[var(--ink-3)]">
-                      Truy xuất trực tiếp, phản hồi nhanh
-                    </div>
-                  </div>
-
-                  {retrievalMode === "STANDARD" && <Check size={16} />}
-                </button>
-
-                {/* HyDE */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRetrievalMode("HYDE");
-                    setIsModeOpen(false);
-                  }}
-                  className="
-          w-full flex items-center gap-3 p-3
-          rounded-lg text-left
-          hover:bg-[var(--bg-surface-2)]
-          transition-colors
-        "
-                >
-                  <Brain size={18} />
-
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">Nâng cao (HyDE)</div>
-
-                    <div className="text-xs text-[var(--ink-3)]">
-                      Mở rộng ngữ nghĩa trước khi truy xuất
-                    </div>
-                  </div>
-
-                  {retrievalMode === "HYDE" && <Check size={16} />}
-                </button>
-              </div>
-            )}
-
-            {/* Nút mở dropdown */}
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => setIsModeOpen(!isModeOpen)}
-              className="flex items-center gap-2 px-3 py-2
-                rounded-full text-xs font-medium
-                text-[var(--ink-2)]
-                hover:bg-[var(--bg-surface-3)]
-                transition-colors
-                disabled:opacity-50
-                "
-            >
-              {retrievalMode === "HYDE" ? (
-                <Brain size={16} />
-              ) : (
-                <Zap size={16} />
-              )}
-
-              {retrievalMode === "HYDE" ? "Nâng cao" : "Tiêu chuẩn"}
-
-              <ChevronDown size={14} />
-            </button>
-          </div>
-          <div className="absolute bottom-2.5 right-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={!input.trim() || isLoading}
-              className="p-2.5 rounded-full bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] disabled:bg-[var(--bg-surface-3)] disabled:text-[var(--ink-4)] disabled:cursor-not-allowed transition-colors shadow-sm"
-            >
-              <Send size={18} className="translate-x-[1px] translate-y-[1px]" />
-            </button>
-          </div>
-        </div>
-        <div className="text-center mt-3 mb-1">
-          <span className="text-[11px] text-[var(--ink-3)] font-medium">
-            Trợ lý AI có thể cung cấp thông tin không chính xác. Hãy kiểm chứng
-            lại.
-          </span>
-        </div>
-      </div>
+      <ChatInputBar
+        input={input}
+        placeholder={
+          file?.name
+            ? "Hỏi điều gì đó về tài liệu này..."
+            : "Đặt câu hỏi cho AI..."
+        }
+        isLoading={isLoading}
+        retrievalMode={retrievalMode}
+        onInputChange={setInput}
+        onKeyDown={handleKeyDown}
+        onSend={handleSend}
+        onRetrievalModeChange={setRetrievalMode}
+      />
     </>
   );
 };

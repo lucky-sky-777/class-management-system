@@ -118,12 +118,12 @@ public class SearchService {
 		} else if (MODE_KEYWORD.equals(mode)) {
 			// keyword không cần embedding
 			rows = searchRepository.keywordSearchForUser(
-					userId, "%" + escapeLike(query) + "%",
+					userId, "%" + SearchResultMerger.escapeLike(query) + "%",
 					classId, directoryId, documentId, size * CANDIDATE_FACTOR
 			);
 		} else if (MODE_EXACT.equals(mode)) {
 			rows = searchRepository.exactSearchForUser(
-					userId, normalizeExact(query),
+					userId, SearchResultMerger.normalizeExact(query),
 					classId, directoryId, documentId, size * CANDIDATE_FACTOR
 			);
 		} else if (MODE_AUTOTAG.equals(mode)) {
@@ -145,36 +145,8 @@ public class SearchService {
 
 		searchHistoryService.saveAsync(userId, query);
 
-		List<SearchMatchProjection> matches = dedupeById(rows, size);
+		List<SearchMatchProjection> matches = SearchResultMerger.dedupeById(rows, size);
 		return hydrateResults(userId, matches, null);
-	}
-	private List<SearchMatchProjection> dedupeById(
-			List<SearchMatchProjection> rows,
-			int max
-	) {
-		Set<Long> seen = new HashSet<>();
-		List<SearchMatchProjection> result = new ArrayList<>();
-		for (SearchMatchProjection row : rows) {
-			if (seen.add(row.getDocumentId())) {
-				result.add(row);
-				if (result.size() >= max) break;
-			}
-		}
-		return result;
-	}
-	private static String escapeLike(String value) {
-		return value
-				.replace("\\", "\\\\")
-				.replace("%", "\\%")
-				.replace("_", "\\_");
-	}
-	private static String normalizeExact(String value) {
-		return value
-				.toLowerCase()
-				.replaceAll("\\.(pdf|docx?|pptx?|xlsx?|txt|md|csv)$", "")
-				.replaceAll("[_\\-]+", " ")
-				.replaceAll("\\s+", " ")
-				.trim();
 	}
 	private List<String> extractQueryTags(String query) {
 		try {
@@ -209,21 +181,21 @@ public class SearchService {
 
 		float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
 
-		List<SearchMatchProjection> exactRows = dedupeById(
+		List<SearchMatchProjection> exactRows = SearchResultMerger.dedupeById(
 				searchRepository.exactSearchForUser(
-						userId, normalizeExact(query),
+						userId, SearchResultMerger.normalizeExact(query),
 						classId, directoryId, documentId, candidateLimit
 				),
 				candidateLimit
 		);
 
 		List<SearchMatchProjection> keywordRows = searchRepository.keywordSearchForUser(
-				userId, "%" + escapeLike(query) + "%",
+				userId, "%" + SearchResultMerger.escapeLike(query) + "%",
 				classId, directoryId, documentId, candidateLimit
 		);
 
 		// semantic trả về chunk-level -> phải gom 1 dòng/tài liệu TRƯỚC khi tính rank
-		List<SearchMatchProjection> semanticRows = dedupeById(
+		List<SearchMatchProjection> semanticRows = SearchResultMerger.dedupeById(
 				searchRepository.searchForUser(
 						userId, classId, directoryId, documentId,
 						embedding, size * SEMANTIC_CHUNK_FACTOR, minScore
@@ -234,7 +206,7 @@ public class SearchService {
 		List<String> queryTags = extractQueryTags(query);
 		List<SearchMatchProjection> autotagRows = queryTags.isEmpty()
 				? List.of()
-				: dedupeById(
+				: SearchResultMerger.dedupeById(
 				searchRepository.autotagSearchForUser(
 						userId, String.join(",", queryTags),
 						classId, directoryId, documentId, candidateLimit
@@ -246,10 +218,10 @@ public class SearchService {
 		Map<Long, Double> bestContribution = new HashMap<>();
 		Map<Long, SearchMatchProjection> bestRows = new HashMap<>();
 
-		mergeRrf(rrfScores, bestContribution, bestRows, exactRows, WEIGHT_EXACT);
-		mergeRrf(rrfScores, bestContribution, bestRows, keywordRows, WEIGHT_KEYWORD);
-		mergeRrf(rrfScores, bestContribution, bestRows, autotagRows, WEIGHT_AUTOTAG);
-		mergeRrf(rrfScores, bestContribution, bestRows, semanticRows, WEIGHT_SEMANTIC);
+		SearchResultMerger.mergeRrf(rrfScores, bestContribution, bestRows, exactRows, WEIGHT_EXACT, RRF_K);
+		SearchResultMerger.mergeRrf(rrfScores, bestContribution, bestRows, keywordRows, WEIGHT_KEYWORD, RRF_K);
+		SearchResultMerger.mergeRrf(rrfScores, bestContribution, bestRows, autotagRows, WEIGHT_AUTOTAG, RRF_K);
+		SearchResultMerger.mergeRrf(rrfScores, bestContribution, bestRows, semanticRows, WEIGHT_SEMANTIC, RRF_K);
 
 		List<SearchMatchProjection> topMatches = rrfScores.entrySet().stream()
 				.sorted((a, b) -> {
@@ -261,25 +233,6 @@ public class SearchService {
 				.toList();
 
 		return hydrateResults(userId, topMatches, rrfScores);
-	}
-	
-	private void mergeRrf(
-			Map<Long, Double> rrfScores,
-			Map<Long, Double> bestContribution,
-			Map<Long, SearchMatchProjection> bestRows,
-			List<SearchMatchProjection> rows,
-			double weight
-	) {
-		for (int i = 0; i < rows.size(); i++) {
-			SearchMatchProjection row = rows.get(i);
-			double contribution = weight / (RRF_K + i + 1);
-			rrfScores.merge(row.getDocumentId(), contribution, Double::sum);
-			// giữ dòng của kênh đóng góp nhiều nhất -> match_type có ý nghĩa
-			if (contribution > bestContribution.getOrDefault(row.getDocumentId(), -1.0)) {
-				bestContribution.put(row.getDocumentId(), contribution);
-				bestRows.put(row.getDocumentId(), row);
-			}
-		}
 	}
 
 	private List<SearchResultProjection> hydrateResults(

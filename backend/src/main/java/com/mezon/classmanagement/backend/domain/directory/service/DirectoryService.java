@@ -3,13 +3,10 @@ package com.mezon.classmanagement.backend.domain.directory.service;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
-import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
-import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
-import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import com.mezon.classmanagement.backend.domain.directory.dto.CreateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain.directory.dto.DirectoryResponseDto;
 import com.mezon.classmanagement.backend.domain.directory.dto.UpdateDirectoryRequestDto;
@@ -25,11 +22,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 
@@ -57,56 +51,6 @@ public class DirectoryService {
 	}
 
 	public record DirectoryDeletedEvent(Long classId, String directorySlug) {
-	}
-
-	@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-	@RequiredArgsConstructor
-	@Component
-	public static class DirectoryEventListener {
-
-		S3Service s3Service;
-
-		@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-		public void handleDirectoryCreated(DirectoryCreatedEvent event) {
-			s3Service.createDirectory(
-					S3Config.Bucket.ROOT,
-					FileUtils.buildPath(
-							S3Config.Directory.UPLOAD_CLASS,
-							Long.toString(event.classId),
-							event.directorySlug
-					)
-			);
-		}
-
-		@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-		public void handleDirectoryRenamed(DirectoryRenamedEvent event) {
-			s3Service.renameDirectory(
-					S3Config.Bucket.ROOT,
-					FileUtils.buildPath(
-							S3Config.Directory.UPLOAD_CLASS,
-							Long.toString(event.classId),
-							event.oldDirectorySlug
-					),
-					FileUtils.buildPath(
-							S3Config.Directory.UPLOAD_CLASS,
-							Long.toString(event.classId),
-							event.newDirectorySlug
-					)
-			);
-		}
-
-		@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-		public void handleDirectoryDeleted(DirectoryDeletedEvent event) {
-			s3Service.deleteDirectory(
-					S3Config.Bucket.ROOT,
-					FileUtils.buildPath(
-							S3Config.Directory.UPLOAD_CLASS,
-							Long.toString(event.classId),
-							event.directorySlug
-					)
-			);
-		}
-
 	}
 
 	@Transactional

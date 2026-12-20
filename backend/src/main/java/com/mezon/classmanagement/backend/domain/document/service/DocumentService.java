@@ -3,10 +3,6 @@ package com.mezon.classmanagement.backend.domain.document.service;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.projection.IdProjection;
-import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
-import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
-import com.mezon.classmanagement.backend.common.util.FileUtils;
-import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
@@ -34,11 +30,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.io.InputStream;
 import java.time.Duration;
@@ -58,20 +51,6 @@ public class DocumentService {
 	ApplicationEventPublisher applicationEventPublisher;
 
 	public record DocumentCreatedEvent(Long directoryId, Long documentId) {
-	}
-
-	@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-	@RequiredArgsConstructor
-	@Component
-	public static class DirectoryEventListener {
-
-		DirectoryDocumentService directoryDocumentService;
-
-		@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-		public void handleDirectoryCreated(DocumentCreatedEvent event) {
-			directoryDocumentService.create(event.directoryId(), event.documentId());
-		}
-
 	}
 
 	DirectoryService directoryService;
@@ -125,11 +104,11 @@ public class DocumentService {
 		IdProjection clazz = findClassByDocumentIdOrThrow(document.getId());
 		DirectorySlugProjection directory = findDirectoryByDocumentIdOrThrow(document.getId());
 
-		return FileUtils.buildPath(
-				S3Config.Directory.UPLOAD_CLASS,
-				String.valueOf(clazz.getId()),
+		return DocumentStorageHelper.buildClassDocumentPath(
+				clazz.getId(),
 				directory.getSlug(),
-				document.getKey() + "." + document.getFileExtension()
+				document.getKey(),
+				document.getFileExtension()
 		);
 	}
 
@@ -260,22 +239,10 @@ public class DocumentService {
 			List<Long> invalidDocumentIdList = new ArrayList<>(documentIdList);
 			invalidDocumentIdList.removeAll(allowedDocumentIds);
 
-			int index = 0;
-
-			StringBuilder sb = new StringBuilder();
-			sb.append("[");
-			for (Long id : invalidDocumentIdList) {
-				if (index++ == 0) {
-					sb.append(id);
-				} else {
-					sb.append(", ").append(id);
-				}
-			}
-			sb.append("]");
-
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Bạn không có quyền xóa các file với các ID sau: " + sb
+					"Bạn không có quyền xóa các file với các ID sau: "
+							+ DocumentAccessHelper.formatIdList(invalidDocumentIdList)
 			);
 		}
 
@@ -283,15 +250,7 @@ public class DocumentService {
 
 		documentRepository.deleteAllByIdInBatch(documentIdList);
 
-		for (DocumentStorageProjection document : documentList) {
-			if (document.getKey() != null) {
-				s3Service.deleteClassFile(
-						classId,
-						directory.getSlug(),
-						document.getKey() + "." + document.getFileExtension()
-				);
-			}
-		}
+		DocumentStorageHelper.deleteClassFiles(s3Service, classId, directory.getSlug(), documentList);
 	}
 
 	@Transactional
@@ -365,10 +324,7 @@ public class DocumentService {
 			Long clientUserId,
 			Long classId
 	) {
-		return classId != null && classUserRepository.findAccessByClazz_IdAndUser_Id(classId, clientUserId)
-				.map(cu -> ClassRole.CLASS_ADMIN == cu.getRole()
-						|| (cu.getPermissions() != null && cu.getPermissions().contains(ClassPermission.MANAGE_DOCUMENT)))
-				.orElse(false);
+		return DocumentAccessHelper.hasManageDocumentPermission(classUserRepository, clientUserId, classId);
 	}
 
 	private void ensureCanManageDocument(
@@ -376,18 +332,7 @@ public class DocumentService {
 			Document document,
 			Long classId
 	) {
-		boolean isCreator = document.getCreator() != null
-				&& document.getCreator().getId().equals(clientUserId);
-		if (isCreator) {
-			return;
-		}
-
-		if (!hasManageDocumentPermission(clientUserId, classId)) {
-			throw new GlobalException(
-					GlobalException.Type.PERMISSION_DENIED,
-					"Bạn không có quyền thao tác với tài liệu này"
-			);
-		}
+		DocumentAccessHelper.ensureCanManageDocument(classUserRepository, clientUserId, document, classId);
 	}
 
 	@Transactional
@@ -549,16 +494,5 @@ public class DocumentService {
 	) {
 		return documentRepository.findAllInClusterIndexByModelIdAndPublicClass_native(userId, clusterIndex, modelId, PageRequest.of(0, limit));
 	}
-
-//	@Transactional
-//	public List<DocumentResponseDto> findTopPublicDocumentInClusterList(
-//			List<Long> clusterIdList,
-//			int limit
-//	) {
-//		return documentMapper.toDocumentResponseDtoList(
-//				documentRepository.findAllByClusterIdInAndPublicClass(
-//						clusterIdList, PageRequest.of(0, limit))
-//		);
-//	}
 
 }
