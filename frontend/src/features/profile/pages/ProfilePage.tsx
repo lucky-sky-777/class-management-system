@@ -1,13 +1,18 @@
-// src/features/profile/pages/ProfilePage.tsx
 import { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { FolderKanban, ArrowUpDown, AlertTriangle } from "lucide-react";
+import { FolderKanban, ArrowUpDown, FileText } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
 import { ProfileInfo } from "@/features/profile/components/ProfileInfo";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { ProfileDocumentCard } from "@/features/profile/components/ProfileDocumentCard";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Select,
+} from "@shared/components/ui";
 
 export const ProfilePage = () => {
   const { userId: routeUserId } = useParams<{ userId?: string }>();
@@ -35,13 +40,6 @@ export const ProfilePage = () => {
     null,
   );
 
-  // const {
-  //   fileDetail,
-  //   isLoading: isFileDetailLoading,
-  //   handleToggleLike,
-  //   handleDownload,
-  // } = useDocumentDetail(selectedFileId);
-
   const sortedDocuments = useMemo(() => {
     const list = [...(documents || [])];
     if (sortBy === "downloads") {
@@ -54,43 +52,23 @@ export const ProfilePage = () => {
   }, [documents, sortBy]);
 
   if (isProfileLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]" />
-        <p className="text-[var(--ink-2)] text-sm font-medium">
-          Đang tải hồ sơ...
-        </p>
-      </div>
-    );
+    return <LoadingState size="lg" label="Đang tải hồ sơ…" />;
   }
 
   if (error || !profile) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--ink-1)]/15 text-center space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-[var(--red-fill)] text-[var(--red-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mx-auto">
-          <AlertTriangle size={22} />
-        </div>
-        <h3 className="text-base font-extrabold text-[var(--ink-1)]">
-          Không thể tải thông tin hồ sơ
-        </h3>
-        <p className="text-xs text-[var(--ink-2)]">
-          {error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
-        </p>
-        {refreshProfile && (
-          <button
-            type="button"
-            onClick={refreshProfile}
-            className="mt-2 px-4 py-2 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-xl transition-all"
-          >
-            Thử lại
-          </button>
-        )}
+      <div className="max-w-md mx-auto px-4 py-16">
+        <ErrorState
+          title="Không thể tải thông tin hồ sơ"
+          message={error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
+          onRetry={refreshProfile}
+        />
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8 relative">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-20">
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
@@ -106,22 +84,31 @@ export const ProfilePage = () => {
           />
         </div>
 
-        <div className="lg:col-span-2 bg-[var(--bg-surface)] rounded-3xl border border-[var(--ink-1)]/15 p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[var(--ink-1)]/10">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--ink-1)]/10 flex items-center justify-center">
+        <section
+          aria-labelledby="profile-docs-heading"
+          className="lg:col-span-2 rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-[var(--r-md)] bg-[var(--primary-fill)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
                 <FolderKanban size={18} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-[var(--ink-1)] tracking-tight">
+                  <h2
+                    id="profile-docs-heading"
+                    className="text-base font-bold text-[var(--ink-1)] tracking-tight truncate"
+                  >
                     Tài liệu đã đăng
                   </h2>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[var(--ink-1)] text-[var(--bg-surface)]">
+                  <span className="tabular-nums text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] shrink-0">
                     {sortedDocuments.length}
                   </span>
                 </div>
-                <p className="text-xs text-[var(--ink-3)] mt-0.5">
+                <p className="text-xs text-[var(--ink-3)] mt-0.5 truncate">
                   {isOwnProfile
                     ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
                     : `Các tài liệu ${profile.name} đã chia sẻ`}
@@ -129,19 +116,25 @@ export const ProfilePage = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <ArrowUpDown size={14} className="text-[var(--ink-3)]" />
-              <select
+            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              <ArrowUpDown
+                size={14}
+                className="text-[var(--ink-3)] shrink-0"
+                aria-hidden="true"
+              />
+              <Select
+                aria-label="Sắp xếp tài liệu"
                 value={sortBy}
                 onChange={(e) =>
                   setSortBy(e.target.value as "newest" | "oldest" | "downloads")
                 }
-                className="!bg-[var(--bg-surface-2)] !text-[var(--ink-1)] border border-[var(--ink-1)]/15 focus:border-[var(--primary)] rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer transition-all [color-scheme:light_dark]"
+                wrapperClassName="w-40"
+                className="py-1.5 text-xs font-semibold"
               >
                 <option value="newest">Mới nhất</option>
                 <option value="oldest">Cũ nhất</option>
                 <option value="downloads">Nhiều lượt tải</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -156,18 +149,18 @@ export const ProfilePage = () => {
               ))}
             </div>
           ) : (
-            <div className="py-14 px-6 rounded-2xl border-2 border-dashed border-[var(--ink-1)]/15 bg-[var(--bg-surface-2)]/40 text-center">
-              <p className="text-sm font-extrabold text-[var(--ink-1)]">
-                Chưa có tài liệu nào được đăng
-              </p>
-              <p className="text-xs text-[var(--ink-2)] mt-1">
-                {isOwnProfile
+            <EmptyState
+              icon={<FileText size={20} />}
+              title="Chưa có tài liệu nào được đăng"
+              description={
+                isOwnProfile
                   ? "Hãy tải tài liệu lên các nhóm học tập để chia sẻ cùng mọi người."
-                  : "Người dùng này chưa chia sẻ tài liệu công khai nào."}
-              </p>
-            </div>
+                  : "Người dùng này chưa chia sẻ tài liệu nào."
+              }
+              className="border-0 py-10"
+            />
           )}
-        </div>
+        </section>
       </div>
 
       {selectedFileId !== null && (

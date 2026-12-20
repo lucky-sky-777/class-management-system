@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, GraduationCap } from "lucide-react";
+import { AlertCircle, ArrowLeft, GraduationCap } from "lucide-react";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { RegisterStepIndicator } from "../components/RegisterStepIndicator";
 import { RegisterStepAccount } from "../components/RegisterStepAccount";
@@ -16,17 +16,25 @@ import {
 const STEP_HEADERS: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   1: {
     title: "Tạo tài khoản",
-    subtitle: "Bắt đầu hành trình cùng StudySpace",
+    subtitle: "Bắt đầu hành trình học tập cùng Class Management",
   },
   2: {
     title: "Thông tin cơ bản",
-    subtitle: "Giúp StudySpace hiểu hơn về bạn",
+    subtitle: "Giúp Class Management cá nhân hóa trải nghiệm của bạn",
   },
   3: {
-    title: "Hồ sơ cá nhân hóa",
-    subtitle: "Dùng để gợi ý tài liệu và các nhóm học phù hợp",
+    title: "Hồ sơ học tập",
+    subtitle: "Dùng để gợi ý tài liệu và nhóm học phù hợp",
   },
 };
+
+function getLocalDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 export const RegisterPage: React.FC = () => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -43,7 +51,7 @@ export const RegisterPage: React.FC = () => {
     interests: [],
   });
   const [localError, setLocalError] = useState<string | null>(null);
-  const maxBirthDate = new Date().toISOString().split("T")[0];
+  const maxBirthDate = useMemo(() => getLocalDateString(), []);
 
   const { signup, isLoading, error, clearError } = useAuthInternal();
   const navigate = useNavigate();
@@ -96,20 +104,20 @@ export const RegisterPage: React.FC = () => {
     if (result.success) {
       navigate("/");
     } else {
-      setLocalError(
-        result.error || "Đăng ký không thành công, vui lòng thử lại",
-      );
+      setLocalError(result.error || "Đăng ký không thành công, vui lòng thử lại.");
     }
   };
 
   const { title, subtitle } = STEP_HEADERS[step];
+  const displayError = error || localError;
 
   return (
-    <div className="min-h-screen bg-[#f3f4f6] dark:bg-paper-dark flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen min-h-dvh bg-[var(--bg-paper)] flex flex-col items-center justify-center p-4 sm:p-6">
       <RegisterStepIndicator step={step} />
 
-      <div className="card w-full max-w-[460px] bg-white dark:bg-surface-dark-1 shadow-sm border border-gray-200 dark:border-rule-dark rounded-2xl animate-fade-up relative overflow-hidden">
-        <div className="card-header flex-col items-center pt-8 pb-4 px-8 border-none relative">
+      {/* overflow-visible ensures university autocomplete dropdown never clips */}
+      <div className="w-full max-w-[460px] rounded-2xl border border-[var(--rule)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] animate-fade-up relative overflow-visible">
+        <div className="flex flex-col items-center px-6 sm:px-8 pt-8 pb-4 text-center relative">
           {step > 1 && (
             <button
               type="button"
@@ -119,27 +127,31 @@ export const RegisterPage: React.FC = () => {
                 clearError();
                 setStep((prev) => (prev - 1) as 1 | 2);
               }}
-              className="absolute left-6 top-7 text-ink-3 hover:text-ink-1 transition-colors p-1 rounded-lg hover:bg-surface-2 dark:hover:bg-surface-dark-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Quay lại"
+              className="absolute left-5 top-6 p-1.5 rounded-[var(--r-md)] text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-[background-color,color,transform] duration-140 active:scale-[0.95] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              aria-label="Quay lại bước trước"
             >
-              <ArrowLeft size={22} />
+              <ArrowLeft size={20} aria-hidden="true" />
             </button>
           )}
 
-          <div className="w-12 h-12 rounded-xl border-2 border-[#00a8e8] flex items-center justify-center text-[#00a8e8] mb-3.5">
-            <GraduationCap size={28} />
+          <div
+            className="w-11 h-11 rounded-xl bg-[var(--primary-solid)] flex items-center justify-center text-white mb-4 shadow-[var(--shadow-sm)]"
+            aria-hidden="true"
+          >
+            <GraduationCap size={24} strokeWidth={2.2} />
           </div>
 
-          <h1 className="text-2xl font-bold text-ink-1 tracking-tight">
+          <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
             {title}
           </h1>
-          <p className="text-xs text-ink-3 mt-1.5 text-center">{subtitle}</p>
+          <p className="text-sm text-[var(--ink-3)] mt-1">{subtitle}</p>
         </div>
 
-        {(error || localError) && (
-          <div className="px-8 pb-2">
-            <div className="p-3 bg-ink-red-fill border border-ink-red-border rounded-lg text-ink-red-text text-xs font-medium animate-pulse-dot">
-              {error || localError}
+        {displayError && (
+          <div className="px-6 sm:px-8 pb-2">
+            <div role="alert" className="alert alert-danger">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <span className="text-xs font-medium">{displayError}</span>
             </div>
           </div>
         )}

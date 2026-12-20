@@ -2,38 +2,64 @@ import { create } from "zustand";
 import type { ClassItems } from "@features/home/types";
 import { homeAPI } from "@features/home/api";
 
+export type ThemeMode = "light" | "dark";
+
+function applyThemeToDOM(theme: ThemeMode) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.classList.toggle("dark", theme === "dark");
+  root.style.colorScheme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", theme === "dark" ? "#0B1120" : "#F8FAFC");
+  }
+  try {
+    localStorage.setItem("theme", theme);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getInitialTheme(): ThemeMode {
+  if (typeof window === "undefined") return "light";
+  try {
+    return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 interface UIState {
   isSidebarOpen: boolean;
-  theme: "light" | "dark";
+  theme: ThemeMode;
   toggleSidebar: () => void;
   setSidebarOpen: (isOpen: boolean) => void;
+  setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
-  // Mặc định: màn hình desktop thì mở, mobile thì đóng
-  isSidebarOpen: window.innerWidth >= 768,
-  theme: (localStorage.getItem("theme") as "light" | "dark") || "light",
+  isSidebarOpen: typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
+  theme: getInitialTheme(),
 
   toggleSidebar: () =>
     set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
 
   setSidebarOpen: (isOpen: boolean) => set({ isSidebarOpen: isOpen }),
 
+  setTheme: (theme: ThemeMode) => {
+    applyThemeToDOM(theme);
+    set({ theme });
+  },
+
   toggleTheme: () =>
     set((state) => {
-      const newTheme = state.theme === "light" ? "dark" : "light";
-      localStorage.setItem("theme", newTheme);
-      if (newTheme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
+      const newTheme: ThemeMode = state.theme === "light" ? "dark" : "light";
+      applyThemeToDOM(newTheme);
       return { theme: newTheme };
     }),
 }));
 
-// ĐỊNH NGHĨA INTERFACE CHO CLASS STORE
 interface ClassStoreState {
   classes: ClassItems[];
   isLoading: boolean;
@@ -50,14 +76,12 @@ interface ClassStoreState {
   ) => Promise<void>;
 }
 
-// KHỞI TẠO CLASS STORE DÙNG CHUNG TOÀN CỤC
 export const useClassStore = create<ClassStoreState>((set, get) => ({
   classes: [],
   isLoading: false,
   error: null,
   fetchTracker: null,
 
-  // Luồng tự động chạy từ Hook: Bảo đảm 3 thằng gọi cùng lúc chỉ nổ đúng 1 API
   fetchClasses: async (userId, isAuthenticated) => {
     if (!isAuthenticated || !userId) return;
 
@@ -74,7 +98,6 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
     }
   },
 
-  // Luồng ép đồng bộ thủ công khi nhấn Refresh hoặc sau khi Thêm/Sửa/Xóa/Rời lớp
   forceRefresh: async (isAuthenticated, userId) => {
     if (!isAuthenticated || !userId) return;
     try {
@@ -88,6 +111,5 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
     }
   },
 
-  // Dọn dẹp sạch sẽ dữ liệu cũ khi Logout tài khoản
   clearClasses: () => set({ classes: [], fetchTracker: null, error: null }),
 }));

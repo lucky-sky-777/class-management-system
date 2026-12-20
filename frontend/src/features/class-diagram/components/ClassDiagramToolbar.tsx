@@ -1,3 +1,4 @@
+import { Badge, Tabs, type BadgeVariant, type TabItem } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface ClassDiagramToolbarProps {
@@ -6,83 +7,51 @@ interface ClassDiagramToolbarProps {
   data: ClassDiagramData;
 }
 
+const MODE_TABS: TabItem<"view" | "attendance" | "setup">[] = [
+  { id: "view", label: "Xem" },
+  { id: "attendance", label: "Điểm danh" },
+  { id: "setup", label: "Xếp chỗ" },
+];
+
 export const ClassDiagramToolbar = ({
   mode,
   onModeChange,
   data,
 }: ClassDiagramToolbarProps) => {
+  const lateCount = (data as ClassDiagramData & { lateCount?: number }).lateCount;
+
+  const stats: Array<{ variant: BadgeVariant; label: string; val: number }> = [
+    { variant: "neutral", label: "Sĩ số", val: data.totalStudents },
+    { variant: "success", label: "Có mặt", val: data.presentCount },
+    { variant: "warning", label: "Vắng phép", val: data.excusedCount },
+    { variant: "danger", label: "Không phép", val: data.unexcusedCount },
+  ];
+
+  if (typeof lateCount === "number" && lateCount > 0) {
+    stats.push({ variant: "honor", label: "Đi trễ", val: lateCount });
+  }
+
   return (
     <div
-      className="flex flex-col gap-4 bg-[var(--bg-surface)] p-3 rounded-xl border border-[var(--rule-md)] shadow-[var(--shadow-sm)] relative z-10"
+      className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-[var(--bg-surface)] p-3 rounded-[var(--r-xl)] border border-[var(--rule)]"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full">
-        <div className="flex bg-[var(--bg-surface-2)] p-1 rounded-lg w-full sm:w-auto border border-[var(--rule)]">
-          {(["view", "attendance", "setup"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => onModeChange(m)}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-md text-[11px] md:text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-                mode === m
-                  ? "bg-[var(--bg-surface)] text-[var(--warm-600)] shadow-[var(--shadow-xs)]"
-                  : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-              }`}
-            >
-              <span className="hidden xs:inline">
-                {m === "view"
-                  ? "Xem"
-                  : m === "attendance"
-                    ? "Điểm danh"
-                    : "Xếp chỗ"}
-              </span>
-              <span className="xs:hidden">
-                {m === "view"
-                  ? "Xem"
-                  : m === "attendance"
-                    ? "Điểm danh"
-                    : "Xếp"}
-              </span>
-            </button>
-          ))}
-        </div>
+      <Tabs
+        items={MODE_TABS}
+        value={mode}
+        onChange={onModeChange}
+        variant="pill"
+        ariaLabel="Chế độ tương tác sơ đồ lớp"
+      />
 
-        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar justify-start sm:justify-end">
-          <Badge theme="neutral" label="Sĩ số" val={data.totalStudents} />
-          <Badge theme="success" label="Có mặt" val={data.presentCount} />
-          <Badge theme="warning" label="Vắng phép" val={data.excusedCount} />
-          <Badge theme="danger" label="Không phép" val={data.unexcusedCount} />
-        </div>
+      <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:justify-end">
+        {stats.map((s) => (
+          <Badge key={s.label} variant={s.variant} size="md" className="tabular-nums">
+            <span className="opacity-80">{s.label}:</span>
+            <strong className="font-bold">{s.val}</strong>
+          </Badge>
+        ))}
       </div>
-    </div>
-  );
-};
-
-const Badge = ({
-  theme,
-  label,
-  val,
-}: {
-  theme: "neutral" | "success" | "warning" | "danger";
-  label: string;
-  val: number;
-}) => {
-  const themeClasses = {
-    neutral:
-      "bg-[var(--bg-surface-3)] text-[var(--ink-2)] border-[var(--rule-md)]",
-    success:
-      "bg-[var(--green-fill)] text-[var(--green-text)] border-[var(--green-border)]",
-    warning:
-      "bg-[var(--amber-fill)] text-[var(--amber-text)] border-[var(--amber-border)]",
-    danger:
-      "bg-[var(--red-fill)] text-[var(--red-text)] border-[var(--red-border)]",
-  };
-
-  return (
-    <div
-      className={`px-2 py-1.5 rounded-lg text-[10px] md:text-[11px] font-bold shadow-sm border flex items-center gap-1.5 whitespace-nowrap ${themeClasses[theme]}`}
-    >
-      <span className="opacity-70">{label}:</span>
-      <span className="font-black text-[var(--ink-1)]">{val}</span>
     </div>
   );
 };

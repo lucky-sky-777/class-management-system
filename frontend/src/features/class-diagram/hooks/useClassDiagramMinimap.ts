@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as htmlToImage from "html-to-image";
 import type { ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 import type { ClassDiagramData } from "@features/class-diagram/types";
@@ -18,19 +18,30 @@ export const useClassDiagramMinimap = ({
   const minimapRef = useRef<HTMLDivElement>(null);
   const transformComponentRef = useRef<ReactZoomPanPinchRef | null>(null);
   const isDraggingMinimap = useRef(false);
-  const currentMapState = useRef({ scale: 0.4, x: 0, y: 0 });
+  const rafRef = useRef<number | null>(null);
+  const currentMapState = useRef({ scale: 0.55, x: 0, y: 0 });
 
   const [minimapImg, setMinimapImg] = useState<string | null>(null);
-  const [showMinimap, setShowMinimap] = useState(true);
+  const [showMinimap, setShowMinimap] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true,
+  );
+
+  // Key based on structural layout rather than attendance clicks so toggling attendance doesn't re-capture PNG
+  const layoutKey = useMemo(() => {
+    if (!data) return "";
+    return `${perspective}:${data.groups
+      .map((g) => `${g.groupId}:${g.desks.map((d) => d.positions.length).join(",")}`)
+      .join("|")}`;
+  }, [data, perspective]);
 
   const captureMinimap = useCallback(async () => {
     if (!contentRef.current) return;
     try {
       const dataUrl = await htmlToImage.toPng(contentRef.current, {
-        quality: 1.0,
+        quality: 0.9,
         pixelRatio: 1.0,
-        skipFonts: false,
-        cacheBust: true,
+        skipFonts: true,
+        cacheBust: false,
         filter: (node) => node.tagName !== "IMG",
       });
       setMinimapImg(dataUrl);
@@ -40,27 +51,30 @@ export const useClassDiagramMinimap = ({
   }, []);
 
   useEffect(() => {
-    if (!data) return;
-    const timer = setTimeout(() => captureMinimap(), 600);
-    return () => clearTimeout(timer);
-  }, [data, perspective, captureMinimap]);
+    if (!showMinimap || !layoutKey) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (!cancelled) captureMinimap();
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [showMinimap, layoutKey, captureMinimap]);
 
   const updateViewBoxDirect = useCallback(() => {
     if (!contentRef.current || !wrapperRef.current || !viewBoxRef.current) return;
-
     const viewportEl = wrapperRef.current.firstElementChild as HTMLElement | null;
     if (!viewportEl) return;
 
     const viewportRect = viewportEl.getBoundingClientRect();
     const contentRect = contentRef.current.getBoundingClientRect();
+    if (contentRect.width === 0 || contentRect.height === 0) return;
 
-    const relativeLeft = viewportRect.left - contentRect.left;
-    const relativeTop = viewportRect.top - contentRect.top;
-
-    const leftPct = contentRect.width > 0 ? (relativeLeft / contentRect.width) * 100 : 0;
-    const topPct = contentRect.height > 0 ? (relativeTop / contentRect.height) * 100 : 0;
-    const widthPct = contentRect.width > 0 ? (viewportRect.width / contentRect.width) * 100 : 0;
-    const heightPct = contentRect.height > 0 ? (viewportRect.height / contentRect.height) * 100 : 0;
+    const leftPct = ((viewportRect.left - contentRect.left) / contentRect.width) * 100;
+    const topPct = ((viewportRect.top - contentRect.top) / contentRect.height) * 100;
+    const widthPct = (viewportRect.width / contentRect.width) * 100;
+    const heightPct = (viewportRect.height / contentRect.height) * 100;
 
     viewBoxRef.current.style.left = `${leftPct}%`;
     viewBoxRef.current.style.top = `${topPct}%`;
@@ -77,78 +91,78 @@ export const useClassDiagramMinimap = ({
         y: state.positionY,
       };
     }
-    updateViewBoxDirect();
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      updateViewBoxDirect();
+      rafRef.current = null;
+    });
   }, [updateViewBoxDirect]);
 
   useEffect(() => {
-    if (!data || !minimapImg) return;
-    const timer = setTimeout(() => {
-      updateViewBoxDirect();
-    }, 60);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!data || !minimapImg || !showMinimap) return;
+    const timer = setTimeout(updateViewBoxDirect, 60);
     return () => clearTimeout(timer);
-  }, [data, minimapImg, updateViewBoxDirect]);
+  }, [data, minimapImg, showMinimap, updateViewBoxDirect]);
 
-  const createMinimapHandlers = (
-    setTransform: (
-      positionX: number,
-      positionY: number,
-      scale: number,
-      animationTime?: number,
-    ) => void,
-  ) => {
-    const updateMapFromMinimap = (e: React.PointerEvent<HTMLDivElement>) => {
-      const minimapEl = minimapRef.current;
-      if (!contentRef.current || !wrapperRef.current || !minimapEl) return;
+  const createMinimapHandlers = useCallback(
+    (
+      setTransform: (
+        positionX: number,
+        positionY: number,
+        scale: number,
+        animationTime?: number,
+      ) => void,
+    ) => {
+      const updateMapFromMinimap = (e: React.PointerEvent<HTMLDivElement>) => {
+        const minimapEl = minimapRef.current;
+        if (!contentRef.current || !wrapperRef.current || !minimapEl) return;
 
-      const imgEl = minimapEl.querySelector("img");
-      if (!imgEl) return;
-      const rect = imgEl.getBoundingClientRect();
+        const imgEl = minimapEl.querySelector("img");
+        if (!imgEl) return;
+        const rect = imgEl.getBoundingClientRect();
 
-      let xPct = (e.clientX - rect.left) / rect.width;
-      let yPct = (e.clientY - rect.top) / rect.height;
+        const xPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const yPct = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
 
-      xPct = Math.max(0, Math.min(1, xPct));
-      yPct = Math.max(0, Math.min(1, yPct));
+        const viewportEl = wrapperRef.current.firstElementChild as HTMLElement | null;
+        if (!viewportEl) return;
+        const viewportRect = viewportEl.getBoundingClientRect();
 
-      const viewportEl = wrapperRef.current.firstElementChild as HTMLElement | null;
-      if (!viewportEl) return;
-      const viewportRect = viewportEl.getBoundingClientRect();
+        const scale = currentMapState.current.scale;
+        const scaledContentW = contentRef.current.offsetWidth * scale;
+        const scaledContentH = contentRef.current.offsetHeight * scale;
 
-      const scale = currentMapState.current.scale;
-      const contentW = contentRef.current.offsetWidth;
-      const contentH = contentRef.current.offsetHeight;
+        const newX = -((xPct - viewportRect.width / (2 * scaledContentW)) * scaledContentW);
+        const newY = -((yPct - viewportRect.height / (2 * scaledContentH)) * scaledContentH);
 
-      const scaledContentW = contentW * scale;
-      const scaledContentH = contentH * scale;
+        setTransform(newX, newY, scale, 0);
+      };
 
-      const viewBoxWidthPct = viewportRect.width / scaledContentW;
-      const viewBoxHeightPct = viewportRect.height / scaledContentH;
-      const leftPct = xPct - viewBoxWidthPct / 2;
-      const topPct = yPct - viewBoxHeightPct / 2;
-
-      const newX = -(leftPct * scaledContentW);
-      const newY = -(topPct * scaledContentH);
-
-      setTransform(newX, newY, scale, 0);
-    };
-
-    return {
-      onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
-        e.stopPropagation();
-        isDraggingMinimap.current = true;
-        minimapRef.current?.setPointerCapture(e.pointerId);
-        updateMapFromMinimap(e);
-      },
-      onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
-        if (!isDraggingMinimap.current) return;
-        updateMapFromMinimap(e);
-      },
-      onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
-        isDraggingMinimap.current = false;
-        minimapRef.current?.releasePointerCapture(e.pointerId);
-      },
-    };
-  };
+      return {
+        onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+          e.stopPropagation();
+          isDraggingMinimap.current = true;
+          minimapRef.current?.setPointerCapture(e.pointerId);
+          updateMapFromMinimap(e);
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+          if (!isDraggingMinimap.current) return;
+          updateMapFromMinimap(e);
+        },
+        onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+          isDraggingMinimap.current = false;
+          minimapRef.current?.releasePointerCapture(e.pointerId);
+        },
+      };
+    },
+    [],
+  );
 
   return {
     wrapperRef,

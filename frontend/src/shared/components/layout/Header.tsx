@@ -1,18 +1,23 @@
-// src/shared/components/layout/Header.tsx
-import React, { useState, useRef, useEffect } from "react";
-import { Menu, Plus, User, LogIn, LogOut, Sun, Moon, Key } from "lucide-react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useState } from "react";
+import {
+  Menu,
+  Plus,
+  User,
+  LogIn,
+  LogOut,
+  Sun,
+  Moon,
+  KeyRound,
+  ChevronRight,
+  GraduationCap,
+} from "lucide-react";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useHome } from "@features/home/hooks/useHome";
 import { useAuth } from "@features/auth";
-import { ChevronRight } from "lucide-react";
 import { useUIStore } from "@app/store";
 import { CreateClassModal } from "@features/home/components/CreateClassModal";
 import { JoinClassModal } from "@features/home/components/JoinClassModal";
-import { Avatar } from "@shared/components/ui/Avatar";
-
-interface UIStoreState {
-  toggleSidebar: () => void;
-}
+import { Avatar, Button, DropdownMenu } from "@shared/components/ui";
 
 export const Header = () => {
   const navigate = useNavigate();
@@ -20,207 +25,182 @@ export const Header = () => {
   const { classId } = useParams<{ classId: string }>();
   const { user, isAuthenticated, logout } = useAuth();
 
-  const toggleSidebar = useUIStore(
-    (state: UIStoreState) => state.toggleSidebar,
-  );
-  // đã được Hook useHome lo liệu tự động từ bên trong!
+  const isSidebarOpen = useUIStore((state) => state.isSidebarOpen);
+  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
+  const theme = useUIStore((state) => state.theme);
+  const toggleTheme = useUIStore((state) => state.toggleTheme);
+
   const { classes } = useHome();
 
-  const [showUserMenu, setShowUserMenu] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("theme") || "light";
-  });
-
-  const userMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(event.target as Node)
-      ) {
-        setShowUserMenu(false);
-      }
-    };
-    if (showUserMenu) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [showUserMenu]);
 
   const currentClass = classes.find((item) => String(item.id) === classId);
-  const isClassPage = location.pathname.includes("/class/") && classId;
-
-  const handleLoginClick = () => {
-    navigate("/login");
-  };
+  const isClassPage = location.pathname.includes("/class/") && Boolean(classId);
 
   const handleLogout = async () => {
-    setShowUserMenu(false); // Thu menu dropdown lại
     await logout();
     navigate("/login");
   };
 
-  React.useEffect(() => {
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  };
-
   return (
-    <header className="flex items-center justify-between h-16 px-4 bg-[var(--bg-surface)] border-b border-[var(--rule)] shrink-0 relative z-40 shadow-[var(--shadow-sm)]">
-      <div className="flex items-center gap-2 sm:gap-4 flex-1">
+    <header className="flex items-center justify-between h-14 px-3 sm:px-4 bg-[var(--bg-surface)] border-b border-[var(--rule)] shrink-0 relative z-[300] gap-2">
+      {/* Left: Menu trigger + Brand + Class Breadcrumb */}
+      <div className="flex items-center gap-2 min-w-0 flex-1">
         <button
+          type="button"
           onClick={toggleSidebar}
-          className="p-2 hover:bg-[var(--bg-surface-2)] rounded-full transition-colors"
+          aria-label={isSidebarOpen ? "Thu gọn thanh điều hướng" : "Mở thanh điều hướng"}
+          aria-expanded={isSidebarOpen}
+          className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.95] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
-          <Menu size={22} className="text-[var(--ink-2)]" />
+          <Menu size={20} aria-hidden="true" />
         </button>
 
-        <nav className="flex items-center gap-2 overflow-hidden">
-          <div
-            className="flex items-center gap-2 cursor-pointer shrink-0"
+        <nav aria-label="Đường dẫn chính" className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <Link
+            to="/"
             onClick={() => {
               if (location.pathname === "/") {
                 window.dispatchEvent(new Event("refreshHomeClasses"));
-              } else {
-                navigate("/");
               }
             }}
+            className="flex items-center gap-2 shrink-0 rounded-[var(--r-md)] px-1 py-1 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
-            <div className="w-8 h-8 bg-[var(--primary)] rounded-[var(--r-md)] flex items-center justify-center text-white font-bold shadow-[var(--shadow-sm)]">
-              C
-            </div>
-            <h1 className="text-sm md:text-base font-bold text-[var(--ink-1)] hidden sm:block tracking-tight">
+            <span
+              className="w-7 h-7 bg-[var(--primary-solid)] rounded-[var(--r-sm)] flex items-center justify-center text-white shrink-0 shadow-[var(--shadow-xs)]"
+              aria-hidden="true"
+            >
+              <GraduationCap size={16} strokeWidth={2.25} />
+            </span>
+            <span
+              translate="no"
+              className="text-sm font-bold text-[var(--ink-1)] tracking-tight hidden sm:inline whitespace-nowrap"
+            >
               Class Management
-            </h1>
-          </div>
+            </span>
+          </Link>
 
           {isClassPage && (
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-              <ChevronRight className="text-[var(--ink-3)]" />
-              <div className="flex items-center">
-                <span
-                  className="text-sm md:text-base font-black text-[var(--ink-1)] tracking-tight truncate 
-                  max-w-[50px] xs:max-w-[120px] sm:max-w-[200px] md:max-w-[300px] lg:max-w-[400px]"
-                >
-                  {currentClass ? currentClass.name : "Đang tải..."}
-                </span>
-              </div>
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+              <ChevronRight size={16} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+              <span
+                title={currentClass?.name}
+                className="text-sm font-semibold text-[var(--ink-1)] truncate max-w-[120px] xs:max-w-[180px] sm:max-w-[240px] md:max-w-[340px]"
+              >
+                {currentClass ? currentClass.name : "Đang tải…"}
+              </span>
             </div>
           )}
         </nav>
       </div>
 
-      <div className="flex items-center justify-end gap-2 sm:gap-3 flex-1">
+      {/* Right: Theme + Class actions + Account */}
+      <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
         <button
+          type="button"
           onClick={toggleTheme}
-          title={
-            theme === "light"
-              ? "Chuyển sang giao diện tối"
-              : "Chuyển sang giao diện sáng"
+          aria-label={
+            theme === "light" ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng"
           }
-          className="p-2 text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] rounded-full transition-all active:scale-95"
+          title={
+            theme === "light" ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng"
+          }
+          className="h-9 w-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.95] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
-          {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+          {theme === "light" ? (
+            <Moon size={18} aria-hidden="true" />
+          ) : (
+            <Sun size={18} aria-hidden="true" />
+          )}
         </button>
 
         {isAuthenticated && (
           <>
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setIsJoinModalOpen(true)}
-              title="Tham gia lớp"
-              className="flex items-center justify-center gap-1.5 p-2 md:px-3 md:py-1.5 text-[var(--primary)] hover:bg-[var(--primary-fill)] rounded-[var(--r-md)] font-bold transition-all text-sm border border-transparent hover:border-[var(--primary-border)] active:scale-95"
+              aria-label="Tham gia lớp"
+              leftIcon={<LogIn size={15} aria-hidden="true" />}
+              className="px-2 sm:px-3"
             >
-              <LogIn
-                size={20}
-                strokeWidth={2.5}
-                className="md:w-[18px] md:h-[18px] md:stroke-2"
-              />
-              <span className="hidden md:block">Tham gia</span>
-            </button>
+              <span className="hidden md:inline">Tham gia</span>
+            </Button>
 
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => setIsCreateModalOpen(true)}
-              title="Tạo lớp mới"
-              className="flex items-center justify-center gap-1.5 p-2 md:px-3 md:py-1.5 bg-[var(--warm-400)] text-white hover:bg-[var(--warm-600)] shadow-[var(--shadow-xs)] rounded-[var(--r-md)] font-bold text-sm transition-all active:scale-95"
+              aria-label="Tạo lớp mới"
+              leftIcon={<Plus size={15} aria-hidden="true" />}
+              className="px-2 sm:px-3"
             >
-              <Plus
-                size={20}
-                strokeWidth={2.5}
-                className="md:w-[18px] md:h-[18px] md:stroke-2"
-              />
-              <span className="hidden md:block">Tạo lớp</span>
-            </button>
+              <span className="hidden md:inline">Tạo lớp</span>
+            </Button>
           </>
         )}
 
-        <div className="relative" ref={userMenuRef}>
-          <div
-            onClick={
-              isAuthenticated
-                ? () => setShowUserMenu(!showUserMenu)
-                : handleLoginClick
-            }
-            className={`ml-1 w-9 h-9 ${
-              isAuthenticated
-                ? "bg-[var(--primary-fill)] border-[var(--primary-border)]"
-                : "bg-[var(--gold-fill)] border-[var(--gold-border)]"
-            } rounded-full flex items-center justify-center overflow-hidden border cursor-pointer shrink-0 hover:ring-2 hover:ring-[var(--primary-border)] transition-all`}
-          >
-            {isAuthenticated && user ? (
-              <Avatar
-                src={user.avatarUrl ?? ""}
-                name={user.displayName ?? user.username}
-              />
-            ) : (
-              <User size={20} className="text-[var(--ink-3)]" />
+        {isAuthenticated && user ? (
+          <DropdownMenu
+            align="right"
+            menuClassName="w-56"
+            trigger={({ onClick, "aria-expanded": expanded, "aria-haspopup": haspopup }) => (
+              <button
+                type="button"
+                onClick={onClick}
+                aria-expanded={expanded}
+                aria-haspopup={haspopup}
+                aria-label="Menu tài khoản"
+                className="ml-0.5 rounded-full p-0.5 border border-[var(--rule-md)] hover:border-[var(--primary)] transition-[border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] shrink-0"
+              >
+                <Avatar
+                  src={user.avatarUrl ?? ""}
+                  name={user.displayName ?? user.username}
+                  size="sm"
+                />
+              </button>
             )}
-          </div>
-
-          {showUserMenu && isAuthenticated && (
-            <div className="absolute right-0 mt-2 w-48 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-lg)] shadow-[var(--shadow-lg)] py-1 z-50 animate-scale-in">
-              <div className="px-4 py-2 border-b border-[var(--rule)]">
-                <p className="text-sm font-bold text-[var(--ink-1)] truncate">
-                  {user?.displayName}
+            header={
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[var(--ink-1)] truncate">
+                  {user.displayName}
                 </p>
-                <p className="text-xs text-[var(--ink-2)] truncate">
-                  @{user?.username}
-                </p>
+                <p className="text-xs text-[var(--ink-3)] truncate">@{user.username}</p>
               </div>
-
-              <button
-                onClick={() => {
-                  setShowUserMenu(false);
-                  navigate("/change-password");
-                }}
-                className="w-full text-left px-4 py-2.5 text-sm text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] flex items-center gap-2 transition-colors font-medium"
-              >
-                <Key size={16} />
-                Đổi mật khẩu
-              </button>
-              <button
-                onClick={handleLogout}
-                className="w-full text-left px-4 py-2.5 text-sm text-[var(--red-text)] hover:bg-[var(--red-fill)] flex items-center gap-2 transition-colors font-medium"
-              >
-                <LogOut size={16} />
-                Đăng xuất
-              </button>
-            </div>
-          )}
-        </div>
+            }
+            items={[
+              {
+                id: "profile",
+                label: "Hồ sơ cá nhân",
+                icon: <User size={16} />,
+                onSelect: () => navigate("/profile"),
+              },
+              {
+                id: "change-password",
+                label: "Đổi mật khẩu",
+                icon: <KeyRound size={16} />,
+                onSelect: () => navigate("/change-password"),
+              },
+              {
+                id: "logout",
+                label: "Đăng xuất",
+                icon: <LogOut size={16} />,
+                variant: "danger",
+                onSelect: handleLogout,
+              },
+            ]}
+          />
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate("/login")}
+            leftIcon={<User size={15} aria-hidden="true" />}
+          >
+            <span className="hidden sm:inline">Đăng nhập</span>
+          </Button>
+        )}
       </div>
 
       <CreateClassModal
@@ -230,7 +210,9 @@ export const Header = () => {
       <JoinClassModal
         isOpen={isJoinModalOpen}
         onClose={() => setIsJoinModalOpen(false)}
-        onSuccess={() => console.log("Tham gia lớp thành công...")}
+        onSuccess={() => {
+          window.dispatchEvent(new Event("refreshHomeClasses"));
+        }}
       />
     </header>
   );

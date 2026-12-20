@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Cake, Calendar, Phone } from "lucide-react";
+import { Button, FormField, Input } from "@shared/components/ui";
 import {
   normalizePhoneNumber,
   type RegisterFormData,
@@ -13,6 +14,12 @@ interface RegisterStepPersonalProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
+const GENDER_OPTIONS = [
+  { value: "Nam", label: "Nam" },
+  { value: "Nữ", label: "Nữ" },
+  { value: "Khác", label: "Khác" },
+] as const;
+
 export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
   formData,
   maxBirthDate,
@@ -22,156 +29,115 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form onSubmit={onSubmit} className="card-body space-y-4 px-8 pb-8 pt-2">
-      <div className="input-wrap flex flex-col gap-1.5">
-        <label className="input-label">SỐ ĐIỆN THOẠI</label>
-        <div className="input-field">
-          <Phone size={16} className="text-ink-3 shrink-0" />
-          <input
+    <form onSubmit={onSubmit} className="space-y-4 px-6 sm:px-8 pb-8 pt-2">
+      <FormField label="Số điện thoại" required>
+        {(fieldProps) => (
+          <Input
+            {...fieldProps}
             type="tel"
+            name="phone"
+            autoComplete="tel"
             inputMode="numeric"
             maxLength={10}
-            placeholder="Ví dụ: 0912345678"
+            placeholder="Ví dụ: 0912345678…"
             value={formData.phoneNumber}
             onChange={(e) =>
-              onChange({
-                ...formData,
+              onChange((prev) => ({
+                ...prev,
                 phoneNumber: normalizePhoneNumber(e.target.value),
-              })
+              }))
             }
             required
-            className="focus:outline-none w-full bg-transparent text-ink-1"
+            leftIcon={<Phone size={16} />}
           />
-        </div>
-      </div>
+        )}
+      </FormField>
 
-      <div className="input-wrap flex flex-col gap-1.5">
-        <label className="input-label">NGÀY SINH</label>
-        <div className="input-field">
-          <Cake size={16} className="text-ink-3 shrink-0" />
-          <input
+      <FormField label="Ngày sinh" required>
+        {(fieldProps) => (
+          <Input
+            {...fieldProps}
             ref={dateInputRef}
             type="date"
+            name="dateOfBirth"
+            autoComplete="bday"
             max={maxBirthDate}
             value={formData.dateOfBirth}
             onChange={(e) =>
-              onChange({ ...formData, dateOfBirth: e.target.value })
+              onChange((prev) => ({ ...prev, dateOfBirth: e.target.value }))
             }
             required
-            className="focus:outline-none w-full bg-transparent text-ink-1 [&::-webkit-calendar-picker-indicator]:hidden"
+            className="[&::-webkit-calendar-picker-indicator]:hidden"
+            leftIcon={<Cake size={16} />}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => {
+                  const input = dateInputRef.current;
+                  if (!input) return;
+                  if (typeof input.showPicker === "function") {
+                    input.showPicker();
+                  } else {
+                    input.focus();
+                  }
+                }}
+                aria-label="Mở lịch chọn ngày sinh"
+                className="p-1 -mr-1 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              >
+                <Calendar size={16} aria-hidden="true" />
+              </button>
+            }
           />
-          <button
-            type="button"
-            onClick={() => {
-              const input = dateInputRef.current;
-              if (!input) return;
-              if (typeof input.showPicker === "function") {
-                input.showPicker();
-              } else {
-                input.focus();
-              }
-            }}
-            className="text-ink-3 hover:text-ink-1 focus:outline-none flex items-center justify-center shrink-0 cursor-pointer"
-            tabIndex={-1}
-            aria-label="Chọn ngày sinh"
-          >
-            <Calendar size={16} />
-          </button>
+        )}
+      </FormField>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="text-xs font-semibold text-[var(--ink-2)] mb-1">
+          Giới tính <span className="text-[var(--red)]">*</span>
+        </legend>
+        <div
+          role="radiogroup"
+          aria-label="Giới tính"
+          className="grid grid-cols-3 gap-2.5"
+        >
+          {GENDER_OPTIONS.map((opt) => {
+            const isSelected = formData.gender === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() =>
+                  onChange((prev) => ({ ...prev, gender: opt.value }))
+                }
+                className={[
+                  "py-2.5 px-3 rounded-[var(--r-md)] border text-sm font-medium",
+                  "transition-[background-color,border-color,color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.97]",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                  isSelected
+                    ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)] font-semibold"
+                    : "border-[var(--rule-md)] bg-[var(--bg-surface)] text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
+                ].join(" ")}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="input-wrap flex flex-col gap-1.5">
-        <label className="input-label">GIỚI TÍNH</label>
-        <div className="grid grid-cols-3 gap-2.5">
-          {/* Nam */}
-          <button
-            type="button"
-            onClick={() => onChange({ ...formData, gender: "Nam" })}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
-              formData.gender === "Nam"
-                ? "border-blue-500 bg-blue-50/70 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
-            }`}
-          >
-            <svg
-              className="w-3.5 h-3.5 text-blue-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M16 3h5v5" />
-              <path d="m21 3-6.75 6.75" />
-              <circle cx="10" cy="14" r="6" />
-            </svg>
-            <span>Nam</span>
-          </button>
+      <Button type="submit" variant="primary" size="lg" fullWidth className="mt-2">
+        Tiếp tục
+      </Button>
 
-          {/* Nữ */}
-          <button
-            type="button"
-            onClick={() => onChange({ ...formData, gender: "Nữ" })}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
-              formData.gender === "Nữ"
-                ? "border-pink-500 bg-pink-50/70 text-pink-700 dark:bg-pink-950/40 dark:text-pink-300"
-                : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
-            }`}
-          >
-            <svg
-              className="w-3.5 h-3.5 text-pink-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="9" r="6" />
-              <path d="M12 15v7" />
-              <path d="M9 19h6" />
-            </svg>
-            <span>Nữ</span>
-          </button>
-
-          {/* Khác */}
-          <button
-            type="button"
-            onClick={() => onChange({ ...formData, gender: "Khác" })}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
-              formData.gender === "Khác"
-                ? "border-gray-500 bg-gray-100 text-ink-1 dark:bg-surface-dark-3 dark:text-ink-d1"
-                : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
-            }`}
-          >
-            <svg
-              className="w-3.5 h-3.5 text-gray-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="7" />
-            </svg>
-            <span>Khác</span>
-          </button>
-        </div>
-      </div>
-
-      <button
-        type="submit"
-        className="btn btn-primary w-full py-3 font-semibold rounded-lg text-sm uppercase tracking-wide mt-2"
-      >
-        TIẾP TỤC
-      </button>
-
-      <div className="text-center pt-4 border-t border-rule">
-        <p className="text-xs text-ink-2">
+      <div className="text-center pt-4 border-t border-[var(--rule)]">
+        <p className="text-sm text-[var(--ink-2)]">
           Đã có tài khoản?{" "}
-          <Link to="/login" className="text-primary font-semibold hover:underline">
+          <Link
+            to="/login"
+            className="text-[var(--primary)] font-semibold hover:underline"
+          >
             Đăng nhập
           </Link>
         </p>

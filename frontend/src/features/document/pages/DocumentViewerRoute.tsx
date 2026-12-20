@@ -1,22 +1,36 @@
-// src/features/document/pages/DocumentViewerRoute.tsx
 import { useParams, useNavigate } from "react-router-dom";
+import { FileQuestion } from "lucide-react";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
+import { Button, EmptyState } from "@shared/components/ui";
 
 export const DocumentViewerRoute = () => {
   const { documentId } = useParams();
   const navigate = useNavigate();
 
   const handleClose = () => {
-    // Nếu tab được mở qua window.open từ AI Chat -> đóng luôn tab cho gọn
     if (window.opener) {
       window.close();
       return;
     }
-    // Nếu người dùng tự gõ URL trực tiếp -> điều hướng về trang chủ
     navigate("/", { replace: true });
   };
 
-  if (!documentId) return null;
+  if (!documentId) {
+    return (
+      <div className="min-h-screen min-h-dvh flex items-center justify-center p-6 bg-[var(--bg-paper)]">
+        <EmptyState
+          icon={<FileQuestion size={24} />}
+          title="Không tìm thấy tài liệu"
+          description="Đường dẫn tài liệu không hợp lệ hoặc đã thiếu mã định danh."
+          action={
+            <Button variant="primary" onClick={() => navigate("/", { replace: true })}>
+              Về trang chủ
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <DocumentViewerModal

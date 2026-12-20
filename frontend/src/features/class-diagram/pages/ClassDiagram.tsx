@@ -1,5 +1,4 @@
-// src/features/class-diagram/pages/ClassDiagram.tsx
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import {
   GraduationCap,
@@ -16,16 +15,13 @@ import { Group } from "@features/class-diagram/components/Group";
 import { ClassDiagramToolbar } from "@features/class-diagram/components/ClassDiagramToolbar";
 import { UnseatedMembersPanel } from "@features/class-diagram/components/UnseatedMembersPanel";
 import { ClassDiagramMinimap } from "@features/class-diagram/components/ClassDiagramMinimap";
+import { Button, LoadingState } from "@shared/components/ui";
 
 export const ClassDiagram = () => {
   const { classId } = useParams();
   const [mode, setMode] = useState<"view" | "attendance" | "setup">("view");
-  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
-    null,
-  );
-  const [perspective, setPerspective] = useState<"student" | "teacher">(
-    "student",
-  );
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [perspective, setPerspective] = useState<"student" | "teacher">("student");
   const isTeacherView = perspective === "teacher";
 
   const {
@@ -53,9 +49,7 @@ export const ClassDiagram = () => {
   const currentGroups = data?.groups;
   const groupColumns = useMemo(() => {
     if (!currentGroups) return [];
-    const sortedGroups = [...currentGroups].sort(
-      (a, b) => a.groupId - b.groupId,
-    );
+    const sortedGroups = [...currentGroups].sort((a, b) => a.groupId - b.groupId);
     const columns: (typeof sortedGroups)[] = [];
     for (let i = 0; i < sortedGroups.length; i += 2) {
       columns.push(sortedGroups.slice(i, i + 2));
@@ -63,137 +57,135 @@ export const ClassDiagram = () => {
     return columns;
   }, [currentGroups]);
 
-  if (isLoading || !data) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">
-            Đang tải sơ đồ lớp học...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const handleModeChange = useCallback((next: "view" | "attendance" | "setup") => {
+    setMode(next);
+    setSelectedStudentId(null);
+  }, []);
 
-  const handleSeatClick = async (
-    groupId: number,
-    deskId: number,
-    positionId: number,
-  ) => {
-    const targetGroup = data.groups.find((g) => g.groupId === groupId);
-    const targetDesk = targetGroup?.desks.find((d) => d.deskId === deskId);
-    const targetPos = targetDesk?.positions.find(
-      (p) => p.positionId === positionId,
-    );
-    const studentAtSeat = targetPos?.student;
+  const handleSeatClick = useCallback(
+    async (groupId: number, deskId: number, positionId: number) => {
+      if (!data) return;
+      const targetGroup = data.groups.find((g) => g.groupId === groupId);
+      const targetDesk = targetGroup?.desks.find((d) => d.deskId === deskId);
+      const targetPos = targetDesk?.positions.find(
+        (p) => p.positionId === positionId,
+      );
+      const studentAtSeat = targetPos?.student;
 
-    if (mode === "attendance" && studentAtSeat?.id) {
-      await markAttendance(groupId, studentAtSeat.id, studentAtSeat.status);
-    }
-
-    if (mode === "setup") {
-      if (!selectedStudentId) {
-        if (studentAtSeat) setSelectedStudentId(studentAtSeat.id);
-        return;
-      }
-      if (selectedStudentId === studentAtSeat?.id) {
-        setSelectedStudentId(null);
+      if (mode === "attendance" && studentAtSeat?.id) {
+        await markAttendance(groupId, studentAtSeat.id, studentAtSeat.status);
         return;
       }
 
-      let sourceGroup: number | null = null;
-      let sourceDesk: number | null = null;
-      let sourcePos: number | null = null;
+      if (mode === "setup") {
+        if (!selectedStudentId) {
+          if (studentAtSeat) setSelectedStudentId(studentAtSeat.id);
+          return;
+        }
+        if (selectedStudentId === studentAtSeat?.id) {
+          setSelectedStudentId(null);
+          return;
+        }
 
-      data.groups.forEach((g) =>
-        g.desks.forEach((d) =>
-          d.positions.forEach((p) => {
-            if (p.student?.id === selectedStudentId) {
-              sourceGroup = p.student.groupId;
-              sourceDesk = p.student.deskId;
-              sourcePos = p.student.positionId;
+        let sourceGroup: number | null = null;
+        let sourceDesk: number | null = null;
+        let sourcePos: number | null = null;
+
+        for (const g of data.groups) {
+          for (const d of g.desks) {
+            for (const p of d.positions) {
+              if (p.student?.id === selectedStudentId) {
+                sourceGroup = p.student.groupId;
+                sourceDesk = p.student.deskId;
+                sourcePos = p.student.positionId;
+              }
             }
-          }),
-        ),
-      );
+          }
+        }
 
-      const isSuccess = await assignSeat(
-        selectedStudentId,
-        groupId,
-        deskId,
-        positionId,
-        sourceGroup,
-        sourceDesk,
-        sourcePos,
-      );
+        const isSuccess = await assignSeat(
+          selectedStudentId,
+          groupId,
+          deskId,
+          positionId,
+          sourceGroup,
+          sourceDesk,
+          sourcePos,
+        );
 
-      if (isSuccess) setSelectedStudentId(null);
-    }
-  };
+        if (isSuccess) setSelectedStudentId(null);
+      }
+    },
+    [data, mode, selectedStudentId, markAttendance, assignSeat],
+  );
+
+  if (isLoading || !data) {
+    return <LoadingState size="lg" label="Đang tải sơ đồ lớp học…" />;
+  }
 
   return (
     <div
-      className="space-y-6 select-none max-w-7xl mx-auto p-2 md:p-4 bg-[var(--bg-paper)] min-h-screen overflow-hidden"
+      className="space-y-4 select-none max-w-7xl mx-auto pb-12"
       onClick={() => setSelectedStudentId(null)}
     >
-      {/* 1. THANH CÔNG CỤ */}
-      <ClassDiagramToolbar mode={mode} onModeChange={setMode} data={data} />
-
-      {/* 2. KHU VỰC ĐIỀU KHIỂN RIÊNG */}
-      <div className="flex flex-col-reverse md:flex-row justify-between items-end gap-4 w-full relative z-10">
-        <div className="w-full md:w-2/3" onClick={(e) => e.stopPropagation()}>
-          {mode === "setup" && (
-            <UnseatedMembersPanel
-              classId={classId!}
-              data={data}
-              unseatedMembers={unseatedMembers}
-              selectedStudentId={selectedStudentId}
-              onSelectStudent={setSelectedStudentId}
-              onShuffle={shuffle}
-            />
-          )}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
+            Sơ đồ lớp học
+          </h1>
+          <p className="text-sm text-[var(--ink-3)] mt-0.5">
+            Chạm và kéo để di chuyển, dùng nút phóng to/thu nhỏ để điều chỉnh góc nhìn.
+          </p>
         </div>
 
-        <div
-          className="flex justify-end w-full md:w-auto"
-          onClick={(e) => e.stopPropagation()}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPerspective(isTeacherView ? "student" : "teacher");
+          }}
+          leftIcon={
+            isTeacherView ? (
+              <Presentation size={15} aria-hidden="true" />
+            ) : (
+              <GraduationCap size={16} aria-hidden="true" />
+            )
+          }
         >
-          <button
-            onClick={() => setPerspective(isTeacherView ? "student" : "teacher")}
-            className="group flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[11px] md:text-xs font-bold bg-[var(--bg-surface)] text-[var(--warm-600)] border-2 border-[var(--warm-border)] hover:bg-[var(--warm-fill)] transition-all shadow-[var(--shadow-sm)] w-full sm:w-auto"
-          >
-            <div className="text-[var(--warm-600)] transition-transform duration-300 group-hover:scale-110">
-              {isTeacherView ? (
-                <Presentation size={15} strokeWidth={2.5} />
-              ) : (
-                <GraduationCap size={16} strokeWidth={2.5} />
-              )}
-            </div>
-            <span className="uppercase tracking-wider">
-              Góc nhìn: {isTeacherView ? "Giáo viên" : "Học sinh"}
-            </span>
-          </button>
-        </div>
+          Góc nhìn: {isTeacherView ? "Giáo viên" : "Học sinh"}
+        </Button>
       </div>
 
-      {/* 3. CONTAINER SƠ ĐỒ LỚP HỌC */}
+      <ClassDiagramToolbar mode={mode} onModeChange={handleModeChange} data={data} />
+
+      {mode === "setup" && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <UnseatedMembersPanel
+            classId={classId!}
+            data={data}
+            unseatedMembers={unseatedMembers}
+            selectedStudentId={selectedStudentId}
+            onSelectStudent={(id) =>
+              setSelectedStudentId((prev) => (prev === id ? null : id))
+            }
+            onShuffle={shuffle}
+          />
+        </div>
+      )}
+
       <div
         ref={wrapperRef}
-        className="w-full h-[75vh] min-h-[500px] relative overflow-hidden bg-gray-50/30 rounded-xl border-4 border-[var(--rule-md)] shadow-sm"
-        onClick={(e) => e.stopPropagation()}
+        className="w-full h-[68vh] min-h-[420px] relative overflow-hidden bg-[var(--bg-surface-2)] rounded-[var(--r-xl)] border border-[var(--rule-md)]"
       >
         <TransformWrapper
-          initialScale={0.4}
-          minScale={0.1}
-          maxScale={3}
+          initialScale={0.55}
+          minScale={0.15}
+          maxScale={2.5}
           centerOnInit={true}
           centerZoomedOut={true}
           limitToBounds={false}
-          panning={{
-            allowLeftClickPan: true,
-            velocityDisabled: true,
-          }}
+          panning={{ allowLeftClickPan: true, velocityDisabled: true }}
           wheel={{ disabled: true }}
           pinch={{ step: 2 }}
           ref={transformComponentRef}
@@ -207,42 +199,55 @@ export const ClassDiagram = () => {
 
             return (
               <div className="w-full h-full relative">
-                {/* THANH CÔNG CỤ ZOOM */}
-                <div className="absolute top-4 left-4 z-10 flex flex-col gap-2 bg-[var(--bg-surface)]/90 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-[var(--rule-md)]">
+                {/* Zoom & Minimap Controls */}
+                <div
+                  className="absolute top-3 left-3 z-10 flex flex-col gap-0.5 bg-[var(--bg-surface)]/95 backdrop-blur-md p-1 rounded-[var(--r-lg)] shadow-[var(--shadow-md)] border border-[var(--rule-md)]"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <button
+                    type="button"
                     onClick={() => zoomIn()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    aria-label="Phóng to sơ đồ"
                     title="Phóng to"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
                   >
-                    <ZoomIn size={18} />
+                    <ZoomIn size={17} aria-hidden="true" />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => zoomOut()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    aria-label="Thu nhỏ sơ đồ"
                     title="Thu nhỏ"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
                   >
-                    <ZoomOut size={18} />
+                    <ZoomOut size={17} aria-hidden="true" />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => resetTransform()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    aria-label="Căn giữa sơ đồ"
                     title="Căn giữa"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
                   >
-                    <Maximize size={18} />
+                    <Maximize size={17} aria-hidden="true" />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
+                  <div className="h-px bg-[var(--rule)] my-0.5" aria-hidden="true" />
                   <button
-                    onClick={() => setShowMinimap(!showMinimap)}
-                    className={`p-2 transition-colors ${showMinimap ? "text-[var(--warm-600)]" : "text-[var(--ink-2)]"}`}
+                    type="button"
+                    onClick={() => setShowMinimap((prev) => !prev)}
+                    aria-label="Bật hoặc tắt sơ đồ thu nhỏ"
+                    aria-pressed={showMinimap}
                     title="Bật/Tắt sơ đồ thu nhỏ"
+                    className={`h-8 w-8 inline-flex items-center justify-center rounded-[var(--r-sm)] transition-[color,background-color] duration-140 ${
+                      showMinimap
+                        ? "bg-[var(--primary-fill)] text-[var(--primary)]"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
+                    }`}
                   >
-                    <MapIcon size={18} />
+                    <MapIcon size={17} aria-hidden="true" />
                   </button>
                 </div>
 
-                {/* MINIMAP */}
                 {showMinimap && minimapImg && (
                   <ClassDiagramMinimap
                     minimapRef={minimapRef}
@@ -252,45 +257,44 @@ export const ClassDiagram = () => {
                   />
                 )}
 
-                {/* CANVAS SƠ ĐỒ CHÍNH */}
                 <TransformComponent
                   wrapperStyle={{ width: "100%", height: "100%", cursor: "grab" }}
                   contentStyle={{ width: "max-content", height: "max-content" }}
                 >
                   <div ref={contentRef} className="p-10">
-                    <div
-                      className="p-14 flex flex-col items-center bg-[var(--bg-surface)] border-[3px] border-[var(--rule-md)] rounded-[2rem] shadow-sm"
-                      style={{ touchAction: "pan-y" }}
-                    >
+                    <div className="p-12 flex flex-col items-center bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-3xl shadow-[var(--shadow-sm)]">
                       <div
-                        className={`flex ${isTeacherView ? "flex-col-reverse" : "flex-col"} gap-16 transition-all duration-500`}
+                        className={`flex ${
+                          isTeacherView ? "flex-col-reverse" : "flex-col"
+                        } gap-14`}
                       >
-                        {/* BÀN GIÁO VIÊN VÀ BẢNG ĐEN */}
+                        {/* Teacher desk & chalkboard */}
                         <div
-                          className={`flex w-full items-center justify-center gap-16 ${isTeacherView ? "flex-row-reverse" : "flex-row"}`}
+                          className={`flex w-full items-center justify-center gap-14 ${
+                            isTeacherView ? "flex-row-reverse" : "flex-row"
+                          }`}
                         >
-                          <div className="bg-[var(--bg-surface)] px-12 py-4 rounded-xl border-2 border-[var(--warm-border)] flex items-center justify-center relative shrink-0 min-w-[160px]">
-                            <span className="text-xs font-black text-[var(--warm-600)] uppercase tracking-[0.15em]">
-                              Bàn Giáo Viên
+                          <div className="bg-[var(--primary-fill)] px-10 py-3.5 rounded-[var(--r-lg)] border border-[var(--primary-border)] flex items-center justify-center shrink-0 min-w-[160px]">
+                            <span className="text-xs font-bold text-[var(--primary-text)] uppercase tracking-widest">
+                              Bàn giáo viên
                             </span>
                           </div>
-                          <div className="flex flex-col items-center gap-2 shrink-0">
-                            <span className="text-xs font-black text-[var(--ink-3)] uppercase tracking-[0.4em]">
-                              Bảng Đen
+                          <div className="flex flex-col items-center gap-1.5 shrink-0">
+                            <span className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-widest">
+                              Bảng đen
                             </span>
-                            <div className="w-96 h-5 bg-[#1a1c23] rounded-md shadow-lg border-b-[4px] border-[#4a3f35]" />
+                            <div className="w-80 h-4 bg-slate-800 rounded-[var(--r-sm)] border-b-[3px] border-amber-900/70" />
                           </div>
                         </div>
 
-                        {/* LƯỚI CHỖ NGỒI */}
+                        {/* Seat grid */}
                         <div
-                          className={`flex flex-nowrap justify-center gap-12 ${mode !== "view" ? "cursor-crosshair" : ""} ${isTeacherView ? "rotate-180" : "rotate-0"}`}
+                          className={`flex flex-nowrap justify-center gap-10 ${
+                            isTeacherView ? "rotate-180" : "rotate-0"
+                          }`}
                         >
                           {groupColumns.map((colGroups, colIndex) => (
-                            <div
-                              key={colIndex}
-                              className="flex flex-col gap-12 relative"
-                            >
+                            <div key={colIndex} className="flex flex-col gap-10">
                               {colGroups.map((groupData) => (
                                 <Group
                                   key={groupData.groupId}

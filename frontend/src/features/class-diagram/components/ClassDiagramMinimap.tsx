@@ -20,21 +20,24 @@ export const ClassDiagramMinimap = ({
   return (
     <div
       ref={minimapRef}
+      role="region"
+      aria-label="Sơ đồ lớp thu nhỏ"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="absolute bottom-6 right-6 z-10 w-36 bg-[var(--bg-surface)] border-2 border-[var(--rule-md)] rounded-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 cursor-move select-none"
+      onClick={(e) => e.stopPropagation()}
+      className="popover-surface origin-bottom-right absolute bottom-3 right-3 z-10 w-32 sm:w-40 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[var(--r-lg)] shadow-[var(--shadow-lg)] overflow-hidden cursor-move select-none"
       style={{ touchAction: "none" }}
     >
       <img
         src={minimapImg}
-        alt="Sơ đồ lớp thu nhỏ"
-        className="block w-full h-auto opacity-60 bg-[var(--bg-paper)]"
+        alt="Bản xem trước sơ đồ lớp"
+        className="block w-full h-auto opacity-75 bg-[var(--bg-paper)]"
       />
       <div
         ref={viewBoxRef}
-        className="absolute outline outline-[1.5px] outline-blue-500 bg-blue-500/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"
+        className="absolute outline outline-[1.5px] outline-[var(--primary)] bg-[var(--primary)]/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.32)] pointer-events-none"
       />
     </div>
   );

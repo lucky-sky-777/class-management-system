@@ -1,11 +1,12 @@
-// src/features/homePageNew/pages/HomePageNew.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
+import { SearchX } from "lucide-react";
 import { useDocumentSearch } from "@features/home-search/hooks/useDocumentSearch";
 import { HeroSearch } from "@features/home-search/components/HeroSearch";
 import { DocumentCard } from "@features/home-search/components/DocumentCard";
 import { DocumentAIChatSidebar } from "@/features/document/components/DocumentAIChatSidebar";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
+import { Button, EmptyState, Skeleton } from "@shared/components/ui";
 
 export const HomePageNew = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,19 +26,12 @@ export const HomePageNew = () => {
   } = useDocumentSearch();
 
   const [isGlobalAIOpen, setIsGlobalAIOpen] = useState(false);
-  const [viewingDocId, setViewingDocId] = useState<string | number | null>(
-    null,
-  );
+  const [localViewingDocId, setLocalViewingDocId] = useState<string | number | null>(null);
+  const viewingDocId = fileIdFromUrl ?? localViewingDocId;
   const [selectedExt, setSelectedExt] = useState<string>("all");
 
-  useEffect(() => {
-    if (fileIdFromUrl) {
-      setViewingDocId(fileIdFromUrl);
-    }
-  }, [fileIdFromUrl]);
-
   const handleCloseViewer = () => {
-    setViewingDocId(null);
+    setLocalViewingDocId(null);
     if (fileIdFromUrl) {
       setSearchParams(
         (prev) => {
@@ -61,22 +55,20 @@ export const HomePageNew = () => {
   const shelfDocs = !isSearching ? activeDocs.slice(0, 4) : [];
   const directoryDocs = !isSearching ? activeDocs.slice(4) : activeDocs;
 
-  const activeCardDoc = viewingDocId
-    ? [...recommendedDocs, ...searchResults].find(
+  const activeCardDoc = useMemo(() => {
+    if (!viewingDocId) return null;
+    return (
+      [...recommendedDocs, ...searchResults].find(
         (d) => String(d.id) === String(viewingDocId),
-      )
-    : null;
+      ) ?? null
+    );
+  }, [viewingDocId, recommendedDocs, searchResults]);
 
   const isDocsLoading = isSearching ? isSearchLoading : isInitialLoading;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-surface-2)]/40 overflow-x-hidden font-sans pb-20">
-      <div
-        className={`transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
-          isGlobalAIOpen ? "lg:mr-[480px]" : ""
-        }`}
-      >
-        {/* Thanh Command Bar cố định trên cùng - Hiển thị ngay lập tức */}
+    <div className="min-h-full bg-[var(--bg-paper)] overflow-x-clip pb-20">
+      <div className={isGlobalAIOpen ? "xl:mr-[440px]" : ""}>
         <HeroSearch
           onSearch={(term) => {
             setSelectedExt("all");
@@ -91,80 +83,122 @@ export const HomePageNew = () => {
           onOpenAI={() => setIsGlobalAIOpen(true)}
         />
 
-        {/* Không gian nội dung */}
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 space-y-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-10">
           {isDocsLoading ? (
-            <div className="flex flex-col items-center justify-center min-h-[320px] space-y-4">
-              <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-                <p className="text-ink-2 text-sm font-medium">
-                  {isSearching
-                    ? "Đang tìm kiếm tài liệu..."
-                    : "Đang tải tài liệu..."}
-                </p>
+            <div className="space-y-8" role="status" aria-live="polite">
+              <span className="sr-only">
+                {isSearching ? "Đang tìm kiếm tài liệu…" : "Đang tải tài liệu…"}
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="rounded-[var(--r-lg)] border border-[var(--rule)] bg-[var(--bg-surface)] p-5 space-y-4 h-[196px]"
+                  >
+                    <Skeleton className="h-5 w-16" />
+                    <Skeleton className="h-5 w-full" />
+                    <Skeleton className="h-5 w-2/3" />
+                    <div className="pt-4 flex justify-between">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-4 w-10" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="rounded-[var(--r-lg)] border border-[var(--rule)] bg-[var(--bg-surface)] p-4 flex items-center gap-3"
+                  >
+                    <Skeleton className="h-10 w-10 rounded-[var(--r-md)] shrink-0" />
+                    <div className="flex-1 space-y-2 min-w-0">
+                      <Skeleton className="h-4 w-1/2" />
+                      <Skeleton className="h-3 w-1/3" />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ) : activeDocs.length === 0 ? (
-            <div className="py-20 text-center space-y-1.5">
-              <p className="text-base font-semibold text-[var(--ink-1)]">
-                Không tìm thấy tài liệu phù hợp
-              </p>
-              <p className="text-xs text-[var(--ink-3)]">
-                Thử chọn bộ lọc "Tất cả" hoặc nhập từ khóa khác ngắn gọn hơn.
-              </p>
-            </div>
+            <EmptyState
+              icon={<SearchX size={22} />}
+              title="Không tìm thấy tài liệu phù hợp"
+              description="Thử chuyển bộ lọc định dạng về “Tất cả” hoặc nhập từ khóa ngắn gọn hơn."
+              action={
+                (selectedExt !== "all" || isSearching) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedExt("all");
+                      if (isSearching) handleSearch("");
+                    }}
+                  >
+                    Đặt lại bộ lọc
+                  </Button>
+                )
+              }
+            />
           ) : (
             <>
-              {/* Kệ trưng bày 4 bìa ấn phẩm nổi bật */}
               {shelfDocs.length > 0 && (
-                <section className="space-y-4">
-                  <div className="flex items-baseline justify-between">
-                    <h2 className="text-sm font-bold text-[var(--ink-1)]">
+                <section className="space-y-4" aria-labelledby="recommended-heading">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2
+                      id="recommended-heading"
+                      className="text-base font-bold text-[var(--ink-1)] tracking-tight"
+                    >
                       Đề xuất cho bạn
                     </h2>
+                    <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                      {shelfDocs.length} nổi bật
+                    </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {shelfDocs.map((doc) => (
                       <DocumentCard
                         key={doc.id}
                         document={doc}
                         variant="binder"
-                        onClick={(id) => setViewingDocId(id)}
+                        onClick={(id) => setLocalViewingDocId(id)}
                       />
                     ))}
                   </div>
                 </section>
               )}
 
-              {/* Danh sách mục lục tinh gọn */}
               {directoryDocs.length > 0 && (
-                <section className="space-y-2">
-                  <div className="flex items-center justify-between pb-2 border-b border-[var(--rule)]">
-                    <h2 className="text-sm font-bold text-[var(--ink-1)]">
+                <section className="space-y-3" aria-labelledby="directory-heading">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--rule)]">
+                    <h2
+                      id="directory-heading"
+                      className="text-base font-bold text-[var(--ink-1)] tracking-tight truncate"
+                    >
                       {isSearching ? (
                         <>
                           Kết quả cho{" "}
                           <span className="text-[var(--primary)]">
-                            "{searchQuery}"
+                            “{searchQuery}”
                           </span>
                         </>
                       ) : (
                         "Tất cả tài liệu"
                       )}
                     </h2>
-                    <span className="text-xs text-[var(--ink-3)]">
-                      {directoryDocs.length} mục
+                    <span className="text-xs font-medium text-[var(--ink-3)] tabular-nums shrink-0">
+                      {directoryDocs.length} tài liệu
                     </span>
                   </div>
 
-                  <div className="divide-y divide-[var(--rule)]/60">
+                  <div className="rounded-[var(--r-xl)] border border-[var(--rule)] bg-[var(--bg-surface)] divide-y divide-[var(--rule)] overflow-hidden">
                     {directoryDocs.map((doc) => (
                       <DocumentCard
                         key={doc.id}
                         document={doc}
                         variant="row"
-                        onClick={(id) => setViewingDocId(id)}
+                        onClick={(id) => setLocalViewingDocId(id)}
                       />
                     ))}
                   </div>
@@ -172,19 +206,17 @@ export const HomePageNew = () => {
               )}
             </>
           )}
-        </main>
+        </div>
       </div>
 
-      {/* Sidebar Chat AI */}
       <DocumentAIChatSidebar
         isOpen={isGlobalAIOpen}
         onClose={() => setIsGlobalAIOpen(false)}
         file={null}
       />
 
-      {/* Modal Xem Tài Liệu */}
       <DocumentViewerModal
-        isOpen={!!viewingDocId}
+        isOpen={Boolean(viewingDocId)}
         onClose={handleCloseViewer}
         documentId={viewingDocId}
         initialFile={

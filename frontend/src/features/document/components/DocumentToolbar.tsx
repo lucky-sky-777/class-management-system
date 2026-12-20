@@ -1,4 +1,3 @@
-// src/features/classDocuments/components/DocumentToolbar.tsx
 import React, { useState } from "react";
 import {
   Folder,
@@ -11,6 +10,7 @@ import {
   List,
   X,
 } from "lucide-react";
+import { Button, Input } from "@shared/components/ui";
 import type { FolderItem } from "@features/document/types";
 import { UploadDocumentModal } from "@features/document/components/UploadDocumentModal";
 import { CreateFolderModal } from "@features/document/components/CreateFolderModal";
@@ -23,7 +23,7 @@ interface DocumentToolbarProps {
   onGoToRoot: () => void;
   onBackToFolder?: () => void;
   onSearch: (term: string) => void;
-  onCreateFolder: (name: string) => void;
+  onCreateFolder: (name: string) => void | Promise<void>;
   onUploadDocument?: (
     folderId: string,
     files: File[],
@@ -34,6 +34,18 @@ interface DocumentToolbarProps {
   viewMode: "grid" | "list";
   onViewModeChange: (mode: "grid" | "list") => void;
   isClassAIOpen?: boolean;
+}
+
+function formatBreadcrumbName(name: string, maxLength = 28): string {
+  if (!name || name.length <= maxLength) return name;
+  const dotIndex = name.lastIndexOf(".");
+  if (dotIndex > 0 && name.length - dotIndex <= 6) {
+    const ext = name.slice(dotIndex);
+    const baseName = name.slice(0, dotIndex);
+    const keepStart = Math.max(8, maxLength - ext.length - 4);
+    return `${baseName.slice(0, keepStart)}…${baseName.slice(-3)}${ext}`;
+  }
+  return `${name.slice(0, maxLength - 1)}…`;
 }
 
 export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
@@ -52,202 +64,203 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   onViewModeChange,
   isClassAIOpen = false,
 }) => {
-  const [isUpLoadModalOpen, setIsUpLoadModalOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isCreateFolderModalOpen, setIsCreateFolderModalOpen] = useState(false);
-
-  // Helper rút gọn tên dài nhưng vẫn giữ lại phần đuôi file (.pdf, .docx...)
-  const formatBreadcrumbName = (name: string, maxLength = 28): string => {
-    if (!name || name.length <= maxLength) return name;
-
-    const dotIndex = name.lastIndexOf(".");
-    // Nếu có đuôi file hợp lệ (ví dụ .pdf, .docx)
-    if (dotIndex > 0 && name.length - dotIndex <= 6) {
-      const ext = name.slice(dotIndex); // VD: ".pdf"
-      const baseName = name.slice(0, dotIndex);
-      const keepStart = Math.max(8, maxLength - ext.length - 5);
-      return `${baseName.slice(0, keepStart)}...${baseName.slice(-3)}${ext}`;
-    }
-
-    // Nếu là tên thư mục (không có đuôi file)
-    return `${name.slice(0, maxLength - 3)}...`;
-  };
 
   return (
     <>
       <div
-        className={`flex flex-col justify-between gap-4 mb-8 ${isClassAIOpen ? "items-start" : "xl:flex-row xl:items-center"}`}
+        className={`flex flex-col justify-between gap-4 ${
+          isClassAIOpen ? "items-start" : "lg:flex-row lg:items-center"
+        }`}
       >
-        {/* Breadcrumbs - Luôn nằm thẳng 1 hàng, tự co giãn theo màn hình */}
-        <div className="flex items-center gap-1.5 sm:gap-2 text-[16px] sm:text-[18px] font-bold text-[var(--ink-1)] min-w-0 flex-1">
-          <Folder
-            className="text-[var(--sky)] shrink-0"
-            fill="currentColor"
-            size={22}
-          />
-          <span
-            onClick={onGoToRoot}
-            className={`cursor-pointer hover:underline transition-colors shrink-0 ${
-              !currentFolder && !currentFileName
-                ? "text-[var(--primary)]"
-                : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-            }`}
-          >
-            Gốc
-          </span>
-
-          {currentFolder && (
-            <>
-              <ChevronRight
-                size={18}
-                className="text-[var(--ink-3)] shrink-0"
-              />
-              <span
-                onClick={currentFileName ? onBackToFolder : undefined}
-                className={`truncate transition-colors ${
-                  currentFileName
-                    ? "max-w-[100px] sm:max-w-[160px] cursor-pointer text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:underline"
-                    : "max-w-[180px] sm:max-w-[300px] text-[var(--primary)]"
-                }`}
-                title={currentFolder.name}
-              >
-                {formatBreadcrumbName(
-                  currentFolder.name,
-                  currentFileName ? 18 : 30,
-                )}
-              </span>
-            </>
-          )}
-
-          {currentFileName && (
-            <>
-              <ChevronRight
-                size={18}
-                className="text-[var(--ink-3)] shrink-0"
-              />
-              <span
-                className="text-[var(--primary)] truncate min-w-0"
-                title={currentFileName}
-              >
-                {formatBreadcrumbName(currentFileName, 32)}
-              </span>
-            </>
-          )}
-        </div>
-
-        <div
-          className={`flex items-center gap-2 sm:gap-3 flex-wrap min-w-0 ${isClassAIOpen ? "w-full justify-start" : "w-full xl:w-auto xl:justify-end"}`}
+        {/* Semantic Breadcrumb Navigation */}
+        <nav
+          aria-label="Đường dẫn thư mục"
+          className="min-w-0 flex-1 overflow-x-auto no-scrollbar"
         >
-          {/* NÚT CHUYỂN CHẾ ĐỘ XEM (LƯỚI / DANH SÁCH) - Chỉ hiện khi không xem file */}
-          {!isViewingFile && (
-            <div className="flex bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-md)] overflow-hidden shadow-[var(--shadow-xs)] mr-1">
+          <ol className="flex items-center gap-1.5 text-base sm:text-lg font-bold text-[var(--ink-1)] whitespace-nowrap">
+            <li className="inline-flex items-center gap-1.5 shrink-0">
+              <Folder
+                className="text-[var(--sky)] shrink-0"
+                fill="currentColor"
+                size={20}
+                aria-hidden="true"
+              />
               <button
-                onClick={() => onViewModeChange("grid")}
-                title="Chế độ Lưới"
-                className={`p-2 transition-colors duration-200 ${
-                  viewMode === "grid"
-                    ? "bg-[var(--primary-fill)] text-[var(--primary)] font-medium"
-                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)]"
+                type="button"
+                onClick={onGoToRoot}
+                className={`rounded-[var(--r-xs)] hover:underline transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
+                  !currentFolder && !currentFileName
+                    ? "text-[var(--primary)]"
+                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
                 }`}
               >
-                <LayoutGrid size={16} />
+                Gốc
+              </button>
+            </li>
+
+            {currentFolder && (
+              <li className="inline-flex items-center gap-1.5 min-w-0">
+                <ChevronRight
+                  size={16}
+                  className="text-[var(--ink-3)] shrink-0"
+                  aria-hidden="true"
+                />
+                {currentFileName ? (
+                  <button
+                    type="button"
+                    onClick={onBackToFolder}
+                    title={currentFolder.name}
+                    className="max-w-[140px] sm:max-w-[200px] truncate text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:underline rounded-[var(--r-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  >
+                    {formatBreadcrumbName(currentFolder.name, 20)}
+                  </button>
+                ) : (
+                  <span
+                    title={currentFolder.name}
+                    aria-current="page"
+                    className="max-w-[220px] sm:max-w-[320px] truncate text-[var(--primary)]"
+                  >
+                    {formatBreadcrumbName(currentFolder.name, 30)}
+                  </span>
+                )}
+              </li>
+            )}
+
+            {currentFileName && (
+              <li className="inline-flex items-center gap-1.5 min-w-0">
+                <ChevronRight
+                  size={16}
+                  className="text-[var(--ink-3)] shrink-0"
+                  aria-hidden="true"
+                />
+                <span
+                  title={currentFileName}
+                  aria-current="page"
+                  className="max-w-[180px] sm:max-w-[280px] truncate text-[var(--primary)]"
+                >
+                  {formatBreadcrumbName(currentFileName, 30)}
+                </span>
+              </li>
+            )}
+          </ol>
+        </nav>
+
+        {/* Actions */}
+        <div
+          className={`flex items-center gap-2 flex-wrap min-w-0 ${
+            isClassAIOpen
+              ? "w-full justify-start"
+              : "w-full lg:w-auto lg:justify-end"
+          }`}
+        >
+          {!isViewingFile && (
+            <div
+              role="group"
+              aria-label="Chế độ hiển thị"
+              className="inline-flex bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[var(--r-md)] p-0.5 shrink-0"
+            >
+              <button
+                type="button"
+                aria-label="Chế độ lưới"
+                aria-pressed={viewMode === "grid"}
+                onClick={() => onViewModeChange("grid")}
+                className={`p-1.5 rounded-[var(--r-sm)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
+                  viewMode === "grid"
+                    ? "bg-[var(--bg-surface)] text-[var(--primary)] shadow-[var(--shadow-xs)]"
+                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
+                }`}
+              >
+                <LayoutGrid size={16} aria-hidden="true" />
               </button>
               <button
+                type="button"
+                aria-label="Chế độ danh sách"
+                aria-pressed={viewMode === "list"}
                 onClick={() => onViewModeChange("list")}
-                title="Chế độ Danh sách"
-                className={`p-2 transition-colors duration-200 ${
+                className={`p-1.5 rounded-[var(--r-sm)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
                   viewMode === "list"
-                    ? "bg-[var(--primary-fill)] text-[var(--primary)] font-medium"
-                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)]"
+                    ? "bg-[var(--bg-surface)] text-[var(--primary)] shadow-[var(--shadow-xs)]"
+                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
                 }`}
               >
-                <List size={16} />
+                <List size={16} aria-hidden="true" />
               </button>
             </div>
           )}
 
-          {/* Tìm kiếm */}
-          <div className="relative flex-1 min-w-[150px] max-w-[280px]">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-3)]"
-            />
-
-            <input
-              type="text"
+          <div className="flex-1 min-w-[160px] sm:max-w-[260px]">
+            <Input
+              type="search"
               value={searchQuery}
+              aria-label={
+                currentFolder
+                  ? "Tìm kiếm trong thư mục này"
+                  : "Tìm kiếm trong lớp học"
+              }
               placeholder={
                 currentFolder
-                  ? "Tìm trong thư mục này..."
-                  : "Tìm trong lớp học..."
+                  ? "Tìm trong thư mục…"
+                  : "Tìm trong lớp học…"
               }
               onChange={(e) => onSearch(e.target.value)}
-              className="
-      w-full pl-8 pr-9 py-2 text-sm
-      border border-[var(--rule)]
-      rounded-[var(--r-md)]
-      bg-[var(--bg-surface)]
-      text-[var(--ink-1)]
-      placeholder-[var(--ink-3)]
-      focus:outline-none
-      focus:border-[var(--primary)]
-      shadow-[var(--shadow-xs)]
-    "
+              leftIcon={<Search size={15} />}
+              wrapperClassName="h-9"
+              className="py-1.5 [&::-webkit-search-cancel-button]:hidden"
+              rightElement={
+                searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => onSearch("")}
+                    aria-label="Xóa tìm kiếm"
+                    className="p-0.5 rounded-full text-[var(--ink-3)] hover:text-[var(--ink-1)]"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ) : null
+              }
             />
-
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => onSearch("")}
-                title="Xóa tìm kiếm"
-                className="
-        absolute right-2 top-1/2
-        -translate-y-1/2 p-1 rounded-full
-        text-[var(--ink-3)]
-        hover:text-[var(--ink-1)]
-        hover:bg-[var(--bg-surface-2)]
-      "
-              >
-                <X size={14} />
-              </button>
-            )}
           </div>
 
-          {/* Nút Tạo thư mục */}
-          <button
+          <Button
+            variant="outline"
+            size="md"
             onClick={() => setIsCreateFolderModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-sm font-semibold text-[var(--primary)] border border-[var(--primary)] rounded-[var(--r-md)] hover:bg-[var(--primary-fill)] transition-colors bg-[var(--bg-surface)] active:scale-95"
+            leftIcon={<Plus size={15} aria-hidden="true" />}
           >
-            <Plus size={16} />
             <span className="hidden sm:inline">Tạo thư mục</span>
             <span className="sm:hidden">Thư mục</span>
-          </button>
+          </Button>
 
-          {/* Nút Tải lên (Dùng Primary/Sky để nổi bật hành động chính) */}
-          <button
-            onClick={() => setIsUpLoadModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-sm font-semibold text-white bg-[var(--primary)] border border-[var(--primary)] rounded-[var(--r-md)] hover:bg-[var(--primary-hover)] transition-colors shadow-[var(--shadow-sm)] active:scale-95"
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => setIsUploadModalOpen(true)}
+            leftIcon={<Upload size={15} aria-hidden="true" />}
           >
-            <Upload size={16} /> Tải lên
-          </button>
+            Tải lên
+          </Button>
 
-          {/* Nút Hỏi đáp AI toàn lớp (Dùng Gradient từ Violet để thể hiện tính năng AI xuất sắc) */}
           {!isViewingFile && onOpenAIChat && (
-            <button
+            <Button
+              variant="secondary"
+              size="md"
               onClick={onOpenAIChat}
-              title="Hỏi AI về toàn bộ tài liệu"
-              className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-sm font-semibold text-white bg-gradient-to-r from-[var(--violet)] to-[var(--primary)] hover:opacity-90 border border-[var(--violet-border)] rounded-[var(--r-md)] transition-opacity shadow-[var(--shadow-sm)] active:scale-95"
+              title="Hỏi AI về toàn bộ tài liệu trong lớp"
+              leftIcon={<Sparkles size={15} className="text-[var(--primary)]" aria-hidden="true" />}
+              className="border-[var(--primary-border)] bg-[var(--primary-fill)] text-[var(--primary-text)] hover:brightness-95"
             >
-              <Sparkles size={16} />
-              <span className="hidden lg:inline">Hỏi AI</span>
-              <span className="inline lg:hidden">AI</span>
-            </button>
+              <span className="hidden sm:inline">Hỏi AI</span>
+              <span className="sm:hidden">AI</span>
+            </Button>
           )}
         </div>
       </div>
 
       <UploadDocumentModal
-        isOpen={isUpLoadModalOpen}
-        onClose={() => setIsUpLoadModalOpen(false)}
+        isOpen={isUploadModalOpen}
+        onClose={() => setIsUploadModalOpen(false)}
         folders={folders}
         defaultFolderId={currentFolder?.id}
         onUpload={onUploadDocument}

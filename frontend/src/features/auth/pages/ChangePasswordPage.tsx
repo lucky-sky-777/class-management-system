@@ -4,132 +4,171 @@ import {
   Lock,
   KeyRound,
   ShieldCheck,
-  Loader2,
   ArrowLeft,
   Eye,
   EyeOff,
+  AlertCircle,
 } from "lucide-react";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
+import { Button, FormField, Input } from "@shared/components/ui";
+
+interface PasswordInputProps {
+  label: string;
+  name: string;
+  autoComplete: string;
+  value: string;
+  placeholder: string;
+  icon: React.ReactNode;
+  onChange: (value: string) => void;
+}
+
+const PasswordInput: React.FC<PasswordInputProps> = ({
+  label,
+  name,
+  autoComplete,
+  value,
+  placeholder,
+  icon,
+  onChange,
+}) => {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <FormField label={label} required>
+      {(fieldProps) => (
+        <Input
+          {...fieldProps}
+          type={visible ? "text" : "password"}
+          name={name}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          required
+          leftIcon={icon}
+          rightElement={
+            <button
+              type="button"
+              onClick={() => setVisible((prev) => !prev)}
+              aria-label={visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`}
+              className="p-1 -mr-1 rounded-[var(--r-sm)] text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            >
+              {visible ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+            </button>
+          }
+        />
+      )}
+    </FormField>
+  );
+};
 
 export const ChangePasswordPage = () => {
   const navigate = useNavigate();
-  const {
-    changePassword,
-    isLoading: apiLoading,
-    error: apiError,
-  } = useAuthInternal();
+  const showToast = useToastStore((state) => state.showToast);
+  const { changePassword, isLoading: apiLoading, error: apiError } = useAuthInternal();
 
-  const [formData, setFormData] = useState({
-    oldPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [show, setShow] = useState({ old: false, new: false, confirm: false });
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [localError, setLocalError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError("");
 
-    if (formData.newPassword !== formData.confirmPassword) {
-      setLocalError("Mật khẩu mới không khớp!");
+    if (newPassword.length < 6) {
+      setLocalError("Mật khẩu mới phải có ít nhất 6 ký tự.");
       return;
     }
 
-    const success = await changePassword(
-      formData.oldPassword,
-      formData.newPassword,
-    );
+    if (newPassword !== confirmPassword) {
+      setLocalError("Mật khẩu xác nhận không khớp.");
+      return;
+    }
+
+    const success = await changePassword(oldPassword, newPassword);
     if (success) {
-      alert("Đổi mật khẩu thành công!");
+      showToast("Đổi mật khẩu thành công.", ToastType.SUCCESS);
       navigate("/");
     }
   };
 
-  // Helper render input để code gọn gàng
-  const renderInput = (
-    label: string,
-    field: "oldPassword" | "newPassword" | "confirmPassword",
-    icon: React.ReactNode,
-    typeKey: "old" | "new" | "confirm",
-  ) => (
-    <div className="space-y-1.5">
-      <label className="text-xs font-bold text-[var(--ink-2)] uppercase tracking-wider">
-        {label}
-      </label>
-      <div className="relative">
-        <div className="absolute left-3 top-3 text-[var(--ink-3)]">{icon}</div>
-        <input
-          type={show[typeKey] ? "text" : "password"}
-          required
-          className="input-field w-full pl-10 pr-10 py-2.5 rounded-[var(--r-md)] text-sm outline-none"
-          value={formData[field]}
-          onChange={(e) =>
-            setFormData({ ...formData, [field]: e.target.value })
-          }
-        />
-        <button
-          type="button"
-          onClick={() => setShow({ ...show, [typeKey]: !show[typeKey] })}
-          className="absolute right-3 top-3 text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-        >
-          {show[typeKey] ? <EyeOff size={16} /> : <Eye size={16} />}
-        </button>
-      </div>
-    </div>
-  );
+  const displayError = localError || apiError;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-paper)] p-4">
-      <div className="w-full max-w-md bg-[var(--bg-surface)] p-8 rounded-[var(--r-lg)] shadow-[var(--shadow-lg)] border border-[var(--rule)]">
+    <div className="min-h-full flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md rounded-2xl bg-[var(--bg-surface)] p-6 sm:p-8 shadow-[var(--shadow-sm)] border border-[var(--rule)] animate-fade-up">
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-sm text-[var(--ink-2)] hover:text-[var(--ink-1)] mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] mb-5 rounded-[var(--r-sm)] px-1 py-0.5 -ml-1 transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
-          <ArrowLeft size={16} /> Quay lại
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>Quay lại</span>
         </button>
 
-        <h2 className="text-2xl font-black text-[var(--ink-1)] mb-6">
+        <h1 className="text-2xl font-bold text-[var(--ink-1)] tracking-tight">
           Đổi mật khẩu
-        </h2>
+        </h1>
+        <p className="text-sm text-[var(--ink-3)] mt-1 mb-6">
+          Sử dụng mật khẩu mạnh gồm tối thiểu 6 ký tự để bảo vệ tài khoản.
+        </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {(localError || apiError) && (
-            <div className="p-3 text-xs font-bold text-[var(--red-text)] bg-[var(--red-fill)] rounded-md border border-[var(--red-border)]">
-              {localError || apiError}
+          {displayError && (
+            <div role="alert" className="alert alert-danger">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <span className="text-xs font-medium">{displayError}</span>
             </div>
           )}
 
-          {renderInput(
-            "Mật khẩu hiện tại",
-            "oldPassword",
-            <Lock size={18} />,
-            "old",
-          )}
-          {renderInput(
-            "Mật khẩu mới",
-            "newPassword",
-            <KeyRound size={18} />,
-            "new",
-          )}
-          {renderInput(
-            "Xác nhận mật khẩu mới",
-            "confirmPassword",
-            <ShieldCheck size={18} />,
-            "confirm",
-          )}
+          <PasswordInput
+            label="Mật khẩu hiện tại"
+            name="oldPassword"
+            autoComplete="current-password"
+            placeholder="Nhập mật khẩu hiện tại…"
+            value={oldPassword}
+            onChange={setOldPassword}
+            icon={<Lock size={16} />}
+          />
 
-          <button
+          <PasswordInput
+            label="Mật khẩu mới"
+            name="newPassword"
+            autoComplete="new-password"
+            placeholder="Nhập mật khẩu mới…"
+            value={newPassword}
+            onChange={setNewPassword}
+            icon={<KeyRound size={16} />}
+          />
+
+          <PasswordInput
+            label="Xác nhận mật khẩu mới"
+            name="confirmPassword"
+            autoComplete="new-password"
+            placeholder="Nhập lại mật khẩu mới…"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            icon={<ShieldCheck size={16} />}
+          />
+
+          <Button
             type="submit"
-            disabled={apiLoading}
-            className="w-full mt-4 py-3 bg-[var(--primary)] text-white font-bold rounded-[var(--r-md)] hover:opacity-90 flex items-center justify-center gap-2 transition-all"
+            variant="primary"
+            size="lg"
+            fullWidth
+            isLoading={apiLoading}
+            loadingText="Đang cập nhật…"
+            className="mt-2"
           >
-            {apiLoading ? (
-              <Loader2 size={18} className="animate-spin" />
-            ) : (
-              "Xác nhận đổi mật khẩu"
-            )}
-          </button>
+            Xác nhận đổi mật khẩu
+          </Button>
         </form>
       </div>
     </div>

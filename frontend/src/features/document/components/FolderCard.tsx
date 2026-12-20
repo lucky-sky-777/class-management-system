@@ -1,6 +1,6 @@
-// src/features/classDocuments/components/FolderCard.tsx
 import React, { useState, useRef, useEffect } from "react";
 import { Folder, Edit2, Trash2 } from "lucide-react";
+import { ConfirmModal } from "@shared/components/ui";
 import type { FolderItem } from "@features/document/types";
 
 interface FolderCardProps {
@@ -20,6 +20,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(folder.name);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -30,8 +31,9 @@ export const FolderCard: React.FC<FolderCardProps> = ({
   }, [isEditing]);
 
   const handleSave = () => {
-    if (editName.trim() && editName.trim() !== folder.name) {
-      onEdit(folder.id, editName.trim());
+    const trimmed = editName.trim();
+    if (trimmed && trimmed !== folder.name) {
+      onEdit(folder.id, trimmed);
     } else {
       setEditName(folder.name);
     }
@@ -47,164 +49,161 @@ export const FolderCard: React.FC<FolderCardProps> = ({
     }
   };
 
-  // -------------------------------------------------------------
-  // RENDER CHẾ ĐỘ LƯỚI (GRID)
-  // -------------------------------------------------------------
+  const confirmModal = (
+    <ConfirmModal
+      isOpen={isConfirmOpen}
+      onClose={() => setIsConfirmOpen(false)}
+      onConfirm={() => {
+        setIsConfirmOpen(false);
+        onDelete(folder.id);
+      }}
+      variant="danger"
+      title="Xóa thư mục?"
+      description={
+        <>
+          Bạn có chắc chắn muốn xóa thư mục{" "}
+          <strong className="text-[var(--ink-1)] break-words">
+            “{folder.name}”
+          </strong>{" "}
+          và toàn bộ tài liệu bên trong không?
+        </>
+      }
+      confirmText="Xóa thư mục"
+    />
+  );
+
+  // Actions stay accessible on touchscreens & keyboard focus-within
+  const actionButtons = !isEditing && (
+    <div className="relative z-10 flex items-center gap-1 shrink-0 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-150">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setEditName(folder.name);
+          setIsEditing(true);
+        }}
+        aria-label={`Đổi tên thư mục ${folder.name}`}
+        title="Đổi tên"
+        className="p-1.5 text-[var(--ink-3)] hover:text-[var(--primary)] hover:bg-[var(--primary-fill)] rounded-[var(--r-sm)] transition-[background-color,color,transform] duration-140 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+      >
+        <Edit2 size={15} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsConfirmOpen(true);
+        }}
+        aria-label={`Xóa thư mục ${folder.name}`}
+        title="Xóa thư mục"
+        className="p-1.5 text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] rounded-[var(--r-sm)] transition-[background-color,color,transform] duration-140 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+      >
+        <Trash2 size={15} aria-hidden="true" />
+      </button>
+    </div>
+  );
+
   if (viewMode === "grid") {
     return (
-      <div
-        onClick={() => !isEditing && onClick(folder)}
-        className={`bg-[var(--bg-surface)] border ${
-          isEditing 
-            ? "border-[var(--primary)] shadow-[var(--shadow-md)]" 
-            : "border-[var(--rule)] shadow-[var(--shadow-sm)]"
-        } rounded-[var(--r-xl)] p-4 flex flex-col gap-3 hover:border-[var(--rule-md)] hover:shadow-[var(--shadow-md)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 group relative`}
+      <>
+        <article
+          className={[
+            "group relative rounded-[var(--r-xl)] border bg-[var(--bg-surface)] p-4 flex flex-col gap-3",
+            isEditing ? "border-[var(--primary)] shadow-[var(--shadow-sm)]" : "border-[var(--rule)] hover-lift",
+          ].join(" ")}
+        >
+          <div className="flex justify-between items-start gap-2">
+            <Folder
+              className="text-[var(--sky)] shrink-0"
+              fill="currentColor"
+              size={34}
+              aria-hidden="true"
+            />
+            {actionButtons}
+          </div>
+
+          <div className="min-w-0">
+            {isEditing ? (
+              <input
+                ref={inputRef}
+                value={editName}
+                aria-label="Tên thư mục mới"
+                onChange={(e) => setEditName(e.target.value)}
+                onBlur={handleSave}
+                onKeyDown={handleKeyDown}
+                onClick={(e) => e.stopPropagation()}
+                className="relative z-10 w-full text-sm font-semibold text-[var(--ink-1)] border border-[var(--primary)] rounded-[var(--r-sm)] px-2 py-1 outline-none bg-[var(--bg-surface-2)] focus:ring-2 focus:ring-[var(--primary)]/20"
+              />
+            ) : (
+              <h3 className="font-semibold text-[15px] text-[var(--ink-1)] truncate">
+                <button
+                  type="button"
+                  onClick={() => onClick(folder)}
+                  title={folder.name}
+                  className="text-left w-full truncate hover:text-[var(--primary)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded-[var(--r-xs)] after:content-[''] after:absolute after:inset-0 after:rounded-[var(--r-xl)]"
+                >
+                  {folder.name}
+                </button>
+              </h3>
+            )}
+            <p className="text-xs text-[var(--ink-3)] mt-1 tabular-nums">
+              {folder.itemCount ?? 0} mục
+            </p>
+          </div>
+        </article>
+        {confirmModal}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <article
+        className={[
+          "group relative rounded-[var(--r-lg)] border bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center gap-3",
+          isEditing
+            ? "border-[var(--primary)]"
+            : "border-[var(--rule)] hover:border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)]/50 transition-[background-color,border-color] duration-140",
+        ].join(" ")}
       >
-        <div className="flex justify-between items-start">
-          {/* Dùng màu Sky cho thư mục (Info/System notification tone) */}
-          <Folder className="text-[var(--sky)]" fill="currentColor" size={36} />
+        <Folder
+          className="text-[var(--sky)] shrink-0"
+          fill="currentColor"
+          size={22}
+          aria-hidden="true"
+        />
 
-          {!isEditing && (
-            <div className="flex items-center gap-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsEditing(true);
-                }}
-                className="p-1.5 text-[var(--ink-3)] hover:text-[var(--primary)] hover:bg-[var(--primary-fill)] rounded-[var(--r-sm)] transition-colors active:scale-95"
-                title="Đổi tên"
-              >
-                <Edit2 size={16} />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (
-                    window.confirm(
-                      `Bạn có chắc chắn muốn xóa thư mục "${folder.name}" và toàn bộ nội dung bên trong không?`
-                    )
-                  ) {
-                    onDelete(folder.id);
-                  }
-                }}
-                className="p-1.5 text-[var(--ink-3)] hover:text-[var(--red)] hover:bg-[var(--red-fill)] rounded-[var(--r-sm)] transition-colors active:scale-95"
-                title="Xóa thư mục"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div>
+        <div className="flex-1 min-w-0">
           {isEditing ? (
             <input
               ref={inputRef}
               value={editName}
+              aria-label="Tên thư mục mới"
               onChange={(e) => setEditName(e.target.value)}
               onBlur={handleSave}
               onKeyDown={handleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className="w-full text-sm font-semibold text-[var(--ink-1)] border border-[var(--primary)] rounded-[var(--r-sm)] px-1.5 py-0.5 outline-none bg-[var(--bg-surface-2)] focus:ring-2 focus:ring-[var(--primary-border)] transition-shadow"
+              className="relative z-10 w-full max-w-xs text-sm font-semibold text-[var(--ink-1)] border border-[var(--primary)] rounded-[var(--r-sm)] px-2 py-1 outline-none focus:ring-2 focus:ring-[var(--primary-soft)] bg-[var(--bg-surface-2)]"
             />
           ) : (
-            <h4
-              className="font-semibold text-[15px] text-[var(--ink-1)] truncate"
+            <button
+              type="button"
+              onClick={() => onClick(folder)}
               title={folder.name}
+              className="text-left font-semibold text-sm text-[var(--ink-1)] hover:text-[var(--primary)] truncate block max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded-[var(--r-xs)] after:content-[''] after:absolute after:inset-0 after:rounded-[var(--r-lg)]"
             >
               {folder.name}
-            </h4>
+            </button>
           )}
-          <p className="text-[12px] text-[var(--ink-2)] mt-1">
-            {folder.itemCount} mục
-          </p>
         </div>
-      </div>
-    );
-  }
 
-  // -------------------------------------------------------------
-  // RENDER CHẾ ĐỘ DANH SÁCH (LIST)
-  // -------------------------------------------------------------
-  return (
-    <div
-      onClick={() => !isEditing && onClick(folder)}
-      className={`bg-[var(--bg-surface)] border-b ${
-        isEditing 
-          ? "border-[var(--primary)] bg-[var(--primary-fill)]" 
-          : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)]"
-      } p-3 flex items-center gap-4 cursor-pointer transition-colors duration-200 group relative`}
-    >
-      <Folder
-        className="text-[var(--sky)] shrink-0"
-        fill="currentColor"
-        size={24}
-      />
+        <span className="hidden sm:inline text-xs text-[var(--ink-3)] tabular-nums shrink-0 pr-2">
+          {folder.itemCount ?? 0} mục
+        </span>
 
-      <div className="flex-1 min-w-0 flex items-center">
-        {isEditing ? (
-          <input
-            ref={inputRef}
-            value={editName}
-            onChange={(e) => setEditName(e.target.value)}
-            onBlur={handleSave}
-            onKeyDown={handleKeyDown}
-            onClick={(e) => e.stopPropagation()}
-            className="w-[50%] max-w-[300px] text-sm font-medium text-[var(--ink-1)] border border-[var(--primary)] rounded-[var(--r-sm)] px-2 py-1 outline-none bg-[var(--bg-surface)] focus:ring-2 focus:ring-[var(--primary-border)]"
-          />
-        ) : (
-          <h4
-            className="font-medium text-[14px] text-[var(--ink-1)] truncate"
-            title={folder.name}
-          >
-            {folder.name}
-          </h4>
-        )}
-      </div>
-
-      {/* Thông tin phụ trợ ở chế độ List */}
-      <div className="hidden sm:block w-[100px] text-[13px] text-[var(--ink-3)] shrink-0 text-right pr-4 border-r border-[var(--rule)]">
-        {folder.itemCount} mục
-      </div>
-
-      {/* Ngày tháng */}
-      <div className="hidden md:block w-[120px] text-[13px] text-[var(--ink-3)] shrink-0 text-center">
-        ---
-      </div>
-
-      {/* Hành động */}
-      <div className="w-[80px] shrink-0 flex justify-end items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-        {!isEditing && (
-          <>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsEditing(true);
-              }}
-              className="p-1.5 text-[var(--ink-3)] hover:text-[var(--primary)] hover:bg-[var(--primary-fill)] rounded-[var(--r-sm)] transition-colors"
-              title="Đổi tên"
-            >
-              <Edit2 size={16} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (
-                  window.confirm(
-                    `Bạn có chắc chắn muốn xóa thư mục "${folder.name}" và toàn bộ nội dung bên trong không?`
-                  )
-                ) {
-                  onDelete(folder.id);
-                }
-              }}
-              className="p-1.5 text-[var(--ink-3)] hover:text-[var(--red)] hover:bg-[var(--red-fill)] rounded-[var(--r-sm)] transition-colors"
-              title="Xóa thư mục"
-            >
-              <Trash2 size={16} />
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+        {actionButtons}
+      </article>
+      {confirmModal}
+    </>
   );
 };

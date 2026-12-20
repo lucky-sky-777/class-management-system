@@ -25,32 +25,50 @@ export const InterestSelector = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="input-label">LĨNH VỰC QUAN TÂM (chọn nhiều)</label>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[var(--ink-2)]">
+          Lĩnh vực quan tâm
+        </span>
+        <span className="text-xs text-[var(--ink-3)]">Chọn nhiều</span>
+      </div>
 
       {isLoading ? (
-        <p className="text-xs text-ink-3">Đang tải lĩnh vực...</p>
+        <p className="text-xs text-[var(--ink-3)]">Đang tải lĩnh vực…</p>
       ) : error ? (
-        <p className="text-xs text-red-500">{error}</p>
+        <p role="alert" className="text-xs text-[var(--red-text)]">
+          {error}
+        </p>
       ) : topics.length === 0 ? (
-        <p className="text-xs text-ink-3">Chưa có lĩnh vực quan tâm.</p>
+        <p className="text-xs text-[var(--ink-3)]">Chưa có lĩnh vực quan tâm.</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {displayedTopics.map((topic) => (
-              <button
-                key={topic.id}
-                type="button"
-                onClick={() => toggleInterest(topic.name)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                  selected.includes(topic.name)
-                    ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                    : "border-rule bg-white dark:bg-surface-dark-2 text-ink-2 hover:bg-surface-2"
-                }`}
-              >
-                {topic.name}
-              </button>
-            ))}
+          <div
+            role="group"
+            aria-label="Lĩnh vực quan tâm"
+            className="flex flex-wrap gap-2"
+          >
+            {displayedTopics.map((topic) => {
+              const isSelected = selected.includes(topic.name);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => toggleInterest(topic.name)}
+                  className={[
+                    "px-3 py-1.5 rounded-full text-xs font-medium border",
+                    "transition-[background-color,border-color,color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.96]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                    isSelected
+                      ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)] font-semibold"
+                      : "border-[var(--rule-md)] bg-[var(--bg-surface)] text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
+                  ].join(" ")}
+                >
+                  {topic.name}
+                </button>
+              );
+            })}
           </div>
 
           {topics.length > 8 && (
@@ -58,17 +76,19 @@ export const InterestSelector = ({
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="text-xs text-[#00a8e8] hover:underline font-medium inline-flex items-center gap-1"
+                className="text-xs text-[var(--primary)] hover:underline font-semibold inline-flex items-center gap-1 rounded-[var(--r-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
                 {showAll ? (
                   <>
-                    <Minus size={12} />
-                    Thu gọn
+                    <Minus size={12} aria-hidden="true" />
+                    <span>Thu gọn</span>
                   </>
                 ) : (
                   <>
-                    <Plus size={12} />
-                    Xem thêm
+                    <Plus size={12} aria-hidden="true" />
+                    <span className="tabular-nums">
+                      Xem thêm ({topics.length - 8})
+                    </span>
                   </>
                 )}
               </button>

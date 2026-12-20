@@ -1,6 +1,6 @@
-// src/features/homePageNew/components/HeroSearch.tsx
 import React, { useState } from "react";
-import { Search, X, Sparkles, Compass } from "lucide-react";
+import { Search, X, Sparkles, BookOpenCheck } from "lucide-react";
+import { Button } from "@shared/components/ui";
 import type { SearchHistoryItem } from "@features/home-search/types";
 
 interface HeroSearchProps {
@@ -40,7 +40,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     setPrevQuery(currentQuery);
   }
 
-  const handleSearchSubmit = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     onSearch(inputValue.trim());
   };
 
@@ -50,81 +51,105 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   };
 
   return (
-    <div className="sticky top-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--rule)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
-        {/* Hàng 1: Thương hiệu + Thanh Search trung tâm + Nút AI */}
+    <div className="sticky top-0 z-[80] bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--rule)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+        {/* Row 1: Title + Search form + AI trigger */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Logo / Tên không gian */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[var(--ink-1)] text-[var(--bg-surface)] flex items-center justify-center">
-              <Compass size={19} />
+          <div className="flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-[var(--r-md)] bg-[var(--primary-fill)] text-[var(--primary)] border border-[var(--primary-border)] flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
+                <BookOpenCheck size={18} />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base font-bold text-[var(--ink-1)] leading-tight truncate">
+                  Học liệu mở
+                </h1>
+                <p className="text-xs text-[var(--ink-3)] truncate">
+                  Thư viện tài liệu dùng chung
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-base font-bold text-[var(--ink-1)] leading-none">
-                Học Liệu Mở
-              </h1>
-              <p className="text-[11px] text-[var(--ink-3)] mt-1">
-                Thư viện tri thức sinh viên
-              </p>
-            </div>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onOpenAI}
+              leftIcon={<Sparkles size={15} aria-hidden="true" />}
+              className="md:hidden"
+            >
+              Trợ lý AI
+            </Button>
           </div>
 
-          {/* Thanh tìm kiếm dạng viên thuốc lớn */}
-          <div className="flex-1 max-w-xl">
-            <div className="relative flex items-center bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface)] focus-within:bg-[var(--bg-surface)] border border-[var(--rule)] focus-within:border-[var(--primary)] focus-within:ring-4 focus-within:ring-[var(--primary)]/10 rounded-full px-4 py-2 transition-all">
-              <Search size={16} className="text-[var(--ink-3)] shrink-0" />
+          <form onSubmit={handleSubmit} className="flex-1 md:max-w-xl min-w-0">
+            <div className="flex items-center gap-2 rounded-full border border-[var(--rule-md)] bg-[var(--bg-surface-2)] focus-within:bg-[var(--bg-surface)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15 px-3.5 h-10 transition-[background-color,border-color,box-shadow] duration-150">
+              <Search
+                size={16}
+                className="text-[var(--ink-3)] shrink-0"
+                aria-hidden="true"
+              />
               <input
-                type="text"
+                type="search"
                 value={inputValue}
-                className="w-full px-3 bg-transparent text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-4)] focus:outline-none"
-                placeholder="Tìm giáo trình, đề thi, tên môn học..."
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSearchSubmit();
-                }}
+                aria-label="Tìm kiếm tài liệu"
                 onChange={(e) => {
                   const val = e.target.value;
                   setInputValue(val);
                   if (val === "") onSearch("");
                 }}
+                placeholder="Tìm giáo trình, đề thi, tên môn học…"
+                className="w-full min-w-0 flex-1 bg-transparent text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {inputValue && (
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="p-1 text-[var(--ink-3)] hover:text-[var(--ink-1)] rounded-full"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-full text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-3)] transition-[background-color,color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                 >
-                  <X size={14} />
+                  <X size={14} aria-hidden="true" />
                 </button>
               )}
             </div>
-          </div>
+          </form>
 
-          {/* Nút Trợ lý AI tách biệt hoàn toàn màu sắc */}
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             onClick={onOpenAI}
-            className="self-end md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-sm hover:shadow-md transition-all shrink-0"
+            leftIcon={<Sparkles size={15} aria-hidden="true" />}
+            className="hidden md:inline-flex"
           >
-            <Sparkles size={14} />
-            <span>Trợ lý AI</span>
-          </button>
+            Trợ lý AI
+          </Button>
         </div>
 
-        {/* Hàng 2: Bộ lọc định dạng + Từ khóa tìm kiếm gần đây */}
-        <div className="flex items-center justify-between gap-4 overflow-x-auto no-scrollbar pt-0.5">
-          {/* Bộ lọc viên thuốc */}
-          <div className="flex items-center gap-1.5 shrink-0">
+        {/* Row 2: Format filters + Recent searches */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div
+            role="group"
+            aria-label="Lọc theo định dạng tài liệu"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          >
             {FILE_FILTERS.map((item) => {
               const active = selectedExt === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => onSelectExt(item.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                  className={[
+                    "px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border",
+                    "transition-[background-color,color,border-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.96]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                     active
-                      ? "bg-[var(--ink-1)] text-[var(--bg-surface)]"
-                      : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)]"
-                  }`}
+                      ? "bg-[var(--ink-1)] text-[var(--bg-surface)] border-[var(--ink-1)]"
+                      : "bg-[var(--bg-surface)] text-[var(--ink-2)] border-[var(--rule)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
+                  ].join(" ")}
                 >
                   {item.label}
                 </button>
@@ -132,19 +157,18 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             })}
           </div>
 
-          {/* Từ khóa gần đây nằm gọn bên phải */}
           {recentSearches.length > 0 && (
-            <div className="hidden sm:flex items-center gap-2 text-xs shrink-0">
-              <span className="text-[var(--ink-4)]">Gần đây:</span>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs min-w-0">
+              <span className="text-[var(--ink-3)] shrink-0">Gần đây:</span>
               {recentSearches.map((item) => (
                 <div
                   key={item.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[var(--rule)] text-[var(--ink-2)] hover:border-[var(--primary)] transition-colors"
+                  className="inline-flex items-center rounded-full border border-[var(--rule)] bg-[var(--bg-surface)] shrink-0 overflow-hidden"
                 >
                   <button
                     type="button"
                     onClick={() => onSearch(item.search_query)}
-                    className="hover:text-[var(--primary)]"
+                    className="pl-2.5 pr-1.5 py-1 text-[var(--ink-2)] hover:text-[var(--primary)] transition-[color] duration-140 max-w-[160px] truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-inset"
                   >
                     {item.search_query}
                   </button>
@@ -152,10 +176,10 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteHistory(item.id)}
-                      className="text-[var(--ink-4)] hover:text-rose-500 ml-0.5"
-                      title="Xóa"
+                      aria-label={`Xóa từ khóa ${item.search_query}`}
+                      className="pr-2 pl-1 py-1 text-[var(--ink-3)] hover:text-[var(--red-text)] transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-inset"
                     >
-                      <X size={12} />
+                      <X size={12} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -164,7 +188,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                 <button
                   type="button"
                   onClick={onClearHistory}
-                  className="text-[var(--ink-4)] hover:text-rose-500 underline ml-1"
+                  className="text-[var(--ink-3)] hover:text-[var(--red-text)] font-medium whitespace-nowrap px-1.5 py-1 rounded-[var(--r-xs)] shrink-0 transition-[color] duration-140 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                 >
                   Xóa hết
                 </button>

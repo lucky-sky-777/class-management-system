@@ -1,6 +1,5 @@
-// src/features/classDocuments/pages/DocumentPage.tsx
-import { useState, useEffect } from "react";
-import { Loader2, FolderOpen } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { FolderOpen } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useClassDocuments } from "@features/document/hooks/useClassDocuments";
 import { DocumentToolbar } from "@features/document/components/DocumentToolbar";
@@ -13,16 +12,23 @@ import { DocumentViewerModal } from "@features/document/components/DocumentViewe
 import { classDocumentsAPI } from "@features/document/api";
 import { useDocumentDetail } from "@features/document/hooks/useDocumentDetail";
 import { DocumentAIChatSidebar } from "../components/DocumentAIChatSidebar";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
+import { ConfirmModal, EmptyState, LoadingState } from "@shared/components/ui";
 
 export const DocumentPage = () => {
   const { classId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const fileIdFromUrl = searchParams.get("fileId");
+  const showToast = useToastStore((state) => state.showToast);
 
   const [isClassAIOpen, setIsClassAIOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [confirmDeleteFile, setConfirmDeleteFile] = useState<FileItem | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const {
     folders,
@@ -53,12 +59,8 @@ export const DocumentPage = () => {
       ? folderFiles
       : recentFiles;
 
-  // 1. Tự động đồng bộ file theo param ?fileId=... trên URL
-  useEffect(() => {
-    if (!fileIdFromUrl) {
-      setSelectedFile(null);
-      return;
-    }
+  const selectedFile = useMemo<FileItem | null>(() => {
+    if (!fileIdFromUrl) return null;
 
     const allFiles = [
       ...(recentFiles || []),
@@ -69,33 +71,17 @@ export const DocumentPage = () => {
       (f) => String(f.id) === String(fileIdFromUrl),
     );
 
-    if (foundFile) {
-      setSelectedFile((prev) =>
-        prev && String(prev.id) === String(foundFile.id) ? prev : foundFile,
-      );
-      if (!currentFolder && foundFile.directoryId) {
-        const parentFolder = folders.find(
-          (folder) => String(folder.id) === String(foundFile.directoryId),
-        );
-        if (parentFolder) {
-          handleOpenFolder(parentFolder);
-        }
-      }
-    } else {
-      setSelectedFile((prev) => {
-        if (prev && String(prev.id) === String(fileIdFromUrl)) return prev;
-        return {
-          id: fileIdFromUrl,
-          name: "Đang tải thông tin tài liệu...",
-          size: "",
-          uploader: "",
-          fileExtension: "pdf",
-        };
-      });
-    }
+    if (foundFile) return foundFile;
+
+    return {
+      id: fileIdFromUrl,
+      name: "Đang tải thông tin tài liệu…",
+      size: "",
+      uploader: "",
+      fileExtension: "pdf",
+    };
   }, [fileIdFromUrl, recentFiles, folderFiles, searchResults]);
 
-  // 2. Lấy metadata, tags & trạng thái yêu thích từ Backend
   const { fileDetail, handleToggleLike, isTogglingLike } = useDocumentDetail(
     selectedFile ? selectedFile.id : null,
     selectedFile,
@@ -105,7 +91,6 @@ export const DocumentPage = () => {
     ? { ...selectedFile, ...fileDetail }
     : selectedFile;
 
-  // Đồng bộ thư mục cha lên Breadcrumb nếu mở trực tiếp link ?fileId=... ở tab mới
   useEffect(() => {
     const dirId = activeFile?.directoryId;
     if (!dirId || currentFolder || folders.length === 0) return;
@@ -117,7 +102,6 @@ export const DocumentPage = () => {
   }, [activeFile?.directoryId, currentFolder, folders, handleOpenFolder]);
 
   const clearFileFromUrl = () => {
-    setSelectedFile(null);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -129,7 +113,6 @@ export const DocumentPage = () => {
   };
 
   const handleOpenFile = (file: FileItem) => {
-    setSelectedFile(file);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set("fileId", String(file.id));
@@ -143,23 +126,6 @@ export const DocumentPage = () => {
   };
 
   const handleSelectDocumentFromChat = (documentId: number | string) => {
-    const allFiles = [
-      ...(recentFiles || []),
-      ...(folderFiles || []),
-      ...(searchResults || []),
-    ];
-    const target = allFiles.find((f) => String(f.id) === String(documentId));
-
-    setSelectedFile(
-      target || {
-        id: documentId,
-        name: "Đang tải tài liệu...",
-        size: "",
-        uploader: "",
-        fileExtension: "pdf",
-      },
-    );
-
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set("fileId", String(documentId));
@@ -179,44 +145,52 @@ export const DocumentPage = () => {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      showToast("Đã bắt đầu tải xuống tài liệu.", ToastType.SUCCESS);
     } catch (err) {
       console.error("Lỗi khi tải file:", err);
-      alert("Không thể tải tài liệu về máy.");
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
     }
   };
 
-  // Đồng bộ nút tim ở màn hình chi tiết ngược lại danh sách folderFiles/recentFiles
   const handleToggleActiveFileLike = () => {
     if (!activeFile) return;
     handleToggleLike(activeFile.id);
     handleToggleFileLike(activeFile.id, !activeFile.isLiked);
   };
 
+  const handleConfirmDeleteActive = async () => {
+    if (!confirmDeleteFile) return;
+    setIsDeleting(true);
+    try {
+      const deleted = await handleDeleteFile(confirmDeleteFile.id);
+      if (deleted) {
+        showToast("Đã xóa tài liệu.", ToastType.SUCCESS);
+        if (activeFile && String(activeFile.id) === String(confirmDeleteFile.id)) {
+          clearFileFromUrl();
+        }
+      } else {
+        showToast("Không thể xóa tài liệu.", ToastType.ERROR);
+      }
+    } finally {
+      setIsDeleting(false);
+      setConfirmDeleteFile(null);
+    }
+  };
+
   if (isPageLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">Đang tải...</p>
-        </div>
-      </div>
-    );
+    return <LoadingState size="lg" label="Đang tải tài liệu lớp học…" />;
   }
 
   const layoutClass =
     viewMode === "grid"
       ? "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4"
-      : "grid grid-cols-1 gap-3";
+      : "flex flex-col gap-2.5";
 
   const resolvedDirId = activeFile?.directoryId ?? currentFolder?.id ?? 0;
 
   return (
-    <div
-      className={`transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
-        isClassAIOpen ? "lg:mr-[480px]" : ""
-      }`}
-    >
-      <div className="py-4 px-4 sm:px-6">
+    <div className={isClassAIOpen ? "xl:mr-[440px]" : ""}>
+      <div className="space-y-6 pb-16">
         <DocumentToolbar
           currentFolder={currentFolder}
           currentFileName={
@@ -232,16 +206,15 @@ export const DocumentPage = () => {
           onCreateFolder={handleCreateFolder}
           onUploadDocument={handleUploadDocument}
           onOpenAIChat={() => setIsClassAIOpen(true)}
-          isViewingFile={!!activeFile}
+          isViewingFile={Boolean(activeFile)}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           searchQuery={searchQuery}
           isClassAIOpen={isClassAIOpen}
         />
 
-        {/* 1. ĐANG XEM CHI TIẾT TÀI LIỆU */}
         {activeFile ? (
-          <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+          <div className="flex flex-col lg:flex-row gap-6">
             <DocumentPreview
               key={`preview-${activeFile.id}-${resolvedDirId}`}
               file={activeFile}
@@ -255,31 +228,25 @@ export const DocumentPage = () => {
               classId={classId}
               onDownload={handleDownloadFile}
               onToggleLike={handleToggleActiveFileLike}
-              onEdit={() => console.log("Edit")}
-              onDelete={async () => {
-                if (window.confirm("Bạn có chắc chắn muốn xóa tài liệu này?")) {
-                  const deleted = await handleDeleteFile(activeFile.id);
-                  if (deleted) {
-                    clearFileFromUrl();
-                  }
-                }
-              }}
+              onDelete={() => setConfirmDeleteFile(activeFile)}
             />
           </div>
         ) : isSearching ? (
-          /* KẾT QUẢ TÌM KIẾM */
-          <section className="animate-in fade-in duration-300">
-            <h3 className="text-sm font-bold text-[var(--ink-3)] mb-4">
-              Kết quả tìm kiếm cho "{searchQuery}"
-            </h3>
+          <section className="animate-fade-in space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[var(--ink-2)]">
+                Kết quả tìm kiếm cho{" "}
+                <span className="text-[var(--primary)]">“{searchQuery}”</span>
+              </h2>
+              {!isSearchLoading && (
+                <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                  {displayedFiles.length} tài liệu
+                </span>
+              )}
+            </div>
 
             {isSearchLoading ? (
-              <div className="py-10 flex justify-center items-center">
-                <Loader2
-                  className="animate-spin text-[var(--primary)]"
-                  size={28}
-                />
-              </div>
+              <LoadingState size="md" label="Đang tìm kiếm…" />
             ) : displayedFiles.length > 0 ? (
               <div className={layoutClass}>
                 {displayedFiles.map((file) => (
@@ -295,21 +262,24 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-20 flex flex-col items-center gap-3">
-                <FolderOpen size={48} className="text-[var(--ink-4)]" />
-                <p className="text-[var(--ink-3)] font-medium">
-                  Không tìm thấy tài liệu phù hợp.
-                </p>
-              </div>
+              <EmptyState
+                icon={<FolderOpen size={22} />}
+                title="Không tìm thấy tài liệu phù hợp"
+                description="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại chính tả."
+              />
             )}
           </section>
         ) : !currentFolder ? (
-          /* 2. TRANG GỐC: DANH SÁCH THƯ MỤC */
           folders.length > 0 ? (
-            <section className="mb-10">
-              <h3 className="text-sm font-bold text-[var(--ink-3)] uppercase tracking-wider mb-4">
-                Thư mục
-              </h3>
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-3)]">
+                  Thư mục
+                </h2>
+                <span className="text-xs text-[var(--ink-3)] tabular-nums">
+                  {folders.length} thư mục
+                </span>
+              </div>
               <div className={layoutClass}>
                 {folders.map((folder) => (
                   <FolderCard
@@ -324,23 +294,16 @@ export const DocumentPage = () => {
               </div>
             </section>
           ) : (
-            <div className="text-center py-20 flex flex-col items-center gap-3 animate-in fade-in duration-300">
-              <FolderOpen size={48} className="text-[var(--ink-4)]" />
-              <p className="text-[var(--ink-3)] font-medium">
-                Chưa có thư mục nào được tạo.
-              </p>
-            </div>
+            <EmptyState
+              icon={<FolderOpen size={22} />}
+              title="Chưa có thư mục nào"
+              description="Nhấn “Tạo thư mục” trên thanh công cụ để bắt đầu phân loại tài liệu của lớp."
+            />
           )
         ) : (
-          /* 3. TRONG THƯ MỤC: DANH SÁCH TÀI LIỆU */
-          <section className="animate-in fade-in slide-in-from-right-4 duration-300">
+          <section className="animate-fade-in space-y-4">
             {isFolderLoading ? (
-              <div className="py-10 flex justify-center items-center">
-                <Loader2
-                  className="animate-spin text-[var(--primary)]"
-                  size={28}
-                />
-              </div>
+              <LoadingState size="md" label="Đang mở thư mục…" />
             ) : folderFiles.length > 0 ? (
               <div className={layoutClass}>
                 {folderFiles.map((file) => (
@@ -356,23 +319,40 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-20 flex flex-col items-center gap-3">
-                <FolderOpen size={48} className="text-[var(--ink-4)]" />
-                <p className="text-[var(--ink-3)] font-medium">
-                  Thư mục này chưa có tài liệu nào.
-                </p>
-              </div>
+              <EmptyState
+                icon={<FolderOpen size={22} />}
+                title="Thư mục chưa có tài liệu"
+                description="Nhấn “Tải lên” để thêm tệp học tập vào thư mục này."
+              />
             )}
           </section>
         )}
 
-        {/* Modal xem toàn màn hình độc lập */}
         <DocumentViewerModal
-          isOpen={isViewerOpen && !!activeFile}
+          isOpen={isViewerOpen && Boolean(activeFile)}
           onClose={() => setIsViewerOpen(false)}
           documentId={activeFile?.id ?? null}
           initialFile={activeFile}
           onSelectDocument={handleSelectDocumentFromChat}
+        />
+
+        <ConfirmModal
+          isOpen={Boolean(confirmDeleteFile)}
+          onClose={() => !isDeleting && setConfirmDeleteFile(null)}
+          onConfirm={handleConfirmDeleteActive}
+          isLoading={isDeleting}
+          variant="danger"
+          title="Xóa tài liệu?"
+          description={
+            <>
+              Bạn có chắc chắn muốn xóa{" "}
+              <strong className="text-[var(--ink-1)] break-all">
+                “{confirmDeleteFile?.name}”
+              </strong>{" "}
+              không? Hành động này không thể hoàn tác.
+            </>
+          }
+          confirmText="Xóa tài liệu"
         />
       </div>
 
