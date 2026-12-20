@@ -1,5 +1,6 @@
 import React from "react";
-import { Metric } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
+import { StatCard } from "@shared/components/ui";
 import type { FundSummaryResponseDto } from "../types";
 
 interface FundSummaryCardsProps {
@@ -13,21 +14,26 @@ export const FundSummaryCards: React.FC<FundSummaryCardsProps> = ({
   summary,
 }) => {
   return (
-    <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-3">
-      <Metric
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <StatCard
         label="Số dư hiện tại"
         value={fmtCurrency(summary?.balance)}
         hint="Chênh lệch giữa tổng thu và tổng chi"
+        tone="accent"
+        icon={<Icons.Wallet size={18} className="text-accent-text" />}
       />
-      <Metric
+      <StatCard
         label="Tổng thu"
         value={fmtCurrency(summary?.total_income)}
         hint="Tất cả khoản thu đã ghi nhận"
+        tone="success"
+        icon={<Icons.TrendingUp size={18} className="text-success-text" />}
       />
-      <Metric
+      <StatCard
         label="Tổng chi"
         value={fmtCurrency(summary?.total_expense)}
         hint="Tất cả khoản chi đã ghi nhận"
+        icon={<Icons.TrendingDown size={18} className="text-ink-3" />}
       />
     </div>
   );

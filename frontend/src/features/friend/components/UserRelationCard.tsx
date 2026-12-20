@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { Avatar } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
 import type { FriendshipStatusType, SocialUserDto } from "../types";
@@ -34,10 +34,7 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
   };
 
   return (
-    <UICard
-      as="article"
-      className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center"
-    >
+    <article className="flex flex-col justify-between gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-xs transition-colors hover:border-border-strong sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <Avatar
           src={user.avatar_url ?? undefined}
@@ -50,15 +47,15 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
           <button
             type="button"
             onClick={handleOpenProfile}
-            className="block max-w-full truncate text-left text-ui-title-3 text-ink hover:text-accent-strong"
+            className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-text"
           >
             {displayName}
           </button>
-          <p className="truncate text-ui-caption text-ink-2">@{user.username}</p>
+          <p className="truncate text-xs text-ink-2">@{user.username}</p>
 
           {(user.major || user.school) && (
-            <p className="flex min-w-0 items-center gap-1.5 pt-0.5 text-ui-caption text-ink-2">
-              <Icons.AcademicCap size={14} className="shrink-0 text-ink-2" />
+            <p className="flex min-w-0 items-center gap-1.5 pt-0.5 text-xs text-ink-2">
+              <Icons.AcademicCap size={13} className="shrink-0 text-ink-3" />
               <span className="truncate">
                 {[user.major, user.school].filter(Boolean).join(" · ")}
               </span>
@@ -71,21 +68,21 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenMutualFriends(user.id, displayName)}
-                  className="inline-flex items-center gap-1 text-ui-caption text-ink-2 hover:text-accent-strong"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs text-ink-2 transition-colors hover:text-accent-text"
                 >
-                  <Icons.Users size={14} />
+                  <Icons.Users size={13} className="text-ink-3" />
                   <span className="tabular-nums">{mutualCount} bạn chung</span>
                 </button>
               )}
               {subLabel && (
-                <span className="text-ui-caption text-ink-2">{subLabel}</span>
+                <span className="text-xs text-ink-2">{subLabel}</span>
               )}
             </div>
           )}
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-hairline pt-2 sm:border-t-0 sm:pt-0">
+      <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-border pt-2.5 sm:border-t-0 sm:pt-0">
         <FriendshipButton
           targetUserId={user.id}
           targetName={displayName}
@@ -100,12 +97,12 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
             disabled={isRemovingFollower}
             aria-label={`Gỡ người theo dõi ${displayName}`}
             title="Gỡ người theo dõi này"
-            className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text disabled:opacity-40"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text disabled:opacity-40"
           >
-            <Icons.Trash size={16} />
+            <Icons.Trash size={15} />
           </button>
         )}
       </div>
-    </UICard>
+    </article>
   );
 };

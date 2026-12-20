@@ -1,6 +1,6 @@
 import React from "react";
-import { Icons, SegmentedControl } from "@/components/lg";
-import { Button } from "@shared/components/ui";
+import { Icons } from "@shared/components/icons";
+import { Button, Tabs } from "@shared/components/ui";
 import type { OfficeViewerEngine } from "@/features/document/utils/documentPreviewUtils";
 
 interface OfficeViewerPaneProps {
@@ -38,17 +38,17 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
     activeEngine === "office" ? "google" : "office";
 
   return (
-    <div className="relative flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
+    <div className="relative flex size-full flex-col overflow-hidden rounded-xl bg-surface">
       {mode === "inline" && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-2 px-3 py-2">
-          <SegmentedControl
-            aria-label="Trình xem Office"
-            size="sm"
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3 py-2">
+          <Tabs<OfficeViewerEngine>
+            ariaLabel="Trình xem Office"
+            variant="segmented"
             value={activeEngine}
             onChange={onSwitchEngine}
-            options={[
-              { value: "office", label: "Office" },
-              { value: "google", label: "Google" },
+            items={[
+              { id: "office", label: "Office" },
+              { id: "google", label: "Google" },
             ]}
           />
 
@@ -58,20 +58,20 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
               onClick={onReload}
               aria-label="Tải lại bản xem trước"
               title="Tải lại bản xem trước"
-              className="lg-toolbar__btn lg-hit"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icons.Refresh size={16} />
             </button>
 
             {officeExternalUrl && (
-              <a // lg-audit-ignore: external dynamic presigned viewer URL
+              <a
                 href={officeExternalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 aria-label="Mở trong tab mới"
                 title="Mở trong tab mới"
-                className="lg-toolbar__btn lg-hit"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-hover hover:text-ink"
               >
                 <Icons.ArrowUpRight size={16} />
               </a>
@@ -96,10 +96,10 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute inset-0 z-raised flex flex-col items-center justify-center gap-3 bg-surface/90 text-ink-2"
+            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface/95 text-ink-2"
           >
-            <Icons.Refresh size={22} className="animate-spin" />
-            <p className="px-4 text-center text-ui-callout">
+            <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+            <p className="px-4 text-center text-sm">
               Đang tải bản xem trước qua{" "}
               {activeEngine === "office" ? "Office Online" : "Google Viewer"}…
             </p>
@@ -107,8 +107,8 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
         )}
 
         {showSlowHint && isIframeLoading && (
-          <div className="absolute bottom-3 left-1/2 z-sticky flex w-full max-w-xl -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-ui-card bg-surface px-4 py-2.5 shadow-elev-2">
-            <span className="text-ui-caption text-ink-2">
+          <div className="absolute bottom-3 left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 shadow-md">
+            <span className="text-xs text-ink-2">
               Bản xem trước tải hơi lâu. Bạn có thể chuyển trình xem khác:
             </span>
             <div className="flex items-center gap-2">

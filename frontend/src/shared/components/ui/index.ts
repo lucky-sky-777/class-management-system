@@ -1,15 +1,23 @@
 export { Button } from "./Button";
 export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button";
-export { FormField, Input, Textarea, Select } from "./Input";
-export type { InputProps, TextareaProps, SelectProps } from "./Input";
+export { FormField, Input, SearchInput, Textarea, Select, Checkbox } from "./Input";
+export type {
+  InputProps,
+  SearchInputProps,
+  TextareaProps,
+  SelectProps,
+  CheckboxProps,
+} from "./Input";
 export { Modal } from "./Modal";
 export type { ModalProps, ModalSize } from "./Modal";
+export { Drawer } from "./Drawer";
+export type { DrawerProps, DrawerSize } from "./Drawer";
 export { ConfirmModal } from "./ConfirmModal";
 export type { ConfirmModalProps } from "./ConfirmModal";
 export { Badge } from "./Badge";
 export type { BadgeProps, BadgeVariant } from "./Badge";
-export { Card, CardHeader, CardBody, CardFooter } from "./Card";
-export type { CardProps } from "./Card";
+export { Card, CardHeader, CardBody, CardFooter, SectionHeader, StatCard } from "./Card";
+export type { CardProps, SectionHeaderProps, StatCardProps } from "./Card";
 export { Tabs } from "./Tabs";
 export type { TabsProps, TabItem } from "./Tabs";
 export { DropdownMenu } from "./DropdownMenu";
@@ -18,3 +26,5 @@ export { EmptyState, ErrorState, LoadingState, Skeleton } from "./StateDisplay";
 export type { EmptyStateProps, ErrorStateProps, LoadingStateProps } from "./StateDisplay";
 export { Avatar, AvatarGroup } from "./Avatar";
 export { GlobalToast } from "./GlobalToast";
+export { CommandPalette } from "./CommandPalette";
+export type { CommandItem } from "./CommandPalette";

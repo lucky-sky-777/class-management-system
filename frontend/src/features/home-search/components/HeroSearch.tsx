@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Icons, SearchField, SegmentedControl } from "@/components/lg";
-import { Button } from "@shared/components/ui";
+import { Icons } from "@shared/components/icons";
+import { Button, SearchInput, Tabs } from "@shared/components/ui";
 import type { SearchHistoryItem } from "@features/home-search/types";
 
 interface HeroSearchProps {
@@ -15,11 +15,11 @@ interface HeroSearchProps {
 }
 
 const FILE_FILTERS = [
-  { value: "all", label: "Tất cả" },
-  { value: "pdf", label: "PDF" },
-  { value: "doc", label: "Word" },
-  { value: "ppt", label: "Slide" },
-  { value: "xls", label: "Excel" },
+  { id: "all", label: "Tất cả" },
+  { id: "pdf", label: "PDF" },
+  { id: "doc", label: "Word" },
+  { id: "ppt", label: "Slide" },
+  { id: "xls", label: "Excel" },
 ];
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
@@ -46,10 +46,30 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleSubmit} className="min-w-0 flex-1 sm:max-w-xl">
-          <SearchField
+    <div className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+            Kho học liệu mở
+          </h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Tìm kiếm giáo trình, bài giảng, đề thi và hỏi đáp trực tiếp cùng trợ lý AI.
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          size="md"
+          onClick={onOpenAI}
+          leftIcon={<Icons.Assistant size={16} />}
+        >
+          Hỏi trợ lý AI
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <form onSubmit={handleSubmit} className="min-w-0 flex-1 sm:max-w-lg">
+          <SearchInput
             value={inputValue}
             onChange={(val) => {
               setInputValue(val);
@@ -59,66 +79,53 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           />
         </form>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={onOpenAI}
-          leftIcon={<Icons.Assistant size={16} />}
-        >
-          Trợ lý AI
-        </Button>
+        <Tabs
+          items={FILE_FILTERS}
+          value={selectedExt}
+          onChange={onSelectExt}
+          variant="segmented"
+          ariaLabel="Lọc theo định dạng tài liệu"
+        />
       </div>
 
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-full overflow-x-auto no-scrollbar">
-          <SegmentedControl
-            aria-label="Lọc theo định dạng tài liệu"
-            size="sm"
-            value={selectedExt}
-            onChange={onSelectExt}
-            options={FILE_FILTERS}
-          />
-        </div>
-
-        {recentSearches.length > 0 && (
-          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto text-ui-caption">
-            <span className="shrink-0 text-ink-2">Gần đây:</span>
-            {recentSearches.map((item) => (
-              <div
-                key={item.id}
-                className="inline-flex shrink-0 items-center overflow-hidden rounded-pill border border-hairline bg-surface"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSearch(item.search_query)}
-                  className="max-w-40 truncate py-1 pr-1.5 pl-2.5 text-ink-2 hover:text-ink"
-                >
-                  {item.search_query}
-                </button>
-                {onDeleteHistory && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteHistory(item.id)}
-                    aria-label={`Xóa từ khóa ${item.search_query}`}
-                    className="py-1 pr-2 pl-1 text-ink-2 hover:text-danger-text"
-                  >
-                    <Icons.X size={12} />
-                  </button>
-                )}
-              </div>
-            ))}
-            {onClearHistory && (
+      {recentSearches.length > 0 && (
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto text-xs">
+          <span className="shrink-0 font-medium text-ink-3">Tìm gần đây:</span>
+          {recentSearches.map((item) => (
+            <div
+              key={item.id}
+              className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-border bg-surface text-ink-2"
+            >
               <button
                 type="button"
-                onClick={onClearHistory}
-                className="shrink-0 whitespace-nowrap px-1.5 py-1 text-ink-2 hover:text-danger-text"
+                onClick={() => onSearch(item.search_query)}
+                className="max-w-44 cursor-pointer truncate py-1 pr-1.5 pl-2.5 transition-colors hover:text-ink"
               >
-                Xóa hết
+                {item.search_query}
               </button>
-            )}
-          </div>
-        )}
-      </div>
+              {onDeleteHistory && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteHistory(item.id)}
+                  aria-label={`Xóa từ khóa ${item.search_query}`}
+                  className="cursor-pointer py-1 pr-2 pl-1 text-ink-3 transition-colors hover:text-danger-text"
+                >
+                  <Icons.X size={12} />
+                </button>
+              )}
+            </div>
+          ))}
+          {onClearHistory && (
+            <button
+              type="button"
+              onClick={onClearHistory}
+              className="shrink-0 cursor-pointer whitespace-nowrap px-2 py-1 font-medium text-ink-3 transition-colors hover:text-danger-text"
+            >
+              Xóa tất cả
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

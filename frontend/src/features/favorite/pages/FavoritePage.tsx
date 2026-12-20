@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons, UICard, UISectionHeader } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
 import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
@@ -12,10 +12,21 @@ import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import {
   Button,
+  Card,
   EmptyState,
   ErrorState,
   LoadingState,
+  SearchInput,
+  Tabs,
 } from "@shared/components/ui";
+
+const EXT_FILTERS = [
+  { id: "all", label: "Tất cả" },
+  { id: "pdf", label: "PDF" },
+  { id: "doc", label: "Word" },
+  { id: "ppt", label: "Slide" },
+  { id: "xls", label: "Excel" },
+];
 
 export const FavoritePage = () => {
   const navigate = useNavigate();
@@ -24,12 +35,28 @@ export const FavoritePage = () => {
 
   const [selectedFileId, setSelectedFileId] = useState<string | number | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedExt, setSelectedExt] = useState("all");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const {
     fileDetail,
     isLoading: isDetailLoading,
     handleToggleLike,
   } = useDocumentDetail(selectedFileId);
+
+  const filteredFavorites = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return favorites.filter((file) => {
+      const ext = (file.fileExtension || "").toLowerCase();
+      if (selectedExt !== "all" && !ext.startsWith(selectedExt)) return false;
+      if (!q) return true;
+      return (
+        file.name.toLowerCase().includes(q) ||
+        Boolean(file.uploader?.toLowerCase().includes(q))
+      );
+    });
+  }, [favorites, searchQuery, selectedExt]);
 
   const handleBackToList = () => {
     setSelectedFileId(null);
@@ -56,24 +83,26 @@ export const FavoritePage = () => {
   };
 
   if (isListLoading && !selectedFileId) {
-    return <LoadingState size="lg" label="Đang tải tài liệu yêu thích…" />;
+    return <LoadingState size="lg" label="Đang tải tài liệu đã lưu…" />;
   }
 
   return (
     <div className="space-y-6">
       {selectedFileId !== null ? (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-3 border-b border-hairline pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 text-sm">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleBackToList}
-              leftIcon={<Icons.ArrowLeft size={16} />}
+              leftIcon={<Icons.ArrowLeft size={15} />}
             >
-              Quay lại danh sách
+              Đã lưu
             </Button>
-            <div className="hidden h-4 w-px bg-hairline-strong sm:block" aria-hidden="true" />
-            <h2 className="truncate text-ui-title-3 text-ink">Chi tiết tài liệu</h2>
+            <Icons.ChevronRight size={14} className="text-ink-3" />
+            <span className="truncate font-semibold text-ink">
+              {fileDetail?.name || "Chi tiết tài liệu"}
+            </span>
           </div>
 
           {isDetailLoading || !fileDetail ? (
@@ -94,44 +123,111 @@ export const FavoritePage = () => {
           )}
         </div>
       ) : (
-        <div className="space-y-4">
-          <UISectionHeader
-            title="Tài liệu đã lưu"
-            description="Các tài liệu bạn đã đánh dấu để xem lại nhanh chóng."
-            action={
-              favorites.length > 0 ? (
-                <span className="shrink-0 text-ui-subhead tabular-nums text-ink-2">
-                  {favorites.length} tài liệu
-                </span>
-              ) : undefined
-            }
-          />
+        <div className="space-y-6">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-ink">
+                Tài liệu đã lưu
+              </h1>
+              <p className="mt-1 text-sm text-ink-2">
+                Các tài liệu bạn đã đánh dấu để truy cập lại nhanh chóng.
+              </p>
+            </div>
+            {favorites.length > 0 && (
+              <span className="text-xs font-medium tabular-nums text-ink-2">
+                {favorites.length} tài liệu đã lưu
+              </span>
+            )}
+          </div>
+
+          {favorites.length > 0 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 flex-1 lg:max-w-md">
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Tìm trong tài liệu đã lưu…"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Tabs
+                  items={EXT_FILTERS}
+                  value={selectedExt}
+                  onChange={setSelectedExt}
+                  variant="segmented"
+                  ariaLabel="Lọc định dạng tài liệu đã lưu"
+                />
+                <Tabs
+                  variant="segmented"
+                  ariaLabel="Chế độ hiển thị"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  items={[
+                    { id: "grid", label: "", icon: <Icons.Grid size={15} />, ariaLabel: "Chế độ lưới" },
+                    { id: "list", label: "", icon: <Icons.List size={15} />, ariaLabel: "Chế độ danh sách" },
+                  ]}
+                />
+              </div>
+            </div>
+          )}
 
           {error ? (
             <ErrorState message={error} onRetry={refresh} />
           ) : favorites.length === 0 ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.Heart size={22} />}
-                title="Chưa có tài liệu yêu thích"
-                description="Nhấn biểu tượng lưu trên tài liệu bạn quan tâm để truy cập lại tại đây."
+                icon={<Icons.Bookmark size={20} />}
+                title="Chưa có tài liệu đã lưu"
+                description="Nhấn biểu tượng lưu trên bất kỳ tài liệu nào để truy cập lại nhanh tại đây."
                 action={
                   <Button variant="primary" size="sm" onClick={() => navigate("/")}>
                     Khám phá học liệu
                   </Button>
                 }
               />
-            </UICard>
-          ) : (
-            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {favorites.map((file) => (
+            </Card>
+          ) : filteredFavorites.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<Icons.Search size={20} />}
+                title="Không tìm thấy tài liệu phù hợp"
+                description="Thử xóa từ khóa hoặc chuyển bộ lọc định dạng về Tất cả."
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedExt("all");
+                    }}
+                  >
+                    Đặt lại bộ lọc
+                  </Button>
+                }
+              />
+            </Card>
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredFavorites.map((file) => (
                 <FilePreviewCard
                   key={file.id}
                   file={file}
+                  viewMode="grid"
                   onClick={() => setSelectedFileId(file.id)}
                 />
               ))}
             </div>
+          ) : (
+            <Card className="divide-y divide-border overflow-hidden">
+              {filteredFavorites.map((file) => (
+                <FilePreviewCard
+                  key={file.id}
+                  file={file}
+                  viewMode="list"
+                  onClick={() => setSelectedFileId(file.id)}
+                />
+              ))}
+            </Card>
           )}
         </div>
       )}

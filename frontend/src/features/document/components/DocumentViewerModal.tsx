@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Badge, Icons, SegmentedControl } from "@/components/lg";
+import { Icons, DocumentIcon } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { useParams } from "react-router-dom";
 import type { FileItem } from "@/features/document/types";
 import { DocumentAIChatSidebar } from "@/features/document/components/DocumentAIChatSidebar";
 import { classDocumentsAPI } from "@/features/document/api";
-import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 import { DocumentContentViewer } from "@/features/document/components/DocumentContentViewer";
-import { Button } from "@shared/components/ui";
+import { Badge, Button, Tabs } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import {
@@ -177,7 +176,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           : prev,
       );
       console.error("Lỗi yêu thích tài liệu:", err);
-      showToast("Không thể cập nhật yêu thích.", ToastType.ERROR);
+      showToast("Không thể cập nhật trạng thái lưu.", ToastType.ERROR);
     }
   };
 
@@ -210,17 +209,16 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`Xem tài liệu ${displayTitle}`}
-      data-density="product"
-      className="lg-root fixed inset-0 z-modal flex flex-col bg-canvas-subtle"
+      className="fixed inset-0 z-50 flex flex-col bg-canvas text-ink"
     >
-      <header className="relative z-nav flex h-toolbar shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface px-3 sm:px-4">
+      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng trình xem tài liệu"
             title="Đóng (Esc)"
-            className="lg-toolbar__btn lg-hit shrink-0"
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <Icons.ArrowLeft size={18} />
           </button>
@@ -231,15 +229,15 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
 
           {ext && (
             <span className="hidden shrink-0 md:inline-flex">
-              <Badge dot={false}>{ext.toUpperCase()}</Badge>
+              <Badge variant="neutral">{ext.toUpperCase()}</Badge>
             </span>
           )}
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-ui-headline text-ink" title={displayTitle}>
+            <h2 className="truncate text-sm font-semibold text-ink" title={displayTitle}>
               {displayTitle}
             </h2>
-            <p className="hidden truncate text-ui-caption text-ink-2 sm:block">
+            <p className="hidden truncate text-xs text-ink-2 sm:block">
               {headerFile?.uploader || "--"}
               {headerFile?.uploadDate && headerFile.uploadDate !== "--" && (
                 <>
@@ -260,14 +258,14 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {isOffice && isMetadataReady && (
             <div className="hidden items-center gap-1.5 lg:flex">
-              <SegmentedControl
-                aria-label="Trình xem tài liệu Office"
-                size="sm"
+              <Tabs<OfficeViewerEngine>
+                ariaLabel="Trình xem tài liệu Office"
+                variant="segmented"
                 value={officeEngine}
                 onChange={(next) => setEngineState({ key: modalKey, value: next })}
-                options={[
-                  { value: "office", label: "Office" },
-                  { value: "google", label: "Google" },
+                items={[
+                  { id: "office", label: "Office" },
+                  { id: "google", label: "Google" },
                 ]}
               />
               <button
@@ -275,18 +273,18 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
                 onClick={() => setReloadToken((n) => n + 1)}
                 aria-label="Tải lại bản xem trước"
                 title="Tải lại bản xem trước"
-                className="lg-toolbar__btn lg-hit"
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
               >
                 <Icons.Refresh size={16} />
               </button>
               {viewerReadyInfo?.externalUrl && (
-                <a // lg-audit-ignore: external dynamic presigned viewer URL
+                <a
                   href={viewerReadyInfo.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Mở trong tab mới"
                   title="Mở trong tab mới"
-                  className="lg-toolbar__btn lg-hit"
+                  className="inline-flex size-8 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
                 >
                   <Icons.ArrowUpRight size={16} />
                 </a>
@@ -298,17 +296,17 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
             type="button"
             onClick={handleToggleLike}
             aria-pressed={Boolean(fileData?.isLiked)}
-            aria-label={fileData?.isLiked ? "Bỏ yêu thích" : "Yêu thích"}
-            title={fileData?.isLiked ? "Bỏ yêu thích" : "Yêu thích"}
+            aria-label={fileData?.isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
+            title={fileData?.isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
             className={cn(
-              "lg-toolbar__btn lg-hit",
-              fileData?.isLiked ? "text-danger-text" : "text-ink-2 hover:text-ink",
+              "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-surface-subtle",
+              fileData?.isLiked ? "text-accent-text" : "text-ink-2 hover:text-ink",
             )}
           >
             {fileData?.isLiked ? (
-              <Icons.HeartFilled size={18} />
+              <Icons.BookmarkFilled size={17} />
             ) : (
-              <Icons.Heart size={18} />
+              <Icons.Bookmark size={17} />
             )}
           </button>
 
@@ -317,7 +315,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
             onClick={handleCopyLink}
             aria-label="Sao chép liên kết tài liệu"
             title="Sao chép liên kết"
-            className="lg-toolbar__btn lg-hit hidden sm:inline-grid"
+            className="hidden size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink sm:inline-flex"
           >
             {copiedLink ? (
               <Icons.Check size={17} className="text-success-text" />
@@ -327,11 +325,11 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           </button>
 
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={() => setIsAIOpen((prev) => !prev)}
             aria-pressed={isAIOpen}
-            leftIcon={<Icons.Assistant size={16} />}
+            leftIcon={<Icons.Assistant size={15} />}
           >
             <span className="hidden sm:inline">{isAIOpen ? "Đóng AI" : "Hỏi AI"}</span>
             <span className="sm:hidden">AI</span>
@@ -342,7 +340,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
             size="sm"
             onClick={handleDownload}
             aria-label="Tải xuống tài liệu"
-            leftIcon={<Icons.Download size={16} />}
+            leftIcon={<Icons.Download size={15} />}
           >
             <span className="hidden sm:inline">Tải xuống</span>
           </Button>
@@ -350,15 +348,15 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       </header>
 
       {isOffice && isMetadataReady && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface-2 px-3 py-1.5 lg:hidden">
-          <SegmentedControl
-            aria-label="Trình xem tài liệu Office"
-            size="sm"
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3 py-1.5 lg:hidden">
+          <Tabs<OfficeViewerEngine>
+            ariaLabel="Trình xem tài liệu Office"
+            variant="segmented"
             value={officeEngine}
             onChange={(next) => setEngineState({ key: modalKey, value: next })}
-            options={[
-              { value: "office", label: "Office" },
-              { value: "google", label: "Google" },
+            items={[
+              { id: "office", label: "Office" },
+              { id: "google", label: "Google" },
             ]}
           />
           <div className="flex items-center gap-1">
@@ -366,17 +364,17 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
               type="button"
               onClick={() => setReloadToken((n) => n + 1)}
               aria-label="Tải lại bản xem trước"
-              className="lg-toolbar__btn lg-hit"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 hover:bg-surface-hover"
             >
               <Icons.Refresh size={16} />
             </button>
             {viewerReadyInfo?.externalUrl && (
-              <a // lg-audit-ignore: external dynamic presigned viewer URL
+              <a
                 href={viewerReadyInfo.externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Mở trong tab mới"
-                className="lg-toolbar__btn lg-hit"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-hover"
               >
                 <Icons.ArrowUpRight size={16} />
               </a>
@@ -385,17 +383,12 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         </div>
       )}
 
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-surface-2 p-2 sm:p-3",
-          isAIOpen && "xl:pr-96",
-        )}
-      >
-        <div className="relative flex size-full items-center justify-center">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-surface-subtle p-2 sm:p-3">
+        <div className="relative flex size-full items-center justify-center overflow-hidden rounded-xl border border-border bg-surface">
           {!isMetadataReady ? (
             <div role="status" className="flex flex-col items-center gap-3 text-ink-2">
-              <Icons.Refresh size={24} className="animate-spin" />
-              <p className="text-ui-callout">Đang tải thông tin tài liệu…</p>
+              <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+              <p className="text-sm">Đang tải thông tin tài liệu…</p>
             </div>
           ) : (
             <DocumentContentViewer

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { useTopics } from "../hooks/useTopics";
 
@@ -28,24 +28,24 @@ export const InterestSelector = ({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-ui-subhead text-ink-2">Lĩnh vực quan tâm</span>
-        <span className="text-ui-caption text-ink-2">Chọn nhiều</span>
+        <span className="text-[13px] font-medium text-ink">Lĩnh vực quan tâm</span>
+        <span className="text-xs text-ink-3">Chọn nhiều</span>
       </div>
 
       {isLoading ? (
-        <p className="text-ui-caption text-ink-2">Đang tải lĩnh vực…</p>
+        <p className="text-xs text-ink-2">Đang tải lĩnh vực…</p>
       ) : error ? (
-        <p role="alert" className="text-ui-caption text-danger-text">
+        <p role="alert" className="text-xs text-danger-text">
           {error}
         </p>
       ) : topics.length === 0 ? (
-        <p className="text-ui-caption text-ink-2">Chưa có lĩnh vực quan tâm.</p>
+        <p className="text-xs text-ink-2">Chưa có lĩnh vực quan tâm.</p>
       ) : (
         <>
           <div
             role="group"
             aria-label="Lĩnh vực quan tâm"
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap gap-1.5"
           >
             {displayedTopics.map((topic) => {
               const isSelected = selected.includes(topic.name);
@@ -56,10 +56,10 @@ export const InterestSelector = ({
                   aria-pressed={isSelected}
                   onClick={() => toggleInterest(topic.name)}
                   className={cn(
-                    "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
+                    "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                     isSelected
-                      ? "bg-ink text-canvas"
-                      : "border border-hairline-strong bg-surface text-ink-2 hover:bg-ink/5 hover:text-ink",
+                      ? "border-accent bg-accent text-accent-ink"
+                      : "border-border bg-surface text-ink-2 hover:border-border-strong hover:text-ink",
                   )}
                 >
                   {topic.name}
@@ -73,7 +73,7 @@ export const InterestSelector = ({
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-ui-caption font-medium text-accent-strong hover:underline"
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-text hover:underline"
               >
                 {showAll ? (
                   <>

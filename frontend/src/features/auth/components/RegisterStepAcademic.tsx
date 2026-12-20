@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Glass, Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { useUniversities } from "@features/university/hooks/useUniversities";
 import { InterestSelector } from "@features/interest/components/InterestSelector";
@@ -53,7 +53,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
   }, []);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
+    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-7 sm:px-8">
       <div className="relative" ref={schoolDropdownRef}>
         <FormField label="Trường học">
           {(fieldProps) => (
@@ -65,6 +65,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
               aria-controls={listboxId}
               aria-autocomplete="list"
               autoComplete="off"
+              wrapperClassName="h-10"
               placeholder={
                 isLoadingUniversities
                   ? "Đang tải danh sách trường…"
@@ -86,12 +87,12 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                       ? "Đóng danh sách trường"
                       : "Mở danh sách trường"
                   }
-                  className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:text-ink"
                 >
                   <Icons.ChevronDown
                     size={16}
                     className={cn(
-                      "transition-transform duration-fast",
+                      "transition-transform duration-150",
                       showSchoolDropdown && "rotate-180",
                     )}
                   />
@@ -102,23 +103,21 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
         </FormField>
 
         {showSchoolDropdown && (
-          <Glass
-            variant="thick"
-            shape="card"
+          <div
             id={listboxId}
             role="listbox"
-            className="custom-scrollbar absolute top-full right-0 left-0 z-popover mt-1.5 max-h-52 overflow-y-auto rounded-ui-card p-1.5"
+            className="custom-scrollbar absolute top-full right-0 left-0 z-50 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-md"
           >
             {formData.school.trim().length < 3 ? (
-              <div className="px-3 py-2 text-ui-caption text-ink-2">
+              <div className="px-3 py-2 text-xs text-ink-2">
                 Nhập ít nhất 3 ký tự để tìm trường.
               </div>
             ) : isLoadingUniversities ? (
-              <div className="px-3 py-2 text-ui-caption text-ink-2">
+              <div className="px-3 py-2 text-xs text-ink-2">
                 Đang tải danh sách trường…
               </div>
             ) : universityError ? (
-              <div className="px-3 py-2 text-ui-caption text-ink-2">
+              <div className="px-3 py-2 text-xs text-ink-2">
                 {universityError}. Bạn vẫn có thể giữ tên trường đã nhập.
               </div>
             ) : universities.length > 0 ? (
@@ -135,8 +134,10 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                       setShowSchoolDropdown(false);
                     }}
                     className={cn(
-                      "lg-menu__item h-auto py-2",
-                      isSelected && "bg-accent-fill text-accent-ink",
+                      "flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm transition-colors",
+                      isSelected
+                        ? "bg-accent-soft font-medium text-accent-text"
+                        : "text-ink hover:bg-surface-subtle",
                     )}
                   >
                     {schoolName}
@@ -144,11 +145,11 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                 );
               })
             ) : (
-              <div className="px-3 py-2 text-ui-caption text-ink-2">
+              <div className="px-3 py-2 text-xs text-ink-2">
                 Không tìm thấy trường phù hợp. Bạn có thể giữ tên đã nhập.
               </div>
             )}
-          </Glass>
+          </div>
         )}
       </div>
 
@@ -158,6 +159,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
             {...fieldProps}
             type="text"
             autoComplete="off"
+            wrapperClassName="h-10"
             placeholder="Ví dụ: Công nghệ thông tin…"
             value={formData.major}
             onChange={(e) =>
@@ -182,17 +184,16 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
         fullWidth
         isLoading={isLoading}
         loadingText="Đang hoàn tất đăng ký…"
-        className="mt-2"
       >
         Hoàn thành đăng ký
       </Button>
 
-      <div className="border-t border-hairline pt-4 text-center">
-        <p className="text-ui-callout text-ink-2">
+      <div className="border-t border-border pt-4 text-center">
+        <p className="text-sm text-ink-2">
           Đã có tài khoản?{" "}
           <Link
             to="/login"
-            className="font-medium text-accent-strong hover:underline"
+            className="font-medium text-accent-text hover:underline"
           >
             Đăng nhập
           </Link>

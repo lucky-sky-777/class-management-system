@@ -48,18 +48,11 @@ export const DocumentIcon: React.FC<DocumentIconProps> = ({
   };
 
   return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-ui-control bg-surface-2 p-2",
-        className,
-      )}
-    >
-      <img
-        src={getIconSrc(extension)}
-        alt={`${extension} icon`}
-        style={{ width: size, height: size }}
-        className="object-contain"
-      />
-    </div>
+    <img
+      src={getIconSrc(extension)}
+      alt={`${extension || "file"} icon`}
+      style={{ width: size, height: size }}
+      className={cn("shrink-0 object-contain", className)}
+    />
   );
 };

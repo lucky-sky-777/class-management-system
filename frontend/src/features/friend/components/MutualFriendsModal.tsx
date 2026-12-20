@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import {
   Avatar,
   EmptyState,
@@ -113,7 +113,7 @@ const MutualFriendsModalContent: React.FC<{
   }
 
   return (
-    <div className="divide-y divide-hairline">
+    <div className="divide-y divide-border">
       {friends.map((item) => {
         const name = item.display_name || item.username;
         return (
@@ -124,12 +124,12 @@ const MutualFriendsModalContent: React.FC<{
               onClose();
               navigate(`/profile/${item.id}`);
             }}
-            className="flex w-full items-center gap-3 rounded-ui-control px-2 py-2.5 text-left transition-colors duration-fast hover:bg-ink/5"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-surface-subtle"
           >
             <Avatar src={item.avatar_url ?? undefined} name={name} size="md" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-ui-headline text-ink">{name}</p>
-              <p className="truncate text-ui-caption text-ink-2">
+              <p className="truncate text-sm font-semibold text-ink">{name}</p>
+              <p className="truncate text-xs text-ink-2">
                 @{item.username}
                 {item.school ? ` · ${item.school}` : ""}
               </p>

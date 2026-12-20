@@ -1,18 +1,21 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Icons, UICard } from "@/components/lg";
-import { Avatar, Button } from "@shared/components/ui";
+import { Link } from "react-router-dom";
+import { Icons } from "@shared/components/icons";
+import { Avatar, Button, Card } from "@shared/components/ui";
 import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
 import type { UserProfile } from "@/features/profile/types";
 
 interface ProfileHeaderProps {
   profile: UserProfile;
   isOwnProfile?: boolean;
+  onEditClick?: () => void;
   onRelationshipChange?: (status: FriendshipStatusType) => void;
 }
 
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   profile,
   isOwnProfile = true,
+  onEditClick,
   onRelationshipChange,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -47,9 +50,10 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   ];
 
   const relationshipStatus = profile.relationshipStatus;
+  const fmt = new Intl.NumberFormat("vi-VN");
 
   return (
-    <UICard as="section">
+    <Card as="section" padded>
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
           <Avatar
@@ -59,53 +63,74 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           />
 
           <div className="min-w-0">
-            <h2 className="break-words text-ui-large-title text-ink">
+            <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">
               {profile.name}
-            </h2>
-            <p className="mt-0.5 break-words text-ui-callout text-ink-2">
+            </h1>
+            <p className="mt-0.5 text-sm text-ink-2">
+              {profile.username ? `@${profile.username} · ` : ""}
               {subtitle}
             </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-5 sm:justify-start">
+              {stats.map((stat) => (
+                <div key={stat.label} className="flex items-baseline gap-1.5">
+                  <span className="text-base font-semibold tabular-nums text-ink">
+                    {fmt.format(stat.value)}
+                  </span>
+                  <span className="text-xs text-ink-2">{stat.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center lg:gap-6">
-          <div className="grid grid-cols-3 gap-4 border-y border-hairline py-3 sm:border-y-0 sm:py-0">
-            {stats.map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="text-ui-metric tabular-nums text-ink">
-                  {new Intl.NumberFormat("vi-VN").format(stat.value)}
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-ui-caption text-ink-2">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-center gap-2 sm:justify-end">
-            {!isOwnProfile && relationshipStatus && (
-              <FriendshipButton
-                targetUserId={Number(profile.id)}
-                targetName={profile.name}
-                status={relationshipStatus}
-                onStatusChange={onRelationshipChange}
-                size="md"
-              />
-            )}
-            <Button
-              variant={isOwnProfile ? "primary" : "outline"}
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+          {!isOwnProfile && relationshipStatus && (
+            <FriendshipButton
+              targetUserId={Number(profile.id)}
+              targetName={profile.name}
+              status={relationshipStatus}
+              onStatusChange={onRelationshipChange}
               size="md"
-              onClick={handleShare}
-              leftIcon={
-                copied ? <Icons.Check size={16} /> : <Icons.Link size={16} />
-              }
-              className="flex-1 sm:flex-none"
+            />
+          )}
+
+          {isOwnProfile && onEditClick && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onEditClick}
+              leftIcon={<Icons.Edit size={15} />}
             >
-              {copied ? "Đã sao chép" : "Chia sẻ hồ sơ"}
+              Chỉnh sửa hồ sơ
             </Button>
-          </div>
+          )}
+
+          {isOwnProfile && (
+            <Link
+              to="/change-password"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[13px] font-medium text-ink shadow-xs transition-colors hover:border-border-strong hover:bg-surface-subtle"
+            >
+              <Icons.Key size={15} className="text-ink-3" />
+              <span>Đổi mật khẩu</span>
+            </Link>
+          )}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            leftIcon={
+              copied ? (
+                <Icons.Check size={15} className="text-success-text" />
+              ) : (
+                <Icons.Link size={15} />
+              )
+            }
+          >
+            {copied ? "Đã sao chép" : "Chia sẻ"}
+          </Button>
         </div>
       </div>
-    </UICard>
+    </Card>
   );
 };

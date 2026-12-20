@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -45,19 +45,19 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
                 onOpenSource(docId);
               }}
               title="Nhấn để mở tài liệu này"
-              className="mx-0.5 my-0.5 inline-flex items-center gap-1 rounded-ui-control bg-accent/10 px-1.5 py-0.5 text-ui-caption font-medium text-accent-strong hover:underline"
+              className="mx-0.5 my-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-accent/20 bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-text hover:underline"
             >
               <span>{props.children}</span>
-              <Icons.ArrowUpRight size={12} className="shrink-0" />
+              <Icons.ArrowUpRight size={11} className="shrink-0" />
             </button>
           );
         }
         return (
-          <a // lg-audit-ignore: markdown external link
+          <a
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-words text-accent-strong underline underline-offset-2"
+            className="break-words text-accent-text underline underline-offset-2"
             {...cleanProps(props as Record<string, unknown>)}
           >
             {props.children}
@@ -69,7 +69,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         if (content.includes("Nguồn:") || content.includes("nguồn:")) {
           return (
             <span
-              className="inline-block px-1 text-ui-caption italic text-ink-2"
+              className="inline-block px-1 text-xs italic text-ink-2"
               {...cleanProps(props as Record<string, unknown>)}
             >
               {props.children}
@@ -87,37 +87,37 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
       },
       h1: (props) => (
         <h1
-          className="mt-3 mb-1.5 text-ui-title-3 text-ink"
+          className="mt-3 mb-1.5 text-sm font-semibold text-ink"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
       h2: (props) => (
         <h2
-          className="mt-3 mb-1.5 text-ui-headline text-ink"
+          className="mt-3 mb-1.5 text-sm font-semibold text-ink"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
       h3: (props) => (
         <h3
-          className="mt-2.5 mb-1 text-ui-headline text-ink"
+          className="mt-2.5 mb-1 text-[13px] font-semibold text-ink"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
       p: (props) => (
         <p
-          className="mb-2.5 break-words text-ui-callout text-ink last:mb-0"
+          className="mb-2.5 break-words text-[13px] leading-relaxed text-ink last:mb-0"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
       ul: (props) => (
         <ul
-          className="mb-2.5 list-disc space-y-1 pl-5 text-ui-callout text-ink marker:text-ink-3"
+          className="mb-2.5 list-disc space-y-1 pl-5 text-[13px] text-ink marker:text-ink-3"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
       ol: (props) => (
         <ol
-          className="mb-2.5 list-decimal space-y-1 pl-5 text-ui-callout text-ink marker:text-ink-3"
+          className="mb-2.5 list-decimal space-y-1 pl-5 text-[13px] text-ink marker:text-ink-3"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
@@ -135,7 +135,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
       ),
       pre: (props) => (
         <pre
-          className="custom-scrollbar my-2.5 w-full overflow-x-auto rounded-ui-control bg-surface-2 p-3 font-mono text-ui-caption text-ink"
+          className="custom-scrollbar my-2.5 w-full overflow-x-auto rounded-lg border border-border bg-surface-subtle p-3 font-mono text-xs text-ink"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
@@ -154,7 +154,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         }
         return (
           <code
-            className="break-words rounded-ui-control bg-surface-2 px-1 py-0.5 font-mono text-ui-caption text-ink"
+            className="break-words rounded border border-border bg-surface-subtle px-1 py-0.5 font-mono text-xs text-ink"
             {...restProps}
           >
             {children as React.ReactNode}
@@ -162,17 +162,16 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         );
       },
       table: (props) => (
-        <div className="my-3 w-full overflow-x-auto rounded-ui-control shadow-hairline">
+        <div className="my-3 w-full overflow-x-auto rounded-lg border border-border">
           <table
-            className="lg-table"
-            data-density="compact"
+            className="ws-table text-xs"
             {...cleanProps(props as Record<string, unknown>)}
           />
         </div>
       ),
       hr: (props) => (
         <hr
-          className="my-4 border-hairline"
+          className="my-4 border-border"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
@@ -183,23 +182,25 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
   const isUser = msg.sender === "user";
 
   return (
-    <div className={cn("flex gap-3", isUser ? "flex-row-reverse" : "flex-row")}>
+    <div className={cn("flex gap-2.5", isUser ? "flex-row-reverse" : "flex-row")}>
       <div
         aria-hidden="true"
         className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-pill",
-          isUser ? "bg-surface-3 text-ink-2" : "bg-ink text-canvas",
+          "grid size-7 shrink-0 place-items-center rounded-full border",
+          isUser
+            ? "border-border bg-surface-subtle text-ink-2"
+            : "border-accent bg-accent text-accent-ink",
         )}
       >
-        {isUser ? <Icons.User size={15} /> : <Icons.Assistant size={15} />}
+        {isUser ? <Icons.User size={14} /> : <Icons.Assistant size={14} />}
       </div>
 
       <div
         className={cn(
-          "min-w-0 text-ui-callout",
+          "min-w-0 text-[13px]",
           isUser
-            ? "max-w-[85%] whitespace-pre-wrap break-words rounded-ui-card bg-surface-2 px-3.5 py-2.5 text-ink" // lg-audit-ignore: chat bubble max width
-            : "flex-1 pt-1 text-ink",
+            ? "max-w-[85%] whitespace-pre-wrap break-words rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-ink"
+            : "flex-1 pt-0.5 text-ink",
         )}
       >
         {isUser ? (

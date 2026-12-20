@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { Button, ConfirmModal } from "@shared/components/ui";
 import { useFriendAction } from "../hooks/useFriendAction";
 import { FriendshipStatus, type FriendshipStatusType } from "../types";
@@ -51,7 +51,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
     return (
       <Button
         variant="primary"
-        size={size === "sm" ? "xs" : "md"}
+        size={size === "sm" ? "xs" : "sm"}
         onClick={handleDirectFollow}
         isLoading={isBusy}
         leftIcon={<Icons.UserPlus size={14} />}
@@ -66,7 +66,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
     return (
       <Button
         variant="outline"
-        size={size === "sm" ? "xs" : "md"}
+        size={size === "sm" ? "xs" : "sm"}
         onClick={handleDirectFollow}
         isLoading={isBusy}
         leftIcon={<Icons.UserPlus size={14} />}
@@ -83,7 +83,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
     <>
       <Button
         variant="outline"
-        size={size === "sm" ? "xs" : "md"}
+        size={size === "sm" ? "xs" : "sm"}
         onClick={(e) => {
           e.stopPropagation();
           setConfirmOpen(true);
@@ -109,7 +109,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
           isFriend ? (
             <>
               Bạn có chắc chắn muốn hủy kết bạn với{" "}
-              <strong className="font-medium text-ink">
+              <strong className="font-semibold text-ink">
                 {targetName || "người dùng này"}
               </strong>{" "}
               không?
@@ -117,7 +117,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
           ) : (
             <>
               Bạn có chắc chắn muốn bỏ theo dõi{" "}
-              <strong className="font-medium text-ink">
+              <strong className="font-semibold text-ink">
                 {targetName || "người dùng này"}
               </strong>{" "}
               không?

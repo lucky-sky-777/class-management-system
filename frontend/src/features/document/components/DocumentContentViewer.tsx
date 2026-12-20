@@ -1,7 +1,6 @@
-// src/features/document/components/DocumentContentViewer.tsx
 import React, { useEffect, useState, useRef } from "react";
-import { Icons, UICard } from "@/components/lg";
-import { Button } from "@shared/components/ui";
+import { Icons } from "@shared/components/icons";
+import { Button, Card } from "@shared/components/ui";
 import { classDocumentsAPI } from "@/features/document/api";
 import {
   buildOfficeExternalUrl,
@@ -280,8 +279,8 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
         aria-live="polite"
         className="flex size-full flex-col items-center justify-center gap-3 p-6 text-ink-2"
       >
-        <Icons.Refresh size={24} className="animate-spin" />
-        <p className="text-ui-callout">
+        <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+        <p className="text-sm">
           {isOffice
             ? "Đang chuẩn bị bản xem trước tài liệu…"
             : "Đang tải dữ liệu tài liệu…"}
@@ -293,9 +292,9 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
   if (error) {
     return (
       <div role="alert" className="flex size-full items-center justify-center p-6">
-        <UICard as="div" className="max-w-md text-center">
+        <Card as="div" padded className="max-w-md text-center">
           <Icons.AlertCircle size={28} className="mx-auto mb-3 text-danger-text" />
-          <p className="mb-4 text-ui-callout text-danger-text">{error}</p>
+          <p className="mb-4 text-sm text-danger-text">{error}</p>
           <div className="flex items-center justify-center gap-2">
             <Button
               variant="outline"
@@ -316,7 +315,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
               </Button>
             )}
           </div>
-        </UICard>
+        </Card>
       </div>
     );
   }
@@ -343,15 +342,15 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
 
   if (isPdf && blobUrl) {
     return (
-      <div className="flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface-2 px-3 py-1.5">
-          <span className="font-mono text-ui-caption text-ink-2">PDF</span>
+      <div className="flex size-full flex-col overflow-hidden rounded-xl bg-surface">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3 py-1.5">
+          <span className="font-mono text-xs font-medium text-ink-2">PDF</span>
           <div className="flex items-center gap-2">
-            <a // lg-audit-ignore: blob URL viewer fallback
+            <a
               href={blobUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-pill bg-surface px-2.5 py-1 text-ui-caption font-medium text-ink shadow-hairline sm:hidden"
+              className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink sm:hidden"
             >
               Mở tab mới
             </a>

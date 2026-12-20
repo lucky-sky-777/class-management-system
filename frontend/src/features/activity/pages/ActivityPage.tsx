@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Icons, UICard, UISectionHeader } from "@/components/lg";
 import { useParams } from "react-router-dom";
+import { Icons } from "@shared/components/icons";
 import { useActivity } from "@features/activity/hooks/useActivity";
 import { useSummary } from "@features/activity/hooks/useSummary.ts";
 import { ActivityCard } from "@features/activity/components/ActivityCard";
@@ -12,21 +12,27 @@ import { useAuth } from "@features/auth";
 import { useMembers } from "@features/member/hooks/useMembers";
 import {
   Button,
+  Card,
   ConfirmModal,
   EmptyState,
   ErrorState,
+  SearchInput,
+  SectionHeader,
   Skeleton,
   Tabs,
   type TabItem,
 } from "@shared/components/ui";
 
 type TabKey = "ACTIVITIES" | "SUMMARY";
+type TypeFilterKey = "ALL" | "MANDATORY" | "VOLUNTARY";
 
 export const ActivityPage: React.FC = () => {
   const { classId } = useParams<{ classId: string }>();
   const cid = Number(classId);
 
   const [activeTab, setActiveTab] = useState<TabKey>("ACTIVITIES");
+  const [typeFilter, setTypeFilter] = useState<TypeFilterKey>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,6 +68,20 @@ export const ActivityPage: React.FC = () => {
     ],
     [activities.length],
   );
+
+  const filteredActivities = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return activities.filter((act) => {
+      if (typeFilter === "MANDATORY" && !act.isMandatory) return false;
+      if (typeFilter === "VOLUNTARY" && act.isMandatory) return false;
+      if (!q) return true;
+      return (
+        act.name.toLowerCase().includes(q) ||
+        Boolean(act.description?.toLowerCase().includes(q)) ||
+        Boolean(act.location?.toLowerCase().includes(q))
+      );
+    });
+  }, [activities, typeFilter, searchQuery]);
 
   const handleOpenCreate = () => {
     setEditingActivity(null);
@@ -109,16 +129,16 @@ export const ActivityPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <UISectionHeader
+      <SectionHeader
         title="Hoạt động lớp học"
         description="Theo dõi sự kiện, đăng ký tham gia và điểm rèn luyện tích lũy."
         action={
           isAdminOrOwner ? (
             <Button
               variant="primary"
-              size="md"
+              size="sm"
               onClick={handleOpenCreate}
-              leftIcon={<Icons.Plus size={16} />}
+              leftIcon={<Icons.Plus size={15} />}
             >
               Tạo hoạt động
             </Button>
@@ -126,12 +146,38 @@ export const ActivityPage: React.FC = () => {
         }
       />
 
-      <Tabs
-        items={tabs}
-        value={activeTab}
-        onChange={setActiveTab}
-        ariaLabel="Chế độ xem hoạt động"
-      />
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <Tabs
+          items={tabs}
+          value={activeTab}
+          onChange={setActiveTab}
+          variant="underline"
+          ariaLabel="Chế độ xem hoạt động"
+        />
+
+        {activeTab === "ACTIVITIES" && activities.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-44 flex-1 sm:w-56">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Tìm hoạt động, địa điểm…"
+              />
+            </div>
+            <Tabs<TypeFilterKey>
+              variant="segmented"
+              ariaLabel="Lọc loại hoạt động"
+              value={typeFilter}
+              onChange={setTypeFilter}
+              items={[
+                { id: "ALL", label: "Tất cả" },
+                { id: "MANDATORY", label: "Bắt buộc" },
+                { id: "VOLUNTARY", label: "Tự nguyện" },
+              ]}
+            />
+          </div>
+        )}
+      </div>
 
       {activeError && <ErrorState message={activeError} />}
 
@@ -141,28 +187,34 @@ export const ActivityPage: React.FC = () => {
             <div
               role="status"
               aria-label="Đang tải danh sách hoạt động…"
-              className="grid grid-cols-1 gap-app-gap lg:grid-cols-2"
+              className="grid grid-cols-1 gap-4 lg:grid-cols-2"
             >
               {[1, 2, 3, 4].map((i) => (
-                <UICard key={i} className="space-y-4">
+                <Card key={i} padded className="space-y-4">
                   <Skeleton className="h-5 w-2/3" />
                   <Skeleton className="h-4 w-full" />
                   <Skeleton className="h-4 w-1/2" />
-                </UICard>
+                </Card>
               ))}
             </div>
-          ) : activities.length === 0 ? (
-            <UICard>
+          ) : filteredActivities.length === 0 ? (
+            <Card>
               <EmptyState
-                icon={<Icons.Calendar size={22} />}
-                title="Chưa có hoạt động nào"
+                icon={<Icons.Calendar size={20} />}
+                title={
+                  activities.length === 0
+                    ? "Chưa có hoạt động nào"
+                    : "Không có hoạt động nào khớp bộ lọc"
+                }
                 description={
-                  isAdminOrOwner
-                    ? "Tạo hoạt động mới để các thành viên đăng ký và tích lũy điểm rèn luyện."
-                    : "Hiện chưa có hoạt động nào diễn ra trong lớp."
+                  activities.length === 0
+                    ? isAdminOrOwner
+                      ? "Tạo hoạt động mới để các thành viên đăng ký và tích lũy điểm rèn luyện."
+                      : "Hiện chưa có hoạt động nào diễn ra trong lớp."
+                    : "Thử xóa từ khóa hoặc chuyển bộ lọc về Tất cả."
                 }
                 action={
-                  isAdminOrOwner ? (
+                  activities.length === 0 && isAdminOrOwner ? (
                     <Button
                       variant="primary"
                       size="sm"
@@ -171,13 +223,24 @@ export const ActivityPage: React.FC = () => {
                     >
                       Tạo hoạt động
                     </Button>
+                  ) : activities.length > 0 ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setTypeFilter("ALL");
+                      }}
+                    >
+                      Đặt lại bộ lọc
+                    </Button>
                   ) : undefined
                 }
               />
-            </UICard>
+            </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-2">
-              {activities.map((act) => (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {filteredActivities.map((act) => (
                 <ActivityCard
                   key={act.id}
                   activity={act}
@@ -194,9 +257,9 @@ export const ActivityPage: React.FC = () => {
 
       {activeTab === "SUMMARY" && (
         <div role="tabpanel">
-          <UICard as="div" padded={false} className="overflow-hidden">
+          <Card className="overflow-hidden">
             <SummaryTable summaries={summaries} isLoading={sumLoading} />
-          </UICard>
+          </Card>
         </div>
       )}
 
@@ -225,7 +288,7 @@ export const ActivityPage: React.FC = () => {
         description={
           <>
             Bạn có chắc chắn muốn xóa hoạt động{" "}
-            <strong className="font-medium text-ink">
+            <strong className="font-semibold text-ink">
               “{deletingActivity?.name}”
             </strong>{" "}
             không?

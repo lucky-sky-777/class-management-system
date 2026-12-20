@@ -1,5 +1,5 @@
 import React from "react";
-import { Dialog } from "@/components/lg";
+import { Modal } from "./Modal";
 import { Button } from "./Button";
 
 export interface ConfirmModalProps {
@@ -26,13 +26,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isLoading = false,
 }) => {
   return (
-    <Dialog
-      open={isOpen}
+    <Modal
+      isOpen={isOpen}
       onClose={isLoading ? () => {} : onClose}
+      closeOnBackdrop={!isLoading}
+      size="sm"
       title={title}
-      description={description}
-      actions={
-        <>
+      footer={
+        <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
             {cancelText}
           </Button>
@@ -44,8 +45,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           >
             {confirmText}
           </Button>
-        </>
+        </div>
       }
-    />
+    >
+      {description && (
+        <div className="text-sm leading-relaxed text-ink-2">{description}</div>
+      )}
+    </Modal>
   );
 };

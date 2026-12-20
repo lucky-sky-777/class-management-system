@@ -1,5 +1,5 @@
 import React from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 
 interface RegisterStepIndicatorProps {
@@ -16,8 +16,8 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
   step,
 }) => {
   return (
-    <nav aria-label="Tiến trình đăng ký" className="mb-6 w-full max-w-md">
-      <ol className="flex w-full items-start px-2 sm:px-4">
+    <nav aria-label="Tiến trình đăng ký" className="mb-5 w-full max-w-md">
+      <ol className="flex w-full items-start px-2">
         {STEPS.map((item, idx) => {
           const isCompleted = step > item.id;
           const isCurrent = step === item.id;
@@ -31,20 +31,20 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
               >
                 <span
                   className={cn(
-                    "grid size-8 place-items-center rounded-pill text-ui-subhead tabular-nums transition-colors duration-fast",
+                    "grid size-7 place-items-center rounded-full text-xs font-semibold tabular-nums transition-colors",
                     isCompleted
-                      ? "bg-accent-fill text-accent-ink"
+                      ? "bg-accent text-accent-ink"
                       : isCurrent
-                        ? "bg-surface text-accent-strong ring-1 ring-accent-strong"
-                        : "border border-hairline-strong bg-surface text-ink-2",
+                        ? "border-2 border-accent bg-surface text-accent-text"
+                        : "border border-border-strong bg-surface text-ink-3",
                   )}
                 >
-                  {isCompleted ? <Icons.Check size={14} strokeWidth={2.2} /> : item.id}
+                  {isCompleted ? <Icons.Check size={13} strokeWidth={2.5} /> : item.id}
                 </span>
                 <span
                   className={cn(
-                    "mt-2 whitespace-nowrap text-ui-caption",
-                    isActive ? "text-ink" : "text-ink-2",
+                    "mt-1.5 whitespace-nowrap text-xs font-medium",
+                    isActive ? "text-ink" : "text-ink-3",
                   )}
                 >
                   {item.label}
@@ -52,11 +52,11 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
               </li>
 
               {idx < STEPS.length - 1 && (
-                <li aria-hidden="true" className="mt-4 flex-1 px-2">
+                <li aria-hidden="true" className="mt-3.5 flex-1 px-2">
                   <div
                     className={cn(
-                      "h-px transition-colors duration-fast",
-                      step > item.id ? "bg-accent-fill" : "bg-hairline-strong",
+                      "h-0.5 rounded-full transition-colors",
+                      step > item.id ? "bg-accent" : "bg-border",
                     )}
                   />
                 </li>

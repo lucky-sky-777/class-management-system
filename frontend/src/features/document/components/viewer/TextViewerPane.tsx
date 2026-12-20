@@ -1,5 +1,5 @@
 import React from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { Button } from "@shared/components/ui";
 
 interface TextViewerPaneProps {
@@ -20,9 +20,9 @@ export const TextViewerPane: React.FC<TextViewerPaneProps> = ({
   onOpenFullScreen,
 }) => {
   return (
-    <div className="relative flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-2 px-4 py-2">
-        <span className="font-mono text-ui-caption text-ink-2">
+    <div className="relative flex size-full flex-col overflow-hidden rounded-xl bg-surface">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-subtle px-4 py-2">
+        <span className="font-mono text-xs font-medium text-ink-2">
           .{ext || "txt"}
         </span>
         <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export const TextViewerPane: React.FC<TextViewerPaneProps> = ({
       </div>
 
       <div className="custom-scrollbar flex-1 overflow-auto bg-surface p-4 sm:p-6">
-        <pre className="mx-auto max-w-content whitespace-pre-wrap break-words font-mono text-ui-callout text-ink">
+        <pre className="mx-auto max-w-4xl whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-ink">
           {textContent || "(Tệp trống)"}
         </pre>
       </div>

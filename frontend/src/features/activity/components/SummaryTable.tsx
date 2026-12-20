@@ -1,5 +1,5 @@
 import React from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { Avatar, EmptyState, Skeleton } from "@shared/components/ui";
 import type { ActivitySummary } from "@features/activity/types";
 import Rank1 from "@assets/rank1.png";
@@ -17,7 +17,7 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <div role="status" aria-label="Đang tải thống kê…" className="space-y-3 p-card-ui">
+      <div role="status" aria-label="Đang tải thống kê…" className="space-y-3 p-5">
         {[1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
@@ -37,8 +37,8 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
   }
 
   return (
-    <div className="lg-table__scroll">
-      <table className="lg-table">
+    <div className="ws-table-wrap">
+      <table className="ws-table">
         <thead>
           <tr>
             <th scope="col" className="w-20">
@@ -79,7 +79,7 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
                     className="size-6 object-contain"
                   />
                 ) : (
-                  <span className="text-ui-subhead text-ink-2">
+                  <span className="text-xs font-medium text-ink-2">
                     {summary.rank ?? "—"}
                   </span>
                 )}
@@ -92,13 +92,13 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
                     name={summary.userDisplayName || "Thành viên"}
                     size="sm"
                   />
-                  <span className="truncate text-ui-body text-ink">
+                  <span className="truncate font-medium text-ink">
                     {summary.userDisplayName || "Không rõ"}
                   </span>
                 </div>
               </td>
 
-              <td data-align="end" className="tabular-nums text-ui-headline text-ink">
+              <td data-align="end" className="font-semibold tabular-nums text-ink">
                 {new Intl.NumberFormat("vi-VN").format(summary.totalPoint)} đ
               </td>
             </tr>

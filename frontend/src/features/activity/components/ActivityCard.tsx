@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import type { Activity } from "@features/activity/types";
 import { useAuth } from "@features/auth";
 import { useRegistrations } from "@features/activity/hooks/useRegistrations";
 import { ActivityRegistrationStatus } from "@shared/domain/enums";
-import { Badge, Button, ConfirmModal, FormField, Input } from "@shared/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmModal,
+  FormField,
+  Input,
+} from "@shared/components/ui";
 
 interface ActivityCardProps {
   activity: Activity;
@@ -122,11 +129,11 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                 Đã duyệt
               </Badge>
               {myReg.proofUrl && (
-                <a // lg-audit-ignore: external proof URL
+                <a
                   href={myReg.proofUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 text-ui-caption font-medium text-accent-strong hover:underline"
+                  className="inline-flex items-center gap-0.5 text-xs font-medium text-accent-text hover:underline"
                 >
                   <span>Minh chứng</span>
                   <Icons.ArrowUpRight size={12} />
@@ -163,19 +170,19 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                   type="button"
                   onClick={() => setConfirmKind("cancel")}
                   disabled={isActionLoading}
-                  className="inline-flex items-center gap-1 text-ui-caption font-medium text-danger-text hover:underline disabled:opacity-40"
+                  className="cursor-pointer text-xs font-medium text-danger-text hover:underline disabled:opacity-40"
                 >
-                  <span>Hủy đăng ký</span>
+                  Hủy đăng ký
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-ui-caption">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 {myReg.proofUrl ? (
                   <>
-                    <a // lg-audit-ignore: external proof URL
+                    <a
                       href={myReg.proofUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 font-medium text-accent-strong hover:underline"
+                      className="inline-flex items-center gap-0.5 font-medium text-accent-text hover:underline"
                     >
                       <span>Xem minh chứng</span>
                       <Icons.ArrowUpRight size={12} />
@@ -185,7 +192,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                       type="button"
                       onClick={() => setConfirmKind("removeProof")}
                       disabled={isActionLoading}
-                      className="font-medium text-danger-text hover:underline"
+                      className="cursor-pointer font-medium text-danger-text hover:underline"
                     >
                       Xóa minh chứng
                     </button>
@@ -195,7 +202,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                     type="button"
                     onClick={() => setShowProofInput((prev) => !prev)}
                     disabled={isActionLoading}
-                    className="font-medium text-accent-strong hover:underline"
+                    className="cursor-pointer font-medium text-accent-text hover:underline"
                   >
                     + Nộp minh chứng
                   </button>
@@ -218,150 +225,157 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
         onClick={handleRegister}
         rightIcon={<Icons.ArrowUpRight size={14} />}
       >
-        Đăng ký tham gia
+        Đăng ký
       </Button>
     );
   };
 
   return (
     <>
-      <UICard as="article" className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h3 title={activity.name} className="line-clamp-1 text-ui-title-3 text-ink">
-              {activity.name}
-            </h3>
-            {activity.description && (
-              <p className="mt-1 line-clamp-2 text-ui-callout text-ink-2">
-                {activity.description}
-              </p>
+      <Card as="article" padded className="flex flex-col justify-between gap-4">
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h3
+                title={activity.name}
+                className="line-clamp-1 text-[15px] font-semibold text-ink"
+              >
+                {activity.name}
+              </h3>
+              {activity.description && (
+                <p className="mt-1 line-clamp-2 text-sm text-ink-2">
+                  {activity.description}
+                </p>
+              )}
+            </div>
+
+            {isAdminOrOwner && (
+              <div className="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => onEdit(activity)}
+                  aria-label={`Chỉnh sửa ${activity.name}`}
+                  title="Chỉnh sửa"
+                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+                >
+                  <Icons.Edit size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(activity.id as number)}
+                  aria-label={`Xóa ${activity.name}`}
+                  title="Xóa hoạt động"
+                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
+                >
+                  <Icons.Trash size={15} />
+                </button>
+              </div>
             )}
           </div>
 
-          {isAdminOrOwner && (
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onEdit(activity)}
-                aria-label={`Chỉnh sửa ${activity.name}`}
-                title="Chỉnh sửa"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
-              >
-                <Icons.Edit size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(activity.id as number)}
-                aria-label={`Xóa ${activity.name}`}
-                title="Xóa hoạt động"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text"
-              >
-                <Icons.Trash size={16} />
-              </button>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-2">
+            <div className="inline-flex items-center gap-1.5 tabular-nums">
+              <Icons.Calendar size={14} className="shrink-0 text-ink-3" />
+              <span>
+                {formatDate(activity.startAt)}
+                {activity.endAt && (
+                  <>
+                    <span className="mx-1.5 text-ink-3">→</span>
+                    {formatDate(activity.endAt)}
+                  </>
+                )}
+              </span>
             </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-ui-caption text-ink-2">
-          <div className="inline-flex items-center gap-1.5 tabular-nums">
-            <Icons.Calendar size={14} className="shrink-0 text-ink-2" />
-            <span>
-              {formatDate(activity.startAt)}
-              {activity.endAt && (
-                <>
-                  <span className="mx-1.5 text-ink-3">→</span>
-                  {formatDate(activity.endAt)}
-                </>
-              )}
-            </span>
+            {activity.location && (
+              <div className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                <Icons.Map size={14} className="shrink-0 text-ink-3" />
+                <span className="truncate">{activity.location}</span>
+              </div>
+            )}
           </div>
-          {activity.location && (
-            <div className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-              <Icons.Map size={14} className="shrink-0 text-ink-2" />
-              <span className="truncate">{activity.location}</span>
-            </div>
-          )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {activity.point != null && (
-              <Badge variant="neutral" className="tabular-nums">
-                +{activity.point}đ
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {activity.point != null && (
+                <Badge variant="neutral" className="tabular-nums">
+                  +{activity.point}đ rèn luyện
+                </Badge>
+              )}
+              <Badge variant={activity.isMandatory ? "danger" : "info"} dot>
+                {activity.isMandatory ? "Bắt buộc" : "Tự nguyện"}
               </Badge>
-            )}
-            <Badge variant={activity.isMandatory ? "danger" : "info"} dot>
-              {activity.isMandatory ? "Bắt buộc" : "Tự nguyện"}
-            </Badge>
-          </div>
+            </div>
 
-          <div className="flex items-center gap-2">
-            {isAdminOrOwner ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onViewRegistrations(activity)}
-                rightIcon={<Icons.ArrowUpRight size={14} />}
-              >
-                Xem đăng ký
-              </Button>
-            ) : (
-              renderMemberActions()
-            )}
-          </div>
-        </div>
-
-        {showProofInput && (
-          <form
-            onSubmit={handleSaveProof}
-            className="space-y-2 border-t border-hairline pt-3"
-          >
-            <FormField
-              label="Liên kết minh chứng tham gia"
-              helper="Ví dụ: Google Drive, ảnh đã tải lên…"
-            >
-              {(fieldProps) => (
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    {...fieldProps}
-                    type="url"
-                    inputMode="url"
-                    spellCheck={false}
-                    required
-                    placeholder="https://example.com/minh-chung"
-                    value={proofUrl}
-                    onChange={(e) => setProofUrl(e.target.value)}
-                    disabled={isActionLoading}
-                    wrapperClassName="flex-1"
-                  />
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="md"
-                      isLoading={isActionLoading}
-                      disabled={!proofUrl.trim()}
-                    >
-                      Nộp
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="md"
-                      disabled={isActionLoading}
-                      onClick={() => {
-                        setShowProofInput(false);
-                        setProofUrl("");
-                      }}
-                    >
-                      Hủy
-                    </Button>
-                  </div>
-                </div>
+            <div className="flex items-center gap-2">
+              {isAdminOrOwner ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onViewRegistrations(activity)}
+                  rightIcon={<Icons.ArrowRight size={14} />}
+                >
+                  Danh sách đăng ký
+                </Button>
+              ) : (
+                renderMemberActions()
               )}
-            </FormField>
-          </form>
-        )}
-      </UICard>
+            </div>
+          </div>
+
+          {showProofInput && (
+            <form
+              onSubmit={handleSaveProof}
+              className="border-t border-border pt-3"
+            >
+              <FormField
+                label="Liên kết minh chứng tham gia"
+                helper="Ví dụ: Google Drive, ảnh đã tải lên…"
+              >
+                {(fieldProps) => (
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      {...fieldProps}
+                      type="url"
+                      inputMode="url"
+                      spellCheck={false}
+                      required
+                      placeholder="https://example.com/minh-chung"
+                      value={proofUrl}
+                      onChange={(e) => setProofUrl(e.target.value)}
+                      disabled={isActionLoading}
+                      wrapperClassName="flex-1"
+                    />
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        isLoading={isActionLoading}
+                        disabled={!proofUrl.trim()}
+                      >
+                        Nộp
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={isActionLoading}
+                        onClick={() => {
+                          setShowProofInput(false);
+                          setProofUrl("");
+                        }}
+                      >
+                        Hủy
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </FormField>
+            </form>
+          )}
+        </div>
+      </Card>
 
       <ConfirmModal
         isOpen={confirmKind !== null}

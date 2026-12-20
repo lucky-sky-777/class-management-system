@@ -1,6 +1,5 @@
 import React from "react";
-import { Icons } from "@/components/lg";
-import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
+import { Icons, DocumentIcon } from "@shared/components/icons";
 import { Button } from "@shared/components/ui";
 
 interface UnsupportedViewerPaneProps {
@@ -15,12 +14,12 @@ export const UnsupportedViewerPane: React.FC<UnsupportedViewerPaneProps> = ({
 }) => {
   return (
     <div className="flex size-full items-center justify-center p-6">
-      <div className="flex max-w-md flex-col items-center rounded-ui-card bg-surface p-8 text-center shadow-hairline">
+      <div className="flex max-w-md flex-col items-center rounded-xl border border-border bg-surface p-8 text-center shadow-xs">
         <DocumentIcon extension={ext || "file"} size={40} className="mb-4" />
-        <h3 className="mb-2 text-ui-title-3 text-ink">
+        <h3 className="mb-2 text-sm font-semibold text-ink">
           Định dạng {ext ? ext.toUpperCase() : "này"} không hỗ trợ xem trực tiếp
         </h3>
-        <p className="mb-5 text-ui-callout text-ink-2">
+        <p className="mb-5 text-sm text-ink-2">
           Vui lòng tải tài liệu về thiết bị để mở bằng ứng dụng tương thích.
         </p>
         {onDownload && (

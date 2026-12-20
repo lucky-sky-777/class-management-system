@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { Checkbox } from "@/components/lg";
-import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
+import { Button, Checkbox, FormField, Input, Modal, Textarea } from "@shared/components/ui";
 import type { Activity, CreateActivityDTO } from "@features/activity/types";
 
 interface ActivityFormModalProps {
@@ -108,7 +107,7 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
       {formError && (
         <div
           role="alert"
-          className="rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+          className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
         >
           {formError}
         </div>
@@ -210,16 +209,16 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
         </FormField>
       </div>
 
-      <div className="rounded-ui-card bg-surface-2 px-3.5 py-3">
+      <div className="rounded-xl border border-border bg-surface-subtle px-4 py-3">
         <Checkbox
           checked={form.isMandatory}
           onChange={(checked) => set("isMandatory", checked)}
           label={
             <span>
-              <span className="block text-ui-headline text-ink">
+              <span className="block text-sm font-medium text-ink">
                 Hoạt động bắt buộc
               </span>
-              <span className="block text-ui-caption text-ink-2">
+              <span className="block text-xs text-ink-2">
                 Tất cả thành viên bắt buộc phải tham gia
               </span>
             </span>

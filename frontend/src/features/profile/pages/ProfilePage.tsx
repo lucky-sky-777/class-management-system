@@ -1,13 +1,17 @@
 import { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { Icons, UICard, UICardHeader } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { useAuth } from "@/features/auth";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
 import { ProfileInfo } from "@/features/profile/components/ProfileInfo";
+import { EditProfileModal } from "@/features/profile/components/EditProfileModal";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { ProfileDocumentCard } from "@/features/profile/components/ProfileDocumentCard";
 import {
+  Card,
+  CardBody,
+  CardHeader,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -39,6 +43,7 @@ export const ProfilePage = () => {
   const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
     null,
   );
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   const sortedDocuments = useMemo(() => {
     const list = [...(documents || [])];
@@ -68,69 +73,83 @@ export const ProfilePage = () => {
   }
 
   return (
-    <div className="space-y-app-gap">
+    <div className="space-y-6">
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
+        onEditClick={() => setIsEditOpen(true)}
         onRelationshipChange={updateRelationshipStatusLocal}
       />
 
-      <div className="grid grid-cols-1 items-start gap-app-gap lg:grid-cols-3">
-        <div className="lg:col-span-1">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-4">
           <ProfileInfo
             profile={profile}
             isOwnProfile={isOwnProfile}
-            onProfileUpdated={refreshProfile}
+            onEditClick={() => setIsEditOpen(true)}
           />
         </div>
 
-        <UICard as="section" className="lg:col-span-2">
-          <UICardHeader
-            title={`Tài liệu đã đăng (${sortedDocuments.length})`}
-            caption={
-              isOwnProfile
-                ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
-                : `Các tài liệu ${profile.name} đã chia sẻ`
-            }
-            action={
-              <Select
-                aria-label="Sắp xếp tài liệu"
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(e.target.value as "newest" | "oldest" | "downloads")
-                }
-                wrapperClassName="w-40 shrink-0"
-              >
-                <option value="newest">Mới nhất</option>
-                <option value="oldest">Cũ nhất</option>
-                <option value="downloads">Nhiều lượt tải</option>
-              </Select>
-            }
-          />
-
-          {sortedDocuments.length > 0 ? (
-            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2">
-              {sortedDocuments.map((doc) => (
-                <ProfileDocumentCard
-                  key={doc.id}
-                  doc={doc}
-                  onClick={() => setSelectedFileId(doc.id)}
-                />
-              ))}
+        <Card as="section" className="lg:col-span-8">
+          <CardHeader className="flex-col items-stretch sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">
+                Tài liệu đã đăng ({sortedDocuments.length})
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-2">
+                {isOwnProfile
+                  ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
+                  : `Các tài liệu ${profile.name} đã chia sẻ`}
+              </p>
             </div>
-          ) : (
-            <EmptyState
-              icon={<Icons.Document size={22} />}
-              title="Chưa có tài liệu nào được đăng"
-              description={
-                isOwnProfile
-                  ? "Hãy tải tài liệu lên các nhóm học tập để chia sẻ cùng mọi người."
-                  : "Người dùng này chưa chia sẻ tài liệu nào."
+            <Select
+              aria-label="Sắp xếp tài liệu"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(e.target.value as "newest" | "oldest" | "downloads")
               }
-            />
-          )}
-        </UICard>
+              wrapperClassName="w-full sm:w-44 shrink-0"
+            >
+              <option value="newest">Mới nhất</option>
+              <option value="oldest">Cũ nhất</option>
+              <option value="downloads">Nhiều lượt tải</option>
+            </Select>
+          </CardHeader>
+
+          <CardBody>
+            {sortedDocuments.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {sortedDocuments.map((doc) => (
+                  <ProfileDocumentCard
+                    key={doc.id}
+                    doc={doc}
+                    onClick={() => setSelectedFileId(doc.id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={<Icons.Document size={20} />}
+                title="Chưa có tài liệu nào được đăng"
+                description={
+                  isOwnProfile
+                    ? "Hãy tải tài liệu lên các nhóm học tập để chia sẻ cùng mọi người."
+                    : "Người dùng này chưa chia sẻ tài liệu nào."
+                }
+              />
+            )}
+          </CardBody>
+        </Card>
       </div>
+
+      {isOwnProfile && (
+        <EditProfileModal
+          isOpen={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          profile={profile}
+          onSaved={refreshProfile}
+        />
+      )}
 
       {selectedFileId !== null && (
         <DocumentViewerModal

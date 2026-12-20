@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { Button, EmptyState } from "@shared/components/ui";
 
@@ -17,7 +17,7 @@ export const DocumentViewerRoute = () => {
 
   if (!documentId) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-canvas-subtle p-6">
+      <div className="flex min-h-dvh items-center justify-center bg-canvas p-6">
         <EmptyState
           icon={<Icons.Document size={22} />}
           title="Không tìm thấy tài liệu"

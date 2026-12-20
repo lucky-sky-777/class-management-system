@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
-import { ConfirmModal } from "@shared/components/ui";
+import { Card, ConfirmModal } from "@shared/components/ui";
 import type { FolderItem } from "@features/document/types";
 
 interface FolderCardProps {
@@ -63,7 +63,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
       description={
         <>
           Bạn có chắc chắn muốn xóa thư mục{" "}
-          <strong className="break-words font-medium text-ink">
+          <strong className="break-words font-semibold text-ink">
             “{folder.name}”
           </strong>{" "}
           và toàn bộ tài liệu bên trong không?
@@ -74,7 +74,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
   );
 
   const actionButtons = !isEditing && (
-    <div className="relative z-raised flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity duration-fast lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+    <div className="relative z-10 flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
       <button
         type="button"
         onClick={(e) => {
@@ -84,9 +84,9 @@ export const FolderCard: React.FC<FolderCardProps> = ({
         }}
         aria-label={`Đổi tên thư mục ${folder.name}`}
         title="Đổi tên"
-        className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
       >
-        <Icons.Edit size={16} />
+        <Icons.Edit size={15} />
       </button>
       <button
         type="button"
@@ -96,9 +96,9 @@ export const FolderCard: React.FC<FolderCardProps> = ({
         }}
         aria-label={`Xóa thư mục ${folder.name}`}
         title="Xóa thư mục"
-        className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
       >
-        <Icons.Trash size={16} />
+        <Icons.Trash size={15} />
       </button>
     </div>
   );
@@ -106,16 +106,17 @@ export const FolderCard: React.FC<FolderCardProps> = ({
   if (viewMode === "grid") {
     return (
       <>
-        <UICard
+        <Card
           as="article"
+          interactive
           className={cn(
-            "group relative flex flex-col gap-3 transition-shadow duration-fast hover:shadow-elev-2",
-            isEditing && "ring-1 ring-accent-strong",
+            "group relative flex flex-col gap-3 p-4",
+            isEditing && "border-accent ring-2 ring-accent/20",
           )}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="grid size-10 shrink-0 place-items-center rounded-ui-control bg-surface-2 text-accent-strong">
-              <Icons.Folder size={22} />
+            <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-accent-soft text-accent-text">
+              <Icons.Folder size={20} />
             </div>
             {actionButtons}
           </div>
@@ -130,25 +131,25 @@ export const FolderCard: React.FC<FolderCardProps> = ({
                 onBlur={handleSave}
                 onKeyDown={handleKeyDown}
                 onClick={(e) => e.stopPropagation()}
-                className="lg-ui-input relative z-raised"
+                className="relative z-10 h-8 w-full rounded-md border border-accent bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent/20"
               />
             ) : (
-              <h3 className="truncate text-ui-headline text-ink">
+              <h3 className="truncate text-sm font-semibold text-ink">
                 <button
                   type="button"
                   onClick={() => onClick(folder)}
                   title={folder.name}
-                  className="w-full truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+                  className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-accent-text"
                 >
                   {folder.name}
                 </button>
               </h3>
             )}
-            <p className="mt-1 text-ui-caption tabular-nums text-ink-2">
+            <p className="mt-1 text-xs tabular-nums text-ink-2">
               {folder.itemCount ?? 0} mục
             </p>
           </div>
-        </UICard>
+        </Card>
         {confirmModal}
       </>
     );
@@ -156,15 +157,13 @@ export const FolderCard: React.FC<FolderCardProps> = ({
 
   return (
     <>
-      <UICard
-        as="article"
-        padded={false}
+      <div
         className={cn(
-          "group relative flex items-center gap-3 px-4 py-2.5 transition-colors duration-fast hover:bg-ink/[0.025]",
-          isEditing && "ring-1 ring-accent-strong",
+          "group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-subtle",
+          isEditing && "bg-accent-soft/40",
         )}
       >
-        <Icons.Folder size={20} className="shrink-0 text-accent-strong" />
+        <Icons.Folder size={19} className="shrink-0 text-accent-text" />
 
         <div className="min-w-0 flex-1">
           {isEditing ? (
@@ -176,26 +175,26 @@ export const FolderCard: React.FC<FolderCardProps> = ({
               onBlur={handleSave}
               onKeyDown={handleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className="lg-ui-input relative z-raised max-w-xs"
+              className="relative z-10 h-8 w-full max-w-xs rounded-md border border-accent bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent/20"
             />
           ) : (
             <button
               type="button"
               onClick={() => onClick(folder)}
               title={folder.name}
-              className="block max-w-full truncate text-left text-ui-headline text-ink after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+              className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-text"
             >
               {folder.name}
             </button>
           )}
         </div>
 
-        <span className="hidden shrink-0 pr-2 text-ui-caption tabular-nums text-ink-2 sm:inline">
+        <span className="hidden shrink-0 pr-2 text-xs tabular-nums text-ink-2 sm:inline">
           {folder.itemCount ?? 0} mục
         </span>
 
         {actionButtons}
-      </UICard>
+      </div>
       {confirmModal}
     </>
   );

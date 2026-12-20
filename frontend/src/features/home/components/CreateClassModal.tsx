@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { useHome } from "@features/home/hooks/useHome";
 import { useToastStore } from "@app/store";
@@ -103,38 +103,44 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
           )}
         </FormField>
 
-        <fieldset className="space-y-1.5">
-          <legend className="mb-1 text-ui-subhead text-ink-2">
+        <fieldset className="space-y-2">
+          <legend className="text-[13px] font-medium text-ink">
             Chế độ hiển thị
           </legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               aria-pressed={status === "PUBLIC"}
               onClick={() => setStatus("PUBLIC")}
               className={cn(
-                "lg-press flex h-control-md items-center justify-center gap-2 rounded-pill px-3 text-ui-callout font-medium transition-colors duration-fast",
+                "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors",
                 status === "PUBLIC"
-                  ? "bg-ink text-canvas"
-                  : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                  ? "border-accent bg-accent-soft text-accent-text"
+                  : "border-border bg-surface text-ink hover:bg-surface-subtle",
               )}
             >
-              <Icons.Globe size={16} />
-              <span>Cộng đồng</span>
+              <Icons.Globe size={17} className="shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-tight">Cộng đồng</p>
+                <p className="text-[11px] opacity-80">Vào lớp trực tiếp</p>
+              </div>
             </button>
             <button
               type="button"
               aria-pressed={status === "PRIVATE"}
               onClick={() => setStatus("PRIVATE")}
               className={cn(
-                "lg-press flex h-control-md items-center justify-center gap-2 rounded-pill px-3 text-ui-callout font-medium transition-colors duration-fast",
+                "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors",
                 status === "PRIVATE"
-                  ? "bg-ink text-canvas"
-                  : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                  ? "border-accent bg-accent-soft text-accent-text"
+                  : "border-border bg-surface text-ink hover:bg-surface-subtle",
               )}
             >
-              <Icons.Lock size={16} />
-              <span>Nhóm kín</span>
+              <Icons.Lock size={17} className="shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-tight">Nhóm kín</p>
+                <p className="text-[11px] opacity-80">Cần duyệt thành viên</p>
+              </div>
             </button>
           </div>
         </fieldset>

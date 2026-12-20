@@ -1,6 +1,7 @@
-import { Glass, Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { ToastType } from "@shared/domain/enums";
 import { useToastStore } from "@app/store/useToastStore";
+import { cn } from "@/lib/cn";
 
 export const GlobalToast = () => {
   const { isOpen, message, type, hideToast } = useToastStore();
@@ -15,22 +16,32 @@ export const GlobalToast = () => {
     ) : type === ToastType.WARNING ? (
       <Icons.Warning size={18} className="shrink-0 text-warning-text" />
     ) : (
-      <Icons.Info size={18} className="shrink-0 text-accent-strong" />
+      <Icons.Info size={18} className="shrink-0 text-accent-text" />
     );
+
+  const accentBorder =
+    type === ToastType.SUCCESS
+      ? "border-success/30"
+      : type === ToastType.ERROR
+        ? "border-danger/30"
+        : type === ToastType.WARNING
+          ? "border-warning/30"
+          : "border-border";
 
   return (
     <div
       role="status"
       aria-live={type === ToastType.ERROR ? "assertive" : "polite"}
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-toast grid grid-cols-1 justify-items-center px-4 md:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-[80] flex justify-center px-4 md:bottom-6"
     >
-      <Glass
-        variant="thick"
-        shape="pill"
-        className="pointer-events-auto flex max-w-md items-center gap-3 py-2.5 pl-4 pr-2"
+      <div
+        className={cn(
+          "pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border bg-surface py-2.5 pr-2 pl-3.5 text-ink shadow-md",
+          accentBorder,
+        )}
       >
         {icon}
-        <span className="min-w-0 flex-1 text-ui-callout text-ink break-words">
+        <span className="min-w-0 flex-1 break-words text-sm font-medium text-ink">
           {message}
         </span>
         <button
@@ -40,11 +51,11 @@ export const GlobalToast = () => {
             hideToast();
           }}
           aria-label="Đóng thông báo"
-          className="lg-toolbar__btn lg-hit shrink-0"
+          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
         >
           <Icons.X size={16} />
         </button>
-      </Glass>
+      </div>
     </div>
   );
 };

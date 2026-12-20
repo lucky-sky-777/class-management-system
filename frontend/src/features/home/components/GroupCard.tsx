@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { ClassPrivacy, ClassStatus } from "@shared/domain/enums";
-import { Avatar, Badge, DropdownMenu } from "@shared/components/ui";
+import { Avatar, Badge, Card, DropdownMenu } from "@shared/components/ui";
 import type { ClassItems } from "@features/home/types";
 
 interface GroupCardProps {
   item: ClassItems;
   isAdmin: boolean;
-  featured?: boolean;
+  viewMode?: "grid" | "list";
   onEdit: () => void;
   onDelete: () => void;
   onLeave: () => void;
@@ -17,7 +17,7 @@ interface GroupCardProps {
 export const GroupCard: React.FC<GroupCardProps> = ({
   item,
   isAdmin,
-  featured = false,
+  viewMode = "grid",
   onEdit,
   onDelete,
   onLeave,
@@ -51,14 +51,14 @@ export const GroupCard: React.FC<GroupCardProps> = ({
     ? [
         {
           id: "edit",
-          label: "Chỉnh sửa",
-          icon: <Icons.Edit size={16} />,
+          label: "Chỉnh sửa thông tin",
+          icon: <Icons.Edit size={15} />,
           onSelect: onEdit,
         },
         {
           id: "delete",
           label: "Xóa lớp",
-          icon: <Icons.Trash size={16} />,
+          icon: <Icons.Trash size={15} />,
           variant: "danger" as const,
           onSelect: onDelete,
         },
@@ -67,34 +67,127 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         {
           id: "leave",
           label: "Rời lớp",
-          icon: <Icons.LogOut size={16} />,
+          icon: <Icons.LogOut size={15} />,
           variant: "danger" as const,
           onSelect: onLeave,
         },
       ];
 
+  const menuTrigger = (
+    <DropdownMenu
+      align="right"
+      trigger={({ onClick: toggle, "aria-expanded": expanded, "aria-haspopup": haspopup }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={expanded}
+          aria-haspopup={haspopup}
+          aria-label="Tùy chọn lớp học"
+          className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+        >
+          <Icons.MoreVertical size={17} />
+        </button>
+      )}
+      items={menuItems}
+    />
+  );
+
+  if (viewMode === "list") {
+    return (
+      <div className="group flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-surface-subtle text-ink-2">
+            {isPending ? <Icons.Lock size={18} /> : <Icons.BookOpen size={18} />}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onClick}
+                className="cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-text"
+              >
+                {item.name}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                title="Sao chép mã lớp"
+                aria-label={`Sao chép mã lớp ${item.code}`}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2 hover:text-ink"
+              >
+                <span>{item.code}</span>
+                {copied ? (
+                  <Icons.Check size={11} className="text-success-text" />
+                ) : (
+                  <Icons.Clipboard size={11} className="text-ink-3" />
+                )}
+              </button>
+              <Badge variant={isPublic ? "success" : "warning"}>
+                {isPublic ? "Công khai" : "Riêng tư"}
+              </Badge>
+              {isPending && (
+                <Badge variant="warning" dot>
+                  Chờ duyệt
+                </Badge>
+              )}
+            </div>
+            <p className="line-clamp-1 text-xs text-ink-2">
+              {item.description ||
+                "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+          <div className="flex items-center gap-2 text-xs text-ink-2">
+            <Avatar
+              src={item.owner_avatar_url ?? undefined}
+              name={item.owner_display_name || "Quản trị viên"}
+              size="xs"
+            />
+            <span className="max-w-32 truncate">
+              {item.owner_display_name || "Quản trị viên"}
+            </span>
+          </div>
+          {!isPending && (
+            <button
+              type="button"
+              onClick={onClick}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-accent-text hover:bg-accent-soft"
+            >
+              <span>Vào lớp</span>
+              <Icons.ArrowRight size={13} />
+            </button>
+          )}
+          {menuTrigger}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <UICard
+    <Card
       as="article"
-      className={`group relative flex flex-col justify-between gap-5 transition-shadow duration-fast hover:shadow-elev-2 ${
-        featured ? "md:col-span-2" : ""
-      }`}
+      interactive
+      padded
+      className="group relative flex flex-col justify-between gap-5"
     >
       <div>
-        <div className="relative z-raised mb-3.5 flex items-center justify-between gap-2">
+        <div className="relative z-10 mb-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCopyCode}
               title="Sao chép mã lớp"
               aria-label={`Sao chép mã lớp ${item.code}`}
-              className="lg-press inline-flex items-center gap-1.5 rounded-ui-control bg-surface-2 px-2 py-1 font-mono text-ui-caption tabular-nums text-ink hover:bg-surface-3"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink-2 transition-colors hover:border-border-strong hover:text-ink"
             >
               <span>{item.code}</span>
               {copied ? (
-                <Icons.Check size={12} className="text-success-text" />
+                <Icons.Check size={11} className="text-success-text" />
               ) : (
-                <Icons.Clipboard size={12} className="text-ink-2" />
+                <Icons.Clipboard size={11} className="text-ink-3" />
               )}
             </button>
 
@@ -103,42 +196,27 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             </Badge>
           </div>
 
-          <DropdownMenu
-            align="right"
-            trigger={({ onClick: toggle, "aria-expanded": expanded, "aria-haspopup": haspopup }) => (
-              <button
-                type="button"
-                onClick={toggle}
-                aria-expanded={expanded}
-                aria-haspopup={haspopup}
-                aria-label="Tùy chọn lớp học"
-                className="lg-toolbar__btn lg-hit"
-              >
-                <Icons.MoreVertical size={18} />
-              </button>
-            )}
-            items={menuItems}
-          />
+          {menuTrigger}
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <h3 className="text-ui-title-3 text-ink">
+          <h3 className="text-[15px] font-semibold leading-snug text-ink">
             <button
               type="button"
               onClick={onClick}
-              className="line-clamp-1 w-full text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+              className="line-clamp-1 w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none group-hover:text-accent-text"
             >
               {item.name}
             </button>
           </h3>
-          <p className="line-clamp-2 min-h-10 text-ui-callout text-ink-2">
+          <p className="line-clamp-2 min-h-10 text-sm text-ink-2">
             {item.description ||
               "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3.5">
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={item.owner_avatar_url ?? undefined}
@@ -146,8 +224,8 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             size="sm"
           />
           <div className="min-w-0">
-            <p className="text-ui-caption leading-none text-ink-2">Trưởng nhóm</p>
-            <p className="mt-0.5 truncate text-ui-callout text-ink">
+            <p className="text-[11px] leading-none text-ink-3">Trưởng nhóm</p>
+            <p className="mt-1 truncate text-xs font-medium text-ink">
               {item.owner_display_name || "Quản trị viên"}
             </p>
           </div>
@@ -160,13 +238,13 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         ) : (
           <span
             aria-hidden="true"
-            className="inline-flex shrink-0 items-center gap-1 text-ui-callout font-medium text-ink-2 transition-colors duration-fast group-hover:text-accent-strong"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-2 transition-colors group-hover:text-accent-text"
           >
             <span>Vào lớp</span>
             <Icons.ArrowUpRight size={14} />
           </span>
         )}
       </div>
-    </UICard>
+    </Card>
   );
 };

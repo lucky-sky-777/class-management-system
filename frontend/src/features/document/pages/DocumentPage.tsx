@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Icons, UICard } from "@/components/lg";
-import { cn } from "@/lib/cn";
+import { Icons } from "@shared/components/icons";
 import { useClassDocuments } from "@features/document/hooks/useClassDocuments";
 import { DocumentToolbar } from "@features/document/components/DocumentToolbar";
 import { FolderCard } from "@features/document/components/FolderCard";
@@ -15,7 +14,7 @@ import { useDocumentDetail } from "@features/document/hooks/useDocumentDetail";
 import { DocumentAIChatSidebar } from "../components/DocumentAIChatSidebar";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
-import { ConfirmModal, EmptyState, LoadingState } from "@shared/components/ui";
+import { Card, ConfirmModal, EmptyState, LoadingState } from "@shared/components/ui";
 
 export const DocumentPage = () => {
   const { classId } = useParams();
@@ -182,79 +181,77 @@ export const DocumentPage = () => {
     return <LoadingState size="lg" label="Đang tải tài liệu lớp học…" />;
   }
 
-  const layoutClass =
-    viewMode === "grid"
-      ? "grid grid-cols-1 gap-app-gap sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-      : "flex flex-col gap-2";
+  const gridClass =
+    "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
   const resolvedDirId = activeFile?.directoryId ?? currentFolder?.id ?? 0;
 
   return (
-    <div className={cn(isClassAIOpen && "xl:pr-96")}>
-      <div className="space-y-6">
-        <DocumentToolbar
-          currentFolder={currentFolder}
-          currentFileName={
-            activeFile
-              ? (activeFile as typeof activeFile & { title?: string }).title ||
-                activeFile.name
-              : null
-          }
-          folders={folders}
-          onGoToRoot={handleToolbarGoToRoot}
-          onBackToFolder={clearFileFromUrl}
-          onSearch={handleSearch}
-          onCreateFolder={handleCreateFolder}
-          onUploadDocument={handleUploadDocument}
-          onOpenAIChat={() => setIsClassAIOpen(true)}
-          isViewingFile={Boolean(activeFile)}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          searchQuery={searchQuery}
-          isClassAIOpen={isClassAIOpen}
-        />
+    <div className="space-y-5">
+      <DocumentToolbar
+        currentFolder={currentFolder}
+        currentFileName={
+          activeFile
+            ? (activeFile as typeof activeFile & { title?: string }).title ||
+              activeFile.name
+            : null
+        }
+        folders={folders}
+        onGoToRoot={handleToolbarGoToRoot}
+        onBackToFolder={clearFileFromUrl}
+        onSearch={handleSearch}
+        onCreateFolder={handleCreateFolder}
+        onUploadDocument={handleUploadDocument}
+        onOpenAIChat={() => setIsClassAIOpen(true)}
+        isViewingFile={Boolean(activeFile)}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        searchQuery={searchQuery}
+        isClassAIOpen={isClassAIOpen}
+      />
 
-        {activeFile ? (
-          <div className="flex flex-col gap-6 lg:flex-row">
-            <DocumentPreview
-              key={`preview-${activeFile.id}-${resolvedDirId}`}
-              file={activeFile}
-              directoryId={resolvedDirId}
-              onOpenFullScreen={() => setIsViewerOpen(true)}
-              onToggleLike={handleToggleActiveFileLike}
-              isLiking={isTogglingLike}
-            />
-            <DocumentSidebar
-              file={activeFile}
-              classId={classId}
-              onDownload={handleDownloadFile}
-              onToggleLike={handleToggleActiveFileLike}
-              onDelete={() => setConfirmDeleteFile(activeFile)}
-            />
+      {activeFile ? (
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <DocumentPreview
+            key={`preview-${activeFile.id}-${resolvedDirId}`}
+            file={activeFile}
+            directoryId={resolvedDirId}
+            onOpenFullScreen={() => setIsViewerOpen(true)}
+            onToggleLike={handleToggleActiveFileLike}
+            isLiking={isTogglingLike}
+          />
+          <DocumentSidebar
+            file={activeFile}
+            classId={classId}
+            onDownload={handleDownloadFile}
+            onToggleLike={handleToggleActiveFileLike}
+            onDelete={() => setConfirmDeleteFile(activeFile)}
+          />
+        </div>
+      ) : isSearching ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-ink-2">
+              Kết quả tìm kiếm cho{" "}
+              <span className="font-semibold text-accent-text">“{searchQuery}”</span>
+            </h2>
+            {!isSearchLoading && (
+              <span className="text-xs tabular-nums text-ink-2">
+                {displayedFiles.length} tài liệu
+              </span>
+            )}
           </div>
-        ) : isSearching ? (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-ui-subhead text-ink-2">
-                Kết quả tìm kiếm cho{" "}
-                <span className="text-accent-strong">“{searchQuery}”</span>
-              </h2>
-              {!isSearchLoading && (
-                <span className="text-ui-caption tabular-nums text-ink-2">
-                  {displayedFiles.length} tài liệu
-                </span>
-              )}
-            </div>
 
-            {isSearchLoading ? (
-              <LoadingState size="md" label="Đang tìm kiếm…" />
-            ) : displayedFiles.length > 0 ? (
-              <div className={layoutClass}>
+          {isSearchLoading ? (
+            <LoadingState size="md" label="Đang tìm kiếm…" />
+          ) : displayedFiles.length > 0 ? (
+            viewMode === "grid" ? (
+              <div className={gridClass}>
                 {displayedFiles.map((file) => (
                   <FilePreviewCard
                     key={file.id}
                     file={file}
-                    viewMode={viewMode}
+                    viewMode="grid"
                     onClick={() => handleOpenFile(file)}
                     onEdit={handleRenameFile}
                     onDelete={handleDeleteFile}
@@ -263,25 +260,43 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <UICard>
-                <EmptyState
-                  icon={<Icons.FolderOpen size={22} />}
-                  title="Không tìm thấy tài liệu phù hợp"
-                  description="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại chính tả."
-                />
-              </UICard>
-            )}
-          </section>
-        ) : !currentFolder ? (
-          folders.length > 0 ? (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-ui-subhead text-ink-2">Thư mục</h2>
-                <span className="text-ui-caption tabular-nums text-ink-2">
-                  {folders.length} thư mục
-                </span>
-              </div>
-              <div className={layoutClass}>
+              <Card className="divide-y divide-border overflow-hidden">
+                {displayedFiles.map((file) => (
+                  <FilePreviewCard
+                    key={file.id}
+                    file={file}
+                    viewMode="list"
+                    onClick={() => handleOpenFile(file)}
+                    onEdit={handleRenameFile}
+                    onDelete={handleDeleteFile}
+                    onToggleLike={handleToggleFileLike}
+                  />
+                ))}
+              </Card>
+            )
+          ) : (
+            <Card>
+              <EmptyState
+                icon={<Icons.FolderOpen size={20} />}
+                title="Không tìm thấy tài liệu phù hợp"
+                description="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại chính tả."
+              />
+            </Card>
+          )}
+        </section>
+      ) : !currentFolder ? (
+        folders.length > 0 ? (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold tracking-wider text-ink-3 uppercase">
+                Thư mục
+              </h2>
+              <span className="text-xs tabular-nums text-ink-2">
+                {folders.length} thư mục
+              </span>
+            </div>
+            {viewMode === "grid" ? (
+              <div className={gridClass}>
                 {folders.map((folder) => (
                   <FolderCard
                     key={folder.id}
@@ -289,31 +304,46 @@ export const DocumentPage = () => {
                     onClick={handleOpenFolder}
                     onEdit={handleRenameFolder}
                     onDelete={handleDeleteFolder}
-                    viewMode={viewMode}
+                    viewMode="grid"
                   />
                 ))}
               </div>
-            </section>
-          ) : (
-            <UICard>
-              <EmptyState
-                icon={<Icons.FolderOpen size={22} />}
-                title="Chưa có thư mục nào"
-                description="Nhấn “Tạo thư mục” trên thanh công cụ để bắt đầu phân loại tài liệu của lớp."
-              />
-            </UICard>
-          )
+            ) : (
+              <Card className="divide-y divide-border overflow-hidden">
+                {folders.map((folder) => (
+                  <FolderCard
+                    key={folder.id}
+                    folder={folder}
+                    onClick={handleOpenFolder}
+                    onEdit={handleRenameFolder}
+                    onDelete={handleDeleteFolder}
+                    viewMode="list"
+                  />
+                ))}
+              </Card>
+            )}
+          </section>
         ) : (
-          <section className="space-y-4">
-            {isFolderLoading ? (
-              <LoadingState size="md" label="Đang mở thư mục…" />
-            ) : folderFiles.length > 0 ? (
-              <div className={layoutClass}>
+          <Card>
+            <EmptyState
+              icon={<Icons.FolderOpen size={20} />}
+              title="Chưa có thư mục nào"
+              description="Nhấn “Thư mục mới” trên thanh công cụ để bắt đầu phân loại tài liệu của lớp."
+            />
+          </Card>
+        )
+      ) : (
+        <section className="space-y-4">
+          {isFolderLoading ? (
+            <LoadingState size="md" label="Đang mở thư mục…" />
+          ) : folderFiles.length > 0 ? (
+            viewMode === "grid" ? (
+              <div className={gridClass}>
                 {folderFiles.map((file) => (
                   <FilePreviewCard
                     key={file.id}
                     file={file}
-                    viewMode={viewMode}
+                    viewMode="grid"
                     onClick={() => handleOpenFile(file)}
                     onEdit={handleRenameFile}
                     onDelete={handleDeleteFile}
@@ -322,44 +352,58 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <UICard>
-                <EmptyState
-                  icon={<Icons.FolderOpen size={22} />}
-                  title="Thư mục chưa có tài liệu"
-                  description="Nhấn “Tải lên” để thêm tệp học tập vào thư mục này."
-                />
-              </UICard>
-            )}
-          </section>
-        )}
+              <Card className="divide-y divide-border overflow-hidden">
+                {folderFiles.map((file) => (
+                  <FilePreviewCard
+                    key={file.id}
+                    file={file}
+                    viewMode="list"
+                    onClick={() => handleOpenFile(file)}
+                    onEdit={handleRenameFile}
+                    onDelete={handleDeleteFile}
+                    onToggleLike={handleToggleFileLike}
+                  />
+                ))}
+              </Card>
+            )
+          ) : (
+            <Card>
+              <EmptyState
+                icon={<Icons.FolderOpen size={20} />}
+                title="Thư mục chưa có tài liệu"
+                description="Nhấn “Tải lên” để thêm tệp học tập vào thư mục này."
+              />
+            </Card>
+          )}
+        </section>
+      )}
 
-        <DocumentViewerModal
-          isOpen={isViewerOpen && Boolean(activeFile)}
-          onClose={() => setIsViewerOpen(false)}
-          documentId={activeFile?.id ?? null}
-          initialFile={activeFile}
-          onSelectDocument={handleSelectDocumentFromChat}
-        />
+      <DocumentViewerModal
+        isOpen={isViewerOpen && Boolean(activeFile)}
+        onClose={() => setIsViewerOpen(false)}
+        documentId={activeFile?.id ?? null}
+        initialFile={activeFile}
+        onSelectDocument={handleSelectDocumentFromChat}
+      />
 
-        <ConfirmModal
-          isOpen={Boolean(confirmDeleteFile)}
-          onClose={() => !isDeleting && setConfirmDeleteFile(null)}
-          onConfirm={handleConfirmDeleteActive}
-          isLoading={isDeleting}
-          variant="danger"
-          title="Xóa tài liệu?"
-          description={
-            <>
-              Bạn có chắc chắn muốn xóa{" "}
-              <strong className="break-all font-medium text-ink">
-                “{confirmDeleteFile?.name}”
-              </strong>{" "}
-              không? Hành động này không thể hoàn tác.
-            </>
-          }
-          confirmText="Xóa tài liệu"
-        />
-      </div>
+      <ConfirmModal
+        isOpen={Boolean(confirmDeleteFile)}
+        onClose={() => !isDeleting && setConfirmDeleteFile(null)}
+        onConfirm={handleConfirmDeleteActive}
+        isLoading={isDeleting}
+        variant="danger"
+        title="Xóa tài liệu?"
+        description={
+          <>
+            Bạn có chắc chắn muốn xóa{" "}
+            <strong className="break-all font-semibold text-ink">
+              “{confirmDeleteFile?.name}”
+            </strong>{" "}
+            không? Hành động này không thể hoàn tác.
+          </>
+        }
+        confirmText="Xóa tài liệu"
+      />
 
       <DocumentAIChatSidebar
         isOpen={isClassAIOpen}

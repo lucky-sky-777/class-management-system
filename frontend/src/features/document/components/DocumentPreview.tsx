@@ -1,15 +1,16 @@
 import React from "react";
-import { Badge, Icons, UICard } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import type { FileItem } from "@/features/document/types";
 import { classDocumentsAPI } from "@/features/document/api";
 import { DocumentContentViewer } from "@/features/document/components/DocumentContentViewer";
-import { Button } from "@shared/components/ui";
+import { Badge, Button, Card } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import {
   isPreviewableExtension,
   normalizeExtension,
 } from "@/features/document/utils/documentPreviewUtils";
+import { cn } from "@/lib/cn";
 
 interface DocumentPreviewProps {
   file: FileItem;
@@ -57,8 +58,13 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-ui-title-2 text-ink">{file.name}</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui-caption text-ink-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="break-words text-lg font-semibold tracking-tight text-ink">
+              {file.name}
+            </h2>
+            {ext && <Badge variant="neutral">{ext.toUpperCase()}</Badge>}
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-2">
             <span>{file.uploader || "Đang tải…"}</span>
             {file.uploadDate && (
               <>
@@ -95,33 +101,31 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               disabled={isLiking}
               onClick={() => onToggleLike(file.id)}
               aria-pressed={Boolean(file.isLiked)}
-              aria-label={file.isLiked ? "Bỏ yêu thích tài liệu" : "Yêu thích tài liệu"}
-              title={file.isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-              className={`lg-toolbar__btn lg-hit disabled:opacity-40 ${
-                file.isLiked ? "text-danger-text" : "text-ink-2 hover:text-ink"
-              }`}
+              aria-label={file.isLiked ? "Bỏ lưu tài liệu" : "Lưu tài liệu"}
+              title={file.isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
+              className={cn(
+                "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface transition-colors hover:bg-surface-subtle disabled:opacity-40",
+                file.isLiked ? "text-accent-text" : "text-ink-2 hover:text-ink",
+              )}
             >
               {file.isLiked ? (
-                <Icons.HeartFilled size={18} />
+                <Icons.BookmarkFilled size={16} />
               ) : (
-                <Icons.Heart size={18} />
+                <Icons.Bookmark size={16} />
               )}
             </button>
           )}
-
-          {ext && <Badge dot={false}>{ext.toUpperCase()}</Badge>}
         </div>
       </div>
 
-      <UICard
+      <Card
         as="div"
-        padded={false}
-        className="relative h-96 w-full overflow-hidden bg-surface-2 sm:h-[32rem] lg:h-[38rem]" // lg-audit-ignore: preview canvas height
+        className="relative h-96 w-full overflow-hidden bg-surface-subtle sm:h-[32rem] lg:h-[38rem]"
       >
         {isResolvingPlaceholder ? (
           <div role="status" className="flex size-full flex-col items-center justify-center gap-3 text-ink-2">
-            <Icons.Refresh size={22} className="animate-spin" />
-            <p className="text-ui-callout">Đang tải thông tin tài liệu…</p>
+            <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+            <p className="text-sm">Đang tải thông tin tài liệu…</p>
           </div>
         ) : (
           <DocumentContentViewer
@@ -133,7 +137,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             onDownload={handleDownload}
           />
         )}
-      </UICard>
+      </Card>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
@@ -159,7 +159,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
       }
     >
       <form id="edit-profile-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-3 rounded-ui-card bg-surface-2 p-3">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-subtle p-3">
           <Avatar
             src={avatarUrl.trim() || undefined}
             name={displayName || profile.username}
@@ -235,17 +235,17 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-ui-subhead text-ink-2">Chủ đề quan tâm</span>
+            <span className="text-[13px] font-medium text-ink">Chủ đề quan tâm</span>
             {allTopics.length > 0 && (
-              <span className="text-ui-caption tabular-nums text-ink-2">
+              <span className="text-xs tabular-nums text-ink-2">
                 Đã chọn {selectedTopicIds.length}
               </span>
             )}
           </div>
 
-          <div className="custom-scrollbar min-h-16 max-h-40 overflow-y-auto rounded-ui-card bg-surface-2 p-3">
+          <div className="custom-scrollbar min-h-16 max-h-40 overflow-y-auto rounded-xl border border-border bg-surface-subtle p-3">
             {isLoadingTopics ? (
-              <div className="flex items-center justify-center gap-2 py-3 text-ui-caption text-ink-2">
+              <div className="flex items-center justify-center gap-2 py-3 text-xs text-ink-2">
                 <Icons.Refresh size={14} className="animate-spin" />
                 <span>Đang tải chủ đề…</span>
               </div>
@@ -264,10 +264,10 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
                       aria-pressed={selected}
                       onClick={() => toggleTopic(topic.id)}
                       className={cn(
-                        "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
+                        "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                         selected
-                          ? "bg-ink text-canvas"
-                          : "border border-hairline-strong bg-surface text-ink-2 hover:text-ink",
+                          ? "border-accent bg-accent text-accent-ink"
+                          : "border-border bg-surface text-ink-2 hover:border-border-strong hover:text-ink",
                       )}
                     >
                       {topic.name}
@@ -276,7 +276,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
                 })}
               </div>
             ) : (
-              <p className="py-2 text-center text-ui-caption text-ink-2">
+              <p className="py-2 text-center text-xs text-ink-2">
                 Chưa có danh sách chủ đề từ hệ thống.
               </p>
             )}

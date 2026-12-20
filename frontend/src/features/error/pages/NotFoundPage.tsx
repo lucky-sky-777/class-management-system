@@ -1,18 +1,18 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { Badge, Button } from "@shared/components/ui";
 
 export const NotFoundPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-canvas-subtle p-6 text-center">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas p-6 text-center">
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-col items-center gap-3">
           <span
             aria-hidden="true"
-            className="select-none text-ui-metric-lg tabular-nums text-ink-3"
+            className="select-none text-5xl font-semibold tracking-tight tabular-nums text-ink-3"
           >
             404
           </span>
@@ -20,8 +20,10 @@ export const NotFoundPage: React.FC = () => {
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-ui-title-1 text-ink">Trang này không tồn tại</h1>
-          <p className="text-ui-body text-ink-2">
+          <h1 className="text-xl font-semibold tracking-tight text-ink">
+            Trang này không tồn tại
+          </h1>
+          <p className="text-sm text-ink-2">
             Đường dẫn bạn đang truy cập có thể đã thay đổi hoặc không còn tồn tại trong hệ thống Class Management.
           </p>
         </div>

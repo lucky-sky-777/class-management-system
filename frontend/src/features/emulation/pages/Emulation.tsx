@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Icons, UISectionHeader } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { useEmulation } from "@features/emulation/hooks/useEmulation";
 import { RankingTable } from "@features/emulation/components/RankingTable";
 import { HistoryTable } from "@features/emulation/components/HistoryTable";
@@ -11,6 +11,7 @@ import {
   Input,
   LoadingState,
   Modal,
+  SectionHeader,
   Select,
 } from "@shared/components/ui";
 import type { WeekItem } from "@features/emulation/types";
@@ -135,7 +136,7 @@ export const Emulation = () => {
 
   return (
     <div className="space-y-6">
-      <UISectionHeader
+      <SectionHeader
         title="Thi đua lớp học"
         description="Theo dõi điểm cộng trừ theo tổ và bảng xếp hạng tuần, tháng."
         action={
@@ -165,8 +166,8 @@ export const Emulation = () => {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-app-gap lg:grid-cols-4">
-        <div className="lg:col-span-1">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-3">
           <GroupSidebar
             classId={classId!}
             groups={groups}
@@ -182,7 +183,7 @@ export const Emulation = () => {
           />
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-9">
           <HistoryTable
             selectedTeam={selectedTeam}
             selectedTeamName={selectedTeamName}
@@ -192,7 +193,7 @@ export const Emulation = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <RankingTable
           title="Xếp hạng tuần"
           rows={data.weeklyRanking}
@@ -280,7 +281,7 @@ export const Emulation = () => {
                 }}
                 className="tabular-nums"
                 rightElement={
-                  <span className="text-ui-caption text-ink-2">điểm</span>
+                  <span className="text-xs text-ink-3">điểm</span>
                 }
                 required
               />
@@ -328,8 +329,8 @@ export const Emulation = () => {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text">
-            <Icons.Warning size={16} className="mt-0.5 shrink-0" />
+          <div className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text">
+            <Icons.Warning size={15} className="mt-0.5 shrink-0" />
             <span>
               Hành động này sẽ xóa toàn bộ điểm số của tổ đã chọn vĩnh viễn.
             </span>
@@ -342,10 +343,10 @@ export const Emulation = () => {
               return (
                 <label
                   key={group.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-ui-control px-3 py-2.5 transition-colors duration-fast ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
                     isSelected
-                      ? "bg-danger/12 text-danger-text"
-                      : "bg-surface-2 text-ink hover:bg-surface-3"
+                      ? "border-danger bg-danger-soft text-danger-text"
+                      : "border-border bg-surface text-ink hover:bg-surface-subtle"
                   }`}
                 >
                   <input
@@ -355,7 +356,7 @@ export const Emulation = () => {
                     onChange={() => setGroupToDelete(group.id)}
                     className="size-4 cursor-pointer accent-current"
                   />
-                  <span className="text-ui-body font-medium">{group.name}</span>
+                  <span className="text-sm font-medium">{group.name}</span>
                 </label>
               );
             })}

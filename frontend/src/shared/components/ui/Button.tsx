@@ -1,5 +1,5 @@
 import React from "react";
-import { Button as LGButton, Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant =
@@ -23,23 +23,29 @@ export interface ButtonProps
   fullWidth?: boolean;
 }
 
-const VARIANT_MAP = {
-  primary: "accent",
-  secondary: "secondary",
-  outline: "secondary",
-  ghost: "ghost",
-  danger: "destructive",
-  dangerSolid: "destructive",
-} as const;
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary:
+    "bg-accent text-accent-ink shadow-xs hover:bg-accent-hover active:bg-accent-hover/95 border border-transparent",
+  secondary:
+    "bg-surface-subtle text-ink hover:bg-surface-hover border border-transparent",
+  outline:
+    "bg-surface text-ink border border-border shadow-xs hover:bg-surface-subtle hover:border-border-strong",
+  ghost:
+    "bg-transparent text-ink-2 hover:bg-surface-subtle hover:text-ink border border-transparent",
+  danger:
+    "bg-danger-soft text-danger-text hover:bg-danger/15 border border-transparent",
+  dangerSolid:
+    "bg-danger text-white shadow-xs hover:bg-danger/90 border border-transparent",
+};
 
-const SIZE_MAP = {
-  xs: "xs",
-  sm: "ui",
-  md: "ui",
-  lg: "md",
-  icon: "icon-ui",
-  iconSm: "icon-ui",
-} as const;
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  xs: "h-7 px-2.5 text-xs gap-1.5 rounded-md",
+  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
+  md: "h-9 px-3.5 text-sm gap-2 rounded-lg",
+  lg: "h-10 px-4 text-sm gap-2 rounded-lg",
+  icon: "size-9 p-0 rounded-lg",
+  iconSm: "size-8 p-0 rounded-lg",
+};
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -62,23 +68,24 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const isDisabled = disabled || isLoading;
 
     return (
-      <LGButton
+      <button
         ref={ref}
         type={type}
         disabled={isDisabled}
-        variant={VARIANT_MAP[variant]}
-        size={SIZE_MAP[size]}
         className={cn(
+          "inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap font-medium transition-colors duration-150",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+          "disabled:pointer-events-none disabled:opacity-50",
+          VARIANT_CLASSES[variant],
+          SIZE_CLASSES[size],
           fullWidth && "w-full",
-          variant === "danger" &&
-            "bg-danger/12 text-danger-text hover:bg-danger/20",
           className,
         )}
         {...props}
       >
         {isLoading ? (
           <>
-            <Icons.Refresh size={16} className="animate-spin" />
+            <Icons.Refresh size={size === "xs" ? 13 : 15} className="animate-spin" />
             {loadingText ? <span>{loadingText}</span> : children}
           </>
         ) : (
@@ -88,7 +95,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             {rightIcon && <span className="inline-flex shrink-0">{rightIcon}</span>}
           </>
         )}
-      </LGButton>
+      </button>
     );
   },
 );

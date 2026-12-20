@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { Icons, SearchField, UICard, UISectionHeader } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { useLeave } from "../hooks/useLeave";
 import { LeaveFormModal } from "../components/LeaveFormModal";
 import { useAuth } from "@features/auth";
@@ -11,10 +11,13 @@ import {
   Avatar,
   Badge,
   Button,
+  Card,
   ConfirmModal,
   EmptyState,
   ErrorState,
   LoadingState,
+  SearchInput,
+  SectionHeader,
   Tabs,
   type BadgeVariant,
   type TabItem,
@@ -68,34 +71,36 @@ const LeaveItem: React.FC<{
   const displayName = leave.user_display_name || `Thành viên #${leave.userId}`;
 
   return (
-    <article className="flex flex-col justify-between gap-4 p-card-ui transition-colors duration-fast hover:bg-ink/[0.025] md:flex-row md:items-center">
+    <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-surface-subtle md:flex-row md:items-center md:px-5">
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge variant={STATUS_VARIANTS[leave.status] ?? "info"} dot>
             {STATUS_LABELS[leave.status]}
           </Badge>
-          <span className="inline-flex items-center gap-1 text-ui-caption tabular-nums text-ink-2">
-            <Icons.Clock size={12} />
+          <span className="inline-flex items-center gap-1 text-xs tabular-nums text-ink-2">
+            <Icons.Clock size={12} className="text-ink-3" />
             {formatSafe(leave.created_at, true)}
           </span>
         </div>
 
-        <h3 className="break-words text-ui-headline text-ink">{leave.reason}</h3>
+        <h3 className="break-words text-sm font-semibold text-ink">
+          {leave.reason}
+        </h3>
 
-        <div className="flex flex-wrap items-center gap-3 text-ui-caption text-ink-2">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-2">
           <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Icons.Calendar size={14} />
+            <Icons.Calendar size={13} className="text-ink-3" />
             <span>
               {formatSafe(leave.from)} → {formatSafe(leave.to)}
             </span>
           </span>
 
           {leave.proof_url && (
-            <a // lg-audit-ignore: external proof URL
+            <a
               href={leave.proof_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline"
+              className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
             >
               <Icons.ArrowUpRight size={13} />
               <span>Xem minh chứng</span>
@@ -104,42 +109,38 @@ const LeaveItem: React.FC<{
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-hairline pt-3 md:min-w-44 md:flex-col md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-5">
-        <div className="flex min-w-0 items-center gap-2.5 md:flex-row-reverse">
+      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-border pt-3 md:min-w-48 md:flex-col md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-5">
+        <div className="flex min-w-0 items-center gap-2 md:flex-row-reverse">
           <Avatar
             name={displayName}
             size="sm"
             src={leave.user_avatar_url ?? undefined}
           />
-          <span className="max-w-36 truncate text-ui-callout text-ink">
+          <span className="max-w-36 truncate text-xs font-medium text-ink">
             {displayName}
           </span>
         </div>
 
         {(canManage || canCancel) && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             {canManage && (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="xs"
                   disabled={isBusy}
                   onClick={() => onAction(leave.id, "reject")}
-                  aria-label={`Từ chối đơn của ${displayName}`}
-                  title="Từ chối"
-                  className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
                 >
-                  <Icons.X size={18} />
-                </button>
-                <button
-                  type="button"
+                  Từ chối
+                </Button>
+                <Button
+                  variant="primary"
+                  size="xs"
                   disabled={isBusy}
                   onClick={() => onAction(leave.id, "approve")}
-                  aria-label={`Phê duyệt đơn của ${displayName}`}
-                  title="Phê duyệt"
-                  className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
                 >
-                  <Icons.Check size={18} />
-                </button>
+                  Duyệt
+                </Button>
               </>
             )}
             {canCancel && (
@@ -148,7 +149,7 @@ const LeaveItem: React.FC<{
                 size="xs"
                 disabled={isBusy}
                 onClick={() => onAction(leave.id, "cancel")}
-                leftIcon={<Icons.ArrowUturnLeft size={13} />}
+                leftIcon={<Icons.ArrowUturnLeft size={12} />}
               >
                 Hủy đơn
               </Button>
@@ -227,15 +228,15 @@ export const LeavePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <UISectionHeader
+      <SectionHeader
         title="Nghỉ phép"
-        description="Quản lý và theo dõi các đơn xin nghỉ phép trong lớp học."
+        description="Quản lý và theo dõi các đơn xin nghỉ phép đồng bộ với điểm danh."
         action={
           <Button
             variant="primary"
-            size="md"
+            size="sm"
             onClick={() => setIsModalOpen(true)}
-            leftIcon={<Icons.Document size={16} />}
+            leftIcon={<Icons.Plus size={15} />}
           >
             Tạo đơn xin nghỉ
           </Button>
@@ -244,29 +245,30 @@ export const LeavePage: React.FC = () => {
 
       {error && <ErrorState message={error} onRetry={fetchLeaves} />}
 
-      <UICard padded={false} className="overflow-hidden">
-        <div className="flex flex-col justify-between gap-3 border-b border-hairline p-4 lg:flex-row lg:items-center">
-          <Tabs
-            items={tabs}
-            value={activeTab}
-            onChange={setActiveTab}
-            ariaLabel="Lọc trạng thái đơn xin nghỉ"
+      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+        <Tabs
+          items={tabs}
+          value={activeTab}
+          onChange={setActiveTab}
+          variant="underline"
+          ariaLabel="Lọc trạng thái đơn xin nghỉ"
+        />
+
+        <div className="w-full lg:w-72">
+          <SearchInput
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Tìm theo lý do hoặc tên…"
           />
-
-          <div className="w-full lg:w-72">
-            <SearchField
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder="Tìm theo lý do hoặc tên…"
-            />
-          </div>
         </div>
+      </div>
 
+      <Card className="overflow-hidden">
         {isLoading && leaves.length === 0 ? (
           <LoadingState size="lg" label="Đang tải danh sách đơn…" />
         ) : filteredLeaves.length === 0 ? (
           <EmptyState
-            icon={<Icons.Inbox size={22} />}
+            icon={<Icons.Inbox size={20} />}
             title="Không tìm thấy đơn nào"
             description="Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm."
             action={
@@ -282,7 +284,7 @@ export const LeavePage: React.FC = () => {
             }
           />
         ) : (
-          <div className="divide-y divide-hairline">
+          <div className="divide-y divide-border">
             {filteredLeaves.map((leave) => (
               <LeaveItem
                 key={leave.id}
@@ -295,7 +297,7 @@ export const LeavePage: React.FC = () => {
             ))}
           </div>
         )}
-      </UICard>
+      </Card>
 
       <LeaveFormModal
         isOpen={isModalOpen}

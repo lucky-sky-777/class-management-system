@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { UICard, UISectionHeader } from "@/components/lg";
 import { useMembers } from "@features/member/hooks/useMembers";
 import { useAuth } from "@features/auth";
 import { memberAPI } from "@features/member/api";
@@ -10,13 +9,20 @@ import { useToastStore } from "@app/store";
 import { ToastType, PermissionCode } from "@shared/domain/enums";
 import { MemberPermissionsModal } from "@features/member/components/MemberPermissionsModal";
 import { useFriendBatchStatus } from "@features/friend";
+import { Icons } from "@shared/components/icons";
 import {
-  Badge,
-  Button,
+  Card,
   ConfirmModal,
+  EmptyState,
   ErrorState,
   LoadingState,
+  SearchInput,
+  SectionHeader,
+  Tabs,
+  type TabItem,
 } from "@shared/components/ui";
+
+type MemberTabKey = "ALL" | "ADMIN" | "MEMBER" | "PENDING";
 
 const isAdminOrHasPermissions = (m: Member) => {
   if (m.role === "CLASS_ADMIN" || m.role === "OWNER") return true;
@@ -26,7 +32,9 @@ const isAdminOrHasPermissions = (m: Member) => {
 export const MemberPage = () => {
   const { classId } = useParams<{ classId: string }>();
   const { user } = useAuth();
-  const [showPending, setShowPending] = useState(false);
+  const [activeTab, setActiveTab] = useState<MemberTabKey>("ALL");
+  const [searchTerm, setSearchTerm] = useState("");
+
   const { classInfo, members, isLoading, myRole, refresh } = useMembers(
     classId!,
     user?.id,
@@ -117,28 +125,49 @@ export const MemberPage = () => {
   const { statusMap: friendStatusMap, updateStatusLocal: updateFriendStatusLocal } =
     useFriendBatchStatus(activeMemberIds);
 
-  const ownerMembers = useMemo(
-    () => activeMembers.filter((m) => m.role === "OWNER"),
-    [activeMembers],
+  const query = searchTerm.trim().toLowerCase();
+  const matchesQuery = (m: Member) => {
+    if (!query) return true;
+    return (
+      (m.displayName || "").toLowerCase().includes(query) ||
+      (m.username || "").toLowerCase().includes(query)
+    );
+  };
+
+  const ownerMembers = activeMembers.filter(
+    (m) => m.role === "OWNER" && matchesQuery(m),
   );
-  const adminMembers = useMemo(
-    () =>
-      activeMembers.filter(
-        (m) => m.role !== "OWNER" && isAdminOrHasPermissions(m),
-      ),
-    [activeMembers],
+  const adminMembers = activeMembers.filter(
+    (m) => m.role !== "OWNER" && isAdminOrHasPermissions(m) && matchesQuery(m),
   );
-  const regularMembers = useMemo(
-    () =>
-      activeMembers.filter(
-        (m) => m.role !== "OWNER" && !isAdminOrHasPermissions(m),
-      ),
-    [activeMembers],
+  const regularMembers = activeMembers.filter(
+    (m) => m.role !== "OWNER" && !isAdminOrHasPermissions(m) && matchesQuery(m),
   );
-  const pendingMembers = useMemo(
-    () => members.filter((m) => m.role === "PENDING"),
-    [members],
+  const pendingMembers = members.filter(
+    (m) => m.role === "PENDING" && matchesQuery(m),
   );
+  const totalPending = members.filter((m) => m.role === "PENDING").length;
+
+  const isPrivateClass =
+    classInfo?.type === "PRIVATE" || classInfo?.privacy === "PRIVATE";
+  const canApproveRequests = myRole === "OWNER" || myRole === "CLASS_ADMIN";
+
+  const tabs: TabItem<MemberTabKey>[] = [
+    { id: "ALL", label: "Tất cả", count: activeMembers.length },
+    {
+      id: "ADMIN",
+      label: "Quản trị",
+      count: activeMembers.filter((m) => isAdminOrHasPermissions(m)).length,
+    },
+    {
+      id: "MEMBER",
+      label: "Thành viên",
+      count: activeMembers.filter((m) => !isAdminOrHasPermissions(m)).length,
+    },
+    ...(canApproveRequests && isPrivateClass
+      ? [{ id: "PENDING" as const, label: "Chờ duyệt", count: totalPending }]
+      : []),
+  ];
 
   if (isLoading) {
     return <LoadingState size="lg" label="Đang tải danh sách thành viên…" />;
@@ -156,95 +185,110 @@ export const MemberPage = () => {
     );
   }
 
-  const isPrivateClass =
-    classInfo.type === "PRIVATE" || classInfo.privacy === "PRIVATE";
-  const canApproveRequests = myRole === "OWNER" || myRole === "CLASS_ADMIN";
+  const hasAnyVisible =
+    activeTab === "PENDING"
+      ? pendingMembers.length > 0
+      : activeTab === "ADMIN"
+        ? ownerMembers.length + adminMembers.length > 0
+        : activeTab === "MEMBER"
+          ? regularMembers.length > 0
+          : ownerMembers.length + adminMembers.length + regularMembers.length > 0;
 
   return (
     <div className="space-y-6">
-      <UISectionHeader
+      <SectionHeader
         title="Thành viên lớp học"
         description={
           <>
-            Lớp <strong className="font-medium text-ink">{classInfo.name}</strong> · Mã lớp{" "}
-            <span className="font-mono tabular-nums text-ink">{classInfo.code}</span>
+            Quản lý vai trò, quyền hạn và yêu cầu tham gia lớp{" "}
+            <strong className="font-semibold text-ink">{classInfo.name}</strong>.
           </>
         }
         action={
-          <span className="shrink-0 text-ui-subhead tabular-nums text-ink-2">
+          <span className="text-xs font-medium tabular-nums text-ink-2">
             {activeMembers.length} thành viên
           </span>
         }
       />
 
-      {canApproveRequests && isPrivateClass && (
-        <UICard className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-ui-headline text-ink">
-                Yêu cầu tham gia chờ duyệt
-              </h2>
-              <Badge variant="warning" dot>
-                {pendingMembers.length} chờ duyệt
-              </Badge>
-            </div>
-            <p className="text-ui-callout text-ink-2">
-              Có {pendingMembers.length} thành viên đang chờ bạn phê duyệt.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowPending((prev) => !prev)}
-            className="w-full sm:w-auto"
-          >
-            {showPending ? "Ẩn danh sách" : "Xem yêu cầu"}
-          </Button>
-        </UICard>
-      )}
-
-      {showPending && (
-        <GroupSection
-          title="Đang chờ duyệt"
-          data={pendingMembers}
-          myRole={myRole}
-          isPendingSection={true}
-          onRefresh={refresh}
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <Tabs
+          items={tabs}
+          value={activeTab}
+          onChange={setActiveTab}
+          variant="underline"
+          ariaLabel="Lọc danh sách thành viên"
         />
+
+        <div className="w-full md:w-72">
+          <SearchInput
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Tìm theo tên hoặc @username…"
+          />
+        </div>
+      </div>
+
+      {!hasAnyVisible && query ? (
+        <Card>
+          <EmptyState
+            icon={<Icons.Search size={20} />}
+            title="Không tìm thấy thành viên"
+            description={`Không có thành viên nào khớp với “${searchTerm.trim()}”.`}
+          />
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {activeTab === "PENDING" && canApproveRequests && isPrivateClass && (
+            <GroupSection
+              title="Yêu cầu tham gia chờ duyệt"
+              data={pendingMembers}
+              myRole={myRole}
+              isPendingSection={true}
+              onRefresh={refresh}
+            />
+          )}
+
+          {(activeTab === "ALL" || activeTab === "ADMIN") && (
+            <>
+              <GroupSection
+                title="Chủ sở hữu"
+                data={ownerMembers}
+                myRole={myRole}
+                onKick={handleKick}
+                onManagePermissions={handleManagePermissionsClick}
+                onRefresh={refresh}
+                friendStatusMap={friendStatusMap}
+                onFriendStatusChange={updateFriendStatusLocal}
+              />
+
+              <GroupSection
+                title="Quản trị viên"
+                data={adminMembers}
+                myRole={myRole}
+                onKick={handleKick}
+                onManagePermissions={handleManagePermissionsClick}
+                onRefresh={refresh}
+                friendStatusMap={friendStatusMap}
+                onFriendStatusChange={updateFriendStatusLocal}
+              />
+            </>
+          )}
+
+          {(activeTab === "ALL" || activeTab === "MEMBER") && (
+            <GroupSection
+              title="Thành viên"
+              data={regularMembers}
+              myRole={myRole}
+              onKick={handleKick}
+              onManagePermissions={handleManagePermissionsClick}
+              onRefresh={refresh}
+              friendStatusMap={friendStatusMap}
+              onFriendStatusChange={updateFriendStatusLocal}
+            />
+          )}
+        </div>
       )}
-
-      <GroupSection
-        title="Chủ sở hữu"
-        data={ownerMembers}
-        myRole={myRole}
-        onKick={handleKick}
-        onManagePermissions={handleManagePermissionsClick}
-        onRefresh={refresh}
-        friendStatusMap={friendStatusMap}
-        onFriendStatusChange={updateFriendStatusLocal}
-      />
-
-      <GroupSection
-        title="Quản trị viên"
-        data={adminMembers}
-        myRole={myRole}
-        onKick={handleKick}
-        onManagePermissions={handleManagePermissionsClick}
-        onRefresh={refresh}
-        friendStatusMap={friendStatusMap}
-        onFriendStatusChange={updateFriendStatusLocal}
-      />
-
-      <GroupSection
-        title="Thành viên"
-        data={regularMembers}
-        myRole={myRole}
-        onKick={handleKick}
-        onManagePermissions={handleManagePermissionsClick}
-        onRefresh={refresh}
-        friendStatusMap={friendStatusMap}
-        onFriendStatusChange={updateFriendStatusLocal}
-      />
 
       <MemberPermissionsModal
         isOpen={isPermissionsModalOpen}
@@ -266,7 +310,7 @@ export const MemberPage = () => {
         description={
           <>
             Bạn có chắc chắn muốn mời{" "}
-            <strong className="font-medium text-ink">{confirmDelete.name}</strong> ra
+            <strong className="font-semibold text-ink">{confirmDelete.name}</strong> ra
             khỏi lớp học không? Hành động này không thể hoàn tác.
           </>
         }

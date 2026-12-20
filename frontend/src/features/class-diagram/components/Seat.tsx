@@ -35,13 +35,13 @@ const SeatBase = ({
       aria-label={ariaLabel}
       aria-pressed={Boolean(isSelected)}
       className={cn(
-        "lg-press relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-ui-control p-1 md:h-24 md:w-20",
+        "relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-lg p-1 transition-all md:h-24 md:w-20",
         isTeacherView && "rotate-180",
         isSelected
-          ? "z-raised scale-105 bg-accent/10 ring-2 ring-accent-strong"
+          ? "z-10 scale-105 border-2 border-accent bg-accent-soft shadow-sm"
           : student
-            ? "bg-surface shadow-hairline hover:ring-1 hover:ring-accent-strong"
-            : "border border-dashed border-hairline-strong bg-surface-2 hover:bg-surface-3",
+            ? "border border-border bg-surface shadow-xs hover:border-accent"
+            : "border border-dashed border-border-strong bg-surface-subtle hover:bg-surface-hover",
       )}
     >
       {student ? (
@@ -49,8 +49,8 @@ const SeatBase = ({
           <span
             aria-hidden="true"
             className={cn(
-              "absolute top-1.5 right-1.5 z-raised size-2 rounded-pill ring-1 ring-surface",
-              statusInfo?.color ?? "bg-ink-4",
+              "absolute top-1.5 right-1.5 z-10 size-2 rounded-full ring-1 ring-surface",
+              statusInfo?.color ?? "bg-ink-3",
             )}
           />
           <Avatar
@@ -59,12 +59,12 @@ const SeatBase = ({
             size="sm"
             className="mb-1"
           />
-          <span className="line-clamp-2 w-full break-words px-0.5 text-center text-ui-caption leading-tight text-ink">
+          <span className="line-clamp-2 w-full break-words px-0.5 text-center text-[11px] font-medium leading-tight text-ink">
             {student.name}
           </span>
         </>
       ) : (
-        <span className="text-ui-title-2 text-ink-3" aria-hidden="true">
+        <span className="text-lg font-medium text-ink-3" aria-hidden="true">
           +
         </span>
       )}

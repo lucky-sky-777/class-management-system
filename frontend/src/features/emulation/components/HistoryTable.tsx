@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { Icons, UICard, UICardHeader } from "@/components/lg";
-import { Avatar, Button } from "@shared/components/ui";
+import { Icons } from "@shared/components/icons";
+import { Avatar, Button, Card, CardHeader } from "@shared/components/ui";
 import type { CompetitionHistory } from "@features/emulation/types";
 
 interface EmulationHistoryProps {
@@ -24,33 +24,34 @@ export const HistoryTable = ({
   const label = selectedTeamName || `Tổ ${selectedTeam}`;
 
   return (
-    <UICard padded={false} className="overflow-hidden">
-      <div className="border-b border-hairline px-card-ui pt-4">
-        <UICardHeader
-          title={`Lịch sử thi đua — ${label}`}
-          caption={`${filteredHistory.length} ghi nhận`}
-          className="mb-3"
-          action={
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!selectedTeam}
-              onClick={onOpenPointModal}
-              leftIcon={<Icons.Plus size={15} />}
-            >
-              Ghi điểm
-            </Button>
-          }
-        />
-      </div>
+    <Card className="overflow-hidden">
+      <CardHeader className="items-center py-3.5">
+        <div>
+          <h2 className="text-sm font-semibold text-ink">
+            Lịch sử thi đua — {label}
+          </h2>
+          <p className="mt-0.5 text-xs tabular-nums text-ink-2">
+            {filteredHistory.length} ghi nhận
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={!selectedTeam}
+          onClick={onOpenPointModal}
+          leftIcon={<Icons.Plus size={15} />}
+        >
+          Ghi điểm
+        </Button>
+      </CardHeader>
 
-      <div className="lg-table__scroll custom-scrollbar md:max-h-96 md:overflow-y-auto">
+      <div className="ws-table-wrap custom-scrollbar md:max-h-96 md:overflow-y-auto">
         {filteredHistory.length === 0 ? (
-          <div className="py-16 text-center text-ui-callout text-ink-2">
+          <div className="py-16 text-center text-sm text-ink-2">
             Chưa có lịch sử ghi điểm nào cho {label}.
           </div>
         ) : (
-          <table className="lg-table">
+          <table className="ws-table">
             <thead>
               <tr>
                 <th scope="col" className="w-36">
@@ -68,15 +69,13 @@ export const HistoryTable = ({
             <tbody>
               {filteredHistory.map((log) => (
                 <tr key={log.id}>
-                  <td className="font-mono text-ui-caption tabular-nums text-ink-2">
+                  <td className="font-mono text-xs tabular-nums text-ink-2 whitespace-nowrap">
                     {log.date}
                   </td>
-                  <td className="whitespace-normal text-ui-body text-ink">
-                    {log.content}
-                  </td>
+                  <td className="text-ink">{log.content}</td>
                   <td
                     data-align="end"
-                    className={`tabular-nums text-ui-headline ${
+                    className={`font-semibold tabular-nums whitespace-nowrap ${
                       log.points >= 0 ? "text-success-text" : "text-danger-text"
                     }`}
                   >
@@ -89,7 +88,7 @@ export const HistoryTable = ({
                         name={log.actor || "?"}
                         size="xs"
                       />
-                      <span className="truncate text-ui-callout text-ink-2">
+                      <span className="truncate text-xs text-ink-2">
                         {log.actor}
                       </span>
                     </div>
@@ -100,6 +99,6 @@ export const HistoryTable = ({
           </table>
         )}
       </div>
-    </UICard>
+    </Card>
   );
 };

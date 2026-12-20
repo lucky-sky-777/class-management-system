@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { Checkbox, Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import type {
   Member,
@@ -8,7 +8,7 @@ import type {
   ClassRoleOrPermission,
 } from "@features/member/types";
 import { PermissionCode } from "@shared/domain/enums";
-import { Badge, Button, LoadingState, Modal } from "@shared/components/ui";
+import { Badge, Button, Checkbox, LoadingState, Modal } from "@shared/components/ui";
 import { memberAPI } from "@features/member/api";
 
 interface MemberPermissionsModalProps {
@@ -128,7 +128,7 @@ const MemberPermissionsModalContent: React.FC<
       subtitle={
         <>
           Thiết lập vai trò và quyền hạn cho{" "}
-          <strong className="font-medium text-ink">{member.displayName}</strong>.
+          <strong className="font-semibold text-ink">{member.displayName}</strong>.
         </>
       }
       footer={
@@ -154,23 +154,31 @@ const MemberPermissionsModalContent: React.FC<
         className="space-y-6"
       >
         <fieldset className="space-y-2">
-          <legend className="text-ui-subhead text-ink-2">Vai trò trong lớp</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <legend className="text-[13px] font-medium text-ink">
+            Vai trò trong lớp
+          </legend>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               type="button"
               aria-pressed={selectedRole === "CLASS_MEMBER"}
               onClick={() => handleRoleChange("CLASS_MEMBER")}
               className={cn(
-                "lg-press flex items-start gap-3 rounded-ui-card p-3.5 text-left transition-shadow duration-fast",
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
                 selectedRole === "CLASS_MEMBER"
-                  ? "bg-accent/8 ring-1 ring-accent-strong"
-                  : "border border-hairline-strong bg-surface hover:bg-ink/[0.025]",
+                  ? "border-accent bg-accent-soft/60"
+                  : "border-border bg-surface hover:bg-surface-subtle",
               )}
             >
-              <Icons.Users size={18} className="mt-0.5 shrink-0 text-ink-2" />
+              <Icons.Users
+                size={18}
+                className={cn(
+                  "mt-0.5 shrink-0",
+                  selectedRole === "CLASS_MEMBER" ? "text-accent-text" : "text-ink-3",
+                )}
+              />
               <div className="min-w-0">
-                <div className="text-ui-headline text-ink">Quyền giới hạn</div>
-                <p className="mt-0.5 text-ui-caption text-ink-2">
+                <div className="text-sm font-semibold text-ink">Quyền giới hạn</div>
+                <p className="mt-0.5 text-xs text-ink-2">
                   Chỉ thao tác trong các quyền được cấp.
                 </p>
               </div>
@@ -181,16 +189,22 @@ const MemberPermissionsModalContent: React.FC<
               aria-pressed={selectedRole === "CLASS_ADMIN"}
               onClick={() => handleRoleChange("CLASS_ADMIN")}
               className={cn(
-                "lg-press flex items-start gap-3 rounded-ui-card p-3.5 text-left transition-shadow duration-fast",
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
                 selectedRole === "CLASS_ADMIN"
-                  ? "bg-accent/8 ring-1 ring-accent-strong"
-                  : "border border-hairline-strong bg-surface hover:bg-ink/[0.025]",
+                  ? "border-accent bg-accent-soft/60"
+                  : "border-border bg-surface hover:bg-surface-subtle",
               )}
             >
-              <Icons.Shield size={18} className="mt-0.5 shrink-0 text-ink-2" />
+              <Icons.Shield
+                size={18}
+                className={cn(
+                  "mt-0.5 shrink-0",
+                  selectedRole === "CLASS_ADMIN" ? "text-accent-text" : "text-ink-3",
+                )}
+              />
               <div className="min-w-0">
-                <div className="text-ui-headline text-ink">Quyền quản trị</div>
-                <p className="mt-0.5 text-ui-caption text-ink-2">
+                <div className="text-sm font-semibold text-ink">Quyền quản trị</div>
+                <p className="mt-0.5 text-xs text-ink-2">
                   Toàn quyền quản lý thành viên và tài liệu.
                 </p>
               </div>
@@ -200,7 +214,7 @@ const MemberPermissionsModalContent: React.FC<
 
         <fieldset className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <legend className="text-ui-subhead text-ink-2">
+            <legend className="text-[13px] font-medium text-ink">
               Cấp quyền chi tiết
             </legend>
             {selectedRole === "CLASS_ADMIN" && (
@@ -211,11 +225,11 @@ const MemberPermissionsModalContent: React.FC<
           {isLoadingPermissions ? (
             <LoadingState size="sm" label="Đang tải danh sách quyền…" />
           ) : availablePermissions.length === 0 ? (
-            <p className="rounded-ui-card bg-surface-2 py-4 text-center text-ui-callout text-ink-2">
+            <p className="rounded-xl border border-border bg-surface-subtle py-4 text-center text-sm text-ink-2">
               Không có dữ liệu quyền.
             </p>
           ) : (
-            <div className="divide-y divide-hairline rounded-ui-card bg-surface shadow-hairline">
+            <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
               {availablePermissions.map((permission) => {
                 const isDisabled = selectedRole === "CLASS_ADMIN";
                 const isChecked =
@@ -227,17 +241,17 @@ const MemberPermissionsModalContent: React.FC<
                   PERMISSION_DESCRIPTIONS[permission.code] || "Quyền hệ thống.";
 
                 return (
-                  <div key={permission.code} className="px-3.5 py-3">
+                  <div key={permission.code} className="px-4 py-3">
                     <Checkbox
                       checked={isChecked}
                       disabled={isDisabled}
                       onChange={() => handlePermissionToggle(permission.code)}
                       label={
                         <span>
-                          <span className="block text-ui-headline text-ink">
+                          <span className="block text-sm font-medium text-ink">
                             {permission.label}
                           </span>
-                          <span className="block text-ui-caption text-ink-2">
+                          <span className="block text-xs text-ink-2">
                             {description}
                           </span>
                         </span>

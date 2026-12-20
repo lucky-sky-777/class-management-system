@@ -1,10 +1,5 @@
 import React from "react";
-import {
-  EmptyState as LGEmptyState,
-  Icons,
-  Skeleton as LGSkeleton,
-  UICard,
-} from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 
@@ -23,13 +18,21 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
   className = "",
 }) => (
-  <LGEmptyState
-    icon={icon ?? <Icons.Inbox size={22} />}
-    title={title}
-    body={description}
-    action={action}
-    className={className}
-  />
+  <div
+    className={cn(
+      "flex flex-col items-center justify-center px-6 py-12 text-center",
+      className,
+    )}
+  >
+    <div className="mb-3 grid size-11 place-items-center rounded-xl border border-border bg-surface-subtle text-ink-2">
+      {icon ?? <Icons.Inbox size={20} />}
+    </div>
+    <h3 className="text-sm font-semibold text-ink">{title}</h3>
+    {description && (
+      <p className="mt-1 max-w-sm text-sm text-ink-2">{description}</p>
+    )}
+    {action && <div className="mt-4">{action}</div>}
+  </div>
 );
 
 export interface ErrorStateProps {
@@ -47,39 +50,32 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   retryLabel = "Thử lại",
   className = "",
 }) => (
-  <UICard
-    as="div"
+  <div
+    role="alert"
     className={cn(
-      "grid justify-items-center gap-2 py-10 text-center",
+      "flex flex-col items-center justify-center rounded-xl border border-border bg-surface px-6 py-10 text-center shadow-xs",
       className,
     )}
   >
-    <div
-      role="alert"
-      className="grid grid-cols-1 justify-items-center gap-2"
-    >
-      <div className="mb-1 grid size-11 place-items-center rounded-pill bg-danger/12 text-danger-text">
-        <Icons.AlertCircle size={22} />
-      </div>
-      <h3 className="text-ui-title-3 text-ink">{title}</h3>
-      {message && (
-        <p className="max-w-md break-words text-ui-callout text-ink-2">
-          {message}
-        </p>
-      )}
-      {onRetry && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onRetry}
-          leftIcon={<Icons.Refresh size={16} />}
-          className="mt-2"
-        >
-          {retryLabel}
-        </Button>
-      )}
+    <div className="mb-3 grid size-11 place-items-center rounded-xl bg-danger-soft text-danger-text">
+      <Icons.AlertCircle size={22} />
     </div>
-  </UICard>
+    <h3 className="text-sm font-semibold text-ink">{title}</h3>
+    {message && (
+      <p className="mt-1 max-w-md break-words text-sm text-ink-2">{message}</p>
+    )}
+    {onRetry && (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRetry}
+        leftIcon={<Icons.Refresh size={15} />}
+        className="mt-4"
+      >
+        {retryLabel}
+      </Button>
+    )}
+  </div>
 );
 
 export interface LoadingStateProps {
@@ -93,23 +89,23 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   className = "",
   size = "md",
 }) => {
-  const padClass = size === "sm" ? "py-6" : size === "lg" ? "py-24" : "py-14";
+  const padClass = size === "sm" ? "py-6" : size === "lg" ? "py-20" : "py-12";
   return (
     <div
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 text-ink-2",
+        "flex flex-col items-center justify-center gap-2.5 text-ink-2",
         padClass,
         className,
       )}
     >
-      <Icons.Refresh size={20} className="animate-spin text-ink-2" />
-      <span className="text-ui-callout">{label}</span>
+      <Icons.Refresh size={20} className="animate-spin text-accent-text" />
+      <span className="text-sm">{label}</span>
     </div>
   );
 };
 
 export const Skeleton: React.FC<{ className?: string }> = ({
   className = "h-4 w-full",
-}) => <LGSkeleton className={className} />;
+}) => <div aria-hidden="true" className={cn("ws-skeleton", className)} />;

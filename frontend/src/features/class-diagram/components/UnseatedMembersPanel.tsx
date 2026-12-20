@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Icons, SmartLink, UICard } from "@/components/lg";
+import { Link } from "react-router-dom";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
-import { Button, ConfirmModal } from "@shared/components/ui";
+import { Button, Card, ConfirmModal } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface UnseatedMembersPanelProps {
@@ -47,18 +48,18 @@ export const UnseatedMembersPanel = ({
   };
 
   return (
-    <UICard as="div" className="space-y-3">
+    <Card as="div" padded className="space-y-3">
       <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <h2 className="text-ui-headline text-ink">Danh sách xếp chỗ</h2>
-          <p className="mt-0.5 text-ui-caption text-ink-2">
+          <h2 className="text-sm font-semibold text-ink">Danh sách xếp chỗ</h2>
+          <p className="mt-0.5 text-xs text-ink-2">
             Cần phân tổ trước khi xếp chỗ.{" "}
-            <SmartLink
-              href={`/class/${classId}/emulation`}
-              className="font-medium text-accent-strong hover:underline"
+            <Link
+              to={`/class/${classId}/emulation`}
+              className="font-medium text-accent-text hover:underline"
             >
               Phân tổ tại đây
-            </SmartLink>
+            </Link>
           </p>
         </div>
 
@@ -74,7 +75,7 @@ export const UnseatedMembersPanel = ({
       </div>
 
       {unseatedMembers.length === 0 ? (
-        <p className="py-1 text-ui-caption text-ink-2">
+        <p className="py-1 text-xs text-ink-2">
           Tất cả thành viên đã được xếp chỗ.
         </p>
       ) : (
@@ -89,12 +90,12 @@ export const UnseatedMembersPanel = ({
                 aria-pressed={isSelected}
                 onClick={() => onSelectStudent(m.id)}
                 className={cn(
-                  "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
+                  "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                   isSelected
-                    ? "bg-accent-fill text-accent-ink"
+                    ? "border-accent bg-accent text-accent-ink"
                     : isAssigned
-                      ? "bg-surface-2 text-ink-3"
-                      : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                      ? "border-border bg-surface-subtle text-ink-3"
+                      : "border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-subtle",
                 )}
               >
                 {m.name} {isAssigned ? "✓" : ""}
@@ -114,6 +115,6 @@ export const UnseatedMembersPanel = ({
         description="Vị trí ngồi hiện tại của cả lớp sẽ được sắp xếp lại ngẫu nhiên theo tổ."
         confirmText="Xếp tự động"
       />
-    </UICard>
+    </Card>
   );
 };

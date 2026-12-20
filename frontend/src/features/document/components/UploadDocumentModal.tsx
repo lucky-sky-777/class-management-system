@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { Button, FormField, Modal, Select } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
@@ -162,9 +162,9 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
       subtitle="Hỗ trợ doc, docx, pdf, pptx, txt, png, jpg, webp."
       footer={
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <p className="text-ui-caption tabular-nums text-ink-2">
+          <p className="text-xs tabular-nums text-ink-2">
             Tổng dung lượng:{" "}
-            <strong className="font-medium text-ink">
+            <strong className="font-semibold text-ink">
               {totalSizeMB.toFixed(2)} MB
             </strong>{" "}
             / 500 MB
@@ -195,17 +195,17 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           className={cn(
-            "flex flex-col items-center justify-center rounded-ui-card border border-dashed p-6 text-center transition-colors duration-fast",
+            "flex flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center transition-colors",
             isDragging
-              ? "border-accent-strong bg-accent/8"
-              : "border-hairline-strong bg-surface-2",
+              ? "border-accent bg-accent-soft"
+              : "border-border-strong bg-surface-subtle",
           )}
         >
-          <div className="mb-3 grid size-11 place-items-center rounded-pill bg-surface text-ink-2 shadow-hairline">
+          <div className="mb-3 grid size-11 place-items-center rounded-xl border border-border bg-surface text-ink-2">
             <Icons.Upload size={20} />
           </div>
-          <p className="text-ui-headline text-ink">Kéo thả tệp vào đây</p>
-          <p className="mt-1 mb-3 text-ui-caption text-ink-2">
+          <p className="text-sm font-semibold text-ink">Kéo thả tệp vào đây</p>
+          <p className="mt-1 mb-3 text-xs text-ink-2">
             Tối đa 100 MB/tệp, tổng cộng 500 MB
           </p>
           <Button
@@ -233,15 +233,15 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
               return (
                 <li
                   key={key}
-                  className="flex items-center justify-between gap-3 rounded-ui-control bg-surface-2 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle px-3 py-2"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <Icons.Document size={16} className="shrink-0 text-ink-2" />
+                    <Icons.Document size={16} className="shrink-0 text-ink-3" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-ui-callout text-ink">
+                      <p className="truncate text-xs font-medium text-ink">
                         {file.name}
                       </p>
-                      <p className="text-ui-caption tabular-nums text-ink-2">
+                      <p className="text-[11px] tabular-nums text-ink-2">
                         {(file.size / (1024 * 1024)).toFixed(2)} MB
                       </p>
                     </div>
@@ -252,9 +252,9 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
                     onClick={() => removeFile(key)}
                     disabled={isSubmitting}
                     aria-label={`Xóa tệp ${file.name}`}
-                    className="lg-toolbar__btn lg-hit shrink-0 text-ink-2 hover:text-danger-text disabled:opacity-40"
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:bg-danger-soft hover:text-danger-text disabled:opacity-40"
                   >
-                    <Icons.Trash size={16} />
+                    <Icons.Trash size={15} />
                   </button>
                 </li>
               );

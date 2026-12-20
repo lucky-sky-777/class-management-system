@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { useHome } from "@features/home/hooks/useHome";
 import type { JoinClassResult } from "@features/home/types";
 import { useToastStore } from "@app/store";
@@ -193,7 +193,8 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
                 }}
                 placeholder="VD: AB12CD"
                 hasError={Boolean(error)}
-                className="text-center font-mono text-ui-title-3 tabular-nums"
+                wrapperClassName="h-11"
+                className="text-center font-mono text-base font-semibold tracking-widest tabular-nums"
               />
             )}
           </FormField>
@@ -202,12 +203,12 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       {step === "PENDING" && (
         <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-pill bg-warning/14 text-warning-text">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-warning-soft text-warning-text">
             <Icons.Clock size={20} />
           </div>
-          <p className="text-ui-body text-ink-2">
+          <p className="text-sm leading-relaxed text-ink-2">
             Bạn đã gửi yêu cầu tham gia lớp{" "}
-            <strong className="font-medium text-ink">{foundClass?.name}</strong>.
+            <strong className="font-semibold text-ink">{foundClass?.name}</strong>.
             Vui lòng chờ trưởng nhóm phê duyệt.
           </p>
         </div>
@@ -215,12 +216,12 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       {step === "SUCCESS" && (
         <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-pill bg-success/12 text-success-text">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-success-soft text-success-text">
             <Icons.Success size={20} />
           </div>
-          <p className="text-ui-body text-ink-2">
+          <p className="text-sm leading-relaxed text-ink-2">
             Chào mừng bạn đến với lớp{" "}
-            <strong className="font-medium text-ink">{foundClass?.name}</strong>.
+            <strong className="font-semibold text-ink">{foundClass?.name}</strong>.
           </p>
         </div>
       )}

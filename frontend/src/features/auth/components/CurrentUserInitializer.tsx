@@ -1,15 +1,11 @@
 import { type ReactNode } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 
 interface CurrentUserInitializerProps {
   children: ReactNode;
 }
 
-/**
- * Component để khởi tạo thông tin user hiện tại
- * Lấy dữ liệu từ API /auth/user và lưu vào global store
- */
 export const CurrentUserInitializer = ({
   children,
 }: CurrentUserInitializerProps) => {
@@ -20,14 +16,15 @@ export const CurrentUserInitializer = ({
       <div
         role="status"
         aria-live="polite"
-        data-density="product"
-        className="lg-root fixed inset-0 z-modal flex flex-col items-center justify-center bg-canvas-subtle px-6"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-6"
       >
         <div className="flex flex-col items-center gap-3 text-center">
-          <Icons.AcademicCap size={28} className="text-ink" />
-          <p className="text-ui-headline text-ink">Class Management</p>
-          <div className="flex items-center gap-2 text-ui-caption text-ink-2">
-            <Icons.Refresh size={14} className="animate-spin" />
+          <div className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink shadow-xs">
+            <Icons.AcademicCap size={24} />
+          </div>
+          <p className="text-sm font-semibold text-ink">Class Management</p>
+          <div className="flex items-center gap-2 text-xs text-ink-2">
+            <Icons.Refresh size={14} className="animate-spin text-accent-text" />
             <span>Đang khởi tạo hệ thống…</span>
           </div>
         </div>

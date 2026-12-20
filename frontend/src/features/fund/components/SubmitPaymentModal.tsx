@@ -69,28 +69,28 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
       }
     >
       <form id="submit-payment-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1 rounded-ui-card bg-surface-2 p-3.5">
-          <p className="text-ui-caption text-ink-2">Khoản thu</p>
-          <p className="text-ui-headline text-ink">{fundTitle}</p>
-          <p className="text-ui-title-2 tabular-nums text-ink">
+        <div className="space-y-1 rounded-xl border border-border bg-surface-subtle p-3.5">
+          <p className="text-[11px] font-medium text-ink-3 uppercase">Khoản thu</p>
+          <p className="text-sm font-semibold text-ink">{fundTitle}</p>
+          <p className="text-lg font-semibold tabular-nums text-ink">
             {new Intl.NumberFormat("vi-VN").format(fundAmount)} đ
           </p>
           {fundDescription && (
-            <p className="pt-1 text-ui-caption text-ink-2">{fundDescription}</p>
+            <p className="pt-0.5 text-xs text-ink-2">{fundDescription}</p>
           )}
         </div>
 
         {qrCodeUrl && (
-          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-ui-card bg-surface-2 p-4">
-            <p className="text-ui-subhead text-ink-2">Quét mã để thanh toán</p>
-            <div className="rounded-ui-control bg-white p-2.5 shadow-elev-1"> {/* lg-audit-ignore: QR code requires white quiet zone */}
+          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-xl border border-border bg-surface-subtle p-4">
+            <p className="text-xs font-medium text-ink-2">Quét mã để thanh toán</p>
+            <div className="rounded-lg border border-border bg-white p-2.5 shadow-xs">
               <img
                 src={qrCodeUrl}
                 alt="Mã QR thanh toán"
                 className="size-44 object-contain"
               />
             </div>
-            <p className="max-w-60 text-center text-ui-caption text-ink-2">
+            <p className="max-w-60 text-center text-xs text-ink-2">
               Vui lòng kiểm tra kỹ số tiền và nội dung trước khi chuyển khoản.
             </p>
           </div>

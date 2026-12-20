@@ -16,9 +16,9 @@ const GroupBase = ({
   selectedStudentId,
 }: GroupProps) => {
   return (
-    <div className="flex w-fit flex-col items-center gap-3 rounded-ui-card bg-surface-2 p-3 shadow-hairline">
+    <div className="flex w-fit flex-col items-center gap-3 rounded-xl border border-border bg-surface-subtle p-3">
       <div
-        className={`rounded-pill bg-surface px-3.5 py-1 text-ui-caption text-ink shadow-hairline ${
+        className={`rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-semibold text-ink shadow-xs ${
           isTeacherView ? "rotate-180" : ""
         }`}
       >
@@ -29,7 +29,7 @@ const GroupBase = ({
         {groupData.desks.map((desk) => (
           <div
             key={`desk-${desk.deskId}`}
-            className="grid grid-cols-4 gap-2 rounded-ui-control bg-surface-3 p-1.5"
+            className="grid grid-cols-4 gap-2 rounded-lg border border-border bg-surface-hover/70 p-1.5"
           >
             {desk.positions.map((pos) => (
               <Seat

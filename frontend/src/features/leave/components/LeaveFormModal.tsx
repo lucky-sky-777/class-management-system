@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Icons } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
 import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
 
 interface LeaveFormModalProps {
@@ -95,15 +95,15 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
         {submitError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+            className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
           >
-            <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <Icons.AlertCircle size={15} className="mt-0.5 shrink-0" />
             <span>{submitError}</span>
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-ui-control bg-warning/12 px-3 py-2.5 text-ui-caption text-warning-text">
-          <Icons.Warning size={16} className="mt-0.5 shrink-0" />
+        <div className="flex items-start gap-2 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2.5 text-xs text-warning-text">
+          <Icons.Warning size={15} className="mt-0.5 shrink-0" />
           <p>
             Đơn sau khi được phê duyệt sẽ tự động cập nhật vào điểm danh của lớp. Vui lòng nêu rõ lý do.
           </p>

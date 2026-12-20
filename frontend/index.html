@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F5F5F7" />
+    <meta name="theme-color" content="#F8F9FB" />
     <title>Class Management</title>
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("lg-theme") || localStorage.getItem("theme");
+          var saved = localStorage.getItem("theme") || localStorage.getItem("lg-theme");
           var theme =
             saved === "dark" || saved === "light"
               ? saved
@@ -20,7 +20,7 @@
           root.setAttribute("data-theme", theme);
           root.style.colorScheme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#F5F5F7");
+          if (meta) meta.setAttribute("content", theme === "dark" ? "#0C0E12" : "#F8F9FB");
         } catch (e) {}
       })();
     </script>

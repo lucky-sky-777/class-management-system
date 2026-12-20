@@ -20,17 +20,17 @@ const SIZE_MAP: Record<
   AvatarSize,
   { container: string; text: string; status: string; px: number }
 > = {
-  xs: { container: "size-6", text: "text-ui-caption", status: "size-1.5", px: 24 },
-  sm: { container: "size-8", text: "text-ui-caption", status: "size-2", px: 32 },
-  md: { container: "size-10", text: "text-ui-subhead", status: "size-2.5", px: 40 },
-  lg: { container: "size-12", text: "text-ui-headline", status: "size-3", px: 48 },
-  xl: { container: "size-16", text: "text-ui-title-2", status: "size-3.5", px: 64 },
-  "2xl": { container: "size-20", text: "text-ui-title-1", status: "size-4", px: 80 },
+  xs: { container: "size-6", text: "text-[10px]", status: "size-1.5", px: 24 },
+  sm: { container: "size-8", text: "text-[11px]", status: "size-2", px: 32 },
+  md: { container: "size-10", text: "text-xs", status: "size-2.5", px: 40 },
+  lg: { container: "size-11", text: "text-sm", status: "size-3", px: 44 },
+  xl: { container: "size-14", text: "text-base", status: "size-3.5", px: 56 },
+  "2xl": { container: "size-20", text: "text-xl", status: "size-4", px: 80 },
 };
 
 const SHAPE_MAP: Record<AvatarShape, string> = {
-  circle: "rounded-pill",
-  rounded: "rounded-ui-card",
+  circle: "rounded-full",
+  rounded: "rounded-xl",
 };
 
 const STATUS_COLOR: Record<AvatarStatus, string> = {
@@ -101,7 +101,7 @@ export function Avatar({
       ) : (
         <span
           className={cn(
-            "grid size-full place-items-center bg-surface-3 font-medium leading-none text-ink-2",
+            "grid size-full place-items-center border border-border bg-surface-subtle font-semibold leading-none text-ink-2",
             shapeClass,
             sizes.text,
           )}
@@ -114,7 +114,7 @@ export function Avatar({
       {status && (
         <span
           className={cn(
-            "absolute right-0 bottom-0 rounded-pill ring-2 ring-surface",
+            "absolute right-0 bottom-0 rounded-full ring-2 ring-surface",
             sizes.status,
             STATUS_COLOR[status],
           )}
@@ -139,7 +139,7 @@ export function Avatar({
         aria-label={alt ?? name ?? "Ảnh đại diện"}
         className={cn(
           wrapperClasses,
-          "lg-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+          "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
         )}
       >
         {content}
@@ -176,7 +176,7 @@ export function AvatarGroup({
       {visible.map((av, i) => (
         <div
           key={`${av.name ?? "u"}-${i}`}
-          className="-ml-2 rounded-pill ring-2 ring-surface first:ml-0"
+          className="-ml-2 rounded-full ring-2 ring-surface first:ml-0"
         >
           <Avatar {...av} size={size} shape={shape} />
         </div>
@@ -184,7 +184,7 @@ export function AvatarGroup({
       {overflow > 0 && (
         <div
           className={cn(
-            "-ml-2 flex items-center justify-center rounded-pill bg-surface-2 font-medium tabular-nums text-ink-2 ring-2 ring-surface",
+            "-ml-2 flex items-center justify-center rounded-full border border-border bg-surface-subtle font-medium tabular-nums text-ink-2 ring-2 ring-surface",
             sizes.container,
             sizes.text,
           )}

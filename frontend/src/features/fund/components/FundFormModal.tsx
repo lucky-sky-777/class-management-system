@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { SegmentedControl } from "@/components/lg";
-import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
+import { Button, FormField, Input, Modal, Tabs, Textarea } from "@shared/components/ui";
 import type { CreateFundRequestDto } from "../types";
 
 interface FundFormModalProps {
@@ -99,22 +98,22 @@ const FundFormModalContent: React.FC<FundFormModalProps> = ({
       }
     >
       <form id="fund-form" onSubmit={handleSubmit} className="space-y-4">
-        <SegmentedControl
-          aria-label="Loại giao dịch"
-          size="sm"
-          block
+        <Tabs<"INCOME" | "EXPENSE">
+          ariaLabel="Loại giao dịch"
+          variant="segmented"
           value={type}
           onChange={setType}
-          options={[
-            { value: "INCOME", label: "Khoản thu" },
-            { value: "EXPENSE", label: "Khoản chi" },
+          className="flex w-full [&>button]:flex-1 [&>button]:justify-center"
+          items={[
+            { id: "INCOME", label: "Khoản thu" },
+            { id: "EXPENSE", label: "Khoản chi" },
           ]}
         />
 
         {error && (
           <div
             role="alert"
-            className="rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+            className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
           >
             {error}
           </div>

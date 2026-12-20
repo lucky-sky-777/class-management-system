@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@shared/components/icons";
+import { Card } from "@shared/components/ui";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { RegisterStepIndicator } from "../components/RegisterStepIndicator";
 import { RegisterStepAccount } from "../components/RegisterStepAccount";
@@ -112,15 +113,20 @@ export const RegisterPage: React.FC = () => {
   const displayError = error || localError;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas-subtle p-4 sm:p-6">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-4 sm:p-6">
+      <div className="mb-4 flex items-center gap-2.5 text-ink">
+        <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-ink">
+          <Icons.AcademicCap size={18} />
+        </span>
+        <span translate="no" className="text-sm font-semibold tracking-tight">
+          Class Management
+        </span>
+      </div>
+
       <RegisterStepIndicator step={step} />
 
-      <UICard
-        as="div"
-        padded={false}
-        className="relative w-full max-w-md overflow-visible rounded-ui-window shadow-elev-2"
-      >
-        <div className="relative flex flex-col items-center px-6 pt-8 pb-4 text-center sm:px-8">
+      <Card as="div" className="relative w-full max-w-md overflow-visible shadow-sm">
+        <div className="relative flex flex-col px-6 pt-6 pb-3 sm:px-8">
           {step > 1 && (
             <button
               type="button"
@@ -130,25 +136,25 @@ export const RegisterPage: React.FC = () => {
                 clearError();
                 setStep((prev) => (prev - 1) as 1 | 2);
               }}
-              className="lg-toolbar__btn lg-hit lg-press absolute top-5 left-5 disabled:opacity-40"
+              className="mb-2 -ml-1.5 inline-flex w-fit cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink disabled:opacity-40"
               aria-label="Quay lại bước trước"
             >
-              <Icons.ArrowLeft size={18} />
+              <Icons.ArrowLeft size={14} />
+              <span>Bước trước</span>
             </button>
           )}
 
-          <Icons.AcademicCap size={28} className="mb-3 text-ink" />
-          <h1 className="text-ui-title-1 text-ink">{title}</h1>
-          <p className="mt-1 text-ui-callout text-ink-2">{subtitle}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
+          <p className="mt-1 text-sm text-ink-2">{subtitle}</p>
         </div>
 
         {displayError && (
           <div className="px-6 pb-2 sm:px-8">
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+              className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
             >
-              <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <Icons.AlertCircle size={15} className="mt-0.5 shrink-0" />
               <span>{displayError}</span>
             </div>
           </div>
@@ -179,7 +185,7 @@ export const RegisterPage: React.FC = () => {
             onSubmit={handleCompleteStep3}
           />
         )}
-      </UICard>
+      </Card>
     </div>
   );
 };
