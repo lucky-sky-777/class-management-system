@@ -9,6 +9,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.group.dto.GroupIdResp
 import com.mezon.classmanagement.backend.domain.deprecated.group.dto.GroupResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.group.entity.Group;
 import com.mezon.classmanagement.backend.domain.deprecated.group.mapper.GroupMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.group.projection.GroupDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.group.repository.GroupRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -77,10 +78,8 @@ public class GroupService {
 
     @RequireClassSecurity
     @Transactional(readOnly = true)
-    public List<GroupResponseDto> getGroups(Long classId) {
-        return findByClassId(classId).stream()
-                .map(groupMapper::toGroupResponseDto)
-                .toList();
+    public List<GroupDetailProjection> getGroups(Long classId) {
+        return getByClassId(classId);
     }
 
     /**
@@ -113,7 +112,7 @@ public class GroupService {
     }
 
     @Transactional(readOnly = true)
-    public List<GroupResponseDto> getByClassId(Long classId) {
+    public List<GroupDetailProjection> getByClassId(Long classId) {
         return groupRepository
                 .getByClazz_IdOrderByCreatedAtAsc(classId);
     }

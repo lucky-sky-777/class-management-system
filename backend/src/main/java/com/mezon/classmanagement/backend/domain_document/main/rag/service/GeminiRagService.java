@@ -6,9 +6,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.env.GeminiEnv;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkWithDocumentProjection;
 import com.mezon.classmanagement.backend.domain_document.main.rag.constant.RagConstant;
-import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
+import com.mezon.classmanagement.backend.domain_document.main.rag.projection.RagChatTurnProjection;
 import com.mezon.classmanagement.backend.domain_document.main.ai_model.service.chat.GeminiChatService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -58,18 +58,18 @@ public class GeminiRagService {
 	 */
 	public String askGeminiRag(
 			String question,
-			List<DocumentChunk> chunks
+			List<? extends DocumentChunkWithDocumentProjection> chunks
 	) throws IOException, InterruptedException {
 		return askGeminiRag(question, chunks, List.of());
 	}
 
 	/**
-	 * Nhận List<DocumentChunk> kèm lịch sử trò chuyện gần đây để duy trì ngữ cảnh
+	 * Nhận List<DocumentChunkWithDocumentProjection> kèm lịch sử trò chuyện gần đây để duy trì ngữ cảnh
 	 */
 	public String askGeminiRag(
 			String question,
-			List<DocumentChunk> chunks,
-			List<RagChat> history
+			List<? extends DocumentChunkWithDocumentProjection> chunks,
+			List<? extends RagChatTurnProjection> history
 	) throws IOException, InterruptedException {
 		// 3. Kỹ thuật XML Tagging + Sandwich Defense
 		String userPrompt = String.format(
@@ -113,15 +113,15 @@ public class GeminiRagService {
 //		}
 	}
 
-	private static String getContext(List<DocumentChunk> chunks) {
+	private static String getContext(List<? extends DocumentChunkWithDocumentProjection> chunks) {
 		StringBuilder contextBuilder = new StringBuilder();
 
 		if (chunks != null && !chunks.isEmpty()) {
 			for (int i = 0; i < chunks.size(); i++) {
-				DocumentChunk chunk = chunks.get(i);
+				DocumentChunkWithDocumentProjection chunk = chunks.get(i);
 				String docTitle =
-						(chunk.getDocument() != null && chunk.getDocument().getTitle() != null)
-								? chunk.getDocument().getTitle()
+						chunk.getDocumentTitle() != null
+								? chunk.getDocumentTitle()
 								: "Tài liệu nội bộ";
 
 				// Đính kèm tên tài liệu vào từng đoạn để Gemini phân biệt được nguồn khi hỏi cấp Lớp/Hệ thống
@@ -141,14 +141,14 @@ public class GeminiRagService {
 		return contextBuilder.toString().trim();
 	}
 
-	private String formatChatHistory(List<RagChat> history) {
+	private String formatChatHistory(List<? extends RagChatTurnProjection> history) {
 		if (history == null || history.isEmpty()) {
 			return "(Chưa có lịch sử trò chuyện)";
 		}
 
 		StringBuilder sb = new StringBuilder();
 		for (int i = 0; i < history.size(); i++) {
-			RagChat turn = history.get(i);
+			RagChatTurnProjection turn = history.get(i);
 			String q = sanitizeInput(turn.getQuestion());
 			String a = sanitizeInput(turn.getAnswer());
 			if (a.length() > 1500) {

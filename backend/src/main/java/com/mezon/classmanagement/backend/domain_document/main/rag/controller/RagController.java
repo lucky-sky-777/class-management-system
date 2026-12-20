@@ -5,9 +5,9 @@ import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.RagAnswerResponseDto;
-import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.RagChatResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.rag.dto.request.RagAskRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
+import com.mezon.classmanagement.backend.domain_document.main.rag.projection.RagChatDetailProjection;
 import com.mezon.classmanagement.backend.domain_document.main.rag.service.RagChatService;
 import com.mezon.classmanagement.backend.domain_document.main.rag.service.RagService;
 import jakarta.validation.Valid;
@@ -111,7 +111,7 @@ public class RagController {
 	 * Lấy lịch sử chat AI phạm vi Global
 	 */
 	@GetMapping("/global/history")
-	public ResponseDTO<List<RagChatResponseDto>> getGlobalHistory(
+	public ResponseDTO<List<RagChatDetailProjection>> getGlobalHistory(
 			@RequestParam(defaultValue = "30") int limit
 	) {
 		Long userId = getCurrentUserId();
@@ -135,7 +135,7 @@ public class RagController {
 	 * Lấy lịch sử chat AI phạm vi Lớp học
 	 */
 	@GetMapping("/classes/{classId}/history")
-	public ResponseDTO<List<RagChatResponseDto>> getClassHistory(
+	public ResponseDTO<List<RagChatDetailProjection>> getClassHistory(
 			@PathVariable Long classId,
 			@RequestParam(defaultValue = "30") int limit
 	) {
@@ -162,7 +162,7 @@ public class RagController {
 	 * Lấy lịch sử chat AI phạm vi Tài liệu
 	 */
 	@GetMapping("/classes/{classId}/documents/{documentId}/history")
-	public ResponseDTO<List<RagChatResponseDto>> getDocumentHistory(
+	public ResponseDTO<List<RagChatDetailProjection>> getDocumentHistory(
 			@PathVariable Long classId,
 			@PathVariable Long documentId,
 			@RequestParam(defaultValue = "30") int limit

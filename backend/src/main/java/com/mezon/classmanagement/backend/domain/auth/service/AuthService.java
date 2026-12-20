@@ -17,6 +17,8 @@ import com.mezon.classmanagement.backend.domain.auth.entity.InvalidatedAccessTok
 import com.mezon.classmanagement.backend.domain.auth.entity.RefreshToken;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserAuthProjection;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.GoogleUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthUser;
@@ -60,7 +62,7 @@ public class AuthService {
 	public SignInResponseDto signInInternal(SignInRequestDto request) {
 		authenticate(request.getUsername(), request.getPassword());
 
-		User user = userService.findByUsernameOrThrow(request.getUsername());
+		UserAuthProjection user = userService.findAuthByUsernameOrThrow(request.getUsername());
 
 		return signIn(user.getId(), user.getUsername());
 	}
@@ -120,7 +122,7 @@ public class AuthService {
 
 	private SignUpResponseDto signUpOAuth(SignUpRequestDto request) {
 		if (userService.existsByProviderId(request.getProviderId())) {
-			User currentUser = userService.findByProviderIdOrThrow(request.getProviderId());
+			UserAuthProjection currentUser = userService.findByProviderIdOrThrow(request.getProviderId());
 
 			return SignUpResponseDto.builder()
 					.userId(currentUser.getId())
@@ -198,10 +200,10 @@ public class AuthService {
 		return authentication;
 	}
 
-	@Transactional
+	@Transactional(readOnly = true)
 	public UserResponseDto getCurrentUser(Authentication authentication) {
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
-		User user = userService.findByIdOrThrow(userId);
+		UserProfileProjection user = userService.findProfileByIdOrThrow(userId);
 		return userMapper.toUserResponseDto(user);
 	}
 
@@ -246,7 +248,7 @@ public class AuthService {
 	}
 
 	public void forgotPassword(ForgotPasswordRequestDto request) {
-		User user = userService.findByEmail(request.getEmail())
+		UserAuthProjection user = userService.findByEmail(request.getEmail())
 				.orElseThrow(() -> new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
 						"Email chưa được đăng ký tài khoản"
@@ -258,7 +260,7 @@ public class AuthService {
 
 	@Transactional
 	public void resetPassword(ResetPasswordRequestDto request) {
-		User user = userService.findByEmail(request.getEmail())
+		UserAuthProjection user = userService.findByEmail(request.getEmail())
 				.orElseThrow(() -> new GlobalException(GlobalException.Type.INVALID_REQUEST, "Mã xác nhận không hợp lệ"));
 
 		passwordResetTokenService.verifyAndConsume(user.getId(), request.getCode());

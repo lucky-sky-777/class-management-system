@@ -1,8 +1,10 @@
 package com.mezon.classmanagement.backend.domain_document.main.search.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.search.projection.SearchMatchProjection;
+import com.mezon.classmanagement.backend.domain_document.main.search.projection.SearchResultProjection;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,7 +16,7 @@ import java.time.Instant;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class SearchResultDto implements SearchResultDtoProjection {
+public class SearchResultDto implements SearchResultProjection {
 
     Long id;
     String title;
@@ -40,7 +42,7 @@ public class SearchResultDto implements SearchResultDtoProjection {
     String matchType;
 
     public static SearchResultDto from(
-            DocumentResponseDtoProjection doc,
+            DocumentDetailProjection doc,
             SearchMatchProjection match,
             Double finalScore
     ) {

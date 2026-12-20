@@ -1,13 +1,13 @@
 package com.mezon.classmanagement.backend.domain.deprecated.seat.service;
 
 import com.mezon.classmanagement.backend.common.constant.GroupConstant;
-import com.mezon.classmanagement.backend.domain.deprecated.group.dto.GroupResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.group.entity.Group;
+import com.mezon.classmanagement.backend.domain.deprecated.group.projection.GroupDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.group.service.GroupService;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.request.CreateGroupUserSeatRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.request.UpdateGroupUserSeatRequestDto;
-import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
+import com.mezon.classmanagement.backend.domain.deprecated.groupuser.projection.GroupUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.service.GroupUserService;
 import com.mezon.classmanagement.backend.domain.deprecated.seat.dto.ClassSeatResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.seat.dto.DeskPositionSeatResponseDto;
@@ -311,10 +311,10 @@ public class SeatService {
 
 	@Transactional(readOnly = true)
 	public ClassSeatResponseDto get(Long classId) {
-		List<GroupResponseDto> groupList = groupService.getByClassId(classId);
-		List<GroupUserResponseDto> groupUserList = groupUserService.getByClassId(classId);
-		Map<Long, Map<Short, Map<Short, GroupUserResponseDto>>> seatMap = new HashMap<>();
-		for (GroupUserResponseDto groupUser : groupUserList) {
+		List<GroupDetailProjection> groupList = groupService.getByClassId(classId);
+		List<GroupUserDetailProjection> groupUserList = groupUserService.getByClassId(classId);
+		Map<Long, Map<Short, Map<Short, GroupUserDetailProjection>>> seatMap = new HashMap<>();
+		for (GroupUserDetailProjection groupUser : groupUserList) {
 			seatMap
 					.computeIfAbsent(
 							groupUser.getGroupId(),
@@ -328,15 +328,15 @@ public class SeatService {
 		}
 		List<LinkedHashMap<Long, GroupSeatResponseDto>> groups = new ArrayList<>();
 
-		for (/*long groupId = 1; groupId <= GroupConstant.GROUP_COUNT; groupId++*/ GroupResponseDto group : groupList) {
+		for (/*long groupId = 1; groupId <= GroupConstant.GROUP_COUNT; groupId++*/ GroupDetailProjection group : groupList) {
 			Long groupId = group.getId();
 			List<LinkedHashMap<Short, DeskSeatResponseDto>> desks = new ArrayList<>();
-			Map<Short, Map<Short, GroupUserResponseDto>> groupData = seatMap.getOrDefault(groupId, Collections.emptyMap());
+			Map<Short, Map<Short, GroupUserDetailProjection>> groupData = seatMap.getOrDefault(groupId, Collections.emptyMap());
 			for (short desk = 1; desk <= GroupConstant.DESK_COUNT; desk++) {
 				List<LinkedHashMap<Short, DeskPositionSeatResponseDto>> deskPositions = new ArrayList<>();
-				Map<Short, GroupUserResponseDto> deskData = groupData.getOrDefault(desk, Collections.emptyMap());
+				Map<Short, GroupUserDetailProjection> deskData = groupData.getOrDefault(desk, Collections.emptyMap());
 				for (short position = 1; position <= GroupConstant.DESK_POSITION_COUNT; position++) {
-					GroupUserResponseDto user = deskData.get(position);
+					GroupUserDetailProjection user = deskData.get(position);
 					DeskPositionSeatResponseDto seatDto = null;
 					if (user != null) {
 						seatDto = DeskPositionSeatResponseDto.builder()
@@ -373,7 +373,7 @@ public class SeatService {
 	@Deprecated
 	@Transactional(readOnly = true)
 	public ClassSeatResponseDto getClassSeats2(Long classId) {
-		List<GroupUserResponseDto> groupUserList = groupUserService.getByClassId(classId);
+		List<GroupUserDetailProjection> groupUserList = groupUserService.getByClassId(classId);
 
 		// from ClassSeat
 		List<LinkedHashMap<Long, GroupSeatResponseDto>> groups = new ArrayList<>();
@@ -386,7 +386,7 @@ public class SeatService {
 		// from DeskSeat
 		List<LinkedHashMap<Short, DeskPositionSeatResponseDto>> currentDeskPositions = null;
 
-		for (GroupUserResponseDto groupUser : groupUserList) {
+		for (GroupUserDetailProjection groupUser : groupUserList) {
 
 			if (!Objects.equals(currentGroupId, groupUser.getGroupId())) {
 

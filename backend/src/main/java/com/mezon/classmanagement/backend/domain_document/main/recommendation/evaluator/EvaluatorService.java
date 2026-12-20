@@ -1,12 +1,11 @@
 package com.mezon.classmanagement.backend.domain_document.main.recommendation.evaluator;
 
 import com.mezon.classmanagement.backend.domain_document.component.user_vector.UserVectorService;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.RecommendationModel;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.repository.DocumentClusterMembershipRepository;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.DocumentClusterMembershipProjection;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.RecommendationModelProjection;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.service.DocumentClusterMembershipService;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.service.RecommendationModelService;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.dto.ClusterPreference;
-import com.mezon.classmanagement.backend.domain_document.main.recommendation.projection.DocumentClusterMembershipProjection;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +21,7 @@ public class EvaluatorService {
 			Long documentId,
 			Long userId
 	) {
-		RecommendationModel latestModel = recommendationModelService
+		RecommendationModelProjection latestModel = recommendationModelService
 				.findLatestReadyModelOrThrow();
 
 		Optional<List<ClusterPreference>> o1 = userVectorService.getPreferencePerCluster(

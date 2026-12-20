@@ -13,6 +13,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.MutualFriendResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.mapper.FriendMapper;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.projection.FriendWithUserProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendService;
@@ -36,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -129,18 +131,14 @@ public class FriendServiceTest {
     @Test
     @DisplayName("Get friend list with pagination and mapping")
     void testGetFriendList() {
-        Friend friend = Friend.builder()
-                .id(100L)
-                .user1(user1)
-                .user2(user2)
-                .friendedAt(Instant.now())
-                .build();
+        FriendWithUserProjection friend = mock(FriendWithUserProjection.class);
+        when(friend.getFriendId()).thenReturn(2L);
 
         Pageable pageable = PageRequest.of(0, 10);
-        Page<Friend> page = new PageImpl<>(List.of(friend));
+        Page<FriendWithUserProjection> page = new PageImpl<>(List.of(friend));
 
-        when(friendRepository.findByUser1_IdOrUser2_Id(1L, 1L, pageable)).thenReturn(page);
-        when(friendMapper.toFriendResponseDto(friend, 1L)).thenReturn(
+        when(friendRepository.findFriendsByUserId(1L, pageable)).thenReturn(page);
+        when(friendMapper.toFriendResponseDto(friend)).thenReturn(
                 FriendResponseDto.builder()
                         .id(100L)
                         .friend(UserResponseDto.builder().id(2L).username("user2").build())
@@ -156,10 +154,9 @@ public class FriendServiceTest {
     @Test
     @DisplayName("Get mutual friends returns users in common")
     void testGetMutualFriends() {
-        when(friendRepository.findMutualFriends(1L, 2L)).thenReturn(List.of(user1));
-        when(friendMapper.toUserResponseDto(user1)).thenReturn(
-                UserResponseDto.builder().id(1L).username("user1").build()
-        );
+        UserResponseDto user1Dto = UserResponseDto.builder().id(1L).username("user1").build();
+        when(friendRepository.findMutualFriends(1L, 2L)).thenReturn(List.of(user1Dto));
+        when(friendMapper.toUserResponseDto(user1Dto)).thenReturn(user1Dto);
 
         MutualFriendResponseDto result = friendService.getMutualFriends(1L, 2L);
 

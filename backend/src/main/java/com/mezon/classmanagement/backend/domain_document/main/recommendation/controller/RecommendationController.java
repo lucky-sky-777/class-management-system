@@ -3,8 +3,8 @@ package com.mezon.classmanagement.backend.domain_document.main.recommendation.co
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.RecommendationProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentRecommendationProjection;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.service.RecommendationService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -30,11 +30,11 @@ public class RecommendationController {
 	JwtService jwtService;
 
 	@GetMapping
-	public ResponseDTO<List<RecommendationProjection>> getDocumentRecommendationList() {
+	public ResponseDTO<List<DocumentRecommendationProjection>> getDocumentRecommendationList() {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<RecommendationProjection> response = recommendationService.getCandidateSource2(clientUserId);
+		List<DocumentRecommendationProjection> response = recommendationService.getCandidateSource2(clientUserId);
 
 		return ResponseDTO.ok(
 				"Get recommendation list successful",
@@ -43,7 +43,7 @@ public class RecommendationController {
 	}
 
 	@GetMapping("/classes/{classId}")
-	public ResponseDTO<List<DocumentResponseDto>> getClassRecommendationList(
+	public ResponseDTO<List<DocumentDetailProjection>> getClassRecommendationList(
 			@PathVariable Long classId
 	) {
 		return ResponseDTO.ok("");

@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import dev.langchain4j.data.document.Metadata;
 import lombok.AccessLevel;
@@ -88,6 +89,26 @@ public class S3Service {
 			InputStream inputStream,
 			Metadata metadata
 	) throws Exception {
+		return uploadFileToClass(classId, directory.getSlug(), document, inputStream, metadata);
+	}
+
+	public String uploadFileToClass(
+			Long classId,
+			DirectorySlugProjection directory,
+			Document document,
+			InputStream inputStream,
+			Metadata metadata
+	) throws Exception {
+		return uploadFileToClass(classId, directory.getSlug(), document, inputStream, metadata);
+	}
+
+	public String uploadFileToClass(
+			Long classId,
+			String directorySlug,
+			Document document,
+			InputStream inputStream,
+			Metadata metadata
+	) throws Exception {
 		return uploadFileToPath(
 				inputStream,
 				metadata,
@@ -95,7 +116,7 @@ public class S3Service {
 				FileUtils.buildPath(
 						S3Config.Directory.UPLOAD_CLASS,
 						String.valueOf(classId),
-						directory.getSlug()
+						directorySlug
 				),
 				document.getKey() + "." + metadata.getString("fileExtension")
 		);

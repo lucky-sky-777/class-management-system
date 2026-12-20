@@ -4,6 +4,7 @@ import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.deprecated.group.dto.CreateAndUpdateGroupRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.group.dto.GroupIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.group.dto.GroupResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.group.projection.GroupDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.group.service.GroupService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -76,12 +77,12 @@ public class GroupController {
 
     @PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
     @GetMapping
-    public ResponseDTO<List<GroupResponseDto>> getGroups(
+    public ResponseDTO<List<GroupDetailProjection>> getGroups(
             @PathVariable Long classId
     ) {
-        List<GroupResponseDto> response = groupService.getGroups(classId);
+        List<GroupDetailProjection> response = groupService.getGroups(classId);
 
-        return ResponseDTO.<List<GroupResponseDto>>builder()
+        return ResponseDTO.<List<GroupDetailProjection>>builder()
                 .success(true)
                 .message("Get groups successful")
                 .data(response)

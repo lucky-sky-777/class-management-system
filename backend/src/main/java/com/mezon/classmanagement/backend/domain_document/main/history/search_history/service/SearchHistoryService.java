@@ -2,8 +2,8 @@ package com.mezon.classmanagement.backend.domain_document.main.history.search_hi
 
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
-import com.mezon.classmanagement.backend.domain_document.main.history.search_history.dto.SearchHistoryResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.history.search_history.entity.SearchHistory;
+import com.mezon.classmanagement.backend.domain_document.main.history.search_history.projection.SearchHistoryProjection;
 import com.mezon.classmanagement.backend.domain_document.main.history.search_history.repository.SearchHistoryRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +39,7 @@ public class SearchHistoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<SearchHistoryResponseDto> getRecent(Long userId, Integer limit) {
+    public List<SearchHistoryProjection> getRecent(Long userId, Integer limit) {
         int size = (limit == null) ? DEFAULT_HISTORY_LIMIT : limit;
         if (size < 1 || size > MAX_HISTORY_LIMIT) {
             throw new GlobalException(

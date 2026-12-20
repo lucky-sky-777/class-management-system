@@ -2,7 +2,7 @@ package com.mezon.classmanagement.backend.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
@@ -265,7 +265,7 @@ public class XquadRetrievalTest {
 
                 long retrievalStart = System.nanoTime();
                 // 2. Truy xuất Top K chunk
-                List<DocumentChunk> chunks =
+                List<DocumentChunkSearchProjection> chunks =
                         documentChunkRepository.searchInAllSystemDocument(
                                 queryEmbedding,
                                 TOP_K
@@ -275,16 +275,13 @@ public class XquadRetrievalTest {
                 // 3. Kiểm tra thứ hạng
                 int firstRelevantRank = 0;
                 for (int j = 0; j < chunks.size(); j++) {
-                    DocumentChunk chunk = chunks.get(j);
+                    DocumentChunkSearchProjection chunk = chunks.get(j);
                     boolean relevant = isRelevant(chunk.getContent(), question);
                     if (relevant && firstRelevantRank == 0) {
                         firstRelevantRank = j + 1;
                     }
 
-                    double similarity = EmbeddingUtils.cosine(
-                            queryEmbedding,
-                            chunk.getEmbedding().getValues()
-                    );
+                    double similarity = chunk.getCosineSimilarity() != null ? chunk.getCosineSimilarity() : 0.0;
 
                     log.append("\n--- TOP ").append(j + 1).append(" ---\n");
                     log.append("Similarity: ").append(similarity).append("\n");

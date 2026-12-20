@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.response.TopicIdResponse;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.response.TopicResponse;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.entity.Topic;
+import com.mezon.classmanagement.backend.domain_document.main.interest.topic.projection.TopicProjection;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.repository.TopicRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -26,14 +27,8 @@ public class TopicService {
     TopicRepository topicRepository;
 
     @Transactional(readOnly = true)
-    public List<TopicResponse> getAllTopics() {
-        return topicRepository.findAll(Sort.by(Sort.Direction.ASC, "name")).stream()
-                .map(topic -> TopicResponse.builder()
-                        .id(topic.getId())
-                        .name(topic.getName())
-                        .slug(topic.getSlug())
-                        .build())
-                .toList();
+    public List<TopicProjection> getAllTopics() {
+        return topicRepository.findAllProjectedBy(Sort.by(Sort.Direction.ASC, "name"));
     }
 
     @Transactional

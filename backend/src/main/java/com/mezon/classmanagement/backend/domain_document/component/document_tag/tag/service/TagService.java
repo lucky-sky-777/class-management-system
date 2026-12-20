@@ -10,6 +10,7 @@ import com.mezon.classmanagement.backend.domain_document.component.document_sour
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.entity.DocumentTag;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.repository.DocumentTagRepository;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.entity.Tag;
+import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.projection.TagProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.repository.TagRepository;
 import com.mezon.classmanagement.backend.domain_document.component.nlp.analyzer.VnCoreNLPAnalyzer;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
@@ -87,12 +88,12 @@ public class TagService {
 		tagRepository.deleteById(tagId);
 	}
 
-	public List<Tag> getTagsOfDocument(Long documentId) {
-		return documentTagRepository.findByDocument_Id(documentId)
+	public List<TagProjection> getTagsOfDocument(Long documentId) {
+		return documentTagRepository.findTagIdsByDocumentId(documentId)
 				.map(documentTag -> {
 					Long[] tagIds = documentTag.getTagIds();
 					if (tagIds == null || tagIds.length == 0) {
-						return List.<Tag>of();
+						return List.<TagProjection>of();
 					}
 					return tagRepository.findByIdIn(List.of(tagIds));
 				})
@@ -137,7 +138,7 @@ public class TagService {
 		if(tagIds.length == 0) {
 			return;
 		}
-		if (tagRepository.findByIdIn(List.of(tagIds)).size() != tagIds.length) {
+		if (tagRepository.countByIdIn(List.of(tagIds)) != tagIds.length) {
 			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Some tags do not exist");
 		}
 
@@ -180,7 +181,7 @@ public class TagService {
 	private Long findOrCreateIdBySlug(String name, String slug) {
 		tagRepository.lockSlug(slug);
 
-		Optional<Tag> existing = tagRepository.findBySlug(slug);
+		Optional<TagProjection> existing = tagRepository.findBySlug(slug);
 		if (existing.isPresent()) {
 			return existing.get().getId();
 		}
@@ -188,8 +189,8 @@ public class TagService {
 		return create(name).getId();
 	}
 
-	public List<Tag> getAllTags() {
-		return tagRepository.findAll();
+	public List<TagProjection> getAllTags() {
+		return tagRepository.findAllProjectedBy();
 	}
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW)

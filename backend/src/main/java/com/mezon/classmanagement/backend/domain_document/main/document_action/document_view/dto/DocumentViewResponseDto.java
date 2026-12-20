@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,7 +28,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public class DocumentViewResponseDto {
+public class DocumentViewResponseDto implements DocumentActionProjection {
 
 	@JsonProperty(value = "document_id")
 	Long documentId;

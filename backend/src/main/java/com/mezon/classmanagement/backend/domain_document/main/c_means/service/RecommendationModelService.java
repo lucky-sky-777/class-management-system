@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain_document.main.c_means.service;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.dto.RecommendationModelRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.RecommendationModel;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.RecommendationModelProjection;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.repository.RecommendationModelRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +58,7 @@ public class RecommendationModelService {
 	}
 
 	@Transactional(readOnly = true)
-	public RecommendationModel findLatestReadyModelOrThrow() {
+	public RecommendationModelProjection findLatestReadyModelOrThrow() {
 		return recommendationModelRepository
 				.findLatestReadyModel()
 				.orElseThrow(()->

@@ -6,6 +6,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.dto.CreateFundPaymentRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.dto.FundPaymentIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.dto.FundPaymentResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.projection.FundPaymentDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.service.FundPaymentService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -116,13 +117,13 @@ public class FundPaymentController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<FundPaymentResponseDto>> getByClassAndFund(
+	public ResponseDTO<List<FundPaymentDetailProjection>> getByClassAndFund(
 			@PathVariable Long classId,
 			@PathVariable Long fundId
 	) {
-		List<FundPaymentResponseDto> response = fundPaymentService.getByClassAndFund(classId, fundId);
+		List<FundPaymentDetailProjection> response = fundPaymentService.getByClassAndFund(classId, fundId);
 
-		return ResponseDTO.<List<FundPaymentResponseDto>>builder()
+		return ResponseDTO.<List<FundPaymentDetailProjection>>builder()
 				.success(true)
 				.message("Get fund payments successful")
 				.data(response)

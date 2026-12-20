@@ -13,6 +13,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.respons
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.mapper.GroupUserMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.groupuser.projection.GroupUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.repository.GroupUserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -86,7 +87,7 @@ public class GroupUserService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<GroupUserResponseDto> getByClassAndGroup(Long classId, Long groupId) {
+	public List<GroupUserDetailProjection> getByClassAndGroup(Long classId, Long groupId) {
 		return getByClassIdAndGroupId(classId, groupId);
 	}
 
@@ -120,19 +121,19 @@ public class GroupUserService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<GroupUserResponseDto> getByClassId(Long classId) {
+	public List<GroupUserDetailProjection> getByClassId(Long classId) {
 		return groupUserRepository
 				.getByClazz_IdOrderByGroup_IdAscDeskAscDeskPositionAsc(classId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<GroupUserResponseDto> getByClassIdAndGroupId(Long classId, Long groupId) {
+	public List<GroupUserDetailProjection> getByClassIdAndGroupId(Long classId, Long groupId) {
 		return groupUserRepository
 				.getByClazz_IdAndGroup_IdOrderByGroup_IdAscUser_DisplayNameAsc(classId, groupId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<GroupUser> findByClassIdAndGroupId(Long classId, Long groupId) {
+	public List<GroupUserDetailProjection> findByClassIdAndGroupId(Long classId, Long groupId) {
 		return groupUserRepository
 				.findByClazz_IdAndGroup_Id(classId, groupId);
 	}

@@ -12,9 +12,9 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.
 import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.projection.CandidateSignalProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.repository.FriendSuggestionRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.service.FriendSuggestionService;
-import com.mezon.classmanagement.backend.domain_document.main.interest.interest.entity.Interest;
+import com.mezon.classmanagement.backend.domain_document.main.interest.dto.response.InterestResponse;
 import com.mezon.classmanagement.backend.domain_document.main.interest.repository.InterestRepository;
-import com.mezon.classmanagement.backend.domain_document.main.interest.topic.entity.Topic;
+import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.response.TopicResponse;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.repository.TopicRepository;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,23 +105,40 @@ public class FriendSuggestionServiceTest {
         CandidateSignalProjection sig2 = mockSignal(2L, 3L, 1L, "KTPM46", 1L, true, 0.82);
         CandidateSignalProjection sig3 = mockSignal(3L, 0L, 0L, null, 0L, false, Double.NaN);
 
+        UserResponseDto aliceDto = UserResponseDto.builder()
+                .id(2L)
+                .username("alice")
+                .displayName("Alice")
+                .school("QNU")
+                .major("Software Engineering")
+                .phone("0912345678")
+                .email("alice@example.com")
+                .build();
+        UserResponseDto bobDto = UserResponseDto.builder()
+                .id(3L)
+                .username("bob")
+                .displayName("Bob")
+                .school("Other")
+                .major("Math")
+                .build();
+
         when(userService.findByIdOrThrow(1L)).thenReturn(clientUser);
         when(userVectorService.getLongTermDocumentInteractionList(1L)).thenReturn(List.of());
         when(friendSuggestionRepository.findCandidateSignals(eq(1L), eq(null), anyBoolean(), any(float[].class), anyInt()))
                 .thenReturn(List.of(sig3, sig2));
-        when(userRepository.findAllById(List.of(3L, 2L)))
-                .thenReturn(List.of(strangerWithSharedTopic, followerInSameClass));
+        when(userRepository.findProfilesByIdIn(List.of(3L, 2L)))
+                .thenReturn(List.of(bobDto, aliceDto));
 
         when(interestRepository.findByUser_IdIn(List.of(1L, 3L, 2L))).thenReturn(List.of(
-                Interest.builder().user(clientUser).topicIds(List.of(10L)).build(),
-                Interest.builder().user(strangerWithSharedTopic).topicIds(List.of(10L)).build()
+                InterestResponse.builder().userId(1L).topicIds(List.of(10L)).build(),
+                InterestResponse.builder().userId(3L).topicIds(List.of(10L)).build()
         ));
-        when(topicRepository.findAllById(any())).thenReturn(List.of(
-                Topic.builder().id(10L).name("Trí tuệ nhân tạo").slug("ai").build()
+        when(topicRepository.findProjectedByIdIn(any())).thenReturn(List.of(
+                TopicResponse.builder().id(10L).name("Trí tuệ nhân tạo").slug("ai").build()
         ));
-        when(userMapper.toUserResponseDto(followerInSameClass))
+        when(userMapper.toUserResponseDto(aliceDto))
                 .thenReturn(UserResponseDto.builder().id(2L).username("alice").phone("0912345678").email("alice@example.com").build());
-        when(userMapper.toUserResponseDto(strangerWithSharedTopic))
+        when(userMapper.toUserResponseDto(bobDto))
                 .thenReturn(UserResponseDto.builder().id(3L).username("bob").build());
 
         List<FriendSuggestionResponseDto> results = friendSuggestionService.getSuggestions(1L, null, 10);

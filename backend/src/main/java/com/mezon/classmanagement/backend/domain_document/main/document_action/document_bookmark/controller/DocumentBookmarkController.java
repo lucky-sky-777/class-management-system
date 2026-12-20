@@ -3,8 +3,8 @@ package com.mezon.classmanagement.backend.domain_document.main.document_action.d
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.dto.DocumentBookmarkResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.service.DocumentBookmarkService;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -41,10 +41,10 @@ public class DocumentBookmarkController {
 	}
 
 	@GetMapping("/documents/{documentId}")
-	public ResponseDTO<List<DocumentBookmarkResponseDto>> getListByDocument(
+	public ResponseDTO<List<DocumentActionProjection>> getListByDocument(
 			@PathVariable Long documentId
 	) {
-		List<DocumentBookmarkResponseDto> response = documentBookmarkService.getListByDocument(documentId);
+		List<DocumentActionProjection> response = documentBookmarkService.getListByDocument(documentId);
 
 		return ResponseDTO.ok(
 				"Get document bookmark list by document successful",
@@ -53,11 +53,11 @@ public class DocumentBookmarkController {
 	}
 
 	@GetMapping("/users/current")
-	public ResponseDTO<List<DocumentBookmarkResponseDto>> getListByCurrentUser() {
+	public ResponseDTO<List<DocumentActionProjection>> getListByCurrentUser() {
 		Authentication authentication = authService.getAuthentication();
 		Long creatorUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<DocumentBookmarkResponseDto> response = documentBookmarkService.getListByUser(creatorUserId);
+		List<DocumentActionProjection> response = documentBookmarkService.getListByUser(creatorUserId);
 
 		return ResponseDTO.ok(
 				"Get document bookmark list by current user successful",

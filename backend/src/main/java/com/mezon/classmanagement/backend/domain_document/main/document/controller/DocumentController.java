@@ -12,8 +12,8 @@ import com.mezon.classmanagement.backend.domain_document.component.validator.Val
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.DeleteDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.UpdateDocumentRequestDto;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
-import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentStorageProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.service.DocumentViewService;
@@ -94,7 +94,7 @@ public class DocumentController {
 			path = "/classes/{classId}/directories/{directoryId}/documents",
 			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
 	)
-	public ResponseDTO<List<DocumentResponseDto>> upload(
+	public ResponseDTO<List<DocumentDetailProjection>> upload(
 			@PathVariable Long classId,
 			@PathVariable Long directoryId,
 			@RequestPart("files")
@@ -130,7 +130,7 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		Document document = documentService.findByIdOrThrow(documentId);
+		DocumentStorageProjection document = documentService.findStorageByIdOrThrow(documentId);
 
 		StreamingResponseBody body = outputStream -> {
 			try (InputStream inputStream =
@@ -192,14 +192,14 @@ public class DocumentController {
 	 */
 	@PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
 	@PatchMapping("/documents/{documentId}")
-	public ResponseDTO<DocumentResponseDto> update(
+	public ResponseDTO<DocumentDetailProjection> update(
 			@PathVariable Long documentId,
 			@RequestBody UpdateDocumentRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentResponseDto response = documentService.update(clientUserId, documentId, request);
+		DocumentDetailProjection response = documentService.update(clientUserId, documentId, request);
 
 		return ResponseDTO.ok(
 				"Update document successful",
@@ -236,13 +236,13 @@ public class DocumentController {
 	 */
 	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}")
-	public ResponseDTO<DocumentResponseDto> get(
+	public ResponseDTO<DocumentDetailProjection> get(
 			@PathVariable Long documentId
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentResponseDto response = documentService.get(clientUserId, documentId);
+		DocumentDetailProjection response = documentService.get(clientUserId, documentId);
 
 		documentViewService.create(clientUserId, documentId);
 
@@ -261,7 +261,7 @@ public class DocumentController {
 	 */
 	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/classes/{classId}/directories/{directoryId}")
-	public ResponseDTO<List<DocumentResponseDto>> getList(
+	public ResponseDTO<List<DocumentDetailProjection>> getList(
 			@PathVariable Long classId,
 			@PathVariable Long directoryId
 	) {
@@ -270,13 +270,13 @@ public class DocumentController {
 
 	@PreAuthorize("@ClassSecurity.canViewDirectory(#directoryId)")
 	@GetMapping("/directories/{directoryId}")
-	public ResponseDTO<List<DocumentResponseDto>> getList_Refactor(
+	public ResponseDTO<List<DocumentDetailProjection>> getList_Refactor(
 			@PathVariable Long directoryId
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<DocumentResponseDto> responseList = documentService.getList(clientUserId, directoryId);
+		List<DocumentDetailProjection> responseList = documentService.getList(clientUserId, directoryId);
 
 		return ResponseDTO.ok(
 				"Get document list successful",
@@ -298,7 +298,7 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		Document document = documentService.findByIdOrThrow(documentId);
+		DocumentStorageProjection document = documentService.findStorageByIdOrThrow(documentId);
 
 		StreamingResponseBody body = outputStream -> {
 			try (InputStream inputStream =

@@ -1,116 +1,92 @@
 package com.mezon.classmanagement.backend.domain.clazz.repository;
 
-import com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassBaseProjection;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassDetailProjection;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassIdAndPrivacyProjection;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassSuggestionCandidateProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ClassRepository extends JpaRepository<Class, Long> {
 
-	Optional<Class> findByCode(String code);
-
-	/*
-	@Query(value = """
-		SELECT new com.mezon.classmanagement.backend.dto.clazz.ClassResponseDtoponseDto(
-			class.id,
-			owner.id,
-			class.name,
-			class.description,
-			class.code,
-			class.avatarUrl,
-			class.privacy,
-			class.createdAt
-		)
-		FROM Class class
-		JOIN class.owner owner
-		WHERE owner.id = :userId
-	""")
-	List<ClassResponseDto> getJoinedClasses(Long userId);
-	*/
-
-//	@Query(value = """
-//		SELECT new com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto(
-//			clazz.id,
-//			clazz.owner.id,
-//			clazz.owner.displayName,
-//			clazz.owner.avatarUrl,
-//			clazz.name,
-//			clazz.description,
-//			clazz.code,
-//			clazz.avatarUrl,
-//			clazz.privacy,
-//			clazz.createdAt
-//		)
-//		FROM ClassUser classUser
-//		JOIN classUser.clazz clazz
-//		WHERE classUser.user.id = :userId
-//	""")
-//	List<ClassResponseDto> getJoinedClasses2(Long userId);
-//
-//	@Query(value = """
-//		SELECT new com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto(
-//			class.id,
-//			class.owner.id,
-//			class.owner.displayName,
-//			class.owner.avatarUrl,
-//			class.name,
-//			class.description,
-//			class.code,
-//			class.avatarUrl,
-//			class.privacy,
-//			class.createdAt
-//		)
-//		FROM ClassUserRequest classUserRequest
-//		JOIN classUserRequest.clazz class
-//		join classUserRequest.user user
-//		WHERE user.id = :userId
-//	""")
-//	List<ClassResponseDto> getJoinedClasses3(Long userId);
-//
-//	@Query(value = """
-//		SELECT new com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto(
-//			clazz.id,
-//			clazz.owner.id,
-//			clazz.owner.displayName,
-//			clazz.owner.avatarUrl,
-//			clazz.name,
-//			clazz.description,
-//			clazz.code,
-//			clazz.avatarUrl,
-//			clazz.privacy,
-//			clazz.createdAt
-//		)
-//		FROM Class clazz
-//		JOIN ClassUser classUser
-//			on classUser.user.id = :userId
-//		join ClassUserRequest classUserRequest
-//			on classUserRequest.user.id = :userId and classUserRequest.status = 'PENDING'
-//	""")
-//	List<ClassResponseDto> getJoinedClasses4(Long userId);
+	@Query("""
+		SELECT
+			clazz.id AS id,
+			clazz.privacy AS privacy
+		FROM Class clazz
+		WHERE clazz.code = :code
+		""")
+	Optional<ClassIdAndPrivacyProjection> findByCode(@Param("code") String code);
 
 	@Query("""
-	SELECT DISTINCT new com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto(
-		clazz.id,
-		clazz.owner.id,
-		clazz.owner.displayName,
-		clazz.owner.avatarUrl,
-		clazz.name,
-		clazz.description,
-		clazz.code,
-		clazz.avatarUrl,
-		clazz.privacy,
+		SELECT
+			clazz.id AS id,
+			clazz.privacy AS privacy
+		FROM Class clazz
+		WHERE clazz.id = :classId
+		""")
+	Optional<ClassIdAndPrivacyProjection> findPrivacyById(@Param("classId") Long classId);
+
+	@Query("""
+		SELECT
+			clazz.id AS id,
+			clazz.owner.id AS ownerUserId,
+			clazz.name AS name,
+			clazz.description AS description,
+			clazz.code AS code,
+			clazz.avatarUrl AS avatarUrl,
+			clazz.privacy AS privacy,
+			clazz.createdAt AS createdAt
+		FROM Class clazz
+		WHERE clazz.id = :classId
+		""")
+	Optional<ClassBaseProjection> findDetailById(@Param("classId") Long classId);
+
+	@Query("""
+		SELECT
+			clazz.id AS id,
+			owner.id AS ownerUserId,
+			owner.displayName AS ownerDisplayName,
+			owner.avatarUrl AS ownerAvatarUrl,
+			owner.school AS ownerSchool,
+			owner.major AS ownerMajor,
+			clazz.name AS name,
+			clazz.description AS description,
+			clazz.code AS code,
+			clazz.avatarUrl AS avatarUrl,
+			clazz.privacy AS privacy,
+			clazz.createdAt AS createdAt
+		FROM Class clazz
+		JOIN clazz.owner owner
+		WHERE clazz.id IN :ids
+		""")
+	List<ClassSuggestionCandidateProjection> findSuggestionCandidatesByIdIn(@Param("ids") Collection<Long> ids);
+
+	@Query("""
+	SELECT DISTINCT
+		clazz.id AS id,
+		clazz.owner.id AS ownerUserId,
+		clazz.owner.displayName AS ownerDisplayName,
+		clazz.owner.avatarUrl AS ownerAvatarUrl,
+		clazz.name AS name,
+		clazz.description AS description,
+		clazz.code AS code,
+		clazz.avatarUrl AS avatarUrl,
+		clazz.privacy AS privacy,
 		CASE
 			WHEN classUser.user.id IS NOT NULL
 				THEN 'JOINED'
 			ELSE 'PENDING_REQUEST'
-		END,
-		clazz.createdAt
-	)
+		END AS status,
+		clazz.createdAt AS createdAt
 	FROM Class clazz
 	LEFT JOIN ClassUser classUser
 		ON classUser.clazz.id = clazz.id
@@ -125,37 +101,33 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 				AND request.status = 'PENDING'
 		)
 	""")
-	List<ClassResponseDto> getJoinedClasses2(Long userId);
+	List<ClassDetailProjection> getJoinedClasses2(@Param("userId") Long userId);
 
 	@Query("""
-	SELECT new com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto(
-		clazz.id,
-		clazz.owner.id,
-		clazz.owner.displayName,
-		clazz.owner.avatarUrl,
-		clazz.name,
-		clazz.description,
-		clazz.code,
-		clazz.avatarUrl,
-		clazz.privacy,
+	SELECT
+		clazz.id AS id,
+		clazz.owner.id AS ownerUserId,
+		clazz.owner.displayName AS ownerDisplayName,
+		clazz.owner.avatarUrl AS ownerAvatarUrl,
+		clazz.name AS name,
+		clazz.description AS description,
+		clazz.code AS code,
+		clazz.avatarUrl AS avatarUrl,
+		clazz.privacy AS privacy,
 		CASE
 			WHEN classUser.id IS NOT NULL
 				THEN 'JOINED'
 			ELSE 'PENDING_REQUEST'
-		END,
-		clazz.createdAt
-	)
+		END AS status,
+		clazz.createdAt AS createdAt
 	FROM Class clazz
-
 	LEFT JOIN ClassUser classUser
 		ON classUser.clazz.id = clazz.id
 		AND classUser.user.id = :userId
-
 	LEFT JOIN ClassUserRequest request
 		ON request.clazz.id = clazz.id
 		AND request.creator.id = :userId
 		AND request.status = 'PENDING'
-
 	WHERE
 		classUser.id IS NOT NULL
 		OR request.id IS NOT NULL
@@ -168,6 +140,6 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 		END
 	DESC
 	""")
-	List<ClassResponseDto> getJoinedClasses(Long userId);
+	List<ClassDetailProjection> getJoinedClasses(@Param("userId") Long userId);
 
 }

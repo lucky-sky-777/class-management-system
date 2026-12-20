@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain_document.component.document_metadata.service;
 
 import com.mezon.classmanagement.backend.domain_document.component.document_metadata.entity.DocumentMetadata;
+import com.mezon.classmanagement.backend.domain_document.component.document_metadata.projection.DocumentMetadataProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_metadata.repository.DocumentMetadataRepository;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.document.repository.DocumentRepository;
@@ -71,8 +72,8 @@ public class DocumentMetadataService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<DocumentMetadata> getMetadata(Long documentId) {
-        return documentMetadataRepository.findByDocument_Id(documentId);
+    public Optional<DocumentMetadataProjection> getMetadata(Long documentId) {
+        return documentMetadataRepository.findProjectedByDocumentId(documentId);
     }
 
     @Transactional
@@ -84,11 +85,12 @@ public class DocumentMetadataService {
             );
         }
 
-        Document document = documentRepository.findById(documentId)
-                .orElseThrow(() -> new GlobalException(
-                        GlobalException.Type.NOT_EXISTS,
-                        "Document not found"
-                ));
+        if (!documentRepository.existsById(documentId)) {
+            throw new GlobalException(
+                    GlobalException.Type.NOT_EXISTS,
+                    "Document not found"
+            );
+        }
 
         Set<String> rejected = new TreeSet<>();
         for (String key : patch.keySet()) {
@@ -130,12 +132,12 @@ public class DocumentMetadataService {
 
         Map<String, Object> merged = new HashMap<>();
 
-        documentMetadataRepository.findByDocument_Id(documentId)
+        documentMetadataRepository.findProjectedByDocumentId(documentId)
                 .ifPresent(existing -> merged.putAll(existing.getMetadata()));
 
         merged.putAll(patch);
 
-        saveMetadata(document.getId(), merged);
+        saveMetadata(documentId, merged);
     }
 
     public Map<String, Object> extract(MultipartFile multipartFile) {

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.DateTimeConstant;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.entity.ActivityRegistration;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.projection.ActivityRegistrationDetailProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -39,7 +40,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public final class ActivityRegistrationResponseDto {
+public final class ActivityRegistrationResponseDto implements ActivityRegistrationDetailProjection {
 
 	@JsonProperty(value = "id")
 	Long id;

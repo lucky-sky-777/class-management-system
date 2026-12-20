@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.domain_document.component.embedding.uti
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.RecommendationCluster;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.RecommendationModel;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.RecommendationClusterBaseProjection;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.repository.RecommendationClusterRepository;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.util.CMeansUtils;
 import lombok.AccessLevel;
@@ -57,12 +58,12 @@ public class RecommendationClusterService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<RecommendationCluster> getList() {
-		return repository.findAll();
+	public List<RecommendationClusterBaseProjection> getList() {
+		return repository.findAllProjected();
 	}
 
 	@Transactional(readOnly = true)
-	public List<RecommendationCluster> findAllByRecommendationModelId(
+	public List<RecommendationClusterBaseProjection> findAllByRecommendationModelId(
 			Long recommendationModelId
 	) {
 		return repository
@@ -70,7 +71,7 @@ public class RecommendationClusterService {
 	}
 
 	@Transactional(readOnly = true)
-	public RecommendationCluster findByRecommendationModelIdAndClusterIndexOrThrow(
+	public RecommendationClusterBaseProjection findByRecommendationModelIdAndClusterIndexOrThrow(
 			Long recommendationModelId,
 			Integer clusterIndex
 	) {

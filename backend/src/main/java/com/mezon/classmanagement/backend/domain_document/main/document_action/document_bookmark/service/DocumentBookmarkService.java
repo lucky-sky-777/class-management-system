@@ -3,10 +3,10 @@ package com.mezon.classmanagement.backend.domain_document.main.document_action.d
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.dto.DocumentBookmarkResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.entity.DocumentBookmark;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.mapper.DocumentBookmarkMapper;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.repository.DocumentBookmarkRepository;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionWithEmbeddingProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,7 +22,6 @@ public class DocumentBookmarkService {
 
 	DocumentBookmarkRepository documentBookmarkRepository;
 	DocumentService documentService;
-	DocumentBookmarkMapper documentBookmarkMapper;
 
 	@Transactional
 	public void saveOrUnsave(
@@ -51,27 +50,27 @@ public class DocumentBookmarkService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentBookmarkResponseDto> getListByUser(Long clientUserId) {
-		return documentBookmarkMapper
-				.toDocumentBookmarkResponseDtoList(
-						documentBookmarkRepository
-								.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId)
-				);
-	}
-
-	@Transactional(readOnly = true)
-	public List<DocumentBookmark> getRawListByUser(Long clientUserId) {
+	public List<DocumentActionProjection> getListByUser(Long clientUserId) {
 		return documentBookmarkRepository
 				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentBookmarkResponseDto> getListByDocument(Long documentId) {
-		return documentBookmarkMapper
-				.toDocumentBookmarkResponseDtoList(
-						documentBookmarkRepository
-								.findAllByDocument_IdAndClassIsPublic(documentId)
-				);
+	public List<DocumentActionProjection> getRawListByUser(Long clientUserId) {
+		return documentBookmarkRepository
+				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentActionWithEmbeddingProjection> getRawListWithEmbeddingByUser(Long clientUserId) {
+		return documentBookmarkRepository
+				.findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentActionProjection> getListByDocument(Long documentId) {
+		return documentBookmarkRepository
+				.findAllByDocument_IdAndClassIsPublic(documentId);
 	}
 
 	@Transactional

@@ -58,15 +58,15 @@ public class RefreshTokenService {
     @Transactional(readOnly = true)
     public boolean isRevoked(String jti) {
         return refreshTokenRepository
-                .findByJti(jti)
-                .map(RefreshToken::getRevoked)
+                .findProjectedByJti(jti)
+                .map(item -> item.getRevoked())
                 .orElse(true);
     }
 
     @Transactional(readOnly = true)
     public boolean isExpired(String jti) {
         return refreshTokenRepository
-                .findByJti(jti)
+                .findProjectedByJti(jti)
                 .map(item -> item.getExpiryDate().isBefore(Instant.now()))
                 .orElse(true);
     }

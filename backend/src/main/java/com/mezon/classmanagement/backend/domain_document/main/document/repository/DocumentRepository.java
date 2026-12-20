@@ -1,15 +1,20 @@
 package com.mezon.classmanagement.backend.domain_document.main.document.repository;
 
-import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
-import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.RecommendationProjection;
+import com.mezon.classmanagement.backend.common.projection.IdProjection;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentBaseProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentCreatorProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentEmbeddingProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentRecommendationProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentStorageProjection;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,35 +76,83 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     """)
 	boolean isPublic(@Param("documentId") Long documentId);
 
-    Optional<Document> findByKey(String key);
-
-	List<Document> findAllByStatus(Document.Status status);
-
-	@Query(value = """
-		SELECT id, embedding
-		FROM documents
-	""", nativeQuery = true)
-	List<Document> getAll();
+	@Query("""
+	SELECT
+		d.id AS id,
+		d.key AS key,
+		d.fileName AS fileName,
+		d.fileExtension AS fileExtension
+	FROM Document d
+	WHERE d.key = :key
+	""")
+	Optional<DocumentStorageProjection> findByKey(@Param("key") String key);
 
 	@Query("""
-    SELECT new com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto(
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        COUNT(DISTINCT dv.id),
-        COUNT(DISTINCT dl.id),
-        COUNT(DISTINCT db2.id),
+	SELECT
+		d.id AS id,
+		d.creator.id AS creatorUserId
+	FROM Document d
+	WHERE d.id = :documentId
+	""")
+	Optional<DocumentCreatorProjection> findCreatorById(@Param("documentId") Long documentId);
+
+	@Query("""
+	SELECT
+		d.id AS id,
+		d.key AS key,
+		d.fileName AS fileName,
+		d.fileExtension AS fileExtension
+	FROM Document d
+	WHERE d.id = :documentId
+	""")
+	Optional<DocumentStorageProjection> findStorageById(@Param("documentId") Long documentId);
+
+	@Query("""
+	SELECT
+		d.id AS id,
+		d.key AS key,
+		d.fileName AS fileName,
+		d.fileExtension AS fileExtension
+	FROM Document d
+	WHERE d.id IN :documentIds
+	""")
+	List<DocumentStorageProjection> findStorageByIdIn(@Param("documentIds") Collection<Long> documentIds);
+
+	@Query("""
+	SELECT
+		d.id AS id,
+		d.embedding AS embedding
+	FROM Document d
+	WHERE d.status = :status
+	""")
+	List<DocumentEmbeddingProjection> findAllByStatus(@Param("status") Document.Status status);
+
+	@Query("""
+	SELECT
+		d.id AS id,
+		d.embedding AS embedding
+	FROM Document d
+	""")
+	List<DocumentEmbeddingProjection> findAllEmbeddings();
+
+	@Query("""
+    SELECT
+        d.id AS id,
+        d.title AS title,
+        d.description AS description,
+        d.fileName AS fileName,
+        COUNT(DISTINCT dv.id) AS viewCount,
+        COUNT(DISTINCT dl.id) AS downloadCount,
+        COUNT(DISTINCT db2.id) AS bookmarkCount,
         CASE
             WHEN db.id IS NOT NULL THEN true
             ELSE false
-        END,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
-    )
+        END AS isBookmarked,
+        d.creator.id AS creatorUserId,
+        d.creator.displayName AS creatorDisplayName,
+        d.creator.avatarUrl AS creatorAvatarUrl,
+        d.createdAt AS createdAt,
+        d.status AS status
     FROM Document d
     LEFT JOIN DocumentBookmark db
         ON db.document.id = d.id
@@ -129,30 +182,29 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.status
     ORDER BY d.createdAt DESC
     """)
-	List<DocumentResponseDto> findByDirectoryId(
+	List<DocumentDetailProjection> findByDirectoryId(
 			@Param("clientUserId") Long clientUserId,
 			@Param("directoryId") Long directoryId
 	);
 
 	@Query("""
-    SELECT new com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto(
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        COUNT(DISTINCT dv.id),
-        COUNT(DISTINCT dl.id),
-        COUNT(DISTINCT db2.id),
+    SELECT
+        d.id AS id,
+        d.title AS title,
+        d.description AS description,
+        d.fileName AS fileName,
+        COUNT(DISTINCT dv.id) AS viewCount,
+        COUNT(DISTINCT dl.id) AS downloadCount,
+        COUNT(DISTINCT db2.id) AS bookmarkCount,
         CASE
             WHEN db.id IS NOT NULL THEN true
             ELSE false
-        END,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
-    )
+        END AS isBookmarked,
+        d.creator.id AS creatorUserId,
+        d.creator.displayName AS creatorDisplayName,
+        d.creator.avatarUrl AS creatorAvatarUrl,
+        d.createdAt AS createdAt,
+        d.status AS status
     FROM Document d
     LEFT JOIN DocumentBookmark db
         ON db.document.id = d.id
@@ -176,7 +228,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.createdAt,
         d.status
     """)
-	Optional<DocumentResponseDto> getById(
+	Optional<DocumentDetailProjection> getById(
 			@Param("documentId") Long documentId,
 			@Param("clientUserId") Long clientUserId
 	);
@@ -197,91 +249,117 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	);
 
 	@Query("""
-	select d.key
-	from Document d
-	where d.id in :documentIdList
+	SELECT d.key
+	FROM Document d
+	WHERE d.id IN :documentIdList
 	""")
 	List<String> getDocumentKeyListByDocumentIdList(
 			@Param("documentIdList") List<Long> documentIdList
 	);
 
-	@Query(value = """
-	select document
-	from DirectoryDocument dd
-	join dd.directory directory
-	join dd.document document
-	where document.id in :documentIdList
-		and directory.clazz.privacy <> 'PRIVATE'
+	@Query("""
+	SELECT
+		document.id AS id,
+		document.title AS title,
+		document.description AS description,
+		document.fileName AS fileName,
+		document.createdAt AS createdAt,
+		document.status AS status
+	FROM DirectoryDocument dd
+	JOIN dd.directory directory
+	JOIN dd.document document
+	WHERE document.id IN :documentIdList
+		AND directory.clazz.privacy <> 'PRIVATE'
 	""")
-	List<Document> findAllByIdInAndClassNotPrivate(List<Long> documentIdList);
+	List<DocumentBaseProjection> findAllByIdInAndClassNotPrivate(@Param("documentIdList") List<Long> documentIdList);
 
 	@Query("""
-    select document
-    from DocumentClusterMembership dcm
-    join dcm.document document
-    where dcm.cluster.id in :clusterIdList
-        and exists (
-            select dd.id
-            from DirectoryDocument dd
-            join dd.directory directory
-            where dd.document.id = document.id
-                and directory.clazz.privacy = 'PUBLIC'
+    SELECT
+        document.id AS id,
+        document.title AS title,
+        document.description AS description,
+        document.fileName AS fileName,
+        document.createdAt AS createdAt,
+        document.status AS status
+    FROM DocumentClusterMembership dcm
+    JOIN dcm.document document
+    WHERE dcm.cluster.id IN :clusterIdList
+        AND EXISTS (
+            SELECT dd.id
+            FROM DirectoryDocument dd
+            JOIN dd.directory directory
+            WHERE dd.document.id = document.id
+                AND directory.clazz.privacy = 'PUBLIC'
         )
-    order by dcm.membership desc
+    ORDER BY dcm.membership DESC
     """)
-	List<Document> findAllByClusterIdInAndPublicClass(List<Long> clusterIdList, Pageable pageable);
+	List<DocumentBaseProjection> findAllByClusterIdInAndPublicClass(
+			@Param("clusterIdList") List<Long> clusterIdList,
+			Pageable pageable
+	);
 
 	@Query("""
-    select document
-    from DocumentClusterMembership dcm
-    join dcm.document document
-    where dcm.cluster.model.id = :modelId and dcm.cluster.clusterIndex = :clusterIndex
-        and exists (
-            select dd.id
-            from DirectoryDocument dd
-            join dd.directory directory
-            where dd.document.id = document.id
-                and directory.clazz.privacy = 'PUBLIC'
+    SELECT
+        document.id AS id,
+        document.title AS title,
+        document.description AS description,
+        document.fileName AS fileName,
+        document.createdAt AS createdAt,
+        document.status AS status
+    FROM DocumentClusterMembership dcm
+    JOIN dcm.document document
+    WHERE dcm.cluster.model.id = :modelId AND dcm.cluster.clusterIndex = :clusterIndex
+        AND EXISTS (
+            SELECT dd.id
+            FROM DirectoryDocument dd
+            JOIN dd.directory directory
+            WHERE dd.document.id = document.id
+                AND directory.clazz.privacy = 'PUBLIC'
         )
-    order by dcm.membership desc
+    ORDER BY dcm.membership DESC
     """)
-	List<Document> findAllInClusterIndexByModelIdAndPublicClass(Integer clusterIndex, Long modelId, Pageable pageable);
+	List<DocumentBaseProjection> findAllInClusterIndexByModelIdAndPublicClass(
+			@Param("clusterIndex") Integer clusterIndex,
+			@Param("modelId") Long modelId,
+			Pageable pageable
+	);
 
 	@Query(value = """
     SELECT
-        d.id AS id,
-        d.title AS title,
-        d.description AS description,
-        d.file_name AS fileName,
-        COUNT (DISTINCT dv.id) AS viewCount,
-        COUNT (DISTINCT dd.id) AS downloadCount,
-        COUNT (DISTINCT db_all.id) AS bookmarkCount,
-    	CASE
-        	WHEN db_user.id IS NOT NULL THEN true
-        	ELSE false
-        END,
-        u.id AS creatorUserId,
-        u.display_name AS creatorDisplayName,
-        u.avatar_url AS creatorAvatarUrl,
-        d.created_at AS createdAt,
-        d.status AS status,
-        dcm.membership AS membership
+        d.id AS "id",
+        d.title AS "title",
+        d.description AS "description",
+        d.file_name AS "fileName",
+        COUNT(DISTINCT dv.id) AS "viewCount",
+        COUNT(DISTINCT dd.id) AS "downloadCount",
+        COUNT(DISTINCT db_all.id) AS "bookmarkCount",
+        CASE
+            WHEN db_user.id IS NOT NULL THEN true
+            ELSE false
+        END AS "isBookmarked",
+        u.id AS "creatorUserId",
+        u.display_name AS "creatorDisplayName",
+        u.avatar_url AS "creatorAvatarUrl",
+        d.created_at AS "createdAt",
+        d.status AS "status",
+        dcm.membership AS "membership"
     FROM document_cluster_memberships dcm
     JOIN recommendation_clusters rc ON rc.id = dcm.cluster_id
     JOIN documents d ON d.id = dcm.document_id
     JOIN users u ON d.creator_user_id = u.id
-    LEFT JOIN document_views dv on d.id = dv.document_id
-    LEFT JOIN document_downloads dd on d.id = dd.document_id
-    LEFT JOIN document_bookmarks db_all on d.id = db_all.document_id
+    LEFT JOIN document_views dv ON d.id = dv.document_id
+    LEFT JOIN document_downloads dd ON d.id = dd.document_id
+    LEFT JOIN document_bookmarks db_all ON d.id = db_all.document_id
     LEFT JOIN document_bookmarks db_user ON d.id = db_user.document_id AND :userId = db_user.creator_user_id
     WHERE rc.model_id = :modelId
         AND rc.cluster_index = :clusterIndex
+        AND d.status = 'UPLOADED'
         AND EXISTS (
             SELECT 1
-            FROM directory_documents dd
-            JOIN directories dir ON dir.id = dd.directory_id
+            FROM directory_documents dd2
+            JOIN directories dir ON dir.id = dd2.directory_id
             JOIN classes c ON c.id = dir.class_id
-            WHERE dd.document_id = d.id
+            WHERE dd2.document_id = d.id
                 AND c.privacy = 'PUBLIC'
         )
     GROUP BY
@@ -298,7 +376,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         dcm.membership
     ORDER BY dcm.membership DESC
     """, nativeQuery = true)
-	List<RecommendationProjection> findAllInClusterIndexByModelIdAndPublicClass_native(
+	List<DocumentRecommendationProjection> findAllInClusterIndexByModelIdAndPublicClass_native(
+			@Param("userId") Long userId,
 			@Param("clusterIndex") Integer clusterIndex,
 			@Param("modelId") Long modelId,
 			Pageable pageable
@@ -306,46 +385,47 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 
 	@Query(value = """
     SELECT
-    	d.id AS id,
-        d.title AS title,
-        d.description AS description,
-        d.file_name AS fileName,
-        COUNT (DISTINCT dv.id) AS viewCount,
-        COUNT (DISTINCT dd.id) AS downloadCount,
-        COUNT (DISTINCT db_all.id) AS bookmarkCount,
-    	CASE
-        	WHEN db_user.id IS NOT NULL THEN true
-        	ELSE false
-        END,
-        u.id AS creatorUserId,
-        u.display_name AS creatorDisplayName,
-        u.avatar_url AS creatorAvatarUrl,
-        d.created_at AS createdAt,
-        d.status AS status,
-        d.embedding <=> CAST(:embedding AS vector) AS cosineDistance,
-        (1 - (d.embedding <=> CAST(:embedding AS vector))) AS cosineSimilarity
+        d.id AS "id",
+        d.title AS "title",
+        d.description AS "description",
+        d.file_name AS "fileName",
+        COUNT(DISTINCT dv.id) AS "viewCount",
+        COUNT(DISTINCT dd.id) AS "downloadCount",
+        COUNT(DISTINCT db_all.id) AS "bookmarkCount",
+        CASE
+            WHEN db_user.id IS NOT NULL THEN true
+            ELSE false
+        END AS "isBookmarked",
+        u.id AS "creatorUserId",
+        u.display_name AS "creatorDisplayName",
+        u.avatar_url AS "creatorAvatarUrl",
+        d.created_at AS "createdAt",
+        d.status AS "status",
+        d.embedding <=> CAST(:embedding AS vector) AS "cosineDistance",
+        (1 - (d.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
     FROM documents d
     JOIN users u ON d.creator_user_id = u.id
-    LEFT JOIN document_views dv on d.id = dv.document_id
-    LEFT JOIN document_downloads dd on d.id = dd.document_id
-    LEFT JOIN document_bookmarks db_all on d.id = db_all.document_id
+    LEFT JOIN document_views dv ON d.id = dv.document_id
+    LEFT JOIN document_downloads dd ON d.id = dd.document_id
+    LEFT JOIN document_bookmarks db_all ON d.id = db_all.document_id
     LEFT JOIN document_bookmarks db_user ON d.id = db_user.document_id AND :userId = db_user.creator_user_id
-    WHERE EXISTS (
-        SELECT 1
-        FROM directory_documents dd
-        JOIN directories dir ON dir.id = dd.directory_id
-        JOIN classes c ON c.id = dir.class_id
-        WHERE dd.document_id = d.id
-            AND (
-                c.privacy = 'PUBLIC'
-                OR EXISTS (
-                    SELECT 1
-                    FROM class_users cu
-                    WHERE cu.class_id = c.id
-                        AND cu.user_id = :userId
+    WHERE d.status = 'UPLOADED'
+        AND EXISTS (
+            SELECT 1
+            FROM directory_documents dd2
+            JOIN directories dir ON dir.id = dd2.directory_id
+            JOIN classes c ON c.id = dir.class_id
+            WHERE dd2.document_id = d.id
+                AND (
+                    c.privacy = 'PUBLIC'
+                    OR EXISTS (
+                        SELECT 1
+                        FROM class_users cu
+                        WHERE cu.class_id = c.id
+                            AND cu.user_id = :userId
+                    )
                 )
-            )
-    )
+        )
     GROUP BY
         d.id,
         d.title,
@@ -357,56 +437,58 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         u.avatar_url,
         d.created_at,
         d.status,
-        cosineDistance,
-        cosineSimilarity
-    ORDER BY cosineDistance ASC
+        "cosineDistance",
+        "cosineSimilarity"
+    ORDER BY "cosineDistance" ASC
     LIMIT :limit
     """, nativeQuery = true)
-	List<RecommendationProjection> findAllByEmbeddingCompare(
+	List<DocumentRecommendationProjection> findAllByEmbeddingCompare(
 			@Param("userId") Long userId,
 			@Param("embedding") float[] embedding,
 			@Param("limit") int limit
 	);
 
 	@Query("""
-    SELECT dir
+    SELECT
+        dir.id AS id,
+        dir.clazz.id AS classId,
+        dir.slug AS slug
     FROM DirectoryDocument dd
     JOIN dd.directory dir
     WHERE dd.document.id = :documentId
     """)
-	Optional<Directory> findDirectoryByDocumentId(
+	Optional<DirectorySlugProjection> findDirectoryByDocumentId(
 			@Param("documentId") Long documentId
 	);
 
 	@Query("""
-    SELECT dir.clazz
+    SELECT dir.clazz.id AS id
     FROM DirectoryDocument dd
     JOIN dd.directory dir
     WHERE dd.document.id = :documentId
     """)
-	Optional<Class> findClassByDocumentId(
+	Optional<IdProjection> findClassByDocumentId(
 			@Param("documentId") Long documentId
 	);
 
 	@Query("""
-    SELECT new com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto(
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        COUNT(DISTINCT dv.id),
-        COUNT(DISTINCT dl.id),
-        COUNT(DISTINCT db2.id),
+    SELECT
+        d.id AS id,
+        d.title AS title,
+        d.description AS description,
+        d.fileName AS fileName,
+        COUNT(DISTINCT dv.id) AS viewCount,
+        COUNT(DISTINCT dl.id) AS downloadCount,
+        COUNT(DISTINCT db2.id) AS bookmarkCount,
         CASE
             WHEN db.id IS NOT NULL THEN true
             ELSE false
-        END,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
-    )
+        END AS isBookmarked,
+        d.creator.id AS creatorUserId,
+        d.creator.displayName AS creatorDisplayName,
+        d.creator.avatarUrl AS creatorAvatarUrl,
+        d.createdAt AS createdAt,
+        d.status AS status
     FROM Document d
     LEFT JOIN DocumentBookmark db
         ON db.document.id = d.id
@@ -450,7 +532,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.status
     ORDER BY d.createdAt DESC
     """)
-	List<DocumentResponseDto> findVisibleDocumentsByCreator(
+	List<DocumentDetailProjection> findVisibleDocumentsByCreator(
 			@Param("creatorUserId") Long creatorUserId,
 			@Param("clientUserId") Long clientUserId
 	);

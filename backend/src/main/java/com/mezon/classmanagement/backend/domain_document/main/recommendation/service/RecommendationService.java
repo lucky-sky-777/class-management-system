@@ -3,9 +3,9 @@ package com.mezon.classmanagement.backend.domain_document.main.recommendation.se
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
 import com.mezon.classmanagement.backend.domain_document.component.user_vector.UserVectorService;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.RecommendationModel;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.RecommendationModelProjection;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.service.RecommendationModelService;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.RecommendationProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentRecommendationProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.dto.ClusterPreference;
@@ -44,23 +44,23 @@ public class RecommendationService {
 	 * @param userId ID người dùng cần lấy danh sách
 	 * @return Danh sách các tài liệu tìm được
 	 */
-	public List<RecommendationProjection> getCandidate(Long userId) {
+	public List<DocumentRecommendationProjection> getCandidate(Long userId) {
 
-		List<RecommendationProjection> candidateSource1 = getCandidateSource1(userId);
-		List<RecommendationProjection> candidateSource2 = getCandidateSource2(userId);
+		List<DocumentRecommendationProjection> candidateSource1 = getCandidateSource1(userId);
+		List<DocumentRecommendationProjection> candidateSource2 = getCandidateSource2(userId);
 
 		// Hợp nhất các danh sách, loại bỏ các tài liệu trùng
 		return merge(candidateSource1, candidateSource2);
 	}
 
 	@SafeVarargs
-	public final List<RecommendationProjection> merge(List<RecommendationProjection>... src) {
+	public final List<DocumentRecommendationProjection> merge(List<DocumentRecommendationProjection>... src) {
 		return new ArrayList<>(
 				Stream.of(src)
 						.flatMap(List::stream)
 						.collect(
 								Collectors.toMap(
-										RecommendationProjection::getId,
+										DocumentRecommendationProjection::getId,
 										Function.identity(),
 										(a, b) -> a,
 										LinkedHashMap::new
@@ -72,14 +72,14 @@ public class RecommendationService {
 	/**
 	 * Lấy danh sách ứng viên dựa vào cụm
 	 */
-	public List<RecommendationProjection> getCandidateSource1(
+	public List<DocumentRecommendationProjection> getCandidateSource1(
 			Long userId
 	) {
-		RecommendationModel latestModel = recommendationModelService
+		RecommendationModelProjection latestModel = recommendationModelService
 				.findLatestReadyModelOrThrow();
 		System.out.println("model id: " + latestModel.getId());
 
-		List<RecommendationProjection> result = new ArrayList<>();
+		List<DocumentRecommendationProjection> result = new ArrayList<>();
 
 		// 1. Lấy danh sách mức độ quan tâm của người dùng với mỗi cụm
 		Optional<List<ClusterPreference>> optionalClusterPreferenceList =
@@ -97,6 +97,7 @@ public class RecommendationService {
 				result.addAll(
 						documentService
 								.findTopPublicDocumentInClusterIndexByModelId(
+										userId,
 										cluster.clusterIndex(),
 										latestModel.getId(),
 										2
@@ -113,8 +114,8 @@ public class RecommendationService {
 	/**
 	 * Lấy danh sách ứng viên dựa vào lịch sử tương tác
 	 */
-	public List<RecommendationProjection> getCandidateSource2(Long userId) {
-		List<RecommendationProjection> result = new ArrayList<>();
+	public List<DocumentRecommendationProjection> getCandidateSource2(Long userId) {
+		List<DocumentRecommendationProjection> result = new ArrayList<>();
 
 		List<UserVectorService.LongTermDocumentInteraction> longTermDocumentInteractionList =
 				userVectorService.getLongTermDocumentInteractionList(

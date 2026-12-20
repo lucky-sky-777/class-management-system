@@ -3,10 +3,10 @@ package com.mezon.classmanagement.backend.domain_document.main.document_action.d
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.dto.DocumentDownloadResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.entity.DocumentDownload;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.mapper.DocumentDownloadMapper;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.repository.DocumentDownloadRepository;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionWithEmbeddingProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,7 +22,6 @@ public class DocumentDownloadService {
 
 	DocumentDownloadRepository documentDownloadRepository;
 	DocumentService documentService;
-	DocumentDownloadMapper documentDownloadMapper;
 
 	@Transactional
 	public void create(
@@ -43,27 +42,27 @@ public class DocumentDownloadService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentDownloadResponseDto> getListByUser(Long clientUserId) {
-		return documentDownloadMapper
-				.toDocumentDownloadResponseDtoList(
-						documentDownloadRepository
-								.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId)
-				);
-	}
-
-	@Transactional(readOnly = true)
-	public List<DocumentDownload> getRawListByUser(Long clientUserId) {
+	public List<DocumentActionProjection> getListByUser(Long clientUserId) {
 		return documentDownloadRepository
 				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentDownloadResponseDto> getListByDocument(Long documentId) {
-		return documentDownloadMapper
-				.toDocumentDownloadResponseDtoList(
-						documentDownloadRepository
-								.findAllByDocument_IdAndClassIsPublic(documentId)
-				);
+	public List<DocumentActionProjection> getRawListByUser(Long clientUserId) {
+		return documentDownloadRepository
+				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentActionWithEmbeddingProjection> getRawListWithEmbeddingByUser(Long clientUserId) {
+		return documentDownloadRepository
+				.findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentActionProjection> getListByDocument(Long documentId) {
+		return documentDownloadRepository
+				.findAllByDocument_IdAndClassIsPublic(documentId);
 	}
 
 	@Transactional

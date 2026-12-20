@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.DateTimeConstant;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.entity.AbsenceRequest;
+import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.projection.AbsenceRequestDetailProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -42,7 +43,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public final class AbsenceRequestResponseDto {
+public final class AbsenceRequestResponseDto implements AbsenceRequestDetailProjection {
 
     @JsonProperty(value = "id")
     Long id;

@@ -3,10 +3,10 @@ package com.mezon.classmanagement.backend.domain_document.main.document_action.d
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
 import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.dto.DocumentViewResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.entity.DocumentView;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.mapper.DocumentViewMapper;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.repository.DocumentViewRepository;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionWithEmbeddingProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,7 +22,6 @@ public class DocumentViewService {
 
 	DocumentViewRepository documentViewRepository;
 	DocumentService documentService;
-	DocumentViewMapper documentViewMapper;
 
 	@Transactional
 	public void create(
@@ -43,27 +42,27 @@ public class DocumentViewService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentViewResponseDto> getListByUser(Long clientUserId) {
-		return documentViewMapper
-				.toDocumentViewResponseDtoList(
-						documentViewRepository
-								.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId)
-				);
-	}
-
-	@Transactional(readOnly = true)
-	public List<DocumentView> getRawListByUser(Long clientUserId) {
+	public List<DocumentActionProjection> getListByUser(Long clientUserId) {
 		return documentViewRepository
 				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentViewResponseDto> getListByDocument(Long documentId) {
-		return documentViewMapper
-				.toDocumentViewResponseDtoList(
-						documentViewRepository
-								.findAllByDocument_IdAndClassIsPublic(documentId)
-				);
+	public List<DocumentActionProjection> getRawListByUser(Long clientUserId) {
+		return documentViewRepository
+				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentActionWithEmbeddingProjection> getRawListWithEmbeddingByUser(Long clientUserId) {
+		return documentViewRepository
+				.findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentActionProjection> getListByDocument(Long documentId) {
+		return documentViewRepository
+				.findAllByDocument_IdAndClassIsPublic(documentId);
 	}
 
 	@Transactional

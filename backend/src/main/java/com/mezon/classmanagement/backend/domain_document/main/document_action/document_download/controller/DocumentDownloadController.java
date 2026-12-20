@@ -3,8 +3,8 @@ package com.mezon.classmanagement.backend.domain_document.main.document_action.d
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.dto.DocumentDownloadResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.service.DocumentDownloadService;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -41,10 +41,10 @@ public class DocumentDownloadController {
 	}
 
 	@GetMapping("/{documentId}")
-	public ResponseDTO<List<DocumentDownloadResponseDto>> getListByDocument(
+	public ResponseDTO<List<DocumentActionProjection>> getListByDocument(
 			@PathVariable Long documentId
 	) {
-		List<DocumentDownloadResponseDto> response = documentDownloadService.getListByDocument(documentId);
+		List<DocumentActionProjection> response = documentDownloadService.getListByDocument(documentId);
 
 		return ResponseDTO.ok(
 				"Get document download list by document successful",
@@ -53,11 +53,11 @@ public class DocumentDownloadController {
 	}
 
 	@GetMapping("/users/current")
-	public ResponseDTO<List<DocumentDownloadResponseDto>> getListByCurrentUser() {
+	public ResponseDTO<List<DocumentActionProjection>> getListByCurrentUser() {
 		Authentication authentication = authService.getAuthentication();
 		Long creatorUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<DocumentDownloadResponseDto> response = documentDownloadService.getListByUser(creatorUserId);
+		List<DocumentActionProjection> response = documentDownloadService.getListByUser(creatorUserId);
 
 		return ResponseDTO.ok(
 				"Get document download list by current user successful",

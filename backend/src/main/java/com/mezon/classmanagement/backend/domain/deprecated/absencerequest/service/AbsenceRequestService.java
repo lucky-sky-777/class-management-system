@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.re
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.response.AbsenceRequestResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.entity.AbsenceRequest;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.mapper.AbsenceRequestMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.projection.AbsenceRequestDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.repository.AbsenceRequestRepository;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
@@ -125,13 +126,13 @@ public class AbsenceRequestService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<AbsenceRequestResponseDto> getListByClass(Long classId) {
+	public List<AbsenceRequestDetailProjection> getListByClass(Long classId) {
 		return getListByClassId(classId);
 	}
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<AbsenceRequestResponseDto> getListByClassAndCreator(
+	public List<AbsenceRequestDetailProjection> getListByClassAndCreator(
 			Long classId,
 			Long creatorUserId
 	) {
@@ -152,13 +153,13 @@ public class AbsenceRequestService {
 	 */
 
 	@Transactional(readOnly = true)
-	public List<AbsenceRequestResponseDto> getListByClassId(Long classId) {
+	public List<AbsenceRequestDetailProjection> getListByClassId(Long classId) {
 		return absenceRequestRepository
 				.getByClazz_IdOrderByCreatedAtDesc(classId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<AbsenceRequestResponseDto> getListByClassIdAndCreatorUserId(
+	public List<AbsenceRequestDetailProjection> getListByClassIdAndCreatorUserId(
 			Long classId,
 			Long creatorUserId
 	) {

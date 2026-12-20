@@ -6,7 +6,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.CreateFundRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.FundIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.FundResponseDto;
-import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.FundSummaryResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.projection.FundSummaryProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.service.FundService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -83,12 +83,12 @@ public class FundController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/summary")
-	public ResponseDTO<FundSummaryResponseDto> getSummary(
+	public ResponseDTO<FundSummaryProjection> getSummary(
 			@PathVariable Long classId
 	) {
-		FundSummaryResponseDto response = fundService.getSummaryByClass(classId);
+		FundSummaryProjection response = fundService.getSummaryByClass(classId);
 
-		return ResponseDTO.<FundSummaryResponseDto>builder()
+		return ResponseDTO.<FundSummaryProjection>builder()
 				.success(true)
 				.message("Get fund summary successful")
 				.data(response)

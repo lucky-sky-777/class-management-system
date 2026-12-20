@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.domain_document.main.interest.dto.reque
 import com.mezon.classmanagement.backend.domain_document.main.interest.dto.request.UpdateInterestRequest;
 import com.mezon.classmanagement.backend.domain_document.main.interest.dto.response.InterestResponse;
 import com.mezon.classmanagement.backend.domain_document.main.interest.interest.entity.Interest;
+import com.mezon.classmanagement.backend.domain_document.main.interest.projection.InterestDetailProjection;
 import com.mezon.classmanagement.backend.domain_document.main.interest.repository.InterestRepository;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.entity.Topic;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.repository.TopicRepository;
@@ -29,11 +30,11 @@ public class InterestService {
     TopicRepository topicRepository;
 
     @Transactional(readOnly = true)
-    public InterestResponse getUserInterests(Long userId) {
-        return interestRepository.findByUserId(userId)
-                .map(interest -> InterestResponse.builder()
+    public InterestDetailProjection getUserInterests(Long userId) {
+        return interestRepository.findProjectedByUserId(userId)
+                .map(interest -> (InterestDetailProjection) InterestResponse.builder()
                         .id(interest.getId())
-                        .userId(interest.getUser().getId())
+                        .userId(interest.getUserId())
                         .topicIds(interest.getTopicIds() != null ? interest.getTopicIds() : List.of())
                         .build())
                 .orElseGet(() -> InterestResponse.builder()
