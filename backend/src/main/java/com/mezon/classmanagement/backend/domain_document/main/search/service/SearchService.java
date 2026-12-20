@@ -1,17 +1,16 @@
 package com.mezon.classmanagement.backend.domain_document.main.search.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.service.TagService;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
-import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
-import com.mezon.classmanagement.backend.domain_document.main.document.repository.DocumentRepository;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain_document.main.history.search_history.service.SearchHistoryService;
-import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchMatchProjection;
 import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchResultDto;
+import com.mezon.classmanagement.backend.domain_document.main.search.projection.SearchMatchProjection;
+import com.mezon.classmanagement.backend.domain_document.main.search.projection.SearchResultProjection;
 import com.mezon.classmanagement.backend.domain_document.main.search.repository.SearchRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
-import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchResultDtoProjection;
-import com.mezon.classmanagement.backend.domain_document.main.search.repository.SearchRepository;
 
 import java.util.*;
 import java.util.function.Function;
@@ -68,7 +65,7 @@ public class SearchService {
 	TagService tagService;
 
 
-	public List<SearchResultDtoProjection> searchForUser(
+	public List<SearchResultProjection> searchForUser(
 			Long userId,
 			String q,
 			Long classId,
@@ -199,7 +196,7 @@ public class SearchService {
 				.limit(5)
 				.toList();
 	}
-	private List<SearchResultDtoProjection> hybridSearch(
+	private List<SearchResultProjection> hybridSearch(
 			Long userId,
 			String query,
 			Long classId,
@@ -285,7 +282,7 @@ public class SearchService {
 		}
 	}
 
-	private List<SearchResultDtoProjection> hydrateResults(
+	private List<SearchResultProjection> hydrateResults(
 			Long userId,
 			List<SearchMatchProjection> matches,
 			Map<Long, Double> scoreOverrides
@@ -296,24 +293,24 @@ public class SearchService {
 		List<Long> docIds = matches.stream()
 				.map(SearchMatchProjection::getDocumentId)
 				.toList();
-		Map<Long, DocumentResponseDtoProjection> detailMap = searchRepository
+		Map<Long, DocumentDetailProjection> detailMap = searchRepository
 				.findDocumentDetailsByIds(userId, docIds)
 				.stream()
 				.collect(Collectors.toMap(
-						DocumentResponseDtoProjection::getId,
+						DocumentDetailProjection::getId,
 						Function.identity(),
 						(existing, ignored) -> existing
 				));
 		return matches.stream()
 				.map(match -> {
-					DocumentResponseDtoProjection detail = detailMap.get(match.getDocumentId());
+					DocumentDetailProjection detail = detailMap.get(match.getDocumentId());
 					if (detail == null) {
 						return null;
 					}
 					Double finalScore = (scoreOverrides != null)
 							? scoreOverrides.get(match.getDocumentId())
 							: match.getScore();
-					return (SearchResultDtoProjection) SearchResultDto.from(detail, match, finalScore);
+					return (SearchResultProjection) SearchResultDto.from(detail, match, finalScore);
 				})
 				.filter(Objects::nonNull)
 				.toList();
@@ -332,7 +329,7 @@ public class SearchService {
 	 * @param limit Giới hạn tìm kiếm (số chunk tối đa)
 	 * @return Danh sách chunk
 	 */
-	public List<DocumentChunk> searchAll(
+	public List<DocumentChunkSearchProjection> searchAll(
 			String query,
 			int limit
 	) {
@@ -341,7 +338,7 @@ public class SearchService {
 		return searchAll(queryEmbedding, limit);
 	}
 
-	public List<DocumentChunk> searchAll(
+	public List<DocumentChunkSearchProjection> searchAll(
 			float[] queryEmbedding,
 			int limit
 	) {
@@ -356,7 +353,7 @@ public class SearchService {
 	 * @param limit   Giới hạn tìm kiếm (số chunk tối đa)
 	 * @return Danh sách chunk
 	 */
-	public List<DocumentChunk> searchClass(
+	public List<DocumentChunkSearchProjection> searchClass(
 			Long classId,
 			String query,
 			int limit
@@ -366,7 +363,7 @@ public class SearchService {
 		return searchClass(classId, queryEmbedding, limit);
 	}
 
-	public List<DocumentChunk> searchClass(
+	public List<DocumentChunkSearchProjection> searchClass(
 			Long classId,
 			float[] queryEmbedding,
 			int limit
@@ -382,7 +379,7 @@ public class SearchService {
 	 * @param limit      Giới hạn tìm kiếm (số chunk tối đa)
 	 * @return Danh sách chunk
 	 */
-	public List<DocumentChunk> searchDocument(
+	public List<DocumentChunkSearchProjection> searchDocument(
 			Long documentId,
 			String query,
 			int limit
@@ -392,7 +389,7 @@ public class SearchService {
 		return searchDocument(documentId, queryEmbedding, limit);
 	}
 
-	public List<DocumentChunk> searchDocument(
+	public List<DocumentChunkSearchProjection> searchDocument(
 			Long documentId,
 			float[] queryEmbedding,
 			int limit

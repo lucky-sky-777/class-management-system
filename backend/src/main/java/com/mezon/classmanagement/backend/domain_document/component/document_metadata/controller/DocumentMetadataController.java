@@ -1,8 +1,7 @@
 package com.mezon.classmanagement.backend.domain_document.component.document_metadata.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.domain_document.component.document_metadata.dto.DocumentMetadataResponseDto;
-import com.mezon.classmanagement.backend.domain_document.component.document_metadata.entity.DocumentMetadata;
+import com.mezon.classmanagement.backend.domain_document.component.document_metadata.projection.DocumentMetadataProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_metadata.service.DocumentMetadataService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -22,25 +21,20 @@ public class DocumentMetadataController {
 
     @PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
     @GetMapping("/{documentId}/metadata")
-    public ResponseDTO<DocumentMetadataResponseDto> getMetadata(
+    public ResponseDTO<DocumentMetadataProjection> getMetadata(
             @PathVariable
             Long documentId
     ) {
-        DocumentMetadata documentMetadata = documentMetadataService
+        DocumentMetadataProjection data = documentMetadataService
                 .getMetadata(documentId)
                 .orElse(null);
 
-        if (documentMetadata == null) {
+        if (data == null) {
             return ResponseDTO.ok(
                     "No metadata found",
                     null
             );
         }
-
-        DocumentMetadataResponseDto data = DocumentMetadataResponseDto.builder()
-                .documentId(documentId)
-                .metadata(documentMetadata.getMetadata())
-                .build();
 
         return ResponseDTO.ok(
                 "Get metadata successful",

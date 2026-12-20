@@ -1,8 +1,8 @@
 package com.mezon.classmanagement.backend.domain.clazz.suggestion.service;
 
-import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserSuggestionContextProjection;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
-import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassSuggestionCandidateProjection;
 import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.dto.ClassSuggestionResponseDto;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.projection.ClassSuggestionSignalProjection;
@@ -42,7 +42,7 @@ public class ClassSuggestionService {
     @Transactional(readOnly = true)
     public List<ClassSuggestionResponseDto> getSuggestions(Long clientUserId, Integer limit) {
         int size = (limit == null) ? 10 : Math.clamp(limit, 1, 30);
-        User clientUser = userService.findByIdOrThrow(clientUserId);
+        UserSuggestionContextProjection clientUser = userService.findSuggestionContextByIdOrThrow(clientUserId);
 
         ResolvedVector resolvedVector = resolveUserVector(clientUser);
         int candidateLimit = Math.max(size * 4, 40);
@@ -62,12 +62,12 @@ public class ClassSuggestionService {
                 .map(ClassSuggestionSignalProjection::getClassId)
                 .toList();
 
-        Map<Long, Class> classMap = classRepository.findAllById(classIds).stream()
-                .collect(Collectors.toMap(Class::getId, Function.identity()));
+        Map<Long, ClassSuggestionCandidateProjection> classMap = classRepository.findSuggestionCandidatesByIdIn(classIds).stream()
+                .collect(Collectors.toMap(ClassSuggestionCandidateProjection::getId, Function.identity()));
 
         List<ClassSuggestionResponseDto> scored = new ArrayList<>(signals.size());
         for (ClassSuggestionSignalProjection signal : signals) {
-            Class clazz = classMap.get(signal.getClassId());
+            ClassSuggestionCandidateProjection clazz = classMap.get(signal.getClassId());
             if (clazz == null) {
                 continue;
             }
@@ -85,8 +85,8 @@ public class ClassSuggestionService {
     }
 
     private ClassSuggestionResponseDto scoreClass(
-            User clientUser,
-            Class clazz,
+            UserSuggestionContextProjection clientUser,
+            ClassSuggestionCandidateProjection clazz,
             ClassSuggestionSignalProjection signal
     ) {
         long memberCount = signal.getMemberCount() != null ? signal.getMemberCount() : 0L;
@@ -102,9 +102,8 @@ public class ClassSuggestionService {
         double activityScore = 0.5 * (1.0 - Math.exp(-0.05 * memberCount))
                 + 0.5 * (1.0 - Math.exp(-0.1 * documentCount));
 
-        User owner = clazz.getOwner();
-        boolean sameSchool = owner != null && equalsNormalized(clientUser.getSchool(), owner.getSchool());
-        boolean sameMajor = owner != null && equalsNormalized(clientUser.getMajor(), owner.getMajor());
+        boolean sameSchool = equalsNormalized(clientUser.getSchool(), clazz.getOwnerSchool());
+        boolean sameMajor = equalsNormalized(clientUser.getMajor(), clazz.getOwnerMajor());
         double eduScore = (sameSchool ? 0.6 : 0.0) + (sameMajor ? 0.4 : 0.0);
 
         double totalScore = 0.35 * friendScore
@@ -125,15 +124,16 @@ public class ClassSuggestionService {
                 vectorScore,
                 sameMajor,
                 sameSchool,
-                owner,
+                clazz.getOwnerMajor(),
+                clazz.getOwnerSchool(),
                 documentCount
         );
 
         return ClassSuggestionResponseDto.builder()
                 .id(clazz.getId())
-                .ownerUserId(owner != null ? owner.getId() : null)
-                .ownerDisplayName(owner != null ? owner.getDisplayName() : null)
-                .ownerAvatarUrl(owner != null ? owner.getAvatarUrl() : null)
+                .ownerUserId(clazz.getOwnerUserId())
+                .ownerDisplayName(clazz.getOwnerDisplayName())
+                .ownerAvatarUrl(clazz.getOwnerAvatarUrl())
                 .name(clazz.getName())
                 .description(clazz.getDescription())
                 .code(clazz.getCode())
@@ -157,7 +157,8 @@ public class ClassSuggestionService {
             double vectorScore,
             boolean sameMajor,
             boolean sameSchool,
-            User owner,
+            String ownerMajor,
+            String ownerSchool,
             long documentCount
     ) {
         List<String> reasons = new ArrayList<>();
@@ -177,11 +178,11 @@ public class ClassSuggestionService {
             reasons.add("Phù hợp " + Math.round(vectorScore * 100) + "% với tài liệu bạn quan tâm");
         }
 
-        if (sameMajor && owner != null && owner.getMajor() != null) {
-            reasons.add("Cùng ngành " + owner.getMajor().trim());
+        if (sameMajor && ownerMajor != null) {
+            reasons.add("Cùng ngành " + ownerMajor.trim());
         }
-        if (sameSchool && owner != null && owner.getSchool() != null) {
-            reasons.add("Cùng trường " + owner.getSchool().trim());
+        if (sameSchool && ownerSchool != null) {
+            reasons.add("Cùng trường " + ownerSchool.trim());
         }
 
         if (documentCount >= 5) {
@@ -194,7 +195,7 @@ public class ClassSuggestionService {
         return reasons;
     }
 
-    private ResolvedVector resolveUserVector(User clientUser) {
+    private ResolvedVector resolveUserVector(UserSuggestionContextProjection clientUser) {
         List<UserVectorService.LongTermDocumentInteraction> rawInteractions =
                 userVectorService.getLongTermDocumentInteractionList(clientUser.getId());
 

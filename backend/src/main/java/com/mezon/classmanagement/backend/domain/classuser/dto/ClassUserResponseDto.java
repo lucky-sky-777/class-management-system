@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.DateTimeConstant;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -39,7 +40,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public final class ClassUserResponseDto {
+public final class ClassUserResponseDto implements ClassUserDetailProjection {
 
 	@JsonProperty(value = "id")
 	Long id;

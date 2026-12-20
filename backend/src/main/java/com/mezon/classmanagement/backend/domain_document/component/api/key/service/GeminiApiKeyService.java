@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain_document.component.api.key.serv
 import com.mezon.classmanagement.backend.common.env.GeminiEnv;
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain_document.component.api.key.entity.ApiKey;
+import com.mezon.classmanagement.backend.domain_document.component.api.key.projection.ApiKeySecretProjection;
 import com.mezon.classmanagement.backend.domain_document.component.api.key.repository.ApiKeyRepository;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -56,7 +57,7 @@ public class GeminiApiKeyService {
 				apiKeyRepository
 						.findAllByProvider(ApiKey.Provider.GEMINI)
 						.stream()
-						.map(ApiKey::getKeyEncrypt)
+						.map(ApiKeySecretProjection::getKeyEncrypt)
 						.toList()
 		);
 	}

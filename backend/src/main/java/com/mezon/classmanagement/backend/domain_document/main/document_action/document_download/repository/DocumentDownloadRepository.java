@@ -1,6 +1,8 @@
 package com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.repository;
 
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.entity.DocumentDownload;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionWithEmbeddingProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,28 +12,38 @@ import java.util.Optional;
 
 public interface DocumentDownloadRepository extends JpaRepository<DocumentDownload, Long> {
 
-	@Query("""
-	SELECT dd
-	FROM DocumentDownload dd
-	JOIN FETCH dd.document
-	JOIN FETCH dd.creator
-	WHERE dd.document.id = :documentId
-	AND dd.creator.id = :creatorUserId
-	""")
 	Optional<DocumentDownload> findByDocument_IdAndCreator_Id(Long documentId, Long creatorUserId);
 
 	@Query("""
-	SELECT dd
+	SELECT
+		dd.document.id AS documentId,
+		dd.creator.id AS creatorUserId,
+		dd.createdAt AS createdAt
 	FROM DocumentDownload dd
-	JOIN FETCH dd.document
-	JOIN FETCH dd.creator
 	WHERE dd.creator.id = :creatorUserId
 	ORDER BY dd.createdAt DESC
 	""")
-	List<DocumentDownload> findAllByCreator_IdOrderByCreatedAtDesc(Long creatorUserId);
+	List<DocumentActionProjection> findAllByCreator_IdOrderByCreatedAtDesc(@Param("creatorUserId") Long creatorUserId);
 
 	@Query("""
-    SELECT d
+	SELECT
+		dd.document.id AS documentId,
+		dd.creator.id AS creatorUserId,
+		dd.createdAt AS createdAt,
+		dd.document.embedding AS documentEmbedding
+	FROM DocumentDownload dd
+	WHERE dd.creator.id = :creatorUserId
+	ORDER BY dd.createdAt DESC
+	""")
+	List<DocumentActionWithEmbeddingProjection> findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(
+			@Param("creatorUserId") Long creatorUserId
+	);
+
+	@Query("""
+    SELECT
+        d.document.id AS documentId,
+        d.creator.id AS creatorUserId,
+        d.createdAt AS createdAt
     FROM DocumentDownload d
     WHERE d.document.id = :documentId
         AND EXISTS (
@@ -42,7 +54,7 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
                 AND directory.clazz.privacy = 'PUBLIC'
         )
     """)
-	List<DocumentDownload> findAllByDocument_IdAndClassIsPublic(
+	List<DocumentActionProjection> findAllByDocument_IdAndClassIsPublic(
 			@Param("documentId") Long documentId
 	);
 

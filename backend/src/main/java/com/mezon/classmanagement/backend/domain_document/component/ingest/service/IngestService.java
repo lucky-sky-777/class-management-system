@@ -19,7 +19,7 @@ import com.mezon.classmanagement.backend.domain_document.component.ingest.dto.Ra
 import com.mezon.classmanagement.backend.domain_document.component.s3.service.S3Service;
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain_document.main.directory.service.DirectoryService;
 import com.mezon.classmanagement.backend.domain_document.main.document.dto.request.InternalUpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
@@ -168,7 +168,7 @@ public class IngestService {
 			Metadata metadata
 	) {
 		// 1. Tìm thư mục
-		Directory directory = directoryService.findByIdOrThrow(directoryId);
+		DirectorySlugProjection directory = directoryService.findSlugByIdOrThrow(directoryId);
 
 		// 2. Tạo document ở database
 		Document document;

@@ -6,13 +6,15 @@ import com.mezon.classmanagement.backend.common.security.authority.ClassPermissi
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
-import com.mezon.classmanagement.backend.domain.classuser.entity.ClassUser;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassIdAndPrivacyProjection;
 import com.mezon.classmanagement.backend.domain.clazz.service.ClassService;
-import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectoryAccessProjection;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain_document.main.directory.repository.DirectoryRepository;
-import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentCreatorProjection;
 import com.mezon.classmanagement.backend.domain_document.main.document.repository.DocumentRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +46,7 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassUser classUser = classUserService.findByClassIdAndUserIdOrThrow(classId, userId);
+		ClassUserAccessProjection classUser = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
 
 		if (!classUserService.isAdmin(classUser)) {
 			throw new AccessDeniedException("Chỉ Admin được phép làm việc này");
@@ -87,10 +89,10 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		Directory directory = directoryRepository.findByClazz_IdAndId(classId, directoryId).orElse(null);
+		DirectoryAccessProjection directory = directoryRepository.findAccessByClazz_IdAndId(classId, directoryId).orElse(null);
 		if (directory != null
-				&& directory.getCreator() != null
-				&& directory.getCreator().getId().equals(userId)) {
+				&& directory.getCreatorUserId() != null
+				&& directory.getCreatorUserId().equals(userId)) {
 			return true;
 		}
 
@@ -109,19 +111,19 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		Document document = documentRepository.findById(documentId).orElseThrow(() ->
+		DocumentCreatorProjection document = documentRepository.findCreatorById(documentId).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
 						"Document not exists"
 				)
 		);
 
-		if (document.getCreator() != null && document.getCreator().getId().equals(userId)) {
+		if (document.getCreatorUserId() != null && document.getCreatorUserId().equals(userId)) {
 			return true;
 		}
 
 		Long classId = documentRepository.findClassByDocumentId(documentId)
-				.map(Class::getId)
+				.map(com.mezon.classmanagement.backend.common.projection.IdProjection::getId)
 				.orElse(null);
 		if (classId != null && hasClassAccess(classId, ClassPermission.MANAGE_DOCUMENT)) {
 			return true;
@@ -131,7 +133,7 @@ public class ClassSecurity {
 	}
 
 	public boolean canViewClass(Long classId) {
-		Class clazz = classService.findByIdOrThrow(classId);
+		ClassIdAndPrivacyProjection clazz = classService.findPrivacyByIdOrThrow(classId);
 		if (clazz.getPrivacy() == Class.Privacy.PUBLIC) {
 			return true;
 		}
@@ -140,14 +142,14 @@ public class ClassSecurity {
 	}
 
 	public boolean canViewDirectory(Long directoryId) {
-		Directory directory = directoryRepository.findById(directoryId).orElseThrow(() ->
+		DirectorySlugProjection directory = directoryRepository.findSlugById(directoryId).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
 						"Directory not exists"
 				)
 		);
 
-		return canViewClass(directory.getClazz().getId());
+		return canViewClass(directory.getClassId());
 	}
 
 	public boolean canViewDocument(Long documentId) {
@@ -187,7 +189,7 @@ public class ClassSecurity {
 
 		userService.throwIfNotExistsById(userId);
 
-		ClassUser classUser = classUserService.findByClassIdAndUserIdOrThrow(classId, userId);
+		ClassUserAccessProjection classUser = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
 
 		if (classUserService.isAdmin(classUser)) {
 			return true;

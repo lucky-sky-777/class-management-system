@@ -6,6 +6,7 @@ import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.request.UpdateTopicRequest;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.response.TopicIdResponse;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.dto.response.TopicResponse;
+import com.mezon.classmanagement.backend.domain_document.main.interest.topic.projection.TopicProjection;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.service.TopicService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -27,8 +28,8 @@ public class TopicController {
     TopicService topicService;
 
     @GetMapping
-    public ResponseDTO<List<TopicResponse>> getAllTopics() {
-        List<TopicResponse> response = topicService.getAllTopics();
+    public ResponseDTO<List<TopicProjection>> getAllTopics() {
+        List<TopicProjection> response = topicService.getAllTopics();
         return ResponseDTO.ok("Get topic list successful", response);
     }
 

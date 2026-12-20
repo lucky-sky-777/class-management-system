@@ -20,6 +20,9 @@ import com.mezon.classmanagement.backend.domain.clazz.dto.createandupdate.Create
 import com.mezon.classmanagement.backend.domain.clazz.dto.join.JoinClassRequestDto;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain.clazz.mapper.ClassMapper;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassBaseProjection;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassDetailProjection;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassIdAndPrivacyProjection;
 import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -143,7 +146,7 @@ public class ClassService {
 
     @Transactional
     public CreateClassUserResponseDto joinClass(Long clientUserId, JoinClassRequestDto request) {
-        Class currentClass = findByCodeOrThrow(request.getClassCode());
+        ClassIdAndPrivacyProjection currentClass = findByCodeOrThrow(request.getClassCode());
 
         classUserService.throwIfExistsByClassIdAndUserId(currentClass.getId(), clientUserId);
 
@@ -191,22 +194,21 @@ public class ClassService {
     }
 
     @Transactional(readOnly = true)
-    public List<ClassResponseDto> getJoinedClasses(Long clientUserId) {
+    public List<ClassDetailProjection> getJoinedClasses(Long clientUserId) {
         userService.throwIfNotExistsById(clientUserId);
 
         return classRepository.getJoinedClasses(clientUserId);
     }
 
     @RequireClassSecurity
-    @Transactional
-    public ClassResponseDto getClassData(Long classId) {
-        Class clazz = findByIdOrThrow(classId);
-        return classMapper.toClassResponseDto(clazz);
+    @Transactional(readOnly = true)
+    public ClassBaseProjection getClassData(Long classId) {
+        return findDetailByIdOrThrow(classId);
     }
 
     @Transactional(readOnly = true)
     public ClassPrivacyResponseDto getPrivacy(Long classId) {
-        Class currentClass = findByIdOrThrow(classId);
+        ClassIdAndPrivacyProjection currentClass = findPrivacyByIdOrThrow(classId);
 
         return ClassPrivacyResponseDto.builder()
                 .classId(currentClass.getId())
@@ -242,7 +244,25 @@ public class ClassService {
     }
 
     @Transactional(readOnly = true)
-    public Class findByCodeOrThrow(String code) {
+    public ClassIdAndPrivacyProjection findPrivacyByIdOrThrow(Long id) {
+        return classRepository
+                .findPrivacyById(id)
+                .orElseThrow(() ->
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found")
+                );
+    }
+
+    @Transactional(readOnly = true)
+    public ClassBaseProjection findDetailByIdOrThrow(Long id) {
+        return classRepository
+                .findDetailById(id)
+                .orElseThrow(() ->
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found")
+                );
+    }
+
+    @Transactional(readOnly = true)
+    public ClassIdAndPrivacyProjection findByCodeOrThrow(String code) {
         return classRepository
                 .findByCode(code)
                 .orElseThrow(() ->
@@ -270,9 +290,9 @@ public class ClassService {
      * Validate
      */
 
-    @Transactional
+    @Transactional(readOnly = true)
     public boolean isPublic(Long id) {
-        Class clazz = findByIdOrThrow(id);
+        ClassIdAndPrivacyProjection clazz = findPrivacyByIdOrThrow(id);
         return Class.Privacy.PUBLIC == clazz.getPrivacy();
     }
 
@@ -284,9 +304,9 @@ public class ClassService {
         return Class.Privacy.PUBLIC == clazz.getPrivacy();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public boolean isPrivate(Long id) {
-        Class clazz = findByIdOrThrow(id);
+        ClassIdAndPrivacyProjection clazz = findPrivacyByIdOrThrow(id);
         return Class.Privacy.PRIVATE.equals(clazz.getPrivacy());
     }
 

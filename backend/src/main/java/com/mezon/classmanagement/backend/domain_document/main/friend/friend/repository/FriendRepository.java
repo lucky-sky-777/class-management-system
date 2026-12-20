@@ -1,10 +1,11 @@
 package com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository;
 
-import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.projection.FriendWithUserProjection;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.projection.MutualFriendCountProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,28 +24,125 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
 
     void deleteByUser1_IdAndUser2_Id(Long user1Id, Long user2Id);
 
-    @EntityGraph(attributePaths = {"user1", "user2"})
-    Page<Friend> findByUser1_IdOrUser2_Id(Long userId1, Long userId2, Pageable pageable);
+    @Query(
+        value = """
+            SELECT
+                f.id AS id,
+                f.friendedAt AS friendedAt,
+                u.id AS friendId,
+                u.provider AS friendProvider,
+                u.username AS friendUsername,
+                u.displayName AS friendDisplayName,
+                u.avatarUrl AS friendAvatarUrl,
+                u.phone AS friendPhone,
+                u.email AS friendEmail,
+                u.school AS friendSchool,
+                u.major AS friendMajor,
+                u.joinedAt AS friendJoinedAt
+            FROM Friend f, User u
+            WHERE (
+                (f.user1.id = :userId AND u.id = f.user2.id)
+                OR (f.user2.id = :userId AND u.id = f.user1.id)
+            )
+            """,
+        countQuery = """
+            SELECT COUNT(f.id)
+            FROM Friend f
+            WHERE f.user1.id = :userId OR f.user2.id = :userId
+            """
+    )
+    Page<FriendWithUserProjection> findFriendsByUserId(@Param("userId") Long userId, Pageable pageable);
 
-    List<Friend> findByUser1_IdOrUser2_Id(Long userId1, Long userId2);
+    @Query("""
+        SELECT
+            f.id AS id,
+            f.friendedAt AS friendedAt,
+            u.id AS friendId,
+            u.provider AS friendProvider,
+            u.username AS friendUsername,
+            u.displayName AS friendDisplayName,
+            u.avatarUrl AS friendAvatarUrl,
+            u.phone AS friendPhone,
+            u.email AS friendEmail,
+            u.school AS friendSchool,
+            u.major AS friendMajor,
+            u.joinedAt AS friendJoinedAt
+        FROM Friend f, User u
+        WHERE (
+            (f.user1.id = :userId AND u.id = f.user2.id)
+            OR (f.user2.id = :userId AND u.id = f.user1.id)
+        )
+        """)
+    List<FriendWithUserProjection> findAllFriendsByUserId(@Param("userId") Long userId);
 
     Long countByUser1_IdOrUser2_Id(Long userId1, Long userId2);
 
-    @EntityGraph(attributePaths = {"user1", "user2"})
-    @Query("SELECT f FROM Friend f WHERE (f.user1.id = :userId OR f.user2.id = :userId) AND (" +
-            "  LOWER(CASE WHEN f.user1.id = :userId THEN f.user2.displayName ELSE f.user1.displayName END) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
-            "  LOWER(CASE WHEN f.user1.id = :userId THEN f.user2.username ELSE f.user1.username END) LIKE LOWER(CONCAT('%', :query, '%'))" +
-            ")")
-    Page<Friend> searchFriends(@Param("userId") Long userId, @Param("query") String query, Pageable pageable);
+    @Query(
+        value = """
+            SELECT
+                f.id AS id,
+                f.friendedAt AS friendedAt,
+                u.id AS friendId,
+                u.provider AS friendProvider,
+                u.username AS friendUsername,
+                u.displayName AS friendDisplayName,
+                u.avatarUrl AS friendAvatarUrl,
+                u.phone AS friendPhone,
+                u.email AS friendEmail,
+                u.school AS friendSchool,
+                u.major AS friendMajor,
+                u.joinedAt AS friendJoinedAt
+            FROM Friend f, User u
+            WHERE (
+                (f.user1.id = :userId AND u.id = f.user2.id)
+                OR (f.user2.id = :userId AND u.id = f.user1.id)
+            )
+            AND (
+                LOWER(COALESCE(u.displayName, '')) LIKE LOWER(CONCAT('%', :query, '%'))
+                OR LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%'))
+            )
+            """,
+        countQuery = """
+            SELECT COUNT(f.id)
+            FROM Friend f, User u
+            WHERE (
+                (f.user1.id = :userId AND u.id = f.user2.id)
+                OR (f.user2.id = :userId AND u.id = f.user1.id)
+            )
+            AND (
+                LOWER(COALESCE(u.displayName, '')) LIKE LOWER(CONCAT('%', :query, '%'))
+                OR LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%'))
+            )
+            """
+    )
+    Page<FriendWithUserProjection> searchFriends(
+            @Param("userId") Long userId,
+            @Param("query") String query,
+            Pageable pageable
+    );
 
-    @Query("SELECT u FROM User u WHERE u.id IN (" +
-            "  SELECT CASE WHEN f1.user1.id = :userA THEN f1.user2.id ELSE f1.user1.id END " +
-            "  FROM Friend f1 WHERE f1.user1.id = :userA OR f1.user2.id = :userA" +
-            ") AND u.id IN (" +
-            "  SELECT CASE WHEN f2.user1.id = :userB THEN f2.user2.id ELSE f2.user1.id END " +
-            "  FROM Friend f2 WHERE f2.user1.id = :userB OR f2.user2.id = :userB" +
-            ")")
-    List<User> findMutualFriends(@Param("userA") Long userA, @Param("userB") Long userB);
+    @Query("""
+        SELECT
+            u.id AS id,
+            u.provider AS provider,
+            u.username AS username,
+            u.displayName AS displayName,
+            u.avatarUrl AS avatarUrl,
+            u.phone AS phone,
+            u.email AS email,
+            u.school AS school,
+            u.major AS major,
+            u.joinedAt AS joinedAt
+        FROM User u
+        WHERE u.id IN (
+            SELECT CASE WHEN f1.user1.id = :userA THEN f1.user2.id ELSE f1.user1.id END
+            FROM Friend f1 WHERE f1.user1.id = :userA OR f1.user2.id = :userA
+        ) AND u.id IN (
+            SELECT CASE WHEN f2.user1.id = :userB THEN f2.user2.id ELSE f2.user1.id END
+            FROM Friend f2 WHERE f2.user1.id = :userB OR f2.user2.id = :userB
+        )
+        """)
+    List<UserProfileProjection> findMutualFriends(@Param("userA") Long userA, @Param("userB") Long userB);
 
     @Query("SELECT COUNT(u) FROM User u WHERE u.id IN (" +
             "  SELECT CASE WHEN f1.user1.id = :userA THEN f1.user2.id ELSE f1.user1.id END " +
@@ -62,14 +160,14 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
             WHERE f.user_1_id = :clientUserId OR f.user_2_id = :clientUserId
         )
         SELECT
-            CASE WHEN f.user_1_id = mf.fid THEN f.user_2_id ELSE f.user_1_id END AS candidate_id,
-            COUNT(*) AS mutual_count
+            CASE WHEN f.user_1_id = mf.fid THEN f.user_2_id ELSE f.user_1_id END AS "candidateId",
+            COUNT(*) AS "mutualCount"
         FROM friends f
         JOIN my_friends mf ON (f.user_1_id = mf.fid OR f.user_2_id = mf.fid)
         WHERE (CASE WHEN f.user_1_id = mf.fid THEN f.user_2_id ELSE f.user_1_id END) IN :targetIds
-        GROUP BY candidate_id
+        GROUP BY "candidateId"
         """, nativeQuery = true)
-    List<Object[]> countMutualFriendsInBatch(
+    List<MutualFriendCountProjection> countMutualFriendsInBatch(
             @Param("clientUserId") Long clientUserId,
             @Param("targetIds") Collection<Long> targetIds
     );

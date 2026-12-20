@@ -15,6 +15,9 @@ import com.mezon.classmanagement.backend.domain_document.main.directory.dto.Dire
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.UpdateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain_document.main.directory.mapper.DirectoryMapper;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectoryAccessProjection;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectoryDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain_document.main.directory.repository.DirectoryRepository;
 import com.mezon.classmanagement.backend.domain_document.main.directory_document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain_document.main.document.repository.DocumentRepository;
@@ -223,7 +226,7 @@ public class DirectoryService {
 			return;
 		}
 
-		boolean hasManagePermission = classUserRepository.findByClazz_IdAndUser_Id(classId, clientUserId)
+		boolean hasManagePermission = classUserRepository.findAccessByClazz_IdAndUser_Id(classId, clientUserId)
 				.map(cu -> ClassRole.CLASS_ADMIN == cu.getRole()
 						|| (cu.getPermissions() != null && cu.getPermissions().contains(ClassPermission.MANAGE_DIRECTORY)))
 				.orElse(false);
@@ -246,7 +249,7 @@ public class DirectoryService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DirectoryResponseDto> getList(Long classId) {
+	public List<DirectoryDetailProjection> getList(Long classId) {
 		return getByClassId(classId);
 	}
 
@@ -283,6 +286,30 @@ public class DirectoryService {
 	}
 
 	@Transactional(readOnly = true)
+	public DirectoryAccessProjection findAccessByClassIdAndIdOrThrow(Long classId, Long id) {
+		return directoryRepository
+				.findAccessByClazz_IdAndId(classId, id)
+				.orElseThrow(() ->
+						new GlobalException(
+								GlobalException.Type.NOT_EXISTS,
+								"Directory not exists"
+						)
+				);
+	}
+
+	@Transactional(readOnly = true)
+	public DirectorySlugProjection findSlugByIdOrThrow(Long id) {
+		return directoryRepository
+				.findSlugById(id)
+				.orElseThrow(() ->
+						new GlobalException(
+								GlobalException.Type.NOT_EXISTS,
+								"Directory not exists"
+						)
+				);
+	}
+
+	@Transactional(readOnly = true)
 	public Directory findByIdOrThrow(Long id) {
 		return directoryRepository
 				.findById(id)
@@ -305,7 +332,7 @@ public class DirectoryService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DirectoryResponseDto> getByClassId(Long classId) {
+	public List<DirectoryDetailProjection> getByClassId(Long classId) {
 		return directoryRepository.getByClazz_Id(classId);
 	}
 

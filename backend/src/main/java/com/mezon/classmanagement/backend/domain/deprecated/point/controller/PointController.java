@@ -9,6 +9,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.point.dto.MonthPointR
 import com.mezon.classmanagement.backend.domain.deprecated.point.dto.PointIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.point.dto.PointResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.point.dto.WeekPointRankingResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.point.projection.PointDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.point.service.PointService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -73,13 +74,13 @@ public class PointController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<PointResponseDto>> getByClass(
+	public ResponseDTO<List<PointDetailProjection>> getByClass(
 			@PathVariable Long classId,
 			@ModelAttribute GetPointRequestDto request
 	) {
-		List<PointResponseDto> response = pointService.getByClass(classId, request);
+		List<PointDetailProjection> response = pointService.getByClass(classId, request);
 
-		return ResponseDTO.<List<PointResponseDto>>builder()
+		return ResponseDTO.<List<PointDetailProjection>>builder()
 				.success(true)
 				.message("Get points by class successful")
 				.data(response)
@@ -88,14 +89,14 @@ public class PointController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/groups/{groupId}")
-	public ResponseDTO<List<PointResponseDto>> getByGroup(
+	public ResponseDTO<List<PointDetailProjection>> getByGroup(
 			@PathVariable Long classId,
 			@PathVariable Long groupId,
 			@ModelAttribute GetPointRequestDto request
 	) {
-		List<PointResponseDto> response = pointService.getByGroup(classId, groupId, request);
+		List<PointDetailProjection> response = pointService.getByGroup(classId, groupId, request);
 
-		return ResponseDTO.<List<PointResponseDto>>builder()
+		return ResponseDTO.<List<PointDetailProjection>>builder()
 				.success(true)
 				.message("Get points by class successful")
 				.data(response)

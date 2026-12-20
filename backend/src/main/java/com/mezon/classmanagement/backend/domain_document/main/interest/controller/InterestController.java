@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain_document.main.interest.dto.request.UpdateInterestRequest;
 import com.mezon.classmanagement.backend.domain_document.main.interest.dto.response.InterestResponse;
+import com.mezon.classmanagement.backend.domain_document.main.interest.projection.InterestDetailProjection;
 import com.mezon.classmanagement.backend.domain_document.main.interest.service.InterestService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -28,10 +29,10 @@ public class InterestController {
     JwtService jwtService;
 
     @GetMapping("/users/{userId}")
-    public ResponseDTO<InterestResponse> getUserInterests(
+    public ResponseDTO<InterestDetailProjection> getUserInterests(
             @PathVariable("userId") Long userId
     ) {
-        InterestResponse response = interestService.getUserInterests(userId);
+        InterestDetailProjection response = interestService.getUserInterests(userId);
         return ResponseDTO.ok("Get user interests successful", response);
     }
 

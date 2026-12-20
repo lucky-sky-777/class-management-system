@@ -1,9 +1,9 @@
 package com.mezon.classmanagement.backend.domain_document.main.friend.following.repository;
 
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.entity.Following;
+import com.mezon.classmanagement.backend.domain_document.main.friend.following.projection.FollowingWithUserProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,10 +21,52 @@ public interface FollowingRepository extends JpaRepository<Following, Long> {
 
     boolean existsByUser_IdAndFollowing_Id(Long userId, Long followingId);
 
-    @EntityGraph(attributePaths = {"following"})
-    Page<Following> findByUser_Id(Long userId, Pageable pageable);
+    @Query(
+        value = """
+            SELECT
+                f.id AS id,
+                f.sentAt AS sentAt,
+                u.id AS followingId,
+                u.provider AS followingProvider,
+                u.username AS followingUsername,
+                u.displayName AS followingDisplayName,
+                u.avatarUrl AS followingAvatarUrl,
+                u.phone AS followingPhone,
+                u.email AS followingEmail,
+                u.school AS followingSchool,
+                u.major AS followingMajor,
+                u.joinedAt AS followingJoinedAt
+            FROM Following f
+            JOIN f.following u
+            WHERE f.user.id = :userId
+            """,
+        countQuery = """
+            SELECT COUNT(f.id)
+            FROM Following f
+            WHERE f.user.id = :userId
+            """
+    )
+    Page<FollowingWithUserProjection> findByUser_Id(@Param("userId") Long userId, Pageable pageable);
 
-    List<Following> findByUser_Id(Long userId);
+    @Query("""
+        SELECT
+            f.id AS id,
+            f.sentAt AS sentAt,
+            u.id AS followingId,
+            u.provider AS followingProvider,
+            u.username AS followingUsername,
+            u.displayName AS followingDisplayName,
+            u.avatarUrl AS followingAvatarUrl,
+            u.phone AS followingPhone,
+            u.email AS followingEmail,
+            u.school AS followingSchool,
+            u.major AS followingMajor,
+            u.joinedAt AS followingJoinedAt
+        FROM Following f
+        JOIN f.following u
+        WHERE f.user.id = :userId
+        """)
+    List<FollowingWithUserProjection> findByUser_Id(@Param("userId") Long userId);
 
     Long countByUser_Id(Long userId);
 

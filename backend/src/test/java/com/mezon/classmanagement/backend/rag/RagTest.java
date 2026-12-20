@@ -5,7 +5,7 @@ import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.SplitConfig;
 import com.mezon.classmanagement.backend.domain_document.component.chunk.formatter.ChunkFormatterPipeline;
 import com.mezon.classmanagement.backend.domain_document.component.chunk.formatter.impl.GeminiChunkFormatter;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.service.DocumentChunkService;
 import com.mezon.classmanagement.backend.domain_document.component.document_source.DocumentSource;
@@ -161,7 +161,7 @@ public class RagTest {
 		 *     int limit
 		 * );
 		 */
-		List<DocumentChunk> documentChunkList = documentChunkRepository
+		List<DocumentChunkSearchProjection> documentChunkList = documentChunkRepository
 				.searchInOneDocument(
 						89L,
 						queryEmbedding,
@@ -172,23 +172,13 @@ public class RagTest {
 		System.out.println("kết quả tìm kiếm:\n");
 		for (int i = 0; i < documentChunkList.size(); i++) {
 			System.out.println("===== " + (i + 1) + " =====\n");
-			System.out.println(
-					"Độ tương đồng: " + EmbeddingUtils.cosine(
-							queryEmbedding,
-							documentChunkList.get(i).getEmbedding().getValues()
-					)
-			);
-			System.out.println(
-					"Khoảng cách: " + EmbeddingUtils.cosineDistance(
-							queryEmbedding,
-							documentChunkList.get(i).getEmbedding().getValues()
-					)
-			);
+			System.out.println("Độ tương đồng: " + documentChunkList.get(i).getCosineSimilarity());
+			System.out.println("Khoảng cách: " + documentChunkList.get(i).getCosineDistance());
 			System.out.println(documentChunkList.get(i).getContent());
 			System.out.println();
 		}
 
-		RagAnswerResponseDto response = ragService.askGlobal(query, true);
+		RagAnswerResponseDto response = ragService.askGlobal(1L, query, true);
 
 		System.out.println(response.getAnswer());
 	}

@@ -1,8 +1,11 @@
 package com.mezon.classmanagement.backend.domain_document.main.rag.repository;
 
 import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
+import com.mezon.classmanagement.backend.domain_document.main.rag.projection.RagChatDetailProjection;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -10,23 +13,67 @@ import java.util.List;
 @Repository
 public interface RagChatRepository extends JpaRepository<RagChat, Long> {
 
-	List<RagChat> findByCreatorIdAndScopeOrderByCreatedAtDescIdDesc(
-			Long creatorId,
-			RagChat.Scope scope,
+	@Query("""
+		SELECT
+			rc.id AS id,
+			rc.question AS question,
+			rc.answer AS answer,
+			rc.scope AS scope,
+			rc.classId AS classId,
+			rc.documentId AS documentId,
+			rc.createdAt AS createdAt
+		FROM RagChat rc
+		WHERE rc.creator.id = :creatorId
+			AND rc.scope = :scope
+		ORDER BY rc.createdAt DESC, rc.id DESC
+		""")
+	List<RagChatDetailProjection> findByCreatorIdAndScopeOrderByCreatedAtDescIdDesc(
+			@Param("creatorId") Long creatorId,
+			@Param("scope") RagChat.Scope scope,
 			Pageable pageable
 	);
 
-	List<RagChat> findByCreatorIdAndScopeAndClassIdOrderByCreatedAtDescIdDesc(
-			Long creatorId,
-			RagChat.Scope scope,
-			Long classId,
+	@Query("""
+		SELECT
+			rc.id AS id,
+			rc.question AS question,
+			rc.answer AS answer,
+			rc.scope AS scope,
+			rc.classId AS classId,
+			rc.documentId AS documentId,
+			rc.createdAt AS createdAt
+		FROM RagChat rc
+		WHERE rc.creator.id = :creatorId
+			AND rc.scope = :scope
+			AND rc.classId = :classId
+		ORDER BY rc.createdAt DESC, rc.id DESC
+		""")
+	List<RagChatDetailProjection> findByCreatorIdAndScopeAndClassIdOrderByCreatedAtDescIdDesc(
+			@Param("creatorId") Long creatorId,
+			@Param("scope") RagChat.Scope scope,
+			@Param("classId") Long classId,
 			Pageable pageable
 	);
 
-	List<RagChat> findByCreatorIdAndScopeAndDocumentIdOrderByCreatedAtDescIdDesc(
-			Long creatorId,
-			RagChat.Scope scope,
-			Long documentId,
+	@Query("""
+		SELECT
+			rc.id AS id,
+			rc.question AS question,
+			rc.answer AS answer,
+			rc.scope AS scope,
+			rc.classId AS classId,
+			rc.documentId AS documentId,
+			rc.createdAt AS createdAt
+		FROM RagChat rc
+		WHERE rc.creator.id = :creatorId
+			AND rc.scope = :scope
+			AND rc.documentId = :documentId
+		ORDER BY rc.createdAt DESC, rc.id DESC
+		""")
+	List<RagChatDetailProjection> findByCreatorIdAndScopeAndDocumentIdOrderByCreatedAtDescIdDesc(
+			@Param("creatorId") Long creatorId,
+			@Param("scope") RagChat.Scope scope,
+			@Param("documentId") Long documentId,
 			Pageable pageable
 	);
 

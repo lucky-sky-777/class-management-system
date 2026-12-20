@@ -2,6 +2,7 @@ package com.mezon.classmanagement.backend.domain_document.main.friend.friend.ser
 
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatus;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.projection.MutualFriendCountProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -83,13 +84,11 @@ public class FriendRelationHelper {
         }
 
         Map<Long, Long> counts = new HashMap<>();
-        List<Object[]> rows = friendRepository.countMutualFriendsInBatch(clientUserId, distinctIds);
+        List<MutualFriendCountProjection> rows = friendRepository.countMutualFriendsInBatch(clientUserId, distinctIds);
         if (rows != null) {
-            for (Object[] row : rows) {
-                if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
-                    Long candidateId = ((Number) row[0]).longValue();
-                    Long count = ((Number) row[1]).longValue();
-                    counts.put(candidateId, count);
+            for (MutualFriendCountProjection row : rows) {
+                if (row != null && row.getCandidateId() != null && row.getMutualCount() != null) {
+                    counts.put(row.getCandidateId(), row.getMutualCount());
                 }
             }
         }

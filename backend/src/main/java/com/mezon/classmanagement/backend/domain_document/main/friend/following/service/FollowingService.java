@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.follower.re
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.dto.FollowingResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.entity.Following;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.mapper.FollowingMapper;
+import com.mezon.classmanagement.backend.domain_document.main.friend.following.projection.FollowingWithUserProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatusResponseDto;
@@ -125,17 +126,17 @@ public class FollowingService {
     @Transactional(readOnly = true)
     public Page<FollowingResponseDto> getFollowingList(Long clientUserId, Long userId, Pageable pageable) {
         userService.throwIfNotExistsById(userId);
-        Page<Following> page = followingRepository.findByUser_Id(userId, pageable);
+        Page<FollowingWithUserProjection> page = followingRepository.findByUser_Id(userId, pageable);
 
         List<Long> targetIds = page.getContent().stream()
-                .map(item -> item.getFollowing().getId())
+                .map(FollowingWithUserProjection::getFollowingId)
                 .toList();
         Map<Long, FriendshipStatus> statusMap = friendRelationHelper.resolveStatuses(clientUserId, targetIds);
         Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, targetIds);
 
         return page.map(following -> {
             FollowingResponseDto dto = followingMapper.toFollowingResponseDto(following);
-            Long targetId = following.getFollowing().getId();
+            Long targetId = following.getFollowingId();
             dto.setRelationshipStatus(statusMap.getOrDefault(targetId, FriendshipStatus.NONE));
             dto.setMutualFriendCount(mutualCountMap.getOrDefault(targetId, 0L));
             return dto;

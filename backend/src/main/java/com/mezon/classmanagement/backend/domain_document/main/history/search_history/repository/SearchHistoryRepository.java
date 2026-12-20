@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.domain_document.main.history.search_history.repository;
 
-import com.mezon.classmanagement.backend.domain_document.main.history.search_history.dto.SearchHistoryResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.history.search_history.entity.SearchHistory;
+import com.mezon.classmanagement.backend.domain_document.main.history.search_history.projection.SearchHistoryProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,7 +27,7 @@ public interface SearchHistoryRepository extends JpaRepository<SearchHistory, Lo
         ORDER BY t.searched_at DESC
         LIMIT :limit
         """, nativeQuery = true)
-    List<SearchHistoryResponseDto> findRecentByUserId(
+    List<SearchHistoryProjection> findRecentByUserId(
             @Param("userId") Long userId,
             @Param("limit") int limit
     );

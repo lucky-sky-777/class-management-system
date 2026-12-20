@@ -3,9 +3,10 @@ package com.mezon.classmanagement.backend.domain_document.main.c_means.service;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.dto.DocumentEmbeddingList;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.DocumentClusterMembership;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.entity.RecommendationCluster;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.DocumentClusterMembershipDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.c_means.projection.DocumentClusterMembershipProjection;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.repository.DocumentClusterMembershipRepository;
 import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
-import com.mezon.classmanagement.backend.domain_document.main.recommendation.projection.DocumentClusterMembershipProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -92,21 +93,21 @@ public class DocumentClusterMembershipService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentClusterMembership> findAllByModelAndDocumentJoinFetchCluster(
+	public List<DocumentClusterMembershipProjection> findAllByModelAndDocument(
 			Long modelId,
 			Long documentId
 	) {
-		return documentClusterMembershipRepository.findAllByModel_IdAndDocument_IdJoinFetchCluster(modelId, documentId);
+		return documentClusterMembershipRepository.findAllByModel_IdAndDocument_Id(modelId, documentId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentClusterMembership> find10BestDocument(Long clusterId) {
+	public List<DocumentClusterMembershipDetailProjection> find10BestDocument(Long clusterId) {
 		return documentClusterMembershipRepository
-				.findTop10ByCluster_IdOrderByMembershipDesc(clusterId);
+				.findTopByCluster_IdOrderByMembershipDesc(clusterId, PageRequest.of(0, 10));
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentClusterMembership> find10BestPublicDocument(Long clusterId) {
+	public List<DocumentClusterMembershipDetailProjection> find10BestPublicDocument(Long clusterId) {
 		return documentClusterMembershipRepository
 				.findByClusterAndClassNotPrivate(
 						clusterId,

@@ -1,7 +1,8 @@
 package com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository;
 
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
-import org.springframework.data.jpa.repository.EntityGraph;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkBaseProjection;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,50 +12,87 @@ import java.util.List;
 public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Long> {
 
 	@Query(value = """
-	SELECT *
+	SELECT
+		dc.id AS "id",
+		dc.document_id AS "documentId",
+		dc.index AS "index",
+		dc.content AS "content",
+		d.title AS "documentTitle",
+		d.file_name AS "documentFileName",
+		(dc.embedding <=> CAST(:embedding AS vector)) AS "cosineDistance",
+		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
+	JOIN documents d ON d.id = dc.document_id
 	ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
 	LIMIT :limit
 	""", nativeQuery = true
 	)
-	List<DocumentChunk> searchInAllSystemDocument(
-			float[] embedding,
-			int limit
+	List<DocumentChunkSearchProjection> searchInAllSystemDocument(
+			@Param("embedding") float[] embedding,
+			@Param("limit") int limit
 	);
 
 	@Query(value = """
-    SELECT dc.*
+    SELECT
+        dc.id AS "id",
+        dc.document_id AS "documentId",
+        dc.index AS "index",
+        dc.content AS "content",
+        d.title AS "documentTitle",
+        d.file_name AS "documentFileName",
+        (dc.embedding <=> CAST(:embedding AS vector)) AS "cosineDistance",
+        (1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
     FROM document_chunks dc
+    JOIN documents d ON d.id = dc.document_id
     WHERE EXISTS (
         SELECT 1
         FROM directory_documents dd
-        JOIN directories d
-        	ON d.id = dd.directory_id
+        JOIN directories dir
+        	ON dir.id = dd.directory_id
         WHERE dd.document_id = dc.document_id
-        	AND d.class_id = :classId
+        	AND dir.class_id = :classId
     )
     ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
     LIMIT :limit
     """, nativeQuery = true)
-	List<DocumentChunk> searchInAllClassDocument(
+	List<DocumentChunkSearchProjection> searchInAllClassDocument(
 			@Param("classId") Long classId,
 			@Param("embedding") float[] embedding,
 			@Param("limit") int limit
 	);
 
 	@Query(value = """
-	SELECT *, dc.embedding <=> CAST(:embedding AS vector) AS distance
+	SELECT
+		dc.id AS "id",
+		dc.document_id AS "documentId",
+		dc.index AS "index",
+		dc.content AS "content",
+		d.title AS "documentTitle",
+		d.file_name AS "documentFileName",
+		(dc.embedding <=> CAST(:embedding AS vector)) AS "cosineDistance",
+		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
+	JOIN documents d ON d.id = dc.document_id
 	WHERE dc.document_id = :documentId
-	ORDER BY distance ASC
+	ORDER BY "cosineDistance" ASC
 	LIMIT :limit
 	""", nativeQuery = true
 	)
-	List<DocumentChunk> searchInOneDocument(
+	List<DocumentChunkSearchProjection> searchInOneDocument(
 			@Param("documentId") Long documentId,
 			@Param("embedding") float[] embedding,
 			@Param("limit") int limit
 	);
 
-	List<DocumentChunk> findByDocument_IdOrderByIndexAsc(Long documentId);
+	@Query("""
+	SELECT
+		dc.id AS id,
+		dc.document.id AS documentId,
+		dc.index AS index,
+		dc.content AS content
+	FROM DocumentChunk dc
+	WHERE dc.document.id = :documentId
+	ORDER BY dc.index ASC
+	""")
+	List<DocumentChunkBaseProjection> findByDocument_IdOrderByIndexAsc(@Param("documentId") Long documentId);
 }

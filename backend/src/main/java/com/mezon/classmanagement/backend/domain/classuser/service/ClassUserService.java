@@ -13,6 +13,8 @@ import com.mezon.classmanagement.backend.domain.classuser.dto.UpdateClassUserRol
 import com.mezon.classmanagement.backend.domain.classuser.dto.UpdateClassUserRoleRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.entity.ClassUser;
 import com.mezon.classmanagement.backend.domain.classuser.mapper.ClassUserMapper;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import lombok.AccessLevel;
@@ -113,21 +115,21 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<ClassUserResponseDto> getClassUsers(Long classId) {
+	public List<ClassUserDetailProjection> getClassUsers(Long classId) {
 
 		return classUserRepository.getClassUsers(classId);
 	}
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<ClassUserResponseDto> getUngroupedClassUsers(Long classId) {
+	public List<ClassUserDetailProjection> getUngroupedClassUsers(Long classId) {
 
 		return classUserRepository.getUngroupedClassUsers(classId);
 	}
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<ClassUserResponseDto> getUnseatedClassUsers(Long classId) {
+	public List<ClassUserDetailProjection> getUnseatedClassUsers(Long classId) {
 
 		return classUserRepository.getUnseatedClassUsers(classId);
 	}
@@ -151,9 +153,16 @@ public class ClassUserService {
 	 */
 
 	@Transactional(readOnly = true)
-	public List<ClassUser> findByClassId(Long classId) {
+	public List<ClassUserDetailProjection> findByClassId(Long classId) {
 		return classUserRepository
 				.findByClazz_Id(classId);
+	}
+
+	@Transactional(readOnly = true)
+	public ClassUserAccessProjection findAccessByClassIdAndUserIdOrThrow(Long classId, Long userId) {
+		return classUserRepository
+				.findAccessByClazz_IdAndUser_Id(classId, userId)
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Class user not found"));
 	}
 
 	@Transactional(readOnly = true)
@@ -197,11 +206,23 @@ public class ClassUserService {
 		return ClassRole.CLASS_ADMIN.name().equals(classUser.getRole().name());
 	}
 
+	public boolean isAdmin(ClassUserAccessProjection classUser) {
+		return ClassRole.CLASS_ADMIN.name().equals(classUser.getRole().name());
+	}
+
 	public boolean isMember(ClassUser classUser) {
 		return ClassRole.CLASS_MEMBER.name().equals(classUser.getRole().name());
 	}
 
+	public boolean isMember(ClassUserAccessProjection classUser) {
+		return ClassRole.CLASS_MEMBER.name().equals(classUser.getRole().name());
+	}
+
 	public boolean hasPermission(ClassUser classUser, ClassPermission classPermission) {
+		return classUser.getPermissions() != null && classUser.getPermissions().contains(classPermission);
+	}
+
+	public boolean hasPermission(ClassUserAccessProjection classUser, ClassPermission classPermission) {
 		return classUser.getPermissions() != null && classUser.getPermissions().contains(classPermission);
 	}
 

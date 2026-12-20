@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse;
 
 import com.mezon.classmanagement.backend.domain_document.main.rag.entity.RagChat;
+import com.mezon.classmanagement.backend.domain_document.main.rag.projection.RagChatDetailProjection;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,7 +13,7 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RagChatResponseDto {
+public class RagChatResponseDto implements RagChatDetailProjection {
 
 	private Long id;
 	private String question;

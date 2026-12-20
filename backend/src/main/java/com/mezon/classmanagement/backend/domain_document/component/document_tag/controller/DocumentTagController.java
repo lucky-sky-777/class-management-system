@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.domain_document.component.document_tag.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.dto.TagResponse;
+import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.projection.TagProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.service.TagService;
 import com.mezon.classmanagement.backend.domain_document.component.validator.ValidFile;
 import lombok.AccessLevel;
@@ -42,17 +42,10 @@ public class DocumentTagController {
 
 	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/{documentId}/tags")
-	public ResponseDTO<List<TagResponse>> getTagList(
+	public ResponseDTO<List<TagProjection>> getTagList(
 			@PathVariable Long documentId
 	) {
-		List<TagResponse> data = tagService.getTagsOfDocument(documentId)
-				.stream()
-				.map(tag -> TagResponse.builder()
-						.id(tag.getId())
-						.name(tag.getName())
-						.slug(tag.getSlug())
-						.build())
-				.toList();
+		List<TagProjection> data = tagService.getTagsOfDocument(documentId);
 
 		return ResponseDTO.ok(
 				"Get tag list successful",

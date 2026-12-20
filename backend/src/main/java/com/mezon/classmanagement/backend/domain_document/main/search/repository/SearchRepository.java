@@ -1,8 +1,8 @@
 package com.mezon.classmanagement.backend.domain_document.main.search.repository;
 
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDtoProjection;
-import com.mezon.classmanagement.backend.domain_document.main.search.dto.response.SearchMatchProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document.projection.DocumentDetailProjection;
+import com.mezon.classmanagement.backend.domain_document.main.search.projection.SearchMatchProjection;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -289,8 +289,12 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
             doc.title       AS "title",
             doc.description AS "description",
             doc.file_name   AS "fileName",
+            (SELECT COUNT(*) FROM document_views dv
+              WHERE dv.document_id = doc.id) AS "viewCount",
             (SELECT COUNT(*) FROM document_downloads dl
               WHERE dl.document_id = doc.id) AS "downloadCount",
+            (SELECT COUNT(*) FROM document_bookmarks bm_all
+              WHERE bm_all.document_id = doc.id) AS "bookmarkCount",
             EXISTS (
                 SELECT 1 FROM document_bookmarks bm
                 WHERE bm.document_id = doc.id
@@ -299,12 +303,13 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
             u.id            AS "creatorUserId",
             u.display_name  AS "creatorDisplayName",
             u.avatar_url    AS "creatorAvatarUrl",
-            doc.created_at  AS "createdAt"
+            doc.created_at  AS "createdAt",
+            doc.status      AS "status"
         FROM documents doc
         JOIN users u ON u.id = doc.creator_user_id
         WHERE doc.id IN (:docIds)
         """, nativeQuery = true)
-	List<DocumentResponseDtoProjection> findDocumentDetailsByIds(
+	List<DocumentDetailProjection> findDocumentDetailsByIds(
 			@Param("userId") Long userId,
 			@Param("docIds") List<Long> docIds
 	);

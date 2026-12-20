@@ -8,11 +8,12 @@ import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.CreateFundRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.FundIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.FundResponseDto;
-import com.mezon.classmanagement.backend.domain.deprecated.fund.dto.FundSummaryResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.entity.Fund;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.mapper.FundMapper;
-import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.entity.PaymentAccount;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.projection.PaymentAccountBankProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.service.PaymentAccountService;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.projection.FundBaseProjection;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.projection.FundSummaryProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.repository.FundRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -93,13 +94,12 @@ public class FundService {
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
 	public List<FundResponseDto> getByClass(Long classId) {
-		List<FundResponseDto> fundResponseDtoList = getByClassId(classId);
-		PaymentAccount paymentAccount = paymentAccountService.findByClassIdOrNew(classId);
-		fundResponseDtoList.stream()
-				.filter(item -> item.getType() == Fund.Type.INCOME)
-				.forEach(item -> {
-					item.setQrCodeUrl(
-							BankQrCodeUrlGenerator.generate(
+		List<FundBaseProjection> rawList = getByClassId(classId);
+		PaymentAccountBankProjection paymentAccount = paymentAccountService.findBankInfoByClassIdOrNew(classId);
+		return rawList.stream()
+				.map(item -> {
+					String qrCodeUrl = item.getType() == Fund.Type.INCOME
+							? BankQrCodeUrlGenerator.generate(
 									BankQrCodeUrlGenerator.ImageType.FULL_INFO,
 									paymentAccount.getBankCode(),
 									paymentAccount.getNumber(),
@@ -107,14 +107,25 @@ public class FundService {
 									item.getAmount(),
 									item.getDescription()
 							)
-					);
-				});
-		return fundResponseDtoList;
+							: null;
+					return FundResponseDto.builder()
+							.id(item.getId())
+							.classId(item.getClassId())
+							.type(item.getType())
+							.amount(item.getAmount())
+							.title(item.getTitle())
+							.description(item.getDescription())
+							.qrCodeUrl(qrCodeUrl)
+							.createdAt(item.getCreatedAt())
+							.creatorUserId(item.getCreatorUserId())
+							.build();
+				})
+				.toList();
 	}
 
 	@RequireClassSecurity
-	@Transactional
-	public FundSummaryResponseDto getSummaryByClass(Long classId) {
+	@Transactional(readOnly = true)
+	public FundSummaryProjection getSummaryByClass(Long classId) {
 		return getSummaryByClassIdOrThrow(classId);
 	}
 
@@ -146,13 +157,13 @@ public class FundService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<FundResponseDto> getByClassId(Long classId) {
+	public List<FundBaseProjection> getByClassId(Long classId) {
 		return fundRepository
 				.getByClazz_IdOrderByCreatedAtDesc(classId);
 	}
 
 	@Transactional(readOnly = true)
-	public FundSummaryResponseDto getSummaryByClassIdOrThrow(Long classId) {
+	public FundSummaryProjection getSummaryByClassIdOrThrow(Long classId) {
 		return fundRepository
 				.getSummaryByClassId(classId)
 				.orElseThrow(() ->

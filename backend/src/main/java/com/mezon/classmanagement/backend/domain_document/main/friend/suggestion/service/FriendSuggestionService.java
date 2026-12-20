@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain_document.main.friend.suggestion
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
@@ -12,9 +13,9 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.
 import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.dto.FriendSuggestionResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.projection.CandidateSignalProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.suggestion.repository.FriendSuggestionRepository;
-import com.mezon.classmanagement.backend.domain_document.main.interest.interest.entity.Interest;
+import com.mezon.classmanagement.backend.domain_document.main.interest.projection.InterestDetailProjection;
 import com.mezon.classmanagement.backend.domain_document.main.interest.repository.InterestRepository;
-import com.mezon.classmanagement.backend.domain_document.main.interest.topic.entity.Topic;
+import com.mezon.classmanagement.backend.domain_document.main.interest.topic.projection.TopicProjection;
 import com.mezon.classmanagement.backend.domain_document.main.interest.topic.repository.TopicRepository;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
 import lombok.AccessLevel;
@@ -77,8 +78,8 @@ public class FriendSuggestionService {
                 .map(CandidateSignalProjection::getUserId)
                 .toList();
 
-        Map<Long, User> userMap = userRepository.findAllById(candidateIds).stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
+        Map<Long, UserProfileProjection> userMap = userRepository.findProfilesByIdIn(candidateIds).stream()
+                .collect(Collectors.toMap(UserProfileProjection::getId, Function.identity()));
 
         List<Long> allInterestUserIds = new ArrayList<>(candidateIds.size() + 1);
         allInterestUserIds.add(clientUserId);
@@ -96,14 +97,14 @@ public class FriendSuggestionService {
                 }
             }
         }
-        Map<Long, Topic> topicMap = sharedCandidateTopicIds.isEmpty()
+        Map<Long, TopicProjection> topicMap = sharedCandidateTopicIds.isEmpty()
                 ? Map.of()
-                : topicRepository.findAllById(sharedCandidateTopicIds).stream()
-                .collect(Collectors.toMap(Topic::getId, Function.identity()));
+                : topicRepository.findProjectedByIdIn(sharedCandidateTopicIds).stream()
+                .collect(Collectors.toMap(TopicProjection::getId, Function.identity()));
 
         List<FriendSuggestionResponseDto> scored = new ArrayList<>(signals.size());
         for (CandidateSignalProjection signal : signals) {
-            User candidate = userMap.get(signal.getUserId());
+            UserProfileProjection candidate = userMap.get(signal.getUserId());
             if (candidate == null) {
                 continue;
             }
@@ -122,11 +123,11 @@ public class FriendSuggestionService {
 
     private FriendSuggestionResponseDto scoreCandidate(
             User clientUser,
-            User candidate,
+            UserProfileProjection candidate,
             CandidateSignalProjection signal,
             Set<Long> myTopicIds,
             Map<Long, Set<Long>> userTopicMap,
-            Map<Long, Topic> topicMap
+            Map<Long, TopicProjection> topicMap
     ) {
         boolean isFollower = Boolean.TRUE.equals(signal.getIsFollower());
         long mutualCount = signal.getMutualFriendCount() != null ? signal.getMutualFriendCount() : 0L;
@@ -197,10 +198,10 @@ public class FriendSuggestionService {
             String sampleClassName,
             long sharedGroupCount,
             List<Long> sharedTopicIds,
-            Map<Long, Topic> topicMap,
+            Map<Long, TopicProjection> topicMap,
             boolean sameMajor,
             boolean sameSchool,
-            User candidate,
+            UserProfileProjection candidate,
             double vectorScore
     ) {
         List<String> reasons = new ArrayList<>();
@@ -219,7 +220,7 @@ public class FriendSuggestionService {
             reasons.add(mutualCount + " bạn chung");
         }
         if (!sharedTopicIds.isEmpty()) {
-            Topic topic = topicMap.get(sharedTopicIds.getFirst());
+            TopicProjection topic = topicMap.get(sharedTopicIds.getFirst());
             if (topic != null && topic.getName() != null) {
                 reasons.add("Cùng quan tâm: " + topic.getName());
             }
@@ -284,11 +285,11 @@ public class FriendSuggestionService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<Interest> interests = interestRepository.findByUser_IdIn(userIds);
+        List<InterestDetailProjection> interests = interestRepository.findByUser_IdIn(userIds);
         Map<Long, Set<Long>> map = new HashMap<>();
-        for (Interest interest : interests) {
-            if (interest.getUser() != null && interest.getTopicIds() != null) {
-                map.put(interest.getUser().getId(), new HashSet<>(interest.getTopicIds()));
+        for (InterestDetailProjection interest : interests) {
+            if (interest.getUserId() != null && interest.getTopicIds() != null) {
+                map.put(interest.getUserId(), new HashSet<>(interest.getTopicIds()));
             }
         }
         return map;

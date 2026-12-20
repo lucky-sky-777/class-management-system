@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.common.security.authority.ClassPermissi
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.entity.ClassUser;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.DirectoryResponseDto;
@@ -31,6 +32,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -112,14 +114,19 @@ public class DirectoryServiceTest {
 				.isEqualTo(new DirectoryService.DirectoryRenamedEvent(CLASS_ID, "old-folder", "new-folder"));
 	}
 
+	private ClassUserAccessProjection mockAccess(ClassRole role, List<ClassPermission> permissions) {
+		ClassUserAccessProjection projection = mock(ClassUserAccessProjection.class);
+		when(projection.getRole()).thenReturn(role);
+		if (role != ClassRole.CLASS_ADMIN) {
+			when(projection.getPermissions()).thenReturn(permissions);
+		}
+		return projection;
+	}
+
 	@Test
 	void update_byClassAdmin_succeeds() {
 		UpdateDirectoryRequestDto request = new UpdateDirectoryRequestDto("Admin Renamed");
-		ClassUser adminMember = ClassUser.builder()
-				.clazz(Class.create(CLASS_ID))
-				.user(User.create(ADMIN_ID))
-				.role(ClassRole.CLASS_ADMIN)
-				.build();
+		ClassUserAccessProjection adminMember = mockAccess(ClassRole.CLASS_ADMIN, List.of());
 		DirectoryResponseDto expectedDto = DirectoryResponseDto.builder()
 				.id(DIRECTORY_ID)
 				.classId(CLASS_ID)
@@ -130,7 +137,7 @@ public class DirectoryServiceTest {
 
 		when(directoryRepository.findByClazz_IdAndId(CLASS_ID, DIRECTORY_ID))
 				.thenReturn(Optional.of(directory));
-		when(classUserRepository.findByClazz_IdAndUser_Id(CLASS_ID, ADMIN_ID))
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, ADMIN_ID))
 				.thenReturn(Optional.of(adminMember));
 		when(directoryRepository.existsByClazz_IdAndSlugAndIdNot(CLASS_ID, "admin-renamed", DIRECTORY_ID))
 				.thenReturn(false);
@@ -177,15 +184,11 @@ public class DirectoryServiceTest {
 	@Test
 	void update_unauthorizedUser_throwsPermissionDenied() {
 		UpdateDirectoryRequestDto request = new UpdateDirectoryRequestDto("New Name");
-		ClassUser regularMember = ClassUser.builder()
-				.clazz(Class.create(CLASS_ID))
-				.user(User.create(OTHER_USER_ID))
-				.role(ClassRole.CLASS_MEMBER)
-				.build();
+		ClassUserAccessProjection regularMember = mockAccess(ClassRole.CLASS_MEMBER, List.of());
 
 		when(directoryRepository.findByClazz_IdAndId(CLASS_ID, DIRECTORY_ID))
 				.thenReturn(Optional.of(directory));
-		when(classUserRepository.findByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.of(regularMember));
 
 		assertThatThrownBy(() -> directoryService.update(CLASS_ID, DIRECTORY_ID, OTHER_USER_ID, request))
@@ -218,7 +221,7 @@ public class DirectoryServiceTest {
 	void delete_unauthorizedUser_throwsPermissionDenied() {
 		when(directoryRepository.findByClazz_IdAndId(CLASS_ID, DIRECTORY_ID))
 				.thenReturn(Optional.of(directory));
-		when(classUserRepository.findByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> directoryService.delete(CLASS_ID, DIRECTORY_ID, OTHER_USER_ID))
@@ -233,12 +236,7 @@ public class DirectoryServiceTest {
 	@Test
 	void update_byMemberWithManageDirectoryPermission_succeeds() {
 		UpdateDirectoryRequestDto request = new UpdateDirectoryRequestDto("Member Renamed");
-		ClassUser memberWithPermission = ClassUser.builder()
-				.clazz(Class.create(CLASS_ID))
-				.user(User.create(OTHER_USER_ID))
-				.role(ClassRole.CLASS_MEMBER)
-				.permissions(List.of(ClassPermission.MANAGE_DIRECTORY))
-				.build();
+		ClassUserAccessProjection memberWithPermission = mockAccess(ClassRole.CLASS_MEMBER, List.of(ClassPermission.MANAGE_DIRECTORY));
 		DirectoryResponseDto expectedDto = DirectoryResponseDto.builder()
 				.id(DIRECTORY_ID)
 				.classId(CLASS_ID)
@@ -249,7 +247,7 @@ public class DirectoryServiceTest {
 
 		when(directoryRepository.findByClazz_IdAndId(CLASS_ID, DIRECTORY_ID))
 				.thenReturn(Optional.of(directory));
-		when(classUserRepository.findByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.of(memberWithPermission));
 		when(directoryRepository.existsByClazz_IdAndSlugAndIdNot(CLASS_ID, "member-renamed", DIRECTORY_ID))
 				.thenReturn(false);

@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain_document.main.rag.rag_toolcalling;
 
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
+import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
 import com.mezon.classmanagement.backend.domain_document.component.document_chunk.service.DocumentChunkService;
 import com.mezon.classmanagement.backend.domain_document.main.search.service.SearchService;
 import dev.langchain4j.agent.tool.P;
@@ -36,7 +36,7 @@ public class KnowledgeBaseTools {
 	public String searchKnowledgeBase(
 			@P("Nội dung cần tìm kiếm") String query
 	) {
-		List<DocumentChunk> documentChunks = searchService.searchAll(query, 2);
+		List<DocumentChunkSearchProjection> documentChunks = searchService.searchAll(query, 2);
 
 		if (documentChunks.isEmpty()) {
 			return "Không tìm thấy tài liệu phù hợp.";
@@ -45,7 +45,7 @@ public class KnowledgeBaseTools {
 		return IntStream.range(0, documentChunks.size())
 				.mapToObj(index -> {
 
-					DocumentChunk document = documentChunks.get(index);
+					DocumentChunkSearchProjection document = documentChunks.get(index);
 
 					return """
 							Tài liệu %d
@@ -54,7 +54,7 @@ public class KnowledgeBaseTools {
 							%s
 							""".formatted(
 							index + 1,
-							document.getDocument().getFileName(),
+							document.getDocumentFileName(),
 							document.getContent()
 					);
 

@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.request.CreateAbsenceRequestRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.response.AbsenceRequestIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.response.AbsenceRequestResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.projection.AbsenceRequestDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.service.AbsenceRequestService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import lombok.AccessLevel;
@@ -103,8 +104,8 @@ public class AbsenceRequestController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/classes/{classId}/requests")
-	public ResponseDTO<List<AbsenceRequestResponseDto>> getListByClass(@PathVariable Long classId) {
-		return ResponseDTO.<List<AbsenceRequestResponseDto>>builder()
+	public ResponseDTO<List<AbsenceRequestDetailProjection>> getListByClass(@PathVariable Long classId) {
+		return ResponseDTO.<List<AbsenceRequestDetailProjection>>builder()
 				.success(true)
 				.message("Get absence request list by class successful")
 				.data(absenceRequestService.getListByClass(classId))
@@ -114,11 +115,11 @@ public class AbsenceRequestController {
 	@Deprecated
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/users/{userId}/requests")
-	public ResponseDTO<List<AbsenceRequestResponseDto>> getListByClassAndCreator(
+	public ResponseDTO<List<AbsenceRequestDetailProjection>> getListByClassAndCreator(
 			@PathVariable Long classId,
 			@PathVariable Long userId
 	) {
-		return ResponseDTO.<List<AbsenceRequestResponseDto>>builder()
+		return ResponseDTO.<List<AbsenceRequestDetailProjection>>builder()
 				.success(true)
 				.message("Get absence request list by class and creator successful")
 				.data(absenceRequestService.getListByClassAndCreator(1L, userId))

@@ -4,8 +4,10 @@ import com.mezon.classmanagement.backend.config.MapStructConfig;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.projection.FriendWithUserProjection;
 import org.mapstruct.Mapper;
 
 @Mapper(
@@ -29,6 +31,31 @@ public interface FriendMapper {
                 .build();
     }
 
+    default FriendResponseDto toFriendResponseDto(FriendWithUserProjection projection) {
+        if (projection == null) {
+            return null;
+        }
+        UserResponseDto friendUser = UserResponseDto.builder()
+                .id(projection.getFriendId())
+                .provider(projection.getFriendProvider())
+                .username(projection.getFriendUsername())
+                .displayName(projection.getFriendDisplayName())
+                .avatarUrl(projection.getFriendAvatarUrl())
+                .phone(projection.getFriendPhone())
+                .email(projection.getFriendEmail())
+                .school(projection.getFriendSchool())
+                .major(projection.getFriendMajor())
+                .joinedAt(projection.getFriendJoinedAt())
+                .build();
+        return FriendResponseDto.builder()
+                .id(projection.getId())
+                .friend(friendUser)
+                .friendedAt(projection.getFriendedAt())
+                .build();
+    }
+
     UserResponseDto toUserResponseDto(User user);
+
+    UserResponseDto toUserResponseDto(UserProfileProjection projection);
 
 }

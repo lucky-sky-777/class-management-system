@@ -9,6 +9,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.follower.re
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.dto.FollowingResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.entity.Following;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.mapper.FollowingMapper;
+import com.mezon.classmanagement.backend.domain_document.main.friend.following.projection.FollowingWithUserProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.service.FollowingService;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatus;
@@ -34,6 +35,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -159,14 +161,11 @@ public class FollowingServiceTest {
     @Test
     @DisplayName("Get following list with pagination")
     void testGetFollowingList() {
-        Following following = Following.builder()
-                .id(10L)
-                .user(user1)
-                .following(user2)
-                .build();
+        FollowingWithUserProjection following = mock(FollowingWithUserProjection.class);
+        when(following.getFollowingId()).thenReturn(2L);
 
         Pageable pageable = PageRequest.of(0, 10);
-        Page<Following> page = new PageImpl<>(List.of(following));
+        Page<FollowingWithUserProjection> page = new PageImpl<>(List.of(following));
 
         when(followingRepository.findByUser_Id(1L, pageable)).thenReturn(page);
         when(followingMapper.toFollowingResponseDto(following)).thenReturn(

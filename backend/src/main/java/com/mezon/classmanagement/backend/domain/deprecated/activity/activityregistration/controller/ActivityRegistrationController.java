@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.request.UpdateActivityRegistrationRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.response.ActivityRegistrationIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.response.ActivityRegistrationResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.projection.ActivityRegistrationDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.service.ActivityRegistrationService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import lombok.AccessLevel;
@@ -52,13 +53,13 @@ public class ActivityRegistrationController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<ActivityRegistrationResponseDto>> getByClassAndActivity(
+	public ResponseDTO<List<ActivityRegistrationDetailProjection>> getByClassAndActivity(
 			@PathVariable Long classId,
 			@PathVariable Long activityId
 	) {
-		List<ActivityRegistrationResponseDto> response = activityRegistrationService.getByClassAndActivity(classId, activityId);
+		List<ActivityRegistrationDetailProjection> response = activityRegistrationService.getByClassAndActivity(classId, activityId);
 
-		return ResponseDTO.<List<ActivityRegistrationResponseDto>>builder()
+		return ResponseDTO.<List<ActivityRegistrationDetailProjection>>builder()
 				.success(true)
 				.message("Get activity registrations successful")
 				.data(response)

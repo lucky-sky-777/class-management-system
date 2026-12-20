@@ -4,7 +4,7 @@ import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.dto.CreateOrUpdatePaymentAccountRequestDto;
-import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.dto.PaymentAccountResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.projection.PaymentAccountDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.service.PaymentAccountService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -31,20 +31,20 @@ public class PaymentAccountController {
 
 	@PreAuthorize("@ClassSecurity.manageFund(#classId)")
 	@PutMapping
-	public ResponseDTO<PaymentAccountResponseDto> createOrUpdate(
+	public ResponseDTO<PaymentAccountDetailProjection> createOrUpdate(
 			@PathVariable Long classId,
 			@RequestBody CreateOrUpdatePaymentAccountRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		PaymentAccountResponseDto response = paymentAccountService.creatorOrUpdate(
+		PaymentAccountDetailProjection response = paymentAccountService.creatorOrUpdate(
 				classId,
 				userId,
 				request
 		);
 
-		return ResponseDTO.<PaymentAccountResponseDto>builder()
+		return ResponseDTO.<PaymentAccountDetailProjection>builder()
 				.success(true)
 				.message("Create or update payment account successful")
 				.data(response)
@@ -53,14 +53,14 @@ public class PaymentAccountController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<PaymentAccountResponseDto> get(
+	public ResponseDTO<PaymentAccountDetailProjection> get(
 			@PathVariable Long classId
 	) {
-		PaymentAccountResponseDto response = paymentAccountService.getByClass(
+		PaymentAccountDetailProjection response = paymentAccountService.getByClass(
 				classId
 		);
 
-		return ResponseDTO.<PaymentAccountResponseDto>builder()
+		return ResponseDTO.<PaymentAccountDetailProjection>builder()
 				.success(true)
 				.message("Get payment account successful")
 				.data(response)

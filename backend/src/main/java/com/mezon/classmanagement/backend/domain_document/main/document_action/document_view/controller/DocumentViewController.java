@@ -3,8 +3,8 @@ package com.mezon.classmanagement.backend.domain_document.main.document_action.d
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.dto.DocumentViewResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.service.DocumentViewService;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -41,10 +41,10 @@ public class DocumentViewController {
 	}
 
 	@GetMapping("/{documentId}")
-	public ResponseDTO<List<DocumentViewResponseDto>> getListByDocument(
+	public ResponseDTO<List<DocumentActionProjection>> getListByDocument(
 			@PathVariable Long documentId
 	) {
-		List<DocumentViewResponseDto> response = documentViewService.getListByDocument(documentId);
+		List<DocumentActionProjection> response = documentViewService.getListByDocument(documentId);
 
 		return ResponseDTO.ok(
 				"Get document view list by document successful",
@@ -53,11 +53,11 @@ public class DocumentViewController {
 	}
 
 	@GetMapping("/users/current")
-	public ResponseDTO<List<DocumentViewResponseDto>> getListByCurrentUser() {
+	public ResponseDTO<List<DocumentActionProjection>> getListByCurrentUser() {
 		Authentication authentication = authService.getAuthentication();
 		Long creatorUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<DocumentViewResponseDto> response = documentViewService.getListByUser(creatorUserId);
+		List<DocumentActionProjection> response = documentViewService.getListByUser(creatorUserId);
 
 		return ResponseDTO.ok(
 				"Get document view list by current user successful",

@@ -6,6 +6,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.CreateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.DirectoryResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.directory.dto.UpdateDirectoryRequestDto;
+import com.mezon.classmanagement.backend.domain_document.main.directory.projection.DirectoryDetailProjection;
 import com.mezon.classmanagement.backend.domain_document.main.directory.service.DirectoryService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -90,10 +91,10 @@ public class DirectoryController {
 	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping
 	//@GetMapping("/classes/{classId}")
-	public ResponseDTO<List<DirectoryResponseDto>> getList(
+	public ResponseDTO<List<DirectoryDetailProjection>> getList(
 			@PathVariable Long classId
 	) {
-		List<DirectoryResponseDto> response = directoryService.getList(classId);
+		List<DirectoryDetailProjection> response = directoryService.getList(classId);
 
 		return ResponseDTO.ok(
 				"Get directory list successful",

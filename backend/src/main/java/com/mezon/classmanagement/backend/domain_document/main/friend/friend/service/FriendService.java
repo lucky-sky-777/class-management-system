@@ -2,7 +2,7 @@ package com.mezon.classmanagement.backend.domain_document.main.friend.friend.ser
 
 import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
-import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain_document.main.friend.follower.repository.FollowerRepository;
 import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
@@ -13,6 +13,7 @@ import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.MutualFriendResponseDto;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.mapper.FriendMapper;
+import com.mezon.classmanagement.backend.domain_document.main.friend.friend.projection.FriendWithUserProjection;
 import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -49,24 +50,22 @@ public class FriendService {
     public Page<FriendResponseDto> getFriendList(Long clientUserId, Long targetUserId, String query, Pageable pageable) {
         userService.throwIfNotExistsById(targetUserId);
 
-        Page<Friend> page;
+        Page<FriendWithUserProjection> page;
         if (query != null && !query.trim().isEmpty()) {
             page = friendRepository.searchFriends(targetUserId, query.trim(), pageable);
         } else {
-            page = friendRepository.findByUser1_IdOrUser2_Id(targetUserId, targetUserId, pageable);
+            page = friendRepository.findFriendsByUserId(targetUserId, pageable);
         }
 
         List<Long> friendUserIds = page.getContent().stream()
-                .map(friend -> friend.getUser1().getId().equals(targetUserId)
-                        ? friend.getUser2().getId()
-                        : friend.getUser1().getId())
+                .map(FriendWithUserProjection::getFriendId)
                 .toList();
 
         Map<Long, FriendshipStatus> statusMap = friendRelationHelper.resolveStatuses(clientUserId, friendUserIds);
         Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, friendUserIds);
 
         return page.map(friend -> {
-            FriendResponseDto dto = friendMapper.toFriendResponseDto(friend, targetUserId);
+            FriendResponseDto dto = friendMapper.toFriendResponseDto(friend);
             if (dto != null && dto.getFriend() != null) {
                 Long otherUserId = dto.getFriend().getId();
                 dto.setRelationshipStatus(statusMap.getOrDefault(otherUserId, FriendshipStatus.NONE));
@@ -151,7 +150,7 @@ public class FriendService {
     public MutualFriendResponseDto getMutualFriends(Long clientUserId, Long targetUserId) {
         userService.throwIfNotExistsById(targetUserId);
 
-        List<User> mutualUsers = friendRepository.findMutualFriends(clientUserId, targetUserId);
+        List<UserProfileProjection> mutualUsers = friendRepository.findMutualFriends(clientUserId, targetUserId);
         List<UserResponseDto> dtoList = mutualUsers.stream()
                 .map(friendMapper::toUserResponseDto)
                 .toList();

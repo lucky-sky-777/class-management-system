@@ -3,12 +3,11 @@ package com.mezon.classmanagement.backend.domain_document.component.user_vector;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
 import com.mezon.classmanagement.backend.domain_document.main.c_means.service.DocumentClusterMembershipService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.entity.DocumentBookmark;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_bookmark.service.DocumentBookmarkService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.entity.DocumentDownload;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_download.service.DocumentDownloadService;
-import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.entity.DocumentView;
 import com.mezon.classmanagement.backend.domain_document.main.document_action.document_view.service.DocumentViewService;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionProjection;
+import com.mezon.classmanagement.backend.domain_document.main.document_action.projection.DocumentActionWithEmbeddingProjection;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.dto.ClusterInteraction;
 import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.dto.ClusterMembership;
@@ -137,29 +136,29 @@ public class UserVectorService {
 			Long userId,
 			Long modelId
 	) {
-		List<DocumentView> documentViewList = documentViewService
+		List<DocumentActionProjection> documentViewList = documentViewService
 				.getRawListByUser(userId);
-		List<DocumentDownload> documentDownloadList = documentDownloadService
+		List<DocumentActionProjection> documentDownloadList = documentDownloadService
 				.getRawListByUser(userId);
-		List<DocumentBookmark> documentBookmarkList = documentBookmarkService
+		List<DocumentActionProjection> documentBookmarkList = documentBookmarkService
 				.getRawListByUser(userId);
 
 		List<ClusterInteraction> historyList = new ArrayList<>();
 
-		for (DocumentView documentView : documentViewList) {
+		for (DocumentActionProjection documentView : documentViewList) {
 			historyList.add(
 					new ClusterInteraction(
 							WeightConstant.VIEW,
 							documentView.getCreatedAt(),
 							documentClusterMembershipService
-									.findAllByModelAndDocumentJoinFetchCluster(
+									.findAllByModelAndDocument(
 											modelId,
-											documentView.getDocument().getId()
+											documentView.getDocumentId()
 									)
 									.stream()
 									.map(item ->
 											new ClusterMembership(
-													item.getCluster().getClusterIndex(),
+													item.getClusterIndex(),
 													item.getMembership()
 											)
 									)
@@ -167,20 +166,20 @@ public class UserVectorService {
 					)
 			);
 		}
-		for (DocumentDownload documentDownload : documentDownloadList) {
+		for (DocumentActionProjection documentDownload : documentDownloadList) {
 			historyList.add(
 					new ClusterInteraction(
 							WeightConstant.DOWNLOAD,
 							documentDownload.getCreatedAt(),
 							documentClusterMembershipService
-									.findAllByModelAndDocumentJoinFetchCluster(
+									.findAllByModelAndDocument(
 											modelId,
-											documentDownload.getDocument().getId()
+											documentDownload.getDocumentId()
 									)
 									.stream()
 									.map(item ->
 											new ClusterMembership(
-													item.getCluster().getClusterIndex(),
+													item.getClusterIndex(),
 													item.getMembership()
 											)
 									)
@@ -188,20 +187,20 @@ public class UserVectorService {
 					)
 			);
 		}
-		for (DocumentBookmark documentBookmark : documentBookmarkList) {
+		for (DocumentActionProjection documentBookmark : documentBookmarkList) {
 			historyList.add(
 					new ClusterInteraction(
 							WeightConstant.BOOKMARK,
 							documentBookmark.getCreatedAt(),
 							documentClusterMembershipService
-									.findAllByModelAndDocumentJoinFetchCluster(
+									.findAllByModelAndDocument(
 											modelId,
-											documentBookmark.getDocument().getId()
+											documentBookmark.getDocumentId()
 									)
 									.stream()
 									.map(item ->
 											new ClusterMembership(
-													item.getCluster().getClusterIndex(),
+													item.getClusterIndex(),
 													item.getMembership()
 											)
 									)
@@ -265,47 +264,47 @@ public class UserVectorService {
 	public List<LongTermDocumentInteraction> getLongTermDocumentInteractionList(
 			Long userId
 	) {
-		List<DocumentView> documentViewList = documentViewService
-				.getRawListByUser(userId);
-		List<DocumentDownload> documentDownloadList = documentDownloadService
-				.getRawListByUser(userId);
-		List<DocumentBookmark> documentBookmarkList = documentBookmarkService
-				.getRawListByUser(userId);
+		List<DocumentActionWithEmbeddingProjection> documentViewList = documentViewService
+				.getRawListWithEmbeddingByUser(userId);
+		List<DocumentActionWithEmbeddingProjection> documentDownloadList = documentDownloadService
+				.getRawListWithEmbeddingByUser(userId);
+		List<DocumentActionWithEmbeddingProjection> documentBookmarkList = documentBookmarkService
+				.getRawListWithEmbeddingByUser(userId);
 
 		List<LongTermDocumentInteraction> historyList = new ArrayList<>();
 
-		for (DocumentView documentView : documentViewList) {
+		for (DocumentActionWithEmbeddingProjection documentView : documentViewList) {
 			historyList.add(
 					new LongTermDocumentInteraction(
 							WeightConstant.VIEW,
 							documentView.getCreatedAt(),
 							new DocumentEmbedding(
-									documentView.getDocument().getId(),
-									documentView.getDocument().getEmbedding()
+									documentView.getDocumentId(),
+									documentView.getDocumentEmbedding()
 							)
 					)
 			);
 		}
-		for (DocumentDownload documentDownload : documentDownloadList) {
+		for (DocumentActionWithEmbeddingProjection documentDownload : documentDownloadList) {
 			historyList.add(
 					new LongTermDocumentInteraction(
 							WeightConstant.DOWNLOAD,
 							documentDownload.getCreatedAt(),
 							new DocumentEmbedding(
-									documentDownload.getDocument().getId(),
-									documentDownload.getDocument().getEmbedding()
+									documentDownload.getDocumentId(),
+									documentDownload.getDocumentEmbedding()
 							)
 					)
 			);
 		}
-		for (DocumentBookmark documentBookmark : documentBookmarkList) {
+		for (DocumentActionWithEmbeddingProjection documentBookmark : documentBookmarkList) {
 			historyList.add(
 					new LongTermDocumentInteraction(
 							WeightConstant.BOOKMARK,
 							documentBookmark.getCreatedAt(),
 							new DocumentEmbedding(
-									documentBookmark.getDocument().getId(),
-									documentBookmark.getDocument().getEmbedding()
+									documentBookmark.getDocumentId(),
+									documentBookmark.getDocumentEmbedding()
 							)
 					)
 			);

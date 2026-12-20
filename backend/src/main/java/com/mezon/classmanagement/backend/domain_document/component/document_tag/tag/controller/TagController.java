@@ -2,7 +2,7 @@ package com.mezon.classmanagement.backend.domain_document.component.document_tag
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.dto.TagCreateRequest;
-import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.dto.TagResponse;
+import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.projection.TagProjection;
 import java.util.List;
 import com.mezon.classmanagement.backend.domain_document.component.document_tag.tag.service.TagService;
 import lombok.AccessLevel;
@@ -19,15 +19,8 @@ public class TagController {
 	TagService  tagService;
 
 	@GetMapping
-	public ResponseDTO<List<TagResponse>> getAll() {
-		List<TagResponse> data = tagService.getAllTags()
-				.stream()
-				.map(tag -> TagResponse.builder()
-						.id(tag.getId())
-						.name(tag.getName())
-						.slug(tag.getSlug())
-						.build())
-				.toList();
+	public ResponseDTO<List<TagProjection>> getAll() {
+		List<TagProjection> data = tagService.getAllTags();
 		return ResponseDTO.ok(
 				"Get all tags successfull",
 				data
