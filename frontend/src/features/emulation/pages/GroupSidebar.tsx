@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Plus, Minus, Pencil, Check, X, Users, Trash2 } from "lucide-react";
+import { Button, EmptyState, Icons, Select, UICard, UICardHeader } from "@/components/lg";
 import { Modal } from "@shared/components/ui/Modal";
+import { Avatar } from "@shared/components/ui/Avatar";
 import type { GroupItem, GroupMember } from "@features/emulation/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+import { cn } from "@/lib/cn";
 
 export const GroupSidebar = ({
   groups,
@@ -32,7 +34,6 @@ export const GroupSidebar = ({
   const [editingGroupId, setEditingGroupId] = useState<number | null>(null);
   const [editGroupName, setEditGroupName] = useState("");
 
-  // --- STATE QUẢN LÝ THÀNH VIÊN ---
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [activeGroup, setActiveGroup] = useState<GroupItem | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
@@ -60,7 +61,7 @@ export const GroupSidebar = ({
       const isSuccess = await editGroup(id, editGroupName.trim());
       if (isSuccess) {
         showToast("Đã đổi tên tổ thành công!", ToastType.SUCCESS);
-        setEditingGroupId(null); // Tắt chế độ chỉnh sửa
+        setEditingGroupId(null);
       } else {
         showToast("Không thể cập nhật tên tổ!", ToastType.ERROR);
       }
@@ -69,13 +70,11 @@ export const GroupSidebar = ({
     }
   };
 
-  // 1. Mở Modal và Load danh sách
   const handleOpenMembers = async (group: GroupItem) => {
     setActiveGroup(group);
     setShowMemberModal(true);
     setIsLoadingMembers(true);
     try {
-      // Chạy song song 2 API lấy data bằng Promise.all cực tối ưu
       const [groupMembers, ungrouped] = await Promise.all([
         fetchGroupMembers(group.id),
         fetchUngroupedMembers(),
@@ -89,7 +88,6 @@ export const GroupSidebar = ({
     }
   };
 
-  // 2. Thêm thành viên
   const handleAddMember = async () => {
     if (!activeGroup?.id) {
       showToast("Không tìm thấy thông tin tổ hiện tại!", ToastType.ERROR);
@@ -105,7 +103,6 @@ export const GroupSidebar = ({
       if (isSuccess) {
         setNewUserId("");
         showToast("Đã thêm thành viên vào tổ!", ToastType.SUCCESS);
-        // Load lại danh sách mới nhất sau khi thêm thành công
         const [groupMembers, ungrouped] = await Promise.all([
           fetchGroupMembers(activeGroup.id),
           fetchUngroupedMembers(),
@@ -120,12 +117,6 @@ export const GroupSidebar = ({
     }
   };
 
-  // 3. Xóa thành viên
-  const handleRemoveMember = async (userId: string) => {
-    setConfirmDelete({ isOpen: true, userId });
-  };
-
-  // thực hiện hành động sau khi người dùng bấm "Xác nhận"
   const executeRemoveMember = async () => {
     if (!confirmDelete.userId || !activeGroup?.id) return;
 
@@ -136,7 +127,6 @@ export const GroupSidebar = ({
       );
       if (isSuccess) {
         showToast("Đã xóa thành viên thành công!", ToastType.SUCCESS);
-        // Cập nhật UI local
         setMembers(
           members.filter(
             (m) => String(m.user_id || m.id) !== String(confirmDelete.userId),
@@ -155,218 +145,219 @@ export const GroupSidebar = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* HEADER DANH SÁCH TỔ */}
-      <div className="flex items-center justify-between px-2">
-        <label className="text-[10px] font-black text-[var(--ink-3)] uppercase tracking-[0.2em]">
-          Lựa chọn tổ
-        </label>
-
-        <div className="flex gap-1 bg-[var(--bg-surface-2)] p-1 rounded-lg border border-[var(--rule)]">
-          <button
-            onClick={() => setShowDeleteModal(true)}
-            className="p-1 hover:text-[var(--red-text)] transition-colors"
-          >
-            <Minus size={12} />
-          </button>
-          <div className="w-[1px] bg-[var(--rule)] mx-0.5" />
-          <button
-            onClick={addGroup}
-            className="p-1 hover:text-[var(--green-text)] transition-colors"
-          >
-            <Plus size={12} />
-          </button>
-        </div>
+    <UICard padded={false} className="overflow-hidden">
+      <div className="border-b border-hairline px-card-ui py-3">
+        <UICardHeader
+          title="Lựa chọn tổ"
+          action={
+            <div className="flex items-center gap-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-ui"
+                onClick={() => setShowDeleteModal(true)}
+                aria-label="Xóa tổ"
+              >
+                <Icons.Minus size={16} />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-ui"
+                onClick={addGroup}
+                aria-label="Thêm tổ"
+              >
+                <Icons.Plus size={16} />
+              </Button>
+            </div>
+          }
+          className="mb-0"
+        />
       </div>
 
-      {/* DANH SÁCH TỔ */}
-      <nav className="grid grid-cols-1 sm:flex sm:flex-col gap-1.5">
-        {groups.map((group) => (
-          <div
-            key={group.id}
-            className={`w-full flex items-center justify-between px-3 py-3 md:px-4 md:py-3 rounded-xl transition-all duration-200 group relative cursor-pointer border ${
-              selectedTeam === group.id
-                ? "bg-[var(--warm-fill)] text-[var(--warm-text)] shadow-sm border-[var(--warm-border)]"
-                : "hover:bg-[var(--bg-surface-2)] text-[var(--ink-2)] border-transparent"
-            }`}
-            onClick={() => setSelectedTeam(group.id)}
-          >
-            <div className="flex items-center gap-3 relative z-10 flex-1 min-w-0">
-              <span
-                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                  selectedTeam === group.id
-                    ? "bg-[var(--warm-400)] scale-125"
-                    : "bg-[var(--ink-4)]"
-                }`}
-              />
+      <nav className="flex flex-col gap-0.5 p-2">
+        {groups.map((group) => {
+          const selected = selectedTeam === group.id;
+          return (
+            <div
+              key={group.id}
+              onClick={() => setSelectedTeam(group.id)}
+              className={cn(
+                "group flex cursor-pointer items-center justify-between gap-2 rounded-ui-control px-3 py-2 transition-colors",
+                selected
+                  ? "bg-ink/[0.08] text-ink"
+                  : "text-ink-2 hover:bg-ink/[0.04] hover:text-ink",
+              )}
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-pill",
+                    selected ? "bg-accent-strong" : "bg-ink-4",
+                  )}
+                />
 
-              {editingGroupId === group.id ? (
-                <div
-                  className="flex items-center gap-1.5 w-full mr-2"
-                  onClick={(e) => e.stopPropagation()} // Không cho kích hoạt setSelectedTeam khi bấm vào vùng ô input
-                >
-                  <input
-                    autoFocus
-                    className="w-full bg-surface border border-[var(--rule-md)] rounded-lg text-xs px-2 py-1 outline-none text-ink-1 font-bold focus:border-[var(--warm-400)]"
-                    value={editGroupName}
-                    onChange={(e) => setEditGroupName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSaveGroupName(group.id); // Gõ Enter tự động lưu
-                      if (e.key === "Escape") setEditingGroupId(null); // Gõ nút Esc để hủy chỉnh sửa nhanh
+                {editingGroupId === group.id ? (
+                  <div
+                    className="flex flex-1 items-center gap-1"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="lg-ui-input h-7">
+                      <input
+                        autoFocus
+                        value={editGroupName}
+                        onChange={(e) => setEditGroupName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleSaveGroupName(group.id);
+                          if (e.key === "Escape") setEditingGroupId(null);
+                        }}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-ui"
+                      onClick={() => handleSaveGroupName(group.id)}
+                      aria-label="Lưu thay đổi"
+                      className="text-success-text"
+                    >
+                      <Icons.Check size={14} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-ui"
+                      onClick={() => setEditingGroupId(null)}
+                      aria-label="Hủy bỏ"
+                    >
+                      <Icons.X size={14} />
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="truncate text-ui-body font-medium">{group.name}</span>
+                )}
+              </div>
+
+              {editingGroupId !== group.id && (
+                <div className="flex shrink-0 items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-ui"
+                    aria-label="Thành viên tổ"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenMembers(group);
                     }}
-                  />
-                  {/* Nút Check xác nhận lưu */}
-                  <button
-                    onClick={() => handleSaveGroupName(group.id)}
-                    className="text-green-600 hover:bg-green-50 p-1 rounded-md transition-colors shrink-0"
-                    title="Lưu thay đổi"
                   >
-                    <Check size={14} />
-                  </button>
-                  {/* Nút X để hủy bỏ lệnh sửa */}
-                  <button
-                    onClick={() => setEditingGroupId(null)}
-                    className="text-red-500 hover:bg-red-50 p-1 rounded-md transition-colors shrink-0"
-                    title="Hủy bỏ"
+                    <Icons.Users size={14} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-ui"
+                    aria-label="Đổi tên tổ"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingGroupId(group.id);
+                      setEditGroupName(group.name);
+                    }}
                   >
-                    <X size={14} />
-                  </button>
+                    <Icons.Edit size={14} />
+                  </Button>
                 </div>
-              ) : (
-                <span className="text-xs md:text-sm font-bold truncate">
-                  {group.name}
-                </span>
               )}
             </div>
-
-            {/* Điều khiển tác vụ */}
-            {editingGroupId !== group.id && (
-              <div className="flex items-center gap-1 ml-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenMembers(group);
-                  }}
-                  className="p-1.5 text-[var(--ink-3)] hover:text-[var(--warm-600)] bg-[var(--bg-surface)] md:bg-transparent rounded-md border md:border-0 shadow-sm md:shadow-none"
-                  title="Thành viên tổ"
-                >
-                  <Users size={14} />
-                </button>
-
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingGroupId(group.id);
-                    setEditGroupName(group.name);
-                  }}
-                  className="p-1.5 text-[var(--ink-3)] hover:text-[var(--warm-600)] bg-[var(--bg-surface)] md:bg-transparent rounded-md border md:border-0 shadow-sm md:shadow-none"
-                  title="Đổi tên tổ"
-                >
-                  <Pencil size={14} />
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
-      {/* --- MODAL QUẢN LÝ THÀNH VIÊN --- */}
       <Modal
         isOpen={showMemberModal}
         onClose={() => setShowMemberModal(false)}
         title={`Tổ ${activeGroup?.name || ""}`}
       >
-        <div className="p-0 sm:p-1 space-y-4">
-          {/* BOX THÊM THÀNH VIÊN */}
-          <div className="flex flex-col xs:flex-row gap-2 bg-[var(--bg-surface-2)] p-2 rounded-xl border border-[var(--rule)]">
-            <select
-              value={newUserId}
-              onChange={(e) => setNewUserId(e.target.value)}
-              className="w-full xs:flex-1 bg-[var(--bg-surface)] border border-[var(--rule)] rounded-lg h-10 px-3 text-sm font-semibold text-[var(--ink-1)] outline-none"
-            >
-              <option value="" disabled>
-                Chọn học sinh...
-              </option>
-              {availableMembers.map((m) => (
-                <option key={m.user_id || m.id} value={m.user_id || m.id}>
-                  {m.user_display_name || m.display_name || "Học sinh"}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="min-w-0 flex-1">
+              <Select
+                aria-label="Chọn học sinh"
+                value={newUserId}
+                onChange={(e) => setNewUserId(e.target.value)}
+              >
+                <option value="" disabled>
+                  Chọn học sinh...
                 </option>
-              ))}
-            </select>
-            <button
+                {availableMembers.map((m) => (
+                  <option key={m.user_id || m.id} value={m.user_id || m.id}>
+                    {m.user_display_name || m.display_name || "Học sinh"}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button
+              type="button"
+              variant="accent"
+              size="ui"
               disabled={!newUserId}
               onClick={handleAddMember}
-              className="w-full xs:w-auto h-10 px-6 bg-[var(--warm-600)] text-white rounded-lg text-xs font-black shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-transform"
             >
-              <Plus size={16} /> THÊM
-            </button>
+              <Icons.Plus size={16} />
+              Thêm
+            </Button>
           </div>
 
-          {/* DANH SÁCH THÀNH VIÊN */}
-          <div className="space-y-2 max-h-[50vh] overflow-y-auto custom-scrollbar pr-1">
+          <div className="max-h-[50dvh] divide-y divide-hairline overflow-y-auto">
             {isLoadingMembers ? (
-              <div className="py-10 text-center text-[var(--ink-3)] text-xs animate-pulse">
-                Đang tải...
+              <div className="flex justify-center py-8">
+                <div className="size-5 animate-spin rounded-pill border-2 border-hairline-strong border-t-accent-strong" />
               </div>
             ) : members.length === 0 ? (
-              <div className="py-10 text-center text-[var(--ink-3)] text-xs italic">
-                Chưa có thành viên
-              </div>
+              <EmptyState
+                icon={<Icons.Users size={20} />}
+                title="Chưa có thành viên"
+                body="Thêm học sinh từ danh sách phía trên vào tổ này."
+              />
             ) : (
               members.map((m) => {
                 const studentName =
-                  m.user_display_name || m.display_name || m.full_name;
-                const avatarChar = studentName
-                  ? studentName.charAt(0).toUpperCase()
-                  : "U";
+                  m.user_display_name || m.display_name || m.full_name || "Học sinh";
 
                 return (
                   <div
                     key={m.id || m.user_id}
-                    className="flex items-center justify-between bg-[var(--bg-surface)] p-2.5 rounded-xl border border-[var(--rule)] shadow-sm"
+                    className="flex items-center justify-between gap-3 py-2.5"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative flex-shrink-0">
-                        {m.user_avatar_url ? (
-                          <img
-                            src={m.user_avatar_url}
-                            alt={studentName}
-                            className="w-9 h-9 rounded-full object-cover border border-[var(--warm-border)] shadow-inner"
-                          />
-                        ) : (
-                          <div className="w-9 h-9 rounded-full bg-[var(--warm-fill)] text-[var(--warm-text)] border border-[var(--warm-border)] font-black flex items-center justify-center text-xs shadow-inner">
-                            {avatarChar}
-                          </div>
-                        )}
-
-                        {/* Chấm trạng thái điểm danh */}
-                        <div
-                          className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
-                            m.attendance_status === "PRESENT"
-                              ? "bg-green-500"
-                              : "bg-red-500"
-                          }`}
-                        />
-                      </div>
-
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Avatar
+                        src={m.user_avatar_url ?? undefined}
+                        name={studentName}
+                        size="sm"
+                        status={m.attendance_status === "PRESENT" ? "online" : "busy"}
+                      />
                       <div className="min-w-0">
-                        <p className="text-[11px] md:text-xs font-bold text-[var(--ink-1)] truncate uppercase tracking-tight">
-                          {studentName || "Học sinh"}
-                        </p>
-                        <p className="text-[9px] text-[var(--ink-3)] font-medium">
-                          Tham gia vào: {m.joined_at?.split(",")[1] || "..."}
+                        <p className="truncate text-ui-headline text-ink">{studentName}</p>
+                        <p className="text-ui-caption text-ink-2">
+                          Tham gia: {m.joined_at?.split(",")[1] || "..."}
                         </p>
                       </div>
                     </div>
 
-                    <button
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-ui"
+                      aria-label="Xóa khỏi tổ"
+                      className="text-ink-2 hover:text-danger-text"
                       onClick={() =>
-                        handleRemoveMember(String(m.user_id || m.id || ""))
+                        setConfirmDelete({
+                          isOpen: true,
+                          userId: String(m.user_id || m.id || ""),
+                        })
                       }
-                      className="p-2 text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] rounded-lg transition-colors border border-transparent"
                     >
-                      <Trash2 size={16} />
-                    </button>
+                      <Icons.Trash size={16} />
+                    </Button>
                   </div>
                 );
               })
@@ -375,33 +366,36 @@ export const GroupSidebar = ({
         </div>
       </Modal>
 
-      {/* MODAL XÁC NHẬN XÓA THÀNH VIÊN */}
       <Modal
         isOpen={confirmDelete.isOpen}
         onClose={() => setConfirmDelete({ isOpen: false, userId: null })}
         title="Xác nhận xóa"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-[var(--ink-2)]">
-            Bạn có chắc chắn muốn xóa học sinh này khỏi tổ không? Hành động này
-            không thể hoàn tác.
-          </p>
-          <div className="flex gap-3">
-            <button
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="ui"
               onClick={() => setConfirmDelete({ isOpen: false, userId: null })}
-              className="flex-1 py-2 rounded-xl bg-[var(--bg-surface-2)] text-[var(--ink-2)] font-bold text-xs"
             >
-              Hủy bỏ
-            </button>
-            <button
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="ui"
               onClick={executeRemoveMember}
-              className="flex-1 py-2 rounded-xl bg-[var(--red-text)] text-white font-bold text-xs shadow-sm hover:opacity-90"
             >
               Xác nhận xóa
-            </button>
+            </Button>
           </div>
-        </div>
+        }
+      >
+        <p className="text-ui-body text-ink-2">
+          Bạn có chắc chắn muốn xóa học sinh này khỏi tổ không? Hành động này không thể
+          hoàn tác.
+        </p>
       </Modal>
-    </div>
+    </UICard>
   );
 };

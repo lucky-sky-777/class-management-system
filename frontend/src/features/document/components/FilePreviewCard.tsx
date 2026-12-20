@@ -1,10 +1,10 @@
-// src/features/classDocuments/components/FilePreviewCard.tsx
 import React, { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { Edit2, Trash2, Heart, AlertTriangle } from "lucide-react";
+import { Badge, Button, Icons, UICard } from "@/components/lg";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
+import { Modal } from "@shared/components/ui/Modal";
 import { classDocumentsAPI } from "@/features/document/api";
 import type { FileItem } from "@/features/document/types";
+import { cn } from "@/lib/cn";
 
 interface FilePreviewCardProps {
   file: FileItem;
@@ -23,12 +23,19 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   onEdit,
   onToggleLike,
 }) => {
-  const fileName = file.name || (file as any).fileName || "Tài liệu không tên";
-  const uploadDate = file.uploadDate || (file as any).created_at || "";
-  const uploader = file.uploader || (file as any).creator_display_name || "";
+  const fileExtObj = file as unknown as {
+    fileName?: string;
+    created_at?: string;
+    creator_display_name?: string;
+    fileType?: string;
+    is_bookmarked?: boolean;
+  };
+  const fileName = file.name || fileExtObj.fileName || "Tài liệu không tên";
+  const uploadDate = file.uploadDate || fileExtObj.created_at || "";
+  const uploader = file.uploader || fileExtObj.creator_display_name || "";
   const rawExt = (
     file.fileExtension ||
-    (file as any).fileType ||
+    fileExtObj.fileType ||
     (fileName.includes(".") ? fileName.split(".").pop() : "") ||
     ""
   )
@@ -42,15 +49,13 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const initialLiked = Boolean(
-    file.isLiked ?? (file as any).is_bookmarked ?? false,
-  );
+  const initialLiked = Boolean(file.isLiked ?? fileExtObj.is_bookmarked ?? false);
   const [isLiked, setIsLiked] = useState<boolean>(initialLiked);
   const [isLiking, setIsLiking] = useState(false);
 
   useEffect(() => {
-    setIsLiked(Boolean(file.isLiked ?? (file as any).is_bookmarked ?? false));
-  }, [file.isLiked, (file as any).is_bookmarked]);
+    setIsLiked(Boolean(file.isLiked ?? fileExtObj.is_bookmarked ?? false));
+  }, [file.isLiked, fileExtObj.is_bookmarked]);
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -111,162 +116,141 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
     }
   };
 
-  // Cụm nút thao tác: Đổi tên -> Xóa -> Yêu thích
   const renderActions = () =>
     !isEditing && (
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex shrink-0 items-center gap-0.5">
         {onEdit && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-ui"
             onClick={handleStartEdit}
-            className="p-1.5 rounded-lg text-[var(--ink-3)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-all active:scale-95 opacity-80 sm:opacity-0 sm:group-hover:opacity-100"
-            title="Đổi tên"
+            aria-label="Đổi tên"
+            className="sm:opacity-0 sm:group-hover:opacity-100"
           >
-            <Edit2 size={15} />
-          </button>
+            <Icons.Edit size={16} />
+          </Button>
         )}
 
         {onDelete && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-ui"
             onClick={(e) => {
               e.stopPropagation();
               setIsConfirmDeleteOpen(true);
             }}
-            className="p-1.5 rounded-lg text-[var(--ink-3)] hover:text-rose-500 hover:bg-rose-500/15 transition-all active:scale-95 opacity-80 sm:opacity-0 sm:group-hover:opacity-100"
-            title="Xóa tệp"
+            aria-label="Xóa tệp"
+            className="text-ink-2 hover:text-danger-text sm:opacity-0 sm:group-hover:opacity-100"
           >
-            <Trash2 size={15} />
-          </button>
+            <Icons.Trash size={16} />
+          </Button>
         )}
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-ui"
           disabled={isLiking}
           onClick={handleLikeClick}
-          className={`p-1.5 rounded-lg transition-all active:scale-95 ${
+          aria-label={isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+          className={cn(
             isLiked
-              ? "text-rose-500 bg-rose-500/15 opacity-100"
-              : "text-[var(--ink-3)] hover:text-rose-500 hover:bg-rose-500/15 opacity-80 sm:opacity-0 sm:group-hover:opacity-100"
-          }`}
-          title={isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+              ? "text-danger-text opacity-100"
+              : "text-ink-2 hover:text-danger-text sm:opacity-0 sm:group-hover:opacity-100",
+          )}
         >
-          <Heart size={15} className={isLiked ? "fill-current" : ""} />
-        </button>
+          {isLiked ? <Icons.HeartFilled size={16} /> : <Icons.Heart size={16} />}
+        </Button>
       </div>
     );
 
-  // Modal xác nhận xóa đồng bộ giao diện
-  const renderDeleteModal = () =>
-    isConfirmDeleteOpen &&
-    createPortal(
-      <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={() => setIsConfirmDeleteOpen(false)}
-      >
-        <div
-          className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="p-6 pb-5 bg-gradient-to-b from-[var(--red)]/12 via-[var(--red)]/4 to-transparent">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 border border-[var(--ink-1)]/15 flex items-center justify-center mb-4">
-              <AlertTriangle size={22} />
-            </div>
-            <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
-              Xóa tài liệu?
-            </h3>
-            <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-              Bạn có chắc chắn muốn xóa{" "}
-              <strong className="text-[var(--ink-1)] break-all">
-                "{fileName}"
-              </strong>{" "}
-              không? Hành động này không thể hoàn tác.
-            </p>
-          </div>
-          <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsConfirmDeleteOpen(false)}
-              className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
-            >
-              Hủy bỏ
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsConfirmDeleteOpen(false);
-                onDelete?.(file.id);
-              }}
-              className="w-full py-2.5 text-xs font-bold text-white bg-[var(--red)] hover:bg-[var(--red-text)] border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95"
-            >
-              Xóa tệp
-            </button>
-          </div>
+  const renderDeleteModal = () => (
+    <Modal
+      isOpen={isConfirmDeleteOpen}
+      onClose={() => setIsConfirmDeleteOpen(false)}
+      title="Xóa tài liệu?"
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="ui"
+            onClick={() => setIsConfirmDeleteOpen(false)}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="ui"
+            onClick={() => {
+              setIsConfirmDeleteOpen(false);
+              onDelete?.(file.id);
+            }}
+          >
+            Xóa tệp
+          </Button>
         </div>
-      </div>,
-      document.body,
-    );
+      }
+    >
+      <p className="text-ui-body text-ink-2">
+        Bạn có chắc chắn muốn xóa{" "}
+        <span className="break-all font-medium text-ink">"{fileName}"</span> không?
+        Hành động này không thể hoàn tác.
+      </p>
+    </Modal>
+  );
 
-  // ==========================================
-  // CHẾ ĐỘ LIST (HÀNG NGANG)
-  // ==========================================
   if (isList) {
     return (
       <>
         <div
           onClick={() => !isEditing && onClick()}
-          className={`group w-full bg-[var(--bg-surface)] border ${
-            isEditing
-              ? "border-[var(--primary)]"
-              : "border-[var(--ink-1)]/15 hover:border-[var(--primary)]/60"
-          } rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-4 cursor-pointer transition-all duration-150`}
+          className="group flex w-full cursor-pointer items-center justify-between gap-4 px-card-ui py-2.5 transition-colors hover:bg-ink/[0.025]"
         >
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 flex items-center justify-center shrink-0 dark:brightness-[0.9]">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="grid size-9 shrink-0 place-items-center rounded-ui-control bg-surface-2">
               <DocumentIcon
-                extension={file.fileExtension || (file as any).fileType || ""}
+                extension={file.fileExtension || fileExtObj.fileType || ""}
                 size={20}
               />
             </div>
 
             {isEditing ? (
-              <input
-                ref={inputRef}
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                onBlur={handleSave}
-                onKeyDown={handleKeyDown}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md text-sm font-bold !bg-[var(--bg-surface-2)] !text-[var(--ink-1)] border border-[var(--primary)] rounded-lg px-2.5 py-1 outline-none [color-scheme:light_dark]"
-              />
+              <div className="lg-ui-input max-w-md" onClick={(e) => e.stopPropagation()}>
+                <input
+                  ref={inputRef}
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  onBlur={handleSave}
+                  onKeyDown={handleKeyDown}
+                />
+              </div>
             ) : (
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
                 <h4
-                  className="font-bold text-sm text-[var(--ink-1)] group-hover:text-[var(--primary)] transition-colors truncate"
+                  className="truncate text-ui-headline text-ink transition-colors group-hover:text-accent-strong"
                   title={fileName}
                 >
                   {fileName}
                 </h4>
                 {rawExt && (
-                  <span className="hidden md:inline-block font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[var(--bg-surface-2)] text-[var(--ink-3)] border border-[var(--ink-1)]/10 shrink-0">
-                    {rawExt}
+                  <span className="max-md:hidden shrink-0">
+                    <Badge tone="neutral" dot={false}>
+                      {rawExt}
+                    </Badge>
                   </span>
                 )}
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--ink-3)]">
-              {uploader && (
-                <span className="font-medium text-[var(--ink-2)] truncate max-w-[140px]">
-                  {uploader}
-                </span>
-              )}
-              {uploadDate && uploader && <span>•</span>}
-              {uploadDate && <span className="shrink-0">{uploadDate}</span>}
-            </div>
-
+          <div className="flex shrink-0 items-center gap-3">
+            <p className="hidden text-ui-subhead text-ink-2 sm:block">
+              {[uploader, uploadDate].filter(Boolean).join(" · ")}
+            </p>
             {renderActions()}
           </div>
         </div>
@@ -275,67 +259,58 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
     );
   }
 
-  // ==========================================
-  // CHẾ ĐỘ GRID (THẺ VUÔNG VỨC)
-  // ==========================================
   return (
     <>
-      <div
-        onClick={() => !isEditing && onClick()}
-        className={`group relative w-full bg-[var(--bg-surface)] border ${
-          isEditing
-            ? "border-[var(--primary)]"
-            : "border-[var(--ink-1)]/15 hover:border-[var(--primary)]/60"
-        } rounded-2xl p-4 flex flex-col justify-between gap-4 cursor-pointer transition-all duration-200 hover:-translate-y-0.5`}
+      <UICard
+        as="article"
+        className="group flex cursor-pointer flex-col justify-between gap-4 transition-colors hover:bg-ink/[0.02]"
       >
-        {/* Hàng trên: Khung Icon + Badge đuôi file + Nút thao tác */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-11 h-11 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 flex items-center justify-center shrink-0 dark:brightness-[0.9]">
-              <DocumentIcon
-                extension={file.fileExtension || (file as any).fileType || ""}
-                size={24}
-              />
+        <div onClick={() => !isEditing && onClick()} className="flex flex-1 flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="grid size-10 shrink-0 place-items-center rounded-ui-control bg-surface-2">
+                <DocumentIcon
+                  extension={file.fileExtension || fileExtObj.fileType || ""}
+                  size={22}
+                />
+              </div>
+              {rawExt && (
+                <Badge tone="neutral" dot={false}>
+                  {rawExt}
+                </Badge>
+              )}
             </div>
-            {rawExt && (
-              <span className="font-mono text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-md bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--ink-1)]/10">
-                {rawExt}
-              </span>
+
+            {renderActions()}
+          </div>
+
+          <div className="mt-auto flex flex-col gap-2">
+            {isEditing ? (
+              <div className="lg-ui-input" onClick={(e) => e.stopPropagation()}>
+                <input
+                  ref={inputRef}
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  onBlur={handleSave}
+                  onKeyDown={handleKeyDown}
+                />
+              </div>
+            ) : (
+              <h4
+                className="line-clamp-1 text-ui-headline text-ink transition-colors group-hover:text-accent-strong"
+                title={fileName}
+              >
+                {fileName}
+              </h4>
             )}
-          </div>
 
-          {renderActions()}
-        </div>
-
-        {/* Hàng dưới: Tên tệp & Thông tin người đăng */}
-        <div className="space-y-1.5">
-          {isEditing ? (
-            <input
-              ref={inputRef}
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              onBlur={handleSave}
-              onKeyDown={handleKeyDown}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full text-sm font-bold !bg-[var(--bg-surface-2)] !text-[var(--ink-1)] border border-[var(--primary)] rounded-lg px-2.5 py-1 outline-none [color-scheme:light_dark]"
-            />
-          ) : (
-            <h4
-              className="font-extrabold text-sm text-[var(--ink-1)] group-hover:text-[var(--primary)] transition-colors line-clamp-1"
-              title={fileName}
-            >
-              {fileName}
-            </h4>
-          )}
-
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--ink-1)]/10 text-[11px] text-[var(--ink-3)]">
-            <span className="font-semibold text-[var(--ink-2)] truncate">
-              {uploader || "Thành viên"}
-            </span>
-            {uploadDate && <span className="shrink-0">{uploadDate}</span>}
+            <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2 text-ui-subhead text-ink-2">
+              <span className="truncate">{uploader || "Thành viên"}</span>
+              {uploadDate && <span className="shrink-0 tabular-nums">{uploadDate}</span>}
+            </div>
           </div>
         </div>
-      </div>
+      </UICard>
       {renderDeleteModal()}
     </>
   );

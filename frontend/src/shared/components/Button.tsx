@@ -1,27 +1,9 @@
-import React from 'react';
+import React from "react";
+import { Button as LGButton, type ButtonProps as LGButtonProps } from "@/components/lg";
 
 /**
  * Reusable Button component located in @shared/components
  */
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  children: React.ReactNode;
-}
-
-export const Button: React.FC<ButtonProps> = ({ children, onClick, ...props }) => {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        padding: '10px 20px',
-        backgroundColor: '#aa3bff',
-        color: 'white',
-        border: 'none',
-        borderRadius: '5px',
-        cursor: 'pointer',
-      }}
-      {...props}
-    >
-      {children}
-    </button>
-  );
+export const Button: React.FC<LGButtonProps> = ({ variant = "accent", size = "ui", ...props }) => {
+  return <LGButton variant={variant} size={size} {...props} />;
 };

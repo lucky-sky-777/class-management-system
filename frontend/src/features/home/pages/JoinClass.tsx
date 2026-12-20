@@ -1,11 +1,10 @@
-// src/features/home/components/JoinClassModal.tsx
 import React, { useState } from "react";
-import { createPortal } from "react-dom";
+import { Button, Icons, UIInput } from "@/components/lg";
 import { useHome } from "@features/home/hooks/useHome";
 import type { JoinClassResult } from "@features/home/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
-import { KeyRound, Clock, CheckCircle2 } from "lucide-react";
+import { Modal } from "@shared/components/ui/Modal";
 
 interface JoinClassModalProps {
   isOpen: boolean;
@@ -23,12 +22,8 @@ export const JoinClassModal = ({
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
   const [foundClass, setFoundClass] = useState<JoinClassResult | null>(null);
-
   const showToast = useToastStore((state) => state.showToast);
-
-  if (!isOpen) return null;
 
   const handleClose = () => {
     onClose();
@@ -37,7 +32,7 @@ export const JoinClassModal = ({
       setCode("");
       setError("");
       setFoundClass(null);
-    }, 300);
+    }, 250);
   };
 
   const handleJoin = async (e: React.FormEvent) => {
@@ -50,8 +45,7 @@ export const JoinClassModal = ({
     try {
       const result = await joinClassMutation(code);
       const classData =
-        (result as { data?: JoinClassResult })?.data ||
-        (result as JoinClassResult);
+        (result as { data?: JoinClassResult })?.data || (result as JoinClassResult);
 
       const parsedClass: JoinClassResult = classData || { name: `Mã: ${code}` };
       setFoundClass(parsedClass);
@@ -62,10 +56,7 @@ export const JoinClassModal = ({
         parsedClass.status === "PENDING_REQUEST";
 
       const isAlreadyJoined =
-        parsedClass.status === "JOINED" ||
-        parsedClass.userJoinStatus === "joined";
-
-      console.log("DEBUG_STATUS:", { isPending, isAlreadyJoined, parsedClass });
+        parsedClass.status === "JOINED" || parsedClass.userJoinStatus === "joined";
 
       if (isPending) {
         setStep("PENDING");
@@ -91,11 +82,8 @@ export const JoinClassModal = ({
       };
 
       const status = apiError.response?.status;
-      const rawMessage =
-        apiError.message || apiError.response?.data?.message || "";
+      const rawMessage = apiError.message || apiError.response?.data?.message || "";
       const lowerMsg = rawMessage.toLowerCase();
-
-      console.log("DEBUG_ERROR_MESSAGE:", lowerMsg);
 
       let vietnameseMessage = "Có lỗi xảy ra, vui lòng thử lại.";
 
@@ -125,125 +113,92 @@ export const JoinClassModal = ({
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity"
-      onClick={handleClose}
-    >
-      <div
-        className="bg-[var(--bg-surface)] w-full max-w-sm rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* BƯỚC 1: NHẬP MÃ */}
-        {step === "INPUT" && (
-          <>
-            <div className="px-6 pt-6 pb-4 bg-gradient-to-b from-[var(--primary)]/10 via-[var(--primary)]/3 to-transparent flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--ink-1)]/15 flex items-center justify-center shrink-0">
-                <KeyRound size={20} />
-              </div>
-              <div>
-                <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
-                  Tham gia lớp học
-                </h3>
-                <p className="text-xs text-[var(--ink-2)] mt-0.5">
-                  Nhập mã lớp do trưởng nhóm cung cấp
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleJoin}>
-              <div className="px-6 py-4">
-                <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
-                  Mã lớp học *
-                </label>
-                <input
-                  type="text"
-                  value={code}
-                  onChange={(e) => {
-                    setCode(e.target.value.toUpperCase());
-                    setError("");
-                  }}
-                  placeholder="MÃ LỚP CỦA BẠN"
-                  className="w-full px-4 py-3 text-base font-mono font-bold text-center tracking-widest uppercase !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] placeholder:font-sans placeholder:normal-case placeholder:font-medium placeholder:tracking-normal placeholder:text-sm placeholder:text-[var(--ink-3)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
-                  autoFocus
-                />
-                {error && (
-                  <p className="text-[var(--red-text)] text-xs font-semibold mt-2 text-center">
-                    {error}
-                  </p>
-                )}
-              </div>
-
-              <div className="px-6 pb-6 pt-2 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || !code.trim()}
-                  className="w-full py-2.5 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95 disabled:opacity-50"
-                >
-                  {loading ? "Đang kiểm tra..." : "Tham gia"}
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-
-        {/* BƯỚC 2: CHỜ DUYỆT */}
-        {step === "PENDING" && (
-          <>
-            <div className="p-6 pb-5 bg-gradient-to-b from-[var(--amber)]/15 via-[var(--amber)]/5 to-transparent">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--amber-fill)] text-[var(--amber-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mb-4">
-                <Clock size={22} />
-              </div>
-              <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
-                Đã gửi yêu cầu
-              </h3>
-              <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-                Bạn đã yêu cầu tham gia lớp{" "}
-                <strong className="text-[var(--ink-1)]">
-                  {foundClass?.name}
-                </strong>
-                . Vui lòng chờ trưởng nhóm phê duyệt.
-              </p>
-            </div>
-            <div className="px-6 pb-6 pt-2">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="w-full py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all"
-              >
-                Đóng
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* BƯỚC 3: THÀNH CÔNG */}
-        {step === "SUCCESS" && (
-          <div className="p-6 bg-gradient-to-b from-[var(--green)]/15 via-[var(--green)]/5 to-transparent">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--green-fill)] text-[var(--green-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mb-4">
-              <CheckCircle2 size={22} />
-            </div>
-            <h3 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight mb-1.5">
-              Tham gia thành công!
-            </h3>
-            <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-              Chào mừng bạn đến với lớp{" "}
-              <strong className="text-[var(--ink-1)]">
-                {foundClass?.name}
-              </strong>
-              .
-            </p>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={
+        step === "INPUT"
+          ? "Tham gia lớp học"
+          : step === "PENDING"
+            ? "Đã gửi yêu cầu"
+            : "Tham gia thành công"
+      }
+      footer={
+        step === "INPUT" ? (
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" size="ui" onClick={handleClose}>
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              form="join-class-form"
+              variant="accent"
+              size="ui"
+              disabled={loading || !code.trim()}
+            >
+              {loading ? "Đang kiểm tra..." : "Tham gia"}
+            </Button>
           </div>
-        )}
-      </div>
-    </div>,
-    document.body,
+        ) : step === "PENDING" ? (
+          <div className="flex justify-end">
+            <Button type="button" variant="secondary" size="ui" onClick={handleClose}>
+              Đóng
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      {step === "INPUT" && (
+        <form id="join-class-form" onSubmit={handleJoin} className="flex flex-col gap-3">
+          <p className="text-ui-callout text-ink-2">
+            Nhập mã lớp do trưởng nhóm cung cấp để tham gia vào không gian học tập.
+          </p>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="join-class-code" className="text-ui-subhead text-ink-2">
+              Mã lớp học
+            </label>
+            <UIInput
+              id="join-class-code"
+              type="text"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase());
+                setError("");
+              }}
+              placeholder="Ví dụ: ABC123"
+              icon={<Icons.Key size={16} />}
+              autoFocus
+            />
+            {error && <p className="text-ui-callout text-danger-text">{error}</p>}
+          </div>
+        </form>
+      )}
+
+      {step === "PENDING" && (
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <div className="grid size-11 place-items-center rounded-pill bg-warning/15 text-warning-text">
+            <Icons.Clock size={22} />
+          </div>
+          <p className="text-ui-body text-ink-2">
+            Bạn đã yêu cầu tham gia lớp{" "}
+            <span className="font-medium text-ink">{foundClass?.name}</span>. Vui lòng chờ
+            trưởng nhóm phê duyệt.
+          </p>
+        </div>
+      )}
+
+      {step === "SUCCESS" && (
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <div className="grid size-11 place-items-center rounded-pill bg-success/15 text-success-text">
+            <Icons.Success size={22} />
+          </div>
+          <p className="text-ui-body text-ink-2">
+            Chào mừng bạn đến với lớp{" "}
+            <span className="font-medium text-ink">{foundClass?.name}</span>.
+          </p>
+        </div>
+      )}
+    </Modal>
   );
 };

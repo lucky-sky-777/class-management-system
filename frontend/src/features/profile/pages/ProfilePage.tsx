@@ -1,7 +1,14 @@
-// src/features/profile/pages/ProfilePage.tsx
 import { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { FolderKanban, ArrowUpDown, AlertTriangle } from "lucide-react";
+import {
+  Button,
+  EmptyState,
+  Icons,
+  Select,
+  Skeleton,
+  UICard,
+  UICardHeader,
+} from "@/components/lg";
 import { useAuth } from "@/features/auth";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
@@ -13,9 +20,7 @@ export const ProfilePage = () => {
   const { userId: routeUserId } = useParams<{ userId?: string }>();
   const { user: currentUser } = useAuth();
 
-  const targetUserId = routeUserId
-    ? Number(routeUserId)
-    : Number(currentUser?.id);
+  const targetUserId = routeUserId ? Number(routeUserId) : Number(currentUser?.id);
   const isOwnProfile =
     !routeUserId || String(routeUserId) === String(currentUser?.id);
 
@@ -28,19 +33,8 @@ export const ProfilePage = () => {
     updateRelationshipStatusLocal,
   } = useProfile(targetUserId);
 
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "downloads">(
-    "newest",
-  );
-  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
-    null,
-  );
-
-  // const {
-  //   fileDetail,
-  //   isLoading: isFileDetailLoading,
-  //   handleToggleLike,
-  //   handleDownload,
-  // } = useDocumentDetail(selectedFileId);
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "downloads">("newest");
+  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(null);
 
   const sortedDocuments = useMemo(() => {
     const list = [...(documents || [])];
@@ -55,49 +49,63 @@ export const ProfilePage = () => {
 
   if (isProfileLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]" />
-        <p className="text-[var(--ink-2)] text-sm font-medium">
-          Đang tải hồ sơ...
-        </p>
+      <div className="flex flex-col gap-app-gap">
+        <UICard padded={false} className="overflow-hidden">
+          <Skeleton className="h-36 w-full rounded-none" />
+          <div className="flex items-center gap-4 p-card-ui">
+            <Skeleton className="size-20 rounded-pill" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+          </div>
+        </UICard>
+        <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-3">
+          <UICard className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+          </UICard>
+          <UICard className="lg:col-span-2 flex flex-col gap-3">
+            <Skeleton className="h-5 w-1/3" />
+            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2">
+              <Skeleton className="h-32 w-full rounded-ui-card" />
+              <Skeleton className="h-32 w-full rounded-ui-card" />
+            </div>
+          </UICard>
+        </div>
       </div>
     );
   }
 
   if (error || !profile) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--ink-1)]/15 text-center space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-[var(--red-fill)] text-[var(--red-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mx-auto">
-          <AlertTriangle size={22} />
-        </div>
-        <h3 className="text-base font-extrabold text-[var(--ink-1)]">
-          Không thể tải thông tin hồ sơ
-        </h3>
-        <p className="text-xs text-[var(--ink-2)]">
-          {error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
-        </p>
-        {refreshProfile && (
-          <button
-            type="button"
-            onClick={refreshProfile}
-            className="mt-2 px-4 py-2 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-xl transition-all"
-          >
-            Thử lại
-          </button>
-        )}
-      </div>
+      <UICard className="mx-auto my-8 max-w-md">
+        <EmptyState
+          icon={<Icons.Warning size={22} />}
+          title="Không thể tải thông tin hồ sơ"
+          body={error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
+          action={
+            refreshProfile ? (
+              <Button type="button" variant="secondary" size="ui" onClick={refreshProfile}>
+                Thử lại
+              </Button>
+            ) : undefined
+          }
+        />
+      </UICard>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8 relative">
+    <div className="flex flex-col gap-app-gap">
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
         onRelationshipChange={updateRelationshipStatusLocal}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 items-start gap-app-gap lg:grid-cols-3">
         <div className="lg:col-span-1">
           <ProfileInfo
             profile={profile}
@@ -106,47 +114,33 @@ export const ProfilePage = () => {
           />
         </div>
 
-        <div className="lg:col-span-2 bg-[var(--bg-surface)] rounded-3xl border border-[var(--ink-1)]/15 p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[var(--ink-1)]/10">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--ink-1)]/10 flex items-center justify-center">
-                <FolderKanban size={18} />
+        <UICard className="lg:col-span-2">
+          <UICardHeader
+            title={`Tài liệu đã đăng (${sortedDocuments.length})`}
+            caption={
+              isOwnProfile
+                ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
+                : `Các tài liệu ${profile.name} đã chia sẻ`
+            }
+            action={
+              <div className="w-40 shrink-0">
+                <Select
+                  aria-label="Sắp xếp tài liệu"
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value as "newest" | "oldest" | "downloads")
+                  }
+                >
+                  <option value="newest">Mới nhất</option>
+                  <option value="oldest">Cũ nhất</option>
+                  <option value="downloads">Nhiều lượt tải</option>
+                </Select>
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-[var(--ink-1)] tracking-tight">
-                    Tài liệu đã đăng
-                  </h2>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[var(--ink-1)] text-[var(--bg-surface)]">
-                    {sortedDocuments.length}
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--ink-3)] mt-0.5">
-                  {isOwnProfile
-                    ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
-                    : `Các tài liệu ${profile.name} đã chia sẻ`}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <ArrowUpDown size={14} className="text-[var(--ink-3)]" />
-              <select
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(e.target.value as "newest" | "oldest" | "downloads")
-                }
-                className="!bg-[var(--bg-surface-2)] !text-[var(--ink-1)] border border-[var(--ink-1)]/15 focus:border-[var(--primary)] rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer transition-all [color-scheme:light_dark]"
-              >
-                <option value="newest">Mới nhất</option>
-                <option value="oldest">Cũ nhất</option>
-                <option value="downloads">Nhiều lượt tải</option>
-              </select>
-            </div>
-          </div>
+            }
+          />
 
           {sortedDocuments.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2">
               {sortedDocuments.map((doc) => (
                 <ProfileDocumentCard
                   key={doc.id}
@@ -156,18 +150,17 @@ export const ProfilePage = () => {
               ))}
             </div>
           ) : (
-            <div className="py-14 px-6 rounded-2xl border-2 border-dashed border-[var(--ink-1)]/15 bg-[var(--bg-surface-2)]/40 text-center">
-              <p className="text-sm font-extrabold text-[var(--ink-1)]">
-                Chưa có tài liệu nào được đăng
-              </p>
-              <p className="text-xs text-[var(--ink-2)] mt-1">
-                {isOwnProfile
+            <EmptyState
+              icon={<Icons.Document size={22} />}
+              title="Chưa có tài liệu nào được đăng"
+              body={
+                isOwnProfile
                   ? "Hãy tải tài liệu lên các nhóm học tập để chia sẻ cùng mọi người."
-                  : "Người dùng này chưa chia sẻ tài liệu công khai nào."}
-              </p>
-            </div>
+                  : "Người dùng này chưa chia sẻ tài liệu công khai nào."
+              }
+            />
           )}
-        </div>
+        </UICard>
       </div>
 
       {selectedFileId !== null && (

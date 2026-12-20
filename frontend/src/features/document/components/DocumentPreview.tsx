@@ -1,9 +1,9 @@
-// src/features/document/components/DocumentPreview.tsx
 import React, { useEffect, useState } from "react";
-import { Maximize2, FileText, Heart, Loader2, Download } from "lucide-react";
+import { Badge, Button, Icons, UICard } from "@/components/lg";
 import { useParams } from "react-router-dom";
 import type { FileItem } from "@/features/document/types";
 import { classDocumentsAPI } from "@/features/document/api";
+import { cn } from "@/lib/cn";
 
 interface DocumentPreviewProps {
   file: FileItem;
@@ -25,7 +25,6 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Ưu tiên directoryId gắn trong file, sau đó fallback về prop
   const targetDirectoryId = file.directoryId ?? propDirectoryId;
 
   useEffect(() => {
@@ -49,11 +48,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       .getFileBlob(file.id)
       .then(async (blob) => {
         if (isCancelled) return;
-
         if (blob.type.includes("json")) {
           throw new Error("Lỗi tải file");
         }
-
         url = URL.createObjectURL(blob);
         setBlobUrl(url);
         setIsLoading(false);
@@ -71,120 +68,133 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     };
   }, [classId, file?.id, targetDirectoryId]);
 
-  const ext = file.fileExtension?.toLowerCase().replace(".", "");
+  const ext = file.fileExtension?.toLowerCase().replace(".", "") || "";
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-[var(--ink-1)]">{file.name}</h2>
-          <p className="text-sm text-[var(--ink-3)] mt-1 flex items-center gap-2">
-            <span>{file.uploader || "Đang tải..."}</span>
-            {file.uploadDate && (
-              <>
-                <span>•</span>
-                <span>{file.uploadDate}</span>
-              </>
-            )}
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-ui-title-2 text-ink">{file.name}</h2>
+          <p className="mt-0.5 text-ui-callout text-ink-2">
+            {[file.uploader || "Đang tải...", file.uploadDate]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
 
-        {/* Nhóm nút góc phải */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           {onToggleLike && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="icon-ui"
               disabled={isLiking}
               onClick={() => onToggleLike(file.id)}
-              className={`p-2 rounded-full transition-all active:scale-95 border ${
-                isLiking ? "opacity-60 cursor-not-allowed" : ""
-              } ${
-                file.isLiked
-                  ? "bg-red-50 border-red-100 text-red-500 shadow-sm"
-                  : "bg-white border-[var(--rule)] text-[var(--ink-3)] hover:text-red-500 hover:bg-red-50 hover:border-red-100 shadow-sm"
-              }`}
-              title={file.isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+              aria-label={file.isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+              className={cn(file.isLiked && "text-danger-text")}
             >
-              <Heart size={18} className={file.isLiked ? "fill-current" : ""} />
-            </button>
+              {file.isLiked ? (
+                <Icons.HeartFilled size={16} />
+              ) : (
+                <Icons.Heart size={16} />
+              )}
+            </Button>
           )}
 
-          <span className="px-3 py-1.5 bg-red-100 text-red-600 text-xs font-bold rounded-full uppercase tracking-wider">
-            {file.fileExtension}
-          </span>
+          {ext && (
+            <Badge tone="neutral" dot={false}>
+              {ext.toUpperCase()}
+            </Badge>
+          )}
         </div>
       </div>
 
-      {/* Vùng hiển thị xem trước */}
-      <div className="flex-1 min-h-[460px] lg:min-h-[560px] bg-[var(--primary-fill)] border border-[var(--rule)] rounded-2xl flex flex-col items-center justify-center relative overflow-hidden group p-2">
+      <UICard
+        padded={false}
+        className="relative flex min-h-[28rem] flex-1 flex-col items-center justify-center overflow-hidden bg-surface-2 p-2 lg:min-h-[35rem]"
+      >
         {isLoading ? (
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="animate-spin text-[var(--primary)]" size={32} />
-            <p className="text-xs text-[var(--ink-3)]">Đang tải tài liệu...</p>
+          <div className="flex flex-col items-center gap-2.5 text-ink-2">
+            <div className="size-6 animate-spin rounded-pill border-2 border-hairline-strong border-t-accent-strong" />
+            <p className="text-ui-callout">Đang tải tài liệu...</p>
           </div>
         ) : error ? (
-          <div className="text-center p-6">
-            <FileText size={40} className="text-gray-400 mx-auto mb-2" />
-            <p className="text-sm text-red-500 mb-2">{error}</p>
+          <div className="flex flex-col items-center gap-2 p-6 text-center">
+            <Icons.Document size={36} className="text-ink-3" />
+            <p className="text-ui-callout text-danger-text">{error}</p>
           </div>
         ) : blobUrl && ext === "pdf" ? (
-          <div className="w-full h-full flex flex-col">
-            <div className="absolute top-4 right-4 z-10">
-              <button
+          <div className="relative size-full flex-1">
+            <div className="absolute right-3 top-3 z-raised">
+              <Button
                 type="button"
+                variant="glass"
+                size="xs"
                 onClick={onOpenFullScreen}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-black/70 hover:bg-black text-white rounded-lg text-xs font-medium shadow backdrop-blur transition-all"
               >
-                <Maximize2 size={14} /> Toàn màn hình
-              </button>
+                <Icons.Expand size={14} />
+                Toàn màn hình
+              </Button>
             </div>
             <iframe
               src={blobUrl}
-              className="w-full h-[520px] rounded-xl border-none shadow-inner"
+              className="h-[32.5rem] w-full rounded-ui-control border-0 bg-white"
               title={file.name}
             />
           </div>
         ) : blobUrl && ["png", "jpg", "jpeg", "webp"].includes(ext) ? (
-          <div className="w-full h-full flex items-center justify-center relative">
+          <div className="relative flex size-full items-center justify-center">
             <img
               src={blobUrl}
               alt={file.name}
-              className="max-h-[520px] max-w-full object-contain rounded-lg"
+              className="max-h-[32.5rem] max-w-full rounded-ui-control object-contain"
             />
-            <button
-              type="button"
-              onClick={onOpenFullScreen}
-              className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 bg-black/70 hover:bg-black text-white rounded-lg text-xs font-medium shadow backdrop-blur"
-            >
-              <Maximize2 size={14} /> Toàn màn hình
-            </button>
+            <div className="absolute right-3 top-3 z-raised">
+              <Button
+                type="button"
+                variant="glass"
+                size="xs"
+                onClick={onOpenFullScreen}
+              >
+                <Icons.Expand size={14} />
+                Toàn màn hình
+              </Button>
+            </div>
           </div>
         ) : (
-          <div className="text-center flex flex-col items-center p-6">
-            <div className="w-16 h-20 bg-blue-500 rounded-lg flex items-center justify-center mb-4 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-6 h-6 bg-blue-600 rounded-bl-lg" />
-              <FileText size={32} color="white" />
+          <div className="flex flex-col items-center gap-3 p-6 text-center">
+            <div className="grid size-14 place-items-center rounded-ui-card border border-hairline bg-surface text-ink-2">
+              <Icons.Document size={28} />
             </div>
-            <p className="text-[var(--ink-2)] text-sm font-medium mb-1">
-              Định dạng {file.fileExtension.toUpperCase()} không hỗ trợ xem
-              inline.
-            </p>
-            <p className="text-xs text-[var(--ink-3)] mb-4">
-              Vui lòng tải về máy để mở bằng ứng dụng tương thích.
-            </p>
+            <div>
+              <p className="text-ui-headline text-ink">
+                Định dạng {ext ? ext.toUpperCase() : "này"} không hỗ trợ xem trực tiếp
+              </p>
+              <p className="mt-0.5 text-ui-callout text-ink-2">
+                Vui lòng tải về máy để mở bằng ứng dụng tương thích.
+              </p>
+            </div>
             {blobUrl && (
-              <a
-                href={blobUrl}
-                download={file.name}
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-semibold hover:opacity-90 shadow-sm"
+              <Button
+                type="button"
+                variant="accent"
+                size="ui"
+                onClick={() => {
+                  const link = document.createElement("a");
+                  link.href = blobUrl;
+                  link.download = file.name;
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                }}
               >
-                <Download size={16} /> Tải file về máy
-              </a>
+                <Icons.Download size={16} />
+                Tải file về máy
+              </Button>
             )}
           </div>
         )}
-      </div>
+      </UICard>
     </div>
   );
 };

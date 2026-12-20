@@ -1,6 +1,5 @@
-// src/features/favorite/pages/FavoritePage.tsx
 import { useState } from "react";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Button, EmptyState, Icons, Skeleton, UICard, UISectionHeader } from "@/components/lg";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
 import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
@@ -13,16 +12,11 @@ import { ToastType } from "@shared/domain/enums";
 
 export const FavoritePage = () => {
   const showToast = useToastStore((state) => state.showToast);
-  // Lấy danh sách tổng
   const { favorites, isLoading: isListLoading } = useFavorites();
 
-  // Quản lý trạng thái đang xem file nào
-  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
-    null,
-  );
+  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
-  // Hook lấy chi tiết file được chọn
   const {
     fileDetail,
     isLoading: isDetailLoading,
@@ -34,70 +28,57 @@ export const FavoritePage = () => {
 
     try {
       const blob = await classDocumentsAPI.downloadFile(fileDetail.id);
-
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-
       a.href = url;
       a.download = fileDetail.name;
-
       document.body.appendChild(a);
       a.click();
       a.remove();
-
       URL.revokeObjectURL(url);
-
       showToast("Đã bắt đầu tải xuống tài liệu!", ToastType.SUCCESS);
     } catch (error) {
       console.error("Lỗi tải xuống tài liệu:", error);
-
       showToast("Không thể tải tài liệu về máy!", ToastType.ERROR);
     }
   };
 
-  // Màn hình loading ban đầu
   if (isListLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-[var(--ink-2)] text-sm font-medium">
-            Đang tải hồ sơ...
-          </p>
-        </div>
+      <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <UICard key={i} className="flex flex-col gap-3">
+            <Skeleton className="size-10 rounded-ui-control" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+          </UICard>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 h-full flex flex-col">
-      {/* TRẠNG THÁI 1: HIỂN THỊ CHI TIẾT FILE (SPLIT-PANE) */}
+    <div className="flex flex-col gap-app-gap">
       {selectedFileId && fileDetail ? (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Thanh Toolbar phụ để quay lại */}
-          <div className="flex items-center gap-4 mb-6">
-            <button
+        <div className="flex flex-col gap-app-gap">
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="ui"
               onClick={() => setSelectedFileId(null)}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] rounded-lg transition-colors"
             >
-              <ArrowLeft size={18} /> Quay lại danh sách
-            </button>
-            <div className="h-4 w-px bg-[var(--rule)]"></div>
-            <h1 className="text-lg font-bold text-[var(--ink-1)] flex items-center gap-2">
-              Chi tiết tài liệu
-            </h1>
+              <Icons.ArrowLeft size={16} />
+              Quay lại danh sách
+            </Button>
           </div>
 
-          {/* Dùng chung Layout chia đôi y hệt trang DocumentPage */}
           {isDetailLoading ? (
-            <div className="flex justify-center py-20">
-              <Loader2
-                className="animate-spin text-[var(--primary)]"
-                size={40}
-              />
-            </div>
+            <UICard className="flex items-center justify-center py-16">
+              <div className="size-6 animate-spin rounded-pill border-2 border-hairline-strong border-t-accent-strong" />
+            </UICard>
           ) : (
-            <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+            <div className="flex flex-col gap-6 lg:flex-row">
               <DocumentPreview
                 file={fileDetail}
                 onOpenFullScreen={() => setIsViewerOpen(true)}
@@ -111,34 +92,41 @@ export const FavoritePage = () => {
           )}
         </div>
       ) : (
-        /* TRẠNG THÁI 2: HIỂN THỊ DANH SÁCH LƯỚI CARD */
-        <div className="animate-in fade-in duration-300">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-[var(--ink-1)] flex items-center gap-2">
-              Tài liệu đã thích
-            </h1>
-          </div>
+        <section>
+          <UISectionHeader
+            title="Tài liệu đã thích"
+            description="Các tài liệu bạn đã lưu để xem lại nhanh"
+            action={
+              favorites.length > 0 ? (
+                <span className="text-ui-subhead tabular-nums text-ink-2">
+                  {favorites.length} mục
+                </span>
+              ) : undefined
+            }
+          />
 
           {favorites.length === 0 ? (
-            <div className="text-center py-20 text-[var(--ink-3)] bg-[var(--bg-surface)] rounded-2xl border border-[var(--rule)]">
-              Bạn chưa thả tim tài liệu nào.
-            </div>
+            <UICard>
+              <EmptyState
+                icon={<Icons.Heart size={22} />}
+                title="Chưa có tài liệu yêu thích"
+                body="Nhấn biểu tượng trái tim trên bất kỳ tài liệu nào để lưu tại đây."
+              />
+            </UICard>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-app-gap sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {favorites.map((file) => (
                 <FilePreviewCard
                   key={file.id}
                   file={file}
                   onClick={() => setSelectedFileId(file.id)}
-                  // Cố tình không truyền onEdit và onDelete để cấm sửa/xóa ở màn Yêu thích
                 />
               ))}
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      {/* MODAL VIEW TOÀN MÀN HÌNH (Gắn ở cuối trang) */}
       {fileDetail && (
         <DocumentViewerModal
           isOpen={isViewerOpen}

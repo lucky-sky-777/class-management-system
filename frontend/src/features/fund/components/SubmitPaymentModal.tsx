@@ -1,100 +1,117 @@
 import React, { useState } from "react";
+import { Button, Icons, UIInput } from "@/components/lg";
 import { Modal } from "@shared/components/ui/Modal";
-import { Upload, Link as LinkIcon } from "lucide-react";
 import type { ID } from "@shared/utils/common";
 import { useFundPayment } from "../hooks/useFund";
 
 interface SubmitPaymentModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    fundId: ID;
-    classId: ID;
-    fundTitle: string;
-    fundDescription: string;
-    fundAmount: number;
-    qrCodeUrl?: string;
+  isOpen: boolean;
+  onClose: () => void;
+  fundId: ID;
+  classId: ID;
+  fundTitle: string;
+  fundDescription: string;
+  fundAmount: number;
+  qrCodeUrl?: string;
 }
 
 export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
-    isOpen, onClose, fundId, classId, fundTitle, fundAmount, qrCodeUrl, fundDescription     
+  isOpen,
+  onClose,
+  fundId,
+  classId,
+  fundTitle,
+  fundAmount,
+  qrCodeUrl,
+  fundDescription,
 }) => {
-    const [proofUrl, setProofUrl] = useState("");
-    const { submitPayment, isLoading } = useFundPayment(classId);
+  const [proofUrl, setProofUrl] = useState("");
+  const { submitPayment, isLoading } = useFundPayment(classId);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!proofUrl.trim()) return;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!proofUrl.trim()) return;
 
-        const success = await submitPayment(fundId, { proof_url: proofUrl });
-        if (success) {
-            setProofUrl("");
-            onClose();
-        }
-    };
+    const success = await submitPayment(fundId, { proof_url: proofUrl });
+    if (success) {
+      setProofUrl("");
+      onClose();
+    }
+  };
 
-    return (
-        <Modal
-            isOpen={isOpen}
-            onClose={onClose}
-            title={
-                <div className="flex items-center gap-2">
-                    <Upload className="w-5 h-5 text-warm-400" />
-                    <span>Nộp Minh Chứng Thanh Toán</span>
-                </div>
-            }
-        >
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="p-3 bg-surface-2 rounded-xl mb-4">
-                    <p className="text-sm font-medium text-ink-2">Khoản thu:</p>
-                    <p className="text-base font-bold text-ink-1">{fundTitle}</p>
-                    <p className="text-sm font-semibold text-warm-500 mt-1">{fundAmount.toLocaleString('vi-VN')} đ</p>
-                </div>
-                <div className="p-3 bg-surface-2 rounded-xl mb-4">
-                    <p className="text-sm font-medium text-ink-2">Mô tả:</p>
-                    <p className="text-base font-bold text-ink-1">{fundDescription}</p>
-                </div>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Nộp minh chứng thanh toán"
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="ui"
+            onClick={onClose}
+            disabled={isLoading}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form="submit-payment-form"
+            variant="accent"
+            size="ui"
+            disabled={isLoading || !proofUrl.trim()}
+          >
+            {isLoading ? "Đang gửi..." : "Gửi minh chứng"}
+          </Button>
+        </div>
+      }
+    >
+      <form id="submit-payment-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="rounded-ui-control bg-surface-2 p-3">
+          <p className="text-ui-caption text-ink-2">Khoản thu</p>
+          <p className="text-ui-headline text-ink">{fundTitle}</p>
+          <p className="mt-1 text-ui-title-3 tabular-nums text-accent-strong">
+            {fundAmount.toLocaleString("vi-VN")} đ
+          </p>
+          {fundDescription && (
+            <p className="mt-1 text-ui-callout text-ink-2">{fundDescription}</p>
+          )}
+        </div>
 
-                {qrCodeUrl && (
-                    <div className="flex flex-col items-center justify-center p-4 border border-rule rounded-xl bg-white mb-4">
-                        <p className="text-xs font-bold text-ink-2 mb-2">QUÉT MÃ ĐỂ THANH TOÁN</p>
-                        <img src={qrCodeUrl} alt="Payment QR Code" className="w-48 h-auto rounded-lg shadow-sm" />
-                        <p className="text-[10px] text-ink-3 mt-2 text-center max-w-[200px]">
-                            Vui lòng kiểm tra lại số tiền trước khi chuyển.
-                        </p>
-                    </div>
-                )}
+        {qrCodeUrl && (
+          <div className="flex flex-col items-center justify-center rounded-ui-card bg-surface-2 p-4 text-center">
+            <p className="mb-2 text-ui-subhead text-ink-2">Quét mã để thanh toán</p>
+            <img
+              src={qrCodeUrl}
+              alt="Payment QR Code"
+              className="w-44 rounded-ui-control bg-white p-2 shadow-elev-1"
+            />
+            <p className="mt-2 text-ui-caption text-ink-2">
+              Vui lòng kiểm tra lại số tiền trước khi chuyển.
+            </p>
+          </div>
+        )}
 
-                <div>
-                    <label className="input-label mb-1.5 flex items-center gap-1.5">
-                        <LinkIcon className="w-3 h-3" />
-                        Đường dẫn ảnh minh chứng (Link Ảnh) *
-                    </label>
-                    <div className="input-field">
-                        <input
-                            type="url"
-                            value={proofUrl}
-                            onChange={(e) => setProofUrl(e.target.value)}
-                            placeholder="https://example.com/image.jpg"
-                            required
-                            disabled={isLoading}
-                        />
-                    </div>
-                    <p className="text-xs text-ink-3 mt-2">
-                        Ghi chú: Vui lòng dán link ảnh màn hình chuyển khoản thành công của bạn.
-                    </p>
-                </div>
-
-
-
-                <div className="pt-4 flex gap-3">
-                    <button type="button" onClick={onClose} className="btn btn-secondary flex-1" disabled={isLoading}>
-                        Hủy bỏ
-                    </button>
-                    <button type="submit" className="btn btn-primary flex-1 shadow-md shadow-warm-400/20" disabled={isLoading || !proofUrl.trim()}>
-                        {isLoading ? "Đang gửi..." : "Gửi Minh Chứng"}
-                    </button>
-                </div>
-            </form>
-        </Modal>
-    );
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="payment-proof" className="text-ui-subhead text-ink-2">
+            Đường dẫn ảnh minh chứng
+          </label>
+          <UIInput
+            id="payment-proof"
+            type="url"
+            value={proofUrl}
+            onChange={(e) => setProofUrl(e.target.value)}
+            placeholder="https://example.com/image.jpg"
+            required
+            disabled={isLoading}
+            icon={<Icons.LinkIcon size={16} />}
+          />
+          <p className="text-ui-caption text-ink-2">
+            Dán link ảnh màn hình chuyển khoản thành công của bạn.
+          </p>
+        </div>
+      </form>
+    </Modal>
+  );
 };

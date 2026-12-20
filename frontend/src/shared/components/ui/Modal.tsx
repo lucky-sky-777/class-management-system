@@ -1,74 +1,71 @@
-import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { Button, Icons } from "@/components/lg";
 
 export interface ModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    title?: React.ReactNode;
-    children: React.ReactNode;
-    footer?: React.ReactNode;
+  isOpen: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer }) => {
-    // Prevent scrolling on body when modal is open
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
 
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [isOpen]);
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen, onClose]);
 
-    if (!isOpen) return null;
+  if (!isOpen) return null;
 
-    const modalContent = (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
-            {/* Backdrop Overlay */}
-            <div 
-                className="absolute inset-0 bg-[var(--ink-1)]/40 backdrop-blur-sm transition-opacity"
-                onClick={onClose}
-                aria-hidden="true"
-            />
+  const modalContent = (
+    <div
+      className="lg-root fixed inset-0 z-modal flex items-center justify-center p-4"
+      data-density="product"
+    >
+      <div
+        className="absolute inset-0 bg-scrim transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
-            {/* Modal Container: Đã thêm viền (border-[var(--rule)]) để phân biệt với nền trắng */}
-            <div 
-                className="relative flex flex-col w-full max-w-lg max-h-[90vh] bg-[var(--bg-paper)] rounded-2xl border border-[var(--rule)] shadow-[var(--shadow-lg)] overflow-hidden transform transition-all"
-                role="dialog"
-                aria-modal="true"
-            >
-                {/* Fixed Header */}
-                <div className="flex items-center justify-between p-4 sm:px-6 sm:py-4 border-b border-[var(--rule)] shrink-0 bg-[var(--bg-paper)]">
-                    <div className="text-lg font-bold text-[var(--ink-1)] truncate pr-4">
-                        {title}
-                    </div>
-                    <button 
-                        onClick={onClose}
-                        className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-2)] text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--ink-blue-text)] shrink-0"
-                        aria-label="Close"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-
-                {/* Scrollable Content Body */}
-                <div className="overflow-y-auto p-4 sm:p-6 custom-scrollbar">
-                    {children}
-                </div>
-
-                {/* Fixed Footer */}
-                {footer && (
-                    <div className="p-4 sm:px-6 sm:py-4 border-t border-[var(--rule)] shrink-0 bg-[var(--bg-surface-2)]">
-                        {footer}
-                    </div>
-                )}
-            </div>
+      <div
+        className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-ui-window bg-surface shadow-elev-3 outline-none ring-1 ring-hairline"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-card-ui py-3.5">
+          <div className="min-w-0 truncate text-ui-title-2 text-ink">{title}</div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-ui"
+            onClick={onClose}
+            aria-label="Đóng"
+          >
+            <Icons.X size={18} />
+          </Button>
         </div>
-    );
 
-    return createPortal(modalContent, document.body);
+        <div className="overflow-y-auto p-card-ui">{children}</div>
+
+        {footer && (
+          <div className="shrink-0 border-t border-hairline bg-canvas-subtle px-card-ui py-3">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return createPortal(modalContent, document.body);
 };

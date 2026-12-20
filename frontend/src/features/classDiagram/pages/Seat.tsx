@@ -1,5 +1,6 @@
-// src/features/classDiagram/pages/Seat.tsx
 import type { StudentSeat } from "@features/classDiagram/types";
+import { Avatar } from "@shared/components/ui/Avatar";
+import { cn } from "@/lib/cn";
 
 interface SeatProps {
   student: StudentSeat | null;
@@ -12,52 +13,47 @@ export const Seat = ({ student, onClick, isTeacherView, isSelected }: SeatProps)
   const getStatusColor = () => {
     if (!student) return "bg-transparent";
     switch (student.status) {
-      case "present": return "bg-[var(--green-text)]"; 
-      case "absent_excused": return "bg-[var(--gold-text)]"; 
-      case "absent_unexcused": return "bg-[var(--red-text)]";
-      case "late": return "bg-[var(--sage-text)]"; // Dùng màu Sage cho đi trễ
-      default: return "bg-[var(--ink-4)]";
+      case "present":
+        return "bg-success";
+      case "absent_excused":
+        return "bg-warning";
+      case "absent_unexcused":
+        return "bg-danger";
+      case "late":
+        return "bg-accent";
+      default:
+        return "bg-ink-4";
     }
   };
-
-  const defaultAvatar = `https://ui-avatars.com/api/?name=${student?.name || "?"}&background=random`;
 
   return (
     <div
       onClick={onClick}
-      className={`relative w-16 h-20 md:w-20 md:h-24 rounded-[var(--r-xl)] flex flex-col items-center justify-center p-1 cursor-pointer transition-all duration-[var(--t-base)]
-        ${isTeacherView ? "rotate-180" : ""}
-        
-        ${isSelected
-          // NẾU ĐƯỢC CHỌN: Dùng dải màu Warm (Blue), viền đậm, có vòng Glow và đổ bóng
-          ? "scale-110 z-20 bg-[var(--warm-fill)] border-2 border-[var(--warm-600)] ring-4 ring-[var(--warm-border)] shadow-[var(--shadow-md)] animate-pulse"
-          
-          // NẾU BÌNH THƯỜNG: Dùng màu Surface và Rule
-          : student 
-            ? "border border-[var(--rule-lg)] bg-[var(--bg-surface)] hover:scale-105 shadow-[var(--shadow-sm)]" 
-            : "border border-dashed border-[var(--rule-md)] bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)] hover:scale-105 shadow-[var(--shadow-xs)]"
-        }
-      `}
+      className={cn(
+        "relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-ui-control p-1 transition-all duration-base md:h-24 md:w-20",
+        isTeacherView && "rotate-180",
+        isSelected
+          ? "z-raised scale-110 bg-accent/10 shadow-[inset_0_0_0_2px_rgb(var(--lg-accent-strong)),0_0_0_4px_rgb(var(--lg-accent)/0.2)]"
+          : student
+            ? "border border-hairline-strong bg-surface shadow-elev-1 hover:scale-105"
+            : "border border-dashed border-hairline-strong bg-surface-2 hover:scale-105 hover:bg-surface-3",
+      )}
     >
       {student ? (
         <>
-          <div
-            className={`absolute top-1 right-1 w-3 h-3 rounded-full border border-[var(--bg-surface)] shadow-[var(--shadow-xs)] z-10 ${getStatusColor()}`}
+          <span
+            className={cn(
+              "absolute right-1 top-1 z-raised size-2.5 rounded-pill border border-surface",
+              getStatusColor(),
+            )}
           />
-          {/* Avatar dùng bg-surface-2 làm nền */}
-          <div className="w-8 h-8 md:w-10 md:h-10 rounded-[var(--r-full)] overflow-hidden border border-[var(--rule)] shadow-[var(--shadow-xs)] mb-1 bg-[var(--bg-surface-2)] shrink-0">
-            <img
-              src={student.avatarUrl || defaultAvatar}
-              alt={student.name}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="text-[9px] md:text-[10px] font-semibold text-[var(--ink-1)] text-center leading-tight line-clamp-2 w-full px-1">
+          <Avatar src={student.avatarUrl ?? undefined} name={student.name} size="sm" />
+          <div className="mt-1 line-clamp-2 w-full px-0.5 text-center text-ui-caption leading-tight text-ink">
             {student.name}
           </div>
         </>
       ) : (
-        <div className="text-[var(--ink-4)] text-2xl font-light">+</div>
+        <span className="text-ui-title-2 font-light text-ink-3">+</span>
       )}
     </div>
   );

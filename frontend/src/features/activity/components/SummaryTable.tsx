@@ -1,92 +1,85 @@
 import React from "react";
+import { EmptyState, Icons, Skeleton } from "@/components/lg";
+import { Avatar } from "@shared/components/ui/Avatar";
 import type { ActivitySummary } from "@features/activity/types";
 import Rank1 from "@assets/rank1.png";
 import Rank2 from "@assets/rank2.png";
 import Rank3 from "@assets/rank3.png";
 
 interface SummaryTableProps {
-    summaries: ActivitySummary[];
-    isLoading: boolean;
+  summaries: ActivitySummary[];
+  isLoading: boolean;
 }
 
-export const SummaryTable: React.FC<SummaryTableProps> = ({summaries, isLoading}: SummaryTableProps) => {
-    if (isLoading) {
-        return (
-            <div className="space-y-3">
-                {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-12 skeleton rounded-xl"/>
-                ))}
-            </div>
-        );
-    }
-
-    if (summaries.length === 0) {
-        return (
-            <div className="py-16 text-center space-y-2 bg-surface-2/50 rounded-xl border-2 border-dashed border-rule">
-                <p className="text-3xl">◈</p>
-                <p className="font-semibold text-ink-2">
-                    Chưa có dữ liệu thống kê
-                </p>
-            </div>
-        );
-    }
-
+export const SummaryTable: React.FC<SummaryTableProps> = ({ summaries, isLoading }) => {
+  if (isLoading) {
     return (
-        <div className="overflow-x-auto">
-            <table className="data-table">
-                <thead>
-                <tr>
-                    <th className="w-20 text-center">Hạng</th>
-                    <th>Thành viên</th>
-                    <th className="text-center w-24">Điểm tích lũy</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                {summaries.map((summary) => (
-                    <tr key={summary.userId}>
-                        <td className="text-center font-mono text-ink-3">
-                            {summary.rank === 1 ? (
-                                <img src={Rank1} alt="Top 1" className="w-6 h-6 object-contain mx-auto" />
-                            ) : summary.rank === 2 ? (
-                                <img src={Rank2} alt="Top 2" className="w-6 h-6 object-contain mx-auto" />
-                            ) : summary.rank === 3 ? (
-                                <img src={Rank3} alt="Top 3" className="w-6 h-6 object-contain mx-auto" />
-                            ) : (
-                                <span className="text-xs font-semibold">{summary.rank ?? "—"}</span>
-                            )}
-                        </td>
-
-                        <td>
-                            <div className="flex items-center gap-2.5">
-                                {summary.userAvatarUrl ? (
-                                    <img
-                                        src={summary.userAvatarUrl}
-                                        alt={summary.userDisplayName}
-                                        className="w-8 h-8 rounded-full object-cover border border-rule"
-                                    />
-                                ) : (
-                                    <div
-                                        className="w-8 h-8 rounded-full bg-surface-3 flex items-center justify-center text-xs font-bold border border-rule">
-                                        {(summary.userDisplayName || "?")
-                                            .charAt(0)
-                                            .toUpperCase()}
-                                    </div>
-                                )}
-
-                                <span className="font-medium text-ink-1">
-                                        {summary.userDisplayName || "Không rõ"}
-                                    </span>
-                            </div>
-                        </td>
-
-                        <td className="font-semibold font-mono text-ink-1 text-center">
-                            {summary.totalPoint}đ
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        </div>
+      <div className="flex flex-col gap-3 p-card-ui">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-10 w-full rounded-ui-control" />
+        ))}
+      </div>
     );
+  }
+
+  if (summaries.length === 0) {
+    return (
+      <EmptyState
+        icon={<Icons.Trophy size={22} />}
+        title="Chưa có dữ liệu thống kê"
+        body="Điểm rèn luyện tích lũy sẽ hiển thị sau khi có hoạt động được duyệt."
+      />
+    );
+  }
+
+  return (
+    <div className="lg-table__scroll">
+      <table className="lg-table">
+        <caption className="sr-only">Bảng xếp hạng điểm rèn luyện</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="w-20">Hạng</th>
+            <th scope="col">Thành viên</th>
+            <th scope="col" data-align="end">Điểm tích lũy</th>
+          </tr>
+        </thead>
+        <tbody>
+          {summaries.map((summary) => (
+            <tr key={summary.userId}>
+              <td className="tabular-nums">
+                {summary.rank === 1 ? (
+                  <img src={Rank1} alt="Hạng 1" className="size-6 object-contain" />
+                ) : summary.rank === 2 ? (
+                  <img src={Rank2} alt="Hạng 2" className="size-6 object-contain" />
+                ) : summary.rank === 3 ? (
+                  <img src={Rank3} alt="Hạng 3" className="size-6 object-contain" />
+                ) : (
+                  <span className="text-ui-subhead text-ink-2">
+                    {summary.rank ?? "—"}
+                  </span>
+                )}
+              </td>
+
+              <td>
+                <div className="flex items-center gap-2.5">
+                  <Avatar
+                    src={summary.userAvatarUrl ?? undefined}
+                    name={summary.userDisplayName || "?"}
+                    size="sm"
+                  />
+                  <span className="text-ui-headline text-ink">
+                    {summary.userDisplayName || "Không rõ"}
+                  </span>
+                </div>
+              </td>
+
+              <td data-align="end" className="font-medium tabular-nums text-ink">
+                {summary.totalPoint}đ
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 };
