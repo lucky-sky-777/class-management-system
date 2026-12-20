@@ -2,6 +2,7 @@ package com.mezon.classmanagement.backend.common.security;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.projection.IdProjection;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
@@ -123,7 +124,7 @@ public class ClassSecurity {
 		}
 
 		Long classId = documentRepository.findClassByDocumentId(documentId)
-				.map(com.mezon.classmanagement.backend.common.projection.IdProjection::getId)
+				.map(IdProjection::getId)
 				.orElse(null);
 		if (classId != null && hasClassAccess(classId, ClassPermission.MANAGE_DOCUMENT)) {
 			return true;

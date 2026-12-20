@@ -31,7 +31,7 @@ export const OAuth2RedirectHandler = () => {
                     await refetch();
                     // Điều hướng thành công về trang chủ
                     navigate("/", { replace: true });
-                } catch (err: any) {
+                } catch (err: unknown) {
                     console.error("Lỗi khi tải thông tin người dùng đăng nhập qua OAuth2:", err);
                     setErrorMsg("Không thể xác thực thông tin tài khoản sau khi đăng nhập.");
                 }

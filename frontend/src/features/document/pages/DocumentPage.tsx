@@ -220,7 +220,10 @@ export const DocumentPage = () => {
         <DocumentToolbar
           currentFolder={currentFolder}
           currentFileName={
-            activeFile ? (activeFile as any).title || activeFile.name : null
+            activeFile
+              ? (activeFile as typeof activeFile & { title?: string }).title ||
+                activeFile.name
+              : null
           }
           folders={folders}
           onGoToRoot={handleToolbarGoToRoot}

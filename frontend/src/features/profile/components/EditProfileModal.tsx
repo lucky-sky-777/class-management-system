@@ -49,8 +49,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     setIsLoadingTopics(true);
     profileAPI
       .getAllTopics()
-      .then((res: any) => {
-        const list = Array.isArray(res) ? res : res?.data || [];
+      .then((res: unknown) => {
+        const list = Array.isArray(res)
+          ? res
+          : (res as { data?: typeof allTopics } | null)?.data || [];
         setAllTopics(list);
       })
       .catch((err) => {

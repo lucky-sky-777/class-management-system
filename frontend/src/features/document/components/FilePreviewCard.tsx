@@ -23,12 +23,19 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   onEdit,
   onToggleLike,
 }) => {
-  const fileName = file.name || (file as any).fileName || "Tài liệu không tên";
-  const uploadDate = file.uploadDate || (file as any).created_at || "";
-  const uploader = file.uploader || (file as any).creator_display_name || "";
+  const fileFields = file as FileItem & {
+    fileName?: string;
+    created_at?: string;
+    creator_display_name?: string;
+    fileType?: string;
+    is_bookmarked?: boolean;
+  };
+  const fileName = file.name || fileFields.fileName || "Tài liệu không tên";
+  const uploadDate = file.uploadDate || fileFields.created_at || "";
+  const uploader = file.uploader || fileFields.creator_display_name || "";
   const rawExt = (
     file.fileExtension ||
-    (file as any).fileType ||
+    fileFields.fileType ||
     (fileName.includes(".") ? fileName.split(".").pop() : "") ||
     ""
   )
@@ -43,14 +50,14 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const initialLiked = Boolean(
-    file.isLiked ?? (file as any).is_bookmarked ?? false,
+    file.isLiked ?? fileFields.is_bookmarked ?? false,
   );
   const [isLiked, setIsLiked] = useState<boolean>(initialLiked);
   const [isLiking, setIsLiking] = useState(false);
 
   useEffect(() => {
-    setIsLiked(Boolean(file.isLiked ?? (file as any).is_bookmarked ?? false));
-  }, [file.isLiked, (file as any).is_bookmarked]);
+    setIsLiked(Boolean(file.isLiked ?? fileFields.is_bookmarked ?? false));
+  }, [file.isLiked, fileFields.is_bookmarked]);
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -224,7 +231,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 flex items-center justify-center shrink-0 dark:brightness-[0.9]">
               <DocumentIcon
-                extension={file.fileExtension || (file as any).fileType || ""}
+                extension={file.fileExtension || fileFields.fileType || ""}
                 size={20}
               />
             </div>
@@ -293,7 +300,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
           <div className="flex items-center gap-2.5">
             <div className="w-11 h-11 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 flex items-center justify-center shrink-0 dark:brightness-[0.9]">
               <DocumentIcon
-                extension={file.fileExtension || (file as any).fileType || ""}
+                extension={file.fileExtension || fileFields.fileType || ""}
                 size={24}
               />
             </div>

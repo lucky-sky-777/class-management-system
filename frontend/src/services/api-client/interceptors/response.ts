@@ -1,5 +1,7 @@
 import axios from "axios";
-import type { AxiosResponse } from "axios";
+import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 import { handler401, handler403 } from "@services/api-client/handlers";
 import type { ApiResponse } from "@shared/utils/common";
 import { storage } from "@shared/storages";
@@ -7,9 +9,9 @@ import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
 import { BASE_URL } from "@services/api-client/config";
 
 let isRefreshing = false;
-let failedQueue: { resolve: (value?: unknown) => void; reject: (reason?: any) => void; }[] = [];
+let failedQueue: { resolve: (value?: unknown) => void; reject: (reason?: unknown) => void; }[] = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
     failedQueue.forEach(prom => {
         if (error) {
             prom.reject(error);
@@ -22,7 +24,7 @@ const processQueue = (error: any, token: string | null = null) => {
 };
 
 export const responseInterceptor = (
-    response: AxiosResponse<ApiResponse<any>>
+    response: AxiosResponse<ApiResponse<unknown>>
 ): AxiosResponse => {
     // Some successful responses might contain code 401/403 in custom formats
     if (response.data.code === 401) { 
@@ -34,7 +36,7 @@ export const responseInterceptor = (
     return response;
 };
 
-export const responseErrorInterceptor = async (error: unknown): Promise<any> => {
+export const responseErrorInterceptor = async (error: unknown): Promise<unknown> => {
     if (!axios.isAxiosError(error)) {
         return Promise.reject(error);
     }
@@ -42,7 +44,7 @@ export const responseErrorInterceptor = async (error: unknown): Promise<any> => 
         return Promise.reject(new Error("Network error: Unable to connect to the server"));
     }
     
-    const originalRequest = error.config;
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
     const data = error.response.data as Record<string, unknown> | undefined;
     
     if (error.response.status === 401 || (data && data.code == "401")) {
@@ -52,7 +54,7 @@ export const responseErrorInterceptor = async (error: unknown): Promise<any> => 
             return Promise.reject(error);
         }
 
-        if (originalRequest && !(originalRequest as any)._retry) {
+        if (originalRequest && !originalRequest._retry) {
             if (isRefreshing) {
                 return new Promise((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
@@ -68,7 +70,7 @@ export const responseErrorInterceptor = async (error: unknown): Promise<any> => 
                 });
             }
 
-            (originalRequest as any)._retry = true;
+            originalRequest._retry = true;
             isRefreshing = true;
 
             const refreshToken = storage.get<string>(AUTH_STORAGE_KEY.REFRESH);

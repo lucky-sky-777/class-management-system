@@ -9,11 +9,12 @@ import {
   Users,
 } from "lucide-react";
 import type { UserProfile } from "@/features/profile/types";
+import type { FriendshipStatusType } from "@features/friend";
 
 interface ProfileHeaderProps {
   profile: UserProfile;
   isOwnProfile?: boolean;
-  onRelationshipChange?: (status: any) => void;
+  onRelationshipChange?: (status: FriendshipStatusType) => void;
 }
 
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
