@@ -9,11 +9,12 @@ import { cn } from "@/lib/cn";
 const CLASS_TABS = [
   { path: "document", label: "Tài liệu", icon: Icons.Folder },
   { path: "members", label: "Thành viên", icon: Icons.Users },
-  { path: "activity", label: "Hoạt động", icon: Icons.Calendar },
-  { path: "fund", label: "Quỹ lớp", icon: Icons.Wallet },
-  { path: "emulation", label: "Thi đua", icon: Icons.Trophy },
-  { path: "absent", label: "Nghỉ phép", icon: Icons.Clock },
-  { path: "diagram", label: "Sơ đồ lớp", icon: Icons.Map },
+  // Deprecated tabs (backend/domain/deprecated)
+  // { path: "activity", label: "Hoạt động", icon: Icons.Calendar },
+  // { path: "fund", label: "Quỹ lớp", icon: Icons.Wallet },
+  // { path: "emulation", label: "Thi đua", icon: Icons.Trophy },
+  // { path: "absent", label: "Nghỉ phép", icon: Icons.Clock },
+  // { path: "diagram", label: "Sơ đồ lớp", icon: Icons.Map },
 ];
 
 export const ClassLayout = () => {
@@ -47,13 +48,13 @@ export const ClassLayout = () => {
 
   return (
     <div className="space-y-6">
-      {/* Class workspace header + 7-tab module navigation */}
+      {/* Class workspace header + module navigation tabs */}
       <div className="space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="truncate text-ui-large-title text-ink">
-                {currentClass?.name || `Lớp học #${classId}`}
+                {currentClass?.name || `Nhóm học #${classId}`}
               </h1>
 
               {currentClass?.privacy && (
@@ -75,8 +76,8 @@ export const ClassLayout = () => {
               <button
                 type="button"
                 onClick={handleCopyCode}
-                title="Sao chép mã lớp"
-                aria-label={`Sao chép mã lớp ${currentClass.code}`}
+                title="Sao chép mã nhóm"
+                aria-label={`Sao chép mã nhóm ${currentClass.code}`}
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ui-control border border-hairline-strong bg-surface px-2.5 font-mono text-ui-caption font-medium tabular-nums text-ink transition-colors duration-fast hover:bg-ink/[0.04]"
               >
                 <span className="text-ink-3">#</span>
@@ -94,14 +95,14 @@ export const ClassLayout = () => {
               className="inline-flex h-8 items-center gap-1.5 rounded-ui-control border border-hairline-strong bg-surface px-2.5 text-ui-callout font-medium text-ink transition-colors duration-fast hover:bg-ink/[0.04]"
             >
               <Icons.ArrowLeft size={13} className="text-ink-2" />
-              <span>Tất cả lớp</span>
+              <span>Tất cả nhóm</span>
             </Link>
           </div>
         </div>
 
-        {/* All 7 class workspace modules exposed via horizontal underline tabs */}
+        {/* Active class workspace modules exposed via horizontal underline tabs */}
         <nav
-          aria-label="Phân hệ lớp học"
+          aria-label="Phân hệ nhóm học"
           className="no-scrollbar -mx-app flex items-center gap-1 overflow-x-auto border-b border-hairline px-app sm:mx-0 sm:px-0"
         >
           {CLASS_TABS.map((tab) => {

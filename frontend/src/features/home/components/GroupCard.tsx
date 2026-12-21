@@ -57,7 +57,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         },
         {
           id: "delete",
-          label: "Xóa lớp",
+          label: "Xóa nhóm",
           icon: <Icons.Trash size={15} />,
           variant: "danger" as const,
           onSelect: onDelete,
@@ -66,7 +66,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
     : [
         {
           id: "leave",
-          label: "Rời lớp",
+          label: "Rời nhóm",
           icon: <Icons.LogOut size={15} />,
           variant: "danger" as const,
           onSelect: onLeave,
@@ -82,7 +82,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
           onClick={toggle}
           aria-expanded={expanded}
           aria-haspopup={haspopup}
-          aria-label="Tùy chọn lớp học"
+          aria-label="Tùy chọn nhóm học"
           className="lg-press lg-hit inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-3 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
         >
           <Icons.MoreVertical size={17} />
@@ -112,8 +112,8 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               <button
                 type="button"
                 onClick={handleCopyCode}
-                title="Sao chép mã lớp"
-                aria-label={`Sao chép mã lớp ${item.code}`}
+                title="Sao chép mã nhóm"
+                aria-label={`Sao chép mã nhóm ${item.code}`}
                 className="inline-flex cursor-pointer items-center gap-1 rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-ui-caption tabular-nums text-ink-2 hover:text-ink"
               >
                 <span>{item.code}</span>
@@ -134,7 +134,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             </div>
             <p className="line-clamp-1 text-ui-caption text-ink-2">
               {item.description ||
-                "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
+                "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng nhóm học."}
             </p>
           </div>
         </div>
@@ -156,7 +156,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               onClick={onClick}
               className="inline-flex cursor-pointer items-center gap-1 rounded-ui-control px-2.5 py-1.5 text-xs font-medium text-accent-strong hover:bg-accent/[0.1]"
             >
-              <span>Vào lớp</span>
+              <span>Vào nhóm</span>
               <Icons.ArrowRight size={13} />
             </button>
           )}
@@ -179,8 +179,8 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             <button
               type="button"
               onClick={handleCopyCode}
-              title="Sao chép mã lớp"
-              aria-label={`Sao chép mã lớp ${item.code}`}
+              title="Sao chép mã nhóm"
+              aria-label={`Sao chép mã nhóm ${item.code}`}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-hairline bg-canvas-subtle px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink"
             >
               <span>{item.code}</span>
@@ -211,7 +211,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
           </h3>
           <p className="line-clamp-2 min-h-10 text-ui-callout leading-relaxed text-ink-2">
             {item.description ||
-              "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
+              "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng nhóm học."}
           </p>
         </div>
       </div>
@@ -240,7 +240,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             aria-hidden="true"
             className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-2 transition-colors group-hover:text-accent-strong"
           >
-            <span>Vào lớp</span>
+            <span>Vào nhóm</span>
             <Icons.ArrowUpRight size={14} />
           </span>
         )}

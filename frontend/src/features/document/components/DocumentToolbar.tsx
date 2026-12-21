@@ -126,7 +126,7 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
               value={searchQuery}
               onChange={onSearch}
               placeholder={
-                currentFolder ? "Tìm trong thư mục…" : "Tìm trong lớp học…"
+                currentFolder ? "Tìm trong thư mục…" : "Tìm trong nhóm học…"
               }
             />
           </div>
@@ -159,7 +159,7 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
               variant="outline"
               size="sm"
               onClick={onOpenAIChat}
-              title="Hỏi AI về toàn bộ tài liệu trong lớp"
+              title="Hỏi AI về toàn bộ tài liệu trong nhóm"
               leftIcon={<Icons.Assistant size={15} />}
             >
               <span>Hỏi AI</span>

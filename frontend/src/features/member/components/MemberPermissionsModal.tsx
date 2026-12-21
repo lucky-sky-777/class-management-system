@@ -21,11 +21,11 @@ interface MemberPermissionsModalProps {
 
 const PERMISSION_DESCRIPTIONS: Record<string, string> = {
   [PermissionCode.MANAGE_MEMBER]:
-    "Thêm, xóa thành viên và phê duyệt yêu cầu tham gia lớp.",
+    "Thêm, xóa thành viên và phê duyệt yêu cầu tham gia nhóm.",
   [PermissionCode.MANAGE_DIRECTORY]:
-    "Tạo, chỉnh sửa và xóa các thư mục tài liệu trong lớp.",
+    "Tạo, chỉnh sửa và xóa các thư mục tài liệu trong nhóm.",
   [PermissionCode.MANAGE_DOCUMENT]:
-    "Chỉnh sửa, xóa và quản lý thông tin tài liệu trong lớp.",
+    "Chỉnh sửa, xóa và quản lý thông tin tài liệu trong nhóm.",
 };
 
 export const MemberPermissionsModal: React.FC<MemberPermissionsModalProps> = ({
@@ -155,7 +155,7 @@ const MemberPermissionsModalContent: React.FC<
       >
         <fieldset className="space-y-2">
           <legend className="text-[13px] font-medium text-ink">
-            Vai trò trong lớp
+            Vai trò trong nhóm
           </legend>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button

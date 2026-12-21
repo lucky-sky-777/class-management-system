@@ -62,7 +62,7 @@ export const MemberItem = ({
     setIsBusy(true);
     try {
       await memberAPI.approveRequest(classId!, member.requestId);
-      showToast(`Đã duyệt ${name} vào lớp.`, ToastType.SUCCESS);
+      showToast(`Đã duyệt ${name} vào nhóm.`, ToastType.SUCCESS);
       onRefresh?.(true);
     } catch {
       showToast("Lỗi khi duyệt thành viên.", ToastType.ERROR);
@@ -120,7 +120,7 @@ export const MemberItem = ({
 
               {member.role !== "CLASS_MEMBER" && !isPending && (
                 <Badge variant={member.role === "OWNER" ? "danger" : "info"}>
-                  {member.role === "OWNER" ? "Chủ lớp" : "Quản trị viên"}
+                  {member.role === "OWNER" ? "Trưởng nhóm" : "Quản trị viên"}
                 </Badge>
               )}
 
@@ -182,8 +182,8 @@ export const MemberItem = ({
               <button
                 type="button"
                 onClick={() => onKick?.(member.userId)}
-                aria-label={`Xóa ${name} khỏi lớp`}
-                title="Mời ra khỏi lớp"
+                aria-label={`Xóa ${name} khỏi nhóm`}
+                title="Mời ra khỏi nhóm"
                 className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
               >
                 <Icons.UserMinus size={16} />
@@ -202,7 +202,7 @@ export const MemberItem = ({
         title="Từ chối yêu cầu tham gia?"
         description={
           <>
-            Bạn có chắc chắn muốn từ chối yêu cầu tham gia lớp của{" "}
+            Bạn có chắc chắn muốn từ chối yêu cầu tham gia nhóm của{" "}
             <strong className="font-semibold text-ink">{name}</strong> không?
           </>
         }

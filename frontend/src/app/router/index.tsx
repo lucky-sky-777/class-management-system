@@ -5,16 +5,16 @@ import {
   OAuth2RedirectHandler,
   ChangePasswordPage,
 } from "@features/auth";
-import App from "@/App";
 import { HomePage } from "@features/home";
-import { ClassDiagram } from "@features/class-diagram";
-import { LeavePage } from "@features/leave";
+// Deprecated features (backend/domain/deprecated)
+// import { ClassDiagram } from "@features/class-diagram";
+// import { LeavePage } from "@features/leave";
 import { NotFoundPage } from "@features/error";
 import { ClassLayout } from "@shared/components/layout/ClassLayout";
-import { Emulation } from "@features/emulation";
-import { FundPage } from "@features/fund";
+// import { Emulation } from "@features/emulation";
+// import { FundPage } from "@features/fund";
 import { ProtectedRoute } from "./ProtectedRoute";
-import { ActivityPage } from "@features/activity";
+// import { ActivityPage } from "@features/activity";
 import { MemberPage } from "@features/member";
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
 import { HomePageNew } from "@features/home-search";
@@ -22,10 +22,19 @@ import { DocumentPage, DocumentViewerRoute } from "@features/document";
 import { ProfilePage } from "@features/profile";
 import { FavoritePage } from "@features/favorite";
 import { FriendPage } from "@features/friend";
+import { LandingPage } from "@features/landing";
+import { RootGate } from "./RootGate";
 /**
  * Global application router configuration using React Router
  */
 export const router = createBrowserRouter([
+  {
+    path: "/landing",
+    element: <LandingPage />,
+    handle: {
+      title: "Giới thiệu",
+    },
+  },
   {
     path: "/login",
     element: (
@@ -74,11 +83,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/",
-    element: (
-      <ProtectedRoute>
-        <App />
-      </ProtectedRoute>
-    ),
+    element: <RootGate />,
     handle: {
       title: "Trang chủ",
     },
@@ -132,41 +137,42 @@ export const router = createBrowserRouter([
             index: true,
             element: <Navigate to="document" replace />,
           },
-          {
-            path: "diagram",
-            element: <ClassDiagram />,
-            handle: {
-              title: "Sơ đồ lớp",
-            },
-          },
-          {
-            path: "absent",
-            element: <LeavePage />,
-            handle: {
-              title: "Nghỉ phép",
-            },
-          },
-          {
-            path: "emulation",
-            element: <Emulation />,
-            handle: {
-              title: "Thi đua",
-            },
-          },
-          {
-            path: "fund",
-            element: <FundPage />,
-            handle: {
-              title: "Quỹ lớp",
-            },
-          },
-          {
-            path: "activity",
-            element: <ActivityPage />,
-            handle: {
-              title: "Hoạt động",
-            },
-          },
+          // Deprecated routes (backend/domain/deprecated)
+          // {
+          //   path: "diagram",
+          //   element: <ClassDiagram />,
+          //   handle: {
+          //     title: "Sơ đồ lớp",
+          //   },
+          // },
+          // {
+          //   path: "absent",
+          //   element: <LeavePage />,
+          //   handle: {
+          //     title: "Nghỉ phép",
+          //   },
+          // },
+          // {
+          //   path: "emulation",
+          //   element: <Emulation />,
+          //   handle: {
+          //     title: "Thi đua",
+          //   },
+          // },
+          // {
+          //   path: "fund",
+          //   element: <FundPage />,
+          //   handle: {
+          //     title: "Quỹ lớp",
+          //   },
+          // },
+          // {
+          //   path: "activity",
+          //   element: <ActivityPage />,
+          //   handle: {
+          //     title: "Hoạt động",
+          //   },
+          // },
           {
             path: "document",
             element: <DocumentPage />,

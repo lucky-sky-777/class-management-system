@@ -30,11 +30,12 @@ interface BreadcrumbSegment {
 const CLASS_SUBPAGE_LABELS: Record<string, string> = {
   document: "Tài liệu",
   members: "Thành viên",
-  activity: "Hoạt động",
-  fund: "Quỹ lớp",
-  emulation: "Thi đua",
-  absent: "Nghỉ phép",
-  diagram: "Sơ đồ lớp",
+  // Deprecated modules (backend/domain/deprecated)
+  // activity: "Hoạt động",
+  // fund: "Quỹ lớp",
+  // emulation: "Thi đua",
+  // absent: "Nghỉ phép",
+  // diagram: "Sơ đồ lớp",
 };
 
 function getInitials(name: string): string {
@@ -78,11 +79,11 @@ function buildBreadcrumbs(
     const subKey = getClassSubpage(pathname);
     return [
       { label: "Nhóm học", to: "/groups" },
-      { label: className || `Lớp #${classId}`, to: `/class/${classId}/document` },
+      { label: className || `Nhóm #${classId}`, to: `/class/${classId}/document` },
       { label: CLASS_SUBPAGE_LABELS[subKey] || "Tài liệu" },
     ];
   }
-  return [{ label: "Class Management" }];
+  return [{ label: "iClass" }];
 }
 
 export const MainLayout = ({ children }: MainLayoutProps) => {
@@ -223,8 +224,8 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
       {
         id: "nav-groups",
         group: "Điều hướng",
-        label: "Nhóm học & Lớp học",
-        hint: `${joinedCount} lớp`,
+        label: "Nhóm học",
+        hint: `${joinedCount} nhóm`,
         icon: <Icons.BookOpen size={17} />,
         keywords: "groups lop hoc nhom hoc",
         onSelect: () => navigate("/groups"),
@@ -257,18 +258,19 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
 
     if (classId) {
       const moduleItems: Array<{ key: string; label: string; icon: React.ReactNode }> = [
-        { key: "document", label: "Tài liệu lớp học", icon: <Icons.Folder size={17} /> },
-        { key: "members", label: "Thành viên lớp học", icon: <Icons.Users size={17} /> },
-        { key: "activity", label: "Hoạt động & Rèn luyện", icon: <Icons.Calendar size={17} /> },
-        { key: "fund", label: "Quỹ lớp & Thu chi", icon: <Icons.Wallet size={17} /> },
-        { key: "emulation", label: "Thi đua & Xếp hạng", icon: <Icons.Trophy size={17} /> },
-        { key: "absent", label: "Đơn xin nghỉ phép", icon: <Icons.Clock size={17} /> },
-        { key: "diagram", label: "Sơ đồ lớp & Điểm danh", icon: <Icons.Map size={17} /> },
+        { key: "document", label: "Tài liệu nhóm học", icon: <Icons.Folder size={17} /> },
+        { key: "members", label: "Thành viên nhóm học", icon: <Icons.Users size={17} /> },
+        // Deprecated modules (backend/domain/deprecated)
+        // { key: "activity", label: "Hoạt động & Rèn luyện", icon: <Icons.Calendar size={17} /> },
+        // { key: "fund", label: "Quỹ lớp & Thu chi", icon: <Icons.Wallet size={17} /> },
+        // { key: "emulation", label: "Thi đua & Xếp hạng", icon: <Icons.Trophy size={17} /> },
+        // { key: "absent", label: "Đơn xin nghỉ phép", icon: <Icons.Clock size={17} /> },
+        // { key: "diagram", label: "Sơ đồ lớp & Điểm danh", icon: <Icons.Map size={17} /> },
       ];
       for (const m of moduleItems) {
         items.push({
           id: `cls-mod-${m.key}`,
-          group: currentClass?.name || `Lớp #${classId}`,
+          group: currentClass?.name || `Nhóm #${classId}`,
           label: m.label,
           icon: m.icon,
           onSelect: () => navigate(`/class/${classId}/${m.key}`),
@@ -280,7 +282,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
       const isPending = c.status !== ClassStatus.JOINED;
       items.push({
         id: `cls-${c.id}`,
-        group: "Lớp học của tôi",
+        group: "Nhóm học của tôi",
         label: c.name,
         hint: isPending ? "Chờ duyệt" : c.code,
         icon: isPending ? <Icons.Lock size={17} /> : <Icons.AcademicCap size={17} />,
@@ -303,7 +305,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         {
           id: "act-create-class",
           group: "Thao tác nhanh",
-          label: "Tạo lớp học mới",
+          label: "Tạo nhóm học mới",
           icon: <Icons.Plus size={17} />,
           keywords: "create new class tao lop",
           onSelect: () => setIsCreateModalOpen(true),
@@ -311,7 +313,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         {
           id: "act-join-class",
           group: "Thao tác nhanh",
-          label: "Tham gia lớp bằng mã",
+          label: "Tham gia nhóm bằng mã",
           icon: <Icons.LogIn size={17} />,
           keywords: "join code tham gia ma lop",
           onSelect: () => setIsJoinModalOpen(true),
@@ -381,7 +383,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                 translate="no"
                 className="truncate text-ui-title-3 font-semibold text-ink"
               >
-                Class Management
+                iClass
               </span>
             )}
           </Link>
@@ -439,7 +441,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
             <div className="pt-2">
               {!compact ? (
                 <div className="lg-sidebar__section-title flex items-center justify-between">
-                  <span>Lớp học ({myClasses.length})</span>
+                  <span>Nhóm học ({myClasses.length})</span>
                   {isAuthenticated && (
                     <button
                       type="button"
@@ -447,8 +449,8 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                         setIsMobileNavOpen(false);
                         setIsCreateModalOpen(true);
                       }}
-                      title="Tạo lớp học mới"
-                      aria-label="Tạo lớp học mới"
+                      title="Tạo nhóm học mới"
+                      aria-label="Tạo nhóm học mới"
                       className="cursor-pointer rounded p-0.5 text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
                     >
                       <Icons.Plus size={14} />
@@ -463,7 +465,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                 !compact && (
                   <div className="space-y-1 px-2.5 py-1.5">
                     <p className="text-ui-caption text-ink-3">
-                      Chưa tham gia lớp học nào
+                      Chưa tham gia nhóm học nào
                     </p>
                     {isAuthenticated && (
                       <button
@@ -548,7 +550,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                       onClick={() => setIsMobileNavOpen(false)}
                       className="cursor-pointer px-2.5 py-1.5 text-left text-ui-caption font-medium text-accent-strong hover:underline"
                     >
-                      Xem tất cả {myClasses.length} lớp →
+                      Xem tất cả {myClasses.length} nhóm →
                     </Link>
                   )}
                 </div>
@@ -752,7 +754,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                   onClick={() => setIsCreateModalOpen(true)}
                   leftIcon={<Icons.Plus size={15} />}
                 >
-                  Tạo lớp
+                  Tạo nhóm
                 </Button>
               </div>
             )}
@@ -767,7 +769,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                       onClick={onClick}
                       aria-haspopup={haspopup}
                       aria-expanded={expanded}
-                      aria-label="Tạo hoặc tham gia lớp học"
+                      aria-label="Tạo hoặc tham gia nhóm học"
                       pressed={expanded}
                       className="lg-hit cursor-pointer"
                     >
@@ -783,7 +785,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                     },
                     {
                       id: "create",
-                      label: "Tạo lớp học mới",
+                      label: "Tạo nhóm học mới",
                       icon: <Icons.Plus size={17} />,
                       onSelect: () => setIsCreateModalOpen(true),
                     },

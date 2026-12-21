@@ -240,7 +240,7 @@ export const HomePageNew = () => {
                         <thead>
                           <tr>
                             <th scope="col">Tài liệu</th>
-                            <th scope="col">Chủ đề / Lớp</th>
+                            <th scope="col">Chủ đề / Nhóm</th>
                             <th scope="col">Định dạng</th>
                             <th scope="col">Tác giả</th>
                             <th scope="col" data-align="end">

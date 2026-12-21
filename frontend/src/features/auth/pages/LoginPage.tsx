@@ -14,14 +14,14 @@ const AUTH_HIGHLIGHTS = [
     desc: "Phân loại thư mục rõ ràng, tìm kiếm nhanh và hỏi đáp trực tiếp cùng trợ lý AI.",
   },
   {
-    icon: Icons.Users,
-    title: "Vận hành lớp học đồng bộ",
-    desc: "Điểm danh, sơ đồ chỗ ngồi, duyệt đơn nghỉ phép và phân quyền chi tiết.",
+    icon: Icons.BookOpen,
+    title: "Nhóm học linh hoạt",
+    desc: "Tạo hoặc tham gia nhóm bằng mã mời, chia sẻ tài liệu và quản lý thành viên dễ dàng.",
   },
   {
-    icon: Icons.Wallet,
-    title: "Minh bạch quỹ & thi đua",
-    desc: "Quản lý thu chi kèm mã QR, theo dõi điểm rèn luyện và bảng xếp hạng tổ.",
+    icon: Icons.Users,
+    title: "Cộng đồng & Lưu trữ cá nhân",
+    desc: "Kết nối bạn bè cùng chuyên ngành, gợi ý nhóm học phù hợp và lưu nhanh tài liệu yêu thích.",
   },
 ];
 
@@ -64,23 +64,26 @@ export const LoginPage = () => {
     >
       {/* Left Brand Panel (Desktop) */}
       <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
-        <div className="flex items-center gap-2.5">
+        <Link
+          to="/landing"
+          className="flex w-fit items-center gap-2.5 rounded-ui-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+        >
           <Icons.AcademicCap size={22} className="text-accent-strong" />
           <span translate="no" className="text-ui-title-2 text-ink">
-            Class Management
+            iClass
           </span>
-        </div>
+        </Link>
 
         <div className="my-auto max-w-md space-y-8 py-12">
           <div className="space-y-3">
             <h2 className="text-ui-large-title leading-tight text-ink">
-              Chuẩn hóa lớp học số.{" "}
+              Không gian học tập số.{" "}
               <span className="text-ink-2">
-                Quản lý tài liệu, điểm danh và quỹ lớp tập trung.
+                Chia sẻ tài liệu, kết nối nhóm học và tra cứu cùng trợ lý AI.
               </span>
             </h2>
             <p className="text-ui-body leading-relaxed text-ink-2">
-              Không gian làm việc thống nhất cho giảng viên, ban cán sự và thành viên trong lớp học.
+              Nền tảng lưu trữ học liệu mở, quản lý nhóm học và kết nối cộng đồng sinh viên cùng chuyên ngành.
             </p>
           </div>
 
@@ -106,7 +109,7 @@ export const LoginPage = () => {
         </div>
 
         <div className="text-ui-subhead text-ink-3">
-          Hệ thống Quản lý Lớp học Class Management · J97CLUB
+          Nền tảng Học liệu &amp; Nhóm học iClass · J97CLUB
         </div>
       </aside>
 
@@ -128,17 +131,20 @@ export const LoginPage = () => {
         <div className="w-full max-w-[400px]">
           <Card className="rounded-ui-window p-6 sm:p-8">
             <header className="mb-6 text-center lg:text-left">
-              <div className="mb-3 inline-flex items-center gap-2 lg:hidden">
+              <Link
+                to="/landing"
+                className="mb-3 inline-flex items-center gap-2 rounded-ui-control lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+              >
                 <Icons.AcademicCap size={22} className="text-accent-strong" />
                 <span translate="no" className="text-ui-title-2 text-ink">
-                  Class Management
+                  iClass
                 </span>
-              </div>
+              </Link>
               <h1 className="text-ui-title-1 text-ink">Đăng nhập hệ thống</h1>
               <p className="mt-1 text-ui-callout text-ink-2">
-                Truy cập không gian quản lý lớp học{" "}
+                Truy cập không gian học tập{" "}
                 <span className="font-medium text-ink" translate="no">
-                  Class Management
+                  iClass
                 </span>
               </p>
             </header>
@@ -260,7 +266,7 @@ export const LoginPage = () => {
           </Card>
 
           <footer className="mt-6 text-center text-ui-subhead text-ink-3 lg:hidden">
-            Hệ thống Quản lý Lớp học Class Management
+            Nền tảng Học liệu &amp; Nhóm học iClass
           </footer>
         </div>
       </main>

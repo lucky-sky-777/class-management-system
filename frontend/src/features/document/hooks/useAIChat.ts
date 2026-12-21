@@ -46,7 +46,7 @@ const getInitialGreeting = (ctx: ChatContext): string => {
         ? `Chào bạn! Mình là trợ lý AI. Mình đã sẵn sàng hỗ trợ về tài liệu "${ctx.file.name}". Bạn muốn hỏi gì về tài liệu này?`
         : "Vui lòng chọn tài liệu để bắt đầu đặt câu hỏi.";
     case "classroom":
-      return `Chào bạn! Mình là trợ lý AI hỗ trợ lớp học "${ctx.className}". Bạn cần giải đáp điều gì về môn học này?`;
+      return `Chào bạn! Mình là trợ lý AI hỗ trợ nhóm học "${ctx.className}". Bạn cần giải đáp điều gì về chủ đề này?`;
     case "global":
     default:
       return "Chào bạn! Mình là trợ lý AI toàn hệ thống. Bạn có thể hỏi mình bất kỳ câu hỏi nào!";

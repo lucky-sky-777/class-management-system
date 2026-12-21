@@ -97,7 +97,7 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
       const data = await homeAPI.getClasses();
       set({ classes: data });
     } catch {
-      set({ error: "Không thể tải danh sách lớp học", fetchTracker: null });
+      set({ error: "Không thể tải danh sách nhóm học", fetchTracker: null });
     } finally {
       set({ isLoading: false });
     }
@@ -110,7 +110,7 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
       const data = await homeAPI.getClasses();
       set({ classes: data });
     } catch {
-      set({ error: "Không thể tải danh sách lớp học" });
+      set({ error: "Không thể tải danh sách nhóm học" });
     } finally {
       set({ isLoading: false });
     }

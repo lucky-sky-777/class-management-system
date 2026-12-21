@@ -23,7 +23,7 @@ export const CurrentUserInitializer = ({
           <div className="grid size-11 place-items-center rounded-ui-control bg-accent-fill text-accent-ink">
             <Icons.AcademicCap size={24} />
           </div>
-          <p className="text-ui-headline text-ink">Class Management</p>
+          <p className="text-ui-headline text-ink">iClass</p>
           <div className="flex items-center gap-2 text-ui-caption text-ink-2">
             <Icons.Refresh size={14} className="animate-spin text-accent-strong" />
             <span>Đang khởi tạo hệ thống…</span>

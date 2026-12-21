@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Icons } from "@shared/components/icons";
 import { useUIStore } from "@app/store";
 import { Card } from "@shared/components/ui";
@@ -18,11 +18,11 @@ import {
 const STEP_HEADERS: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   1: {
     title: "Tạo tài khoản mới",
-    subtitle: "Tham gia hệ thống Quản lý Lớp học Class Management.",
+    subtitle: "Tham gia nền tảng Học liệu & Nhóm học iClass.",
   },
   2: {
     title: "Thông tin cơ bản",
-    subtitle: "Giúp Class Management cá nhân hóa trải nghiệm của bạn.",
+    subtitle: "Giúp iClass cá nhân hóa trải nghiệm của bạn.",
   },
   3: {
     title: "Hồ sơ học tập",
@@ -123,27 +123,30 @@ export const RegisterPage: React.FC = () => {
     >
       {/* Left Brand Panel (Desktop) */}
       <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
-        <div className="flex items-center gap-2.5">
+        <Link
+          to="/landing"
+          className="flex w-fit items-center gap-2.5 rounded-ui-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+        >
           <Icons.AcademicCap size={22} className="text-accent-strong" />
           <span translate="no" className="text-ui-title-2 text-ink">
-            Class Management
+            iClass
           </span>
-        </div>
+        </Link>
 
         <div className="my-auto max-w-md space-y-4 py-12">
           <h2 className="text-ui-large-title leading-tight text-ink">
             Khởi tạo tài khoản học tập.{" "}
             <span className="text-ink-2">
-              Tham gia lớp học và quản lý tài liệu chỉ trong vài bước.
+              Tham gia nhóm học và chia sẻ tài liệu chỉ trong vài bước.
             </span>
           </h2>
           <p className="text-ui-body leading-relaxed text-ink-2">
-            Sau khi đăng ký, bạn có thể tạo lớp học mới, nhập mã tham gia hoặc khám phá ngay kho học liệu mở cùng trợ lý AI.
+            Sau khi đăng ký, bạn có thể tạo nhóm học mới, nhập mã tham gia hoặc khám phá ngay kho học liệu mở cùng trợ lý AI.
           </p>
         </div>
 
         <div className="text-ui-subhead text-ink-3">
-          Hệ thống Quản lý Lớp học Class Management · J97CLUB
+          Nền tảng Học liệu &amp; Nhóm học iClass · J97CLUB
         </div>
       </aside>
 
@@ -163,11 +166,16 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         <div className="w-full max-w-[440px]">
-          <div className="mb-4 flex items-center justify-center gap-2 lg:hidden">
-            <Icons.AcademicCap size={22} className="text-accent-strong" />
-            <span translate="no" className="text-ui-title-2 text-ink">
-              Class Management
-            </span>
+          <div className="mb-4 flex items-center justify-center lg:hidden">
+            <Link
+              to="/landing"
+              className="inline-flex items-center gap-2 rounded-ui-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+            >
+              <Icons.AcademicCap size={22} className="text-accent-strong" />
+              <span translate="no" className="text-ui-title-2 text-ink">
+                iClass
+              </span>
+            </Link>
           </div>
 
           <RegisterStepIndicator step={step} />
@@ -239,7 +247,7 @@ export const RegisterPage: React.FC = () => {
           </Card>
 
           <footer className="mt-6 text-center text-ui-subhead text-ink-3 lg:hidden">
-            Hệ thống Quản lý Lớp học Class Management
+            Nền tảng Học liệu &amp; Nhóm học iClass
           </footer>
         </div>
       </main>

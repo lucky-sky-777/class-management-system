@@ -59,7 +59,7 @@ export const useHome = () => {
       if (res.success) {
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
-        throw new Error(res.message || "Tạo lớp thất bại");
+        throw new Error(res.message || "Tạo nhóm thất bại");
       }
     } catch (err) {
       console.error("Lỗi khi tạo lớp:", err);
@@ -80,7 +80,7 @@ export const useHome = () => {
         window.dispatchEvent(new Event("refreshHomeClasses"));
         return res.data as JoinClassResult;
       } else {
-        throw new Error(res.message || "Không thể tham gia lớp học");
+        throw new Error(res.message || "Không thể tham gia nhóm học");
       }
     } catch (err: unknown) {
       console.error("Lỗi khi tham gia lớp:", err);
@@ -96,7 +96,7 @@ export const useHome = () => {
       if (res.success) {
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
-        throw new Error(res.message || "Không thể xóa lớp");
+        throw new Error(res.message || "Không thể xóa nhóm");
       }
     } catch (err: unknown) {
       console.error("Lỗi khi xóa lớp:", err);
@@ -110,7 +110,7 @@ export const useHome = () => {
       if (res.success) {
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
-        throw new Error(res.message || "Không thể rời lớp");
+        throw new Error(res.message || "Không thể rời nhóm");
       }
     } catch (err: unknown) {
       console.error("Lỗi khi rời lớp:", err);

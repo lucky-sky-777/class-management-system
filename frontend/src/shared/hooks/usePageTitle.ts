@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMatches } from 'react-router-dom';
 
-const DEFAULT_TITLE = 'Class Management';
+const DEFAULT_TITLE = 'iClass';
 
 type RouteHandle = {
     title?: string;
