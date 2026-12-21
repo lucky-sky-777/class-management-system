@@ -147,44 +147,6 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <Navigate to="document" replace />,
-<<<<<<< HEAD
-=======
-          },
-          {
-            path: "diagram",
-            element: <ClassDiagram />,
-            handle: {
-              title: "Sơ đồ lớp",
-            },
-          },
-          {
-            path: "absent",
-            element: <LeavePage />,
-            handle: {
-              title: "Nghỉ phép",
-            },
-          },
-          {
-            path: "emulation",
-            element: <Emulation />,
-            handle: {
-              title: "Thi đua",
-            },
-          },
-          {
-            path: "fund",
-            element: <FundPage />,
-            handle: {
-              title: "Quỹ lớp",
-            },
-          },
-          {
-            path: "activity",
-            element: <ActivityPage />,
-            handle: {
-              title: "Hoạt động",
-            },
->>>>>>> f2fd29590a99e9400a92cc440bf56e3b73547ff4
           },
           // Deprecated routes (backend/domain/deprecated)
           // {
