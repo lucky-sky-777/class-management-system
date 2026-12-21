@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.domain.auth.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserProfileResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserSearchItemResponseDto;
@@ -10,7 +10,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserProfileFacadeService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
-import com.mezon.classmanagement.backend.domain_document.main.document.dto.response.DocumentResponseDto;
+import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -82,11 +82,11 @@ public class UserController {
     }
 
     @GetMapping("/{userId}/documents")
-    public ResponseDTO<List<DocumentResponseDto>> getUserDocuments(
+    public ResponseDTO<List<DocumentDetailProjection>> getUserDocuments(
             @PathVariable Long userId
     ) {
         Long clientUserId = getClientUserId();
-        List<DocumentResponseDto> response = userProfileFacadeService.getUserVisibleDocuments(clientUserId, userId);
+        List<DocumentDetailProjection> response = userProfileFacadeService.getUserVisibleDocuments(clientUserId, userId);
 
         return ResponseDTO.ok("Get user documents successful", response);
     }

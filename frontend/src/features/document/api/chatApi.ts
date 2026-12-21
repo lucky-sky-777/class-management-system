@@ -1,14 +1,16 @@
 // src/features/document/api/chatApi.ts
 import { apiClient } from "@services/api-client";
+import type { ResponseDTO } from "@shared/types";
 import type {
   FileItem,
   ChatContext,
   RagAnswerResponseDto,
   RagAskRequestDto,
+  RagChatHistoryItemDto,
 } from "@/features/document/types";
 
 export const chatApi = {
-  // 1. POST /api/rag: Global
+  // 1. POST /api/rag/global: Global
   askGlobal: async (
     question: string,
     useHyde: boolean = false,
@@ -17,7 +19,7 @@ export const chatApi = {
     return apiClient.post<RagAnswerResponseDto>("/rag/global", body);
   },
 
-  // 2. POST /api/rag/class/{classId}: Classroom
+  // 2. POST /api/rag/classes/{classId}: Classroom
   askInClass: async (
     classId: string | number,
     question: string,
@@ -30,7 +32,7 @@ export const chatApi = {
     );
   },
 
-  // 3. POST /api/rag/class/{classId}/document/{documentId}: Document
+  // 3. POST /api/rag/classes/{classId}/documents/{documentId}: Document
   askInDocument: async (
     classId: string | number = 0,
     documentId: string | number,
@@ -68,6 +70,40 @@ export const chatApi = {
       default:
         return chatApi.askGlobal(question, useHyde);
     }
+  },
+
+  // Lấy lịch sử trò chuyện theo Context
+  getHistoryByContext: async (
+    context: ChatContext,
+    limit: number = 30,
+  ): Promise<RagChatHistoryItemDto[]> => {
+    let url = "/rag/global/history";
+    if (context.type === "classroom") {
+      url = `/rag/classes/${context.classId}/history`;
+    } else if (context.type === "document") {
+      const classId = context.classId ?? 0;
+      url = `/rag/classes/${classId}/documents/${context.file.id}/history`;
+    }
+
+    const res = await apiClient.get<
+      ResponseDTO<RagChatHistoryItemDto[]> | RagChatHistoryItemDto[]
+    >(url, { params: { limit } });
+
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
+  },
+
+  // Xóa lịch sử trò chuyện theo Context
+  clearHistoryByContext: async (context: ChatContext): Promise<void> => {
+    let url = "/rag/global/history";
+    if (context.type === "classroom") {
+      url = `/rag/classes/${context.classId}/history`;
+    } else if (context.type === "document") {
+      const classId = context.classId ?? 0;
+      url = `/rag/classes/${classId}/documents/${context.file.id}/history`;
+    }
+    await apiClient.delete(url);
   },
 
   // Hàm tương thích ngược nếu còn chỗ dùng cũ

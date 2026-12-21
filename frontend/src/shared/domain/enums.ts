@@ -3,7 +3,7 @@
 // Rule: feature chỉ import enum từ đây, không tự định nghĩa lại
 // ============================================================
 
-import type { ValueOf } from "@shared/utils";
+import type { ValueOf } from "@shared/types";
 
 // --- Auth ---
 export const UserType = {   // đây chỉ là obj js tĩnh mô phỏng emun, chưa có thể dùng làm type bởi ts
@@ -57,11 +57,9 @@ export type ActivityRegistrationStatus = ValueOf<typeof ActivityRegistrationStat
 // nếu không chuẩn hóa ở đây thì mỗi feature sẽ tự xử lý string khác nhau.
 // Khi BE thêm/đổi permission → chỉ sửa ở đây.
 export const PermissionCode = {
-    MANAGE_ACTIVITY: "MANAGE_ACTIVITY",
-    MANAGE_GROUP: "MANAGE_GROUP",
-    MANAGE_FUND: "MANAGE_FUND",
-    MANAGE_ABSENCE_REQUEST: "MANAGE_ABSENCE_REQUEST",
-    MANAGE_POINT: "MANAGE_POINT",
+    MANAGE_MEMBER: "MANAGE_MEMBER",
+    MANAGE_DIRECTORY: "MANAGE_DIRECTORY",
+    MANAGE_DOCUMENT: "MANAGE_DOCUMENT",
 } as const;
 export type PermissionCode = ValueOf<typeof PermissionCode>;
 

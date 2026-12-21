@@ -1,12 +1,14 @@
 package com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.service;
 
-import com.mezon.classmanagement.backend.domain_public.bank.util.BankQrCodeUrlGenerator;
+import com.mezon.classmanagement.backend.domain.bank.util.BankQrCodeUrlGenerator;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.dto.CreateOrUpdatePaymentAccountRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.dto.PaymentAccountResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.entity.PaymentAccount;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.mapper.PaymentAccountMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.projection.PaymentAccountBankProjection;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.projection.PaymentAccountDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.repository.PaymentAccountRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +34,7 @@ public class PaymentAccountService {
 	PaymentAccountMapper paymentAccountMapper;
 
 	@Transactional
-	public PaymentAccountResponseDto creatorOrUpdate(
+	public PaymentAccountDetailProjection creatorOrUpdate(
 			Long classId,
 			Long creatorUserId,
 			CreateOrUpdatePaymentAccountRequestDto request
@@ -70,7 +72,7 @@ public class PaymentAccountService {
 	}
 
 	@Transactional(readOnly = true)
-	public PaymentAccountResponseDto getByClass(Long classId) {
+	public PaymentAccountDetailProjection getByClass(Long classId) {
 		return getByClassIdOrNew(classId);
 	}
 
@@ -93,7 +95,12 @@ public class PaymentAccountService {
 	}
 
 	@Transactional(readOnly = true)
-	public PaymentAccountResponseDto getByClassIdOrNew(Long classId) {
+	public PaymentAccountBankProjection findBankInfoByClassIdOrNew(Long classId) {
+		return paymentAccountRepository.findBankInfoByClazz_Id(classId).orElseGet(PaymentAccountResponseDto::new);
+	}
+
+	@Transactional(readOnly = true)
+	public PaymentAccountDetailProjection getByClassIdOrNew(Long classId) {
 		return paymentAccountRepository.getByClazz_Id(classId).orElseGet(PaymentAccountResponseDto::new);
 	}
 

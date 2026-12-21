@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.moderation.keyword;
 
-import com.mezon.classmanagement.backend.domain_document.main.moderation.keyword.KeywordModerationService;
+import com.mezon.classmanagement.backend.domain.moderation.keyword.KeywordModerationService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

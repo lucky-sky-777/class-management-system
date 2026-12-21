@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.DateTimeConstant;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.projection.ClassUserRequestDetailProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -39,7 +40,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public final class ClassUserRequestResponseDto {
+public final class ClassUserRequestResponseDto implements ClassUserRequestDetailProjection {
 
 	@JsonProperty(value = "id")
 	Long id;

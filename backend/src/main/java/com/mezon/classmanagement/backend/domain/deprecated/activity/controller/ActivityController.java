@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.request.
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response.ActivityIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response.ActivityResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response.ActivitySummaryResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.projection.ActivityDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.service.ActivityService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -74,10 +75,10 @@ public class ActivityController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<ActivityResponseDto>> getByClass(
+	public ResponseDTO<List<ActivityDetailProjection>> getByClass(
 			@PathVariable Long classId
 	) {
-		List<ActivityResponseDto> response = activityService.getByClass(classId);
+		List<ActivityDetailProjection> response = activityService.getByClass(classId);
 
 		return ResponseDTO.ok(
 				"Get activities by class successful",

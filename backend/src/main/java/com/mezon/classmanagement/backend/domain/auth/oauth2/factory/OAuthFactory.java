@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.factory;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.strategy.OAuthStrategy;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

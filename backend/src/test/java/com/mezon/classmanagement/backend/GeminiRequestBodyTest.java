@@ -2,10 +2,10 @@ package com.mezon.classmanagement.backend;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mezon.classmanagement.backend.common.constant.GeminiConstant;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.media.GeminiBatchMediaEmbeddingRequest;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.media.GeminiMediaEmbeddingRequest;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.text.GeminiBatchTextEmbeddingRequest;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.dto.request.text.GeminiTextEmbeddingRequest;
+import com.mezon.classmanagement.backend.infrastructure.embedding.dto.request.media.GeminiBatchMediaEmbeddingRequest;
+import com.mezon.classmanagement.backend.infrastructure.embedding.dto.request.media.GeminiMediaEmbeddingRequest;
+import com.mezon.classmanagement.backend.infrastructure.embedding.dto.request.text.GeminiBatchTextEmbeddingRequest;
+import com.mezon.classmanagement.backend.infrastructure.embedding.dto.request.text.GeminiTextEmbeddingRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 

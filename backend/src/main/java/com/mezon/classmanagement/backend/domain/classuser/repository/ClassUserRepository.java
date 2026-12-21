@@ -1,9 +1,11 @@
 package com.mezon.classmanagement.backend.domain.classuser.repository;
 
-import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.entity.ClassUser;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -11,72 +13,101 @@ import java.util.Optional;
 
 @Repository
 public interface ClassUserRepository extends JpaRepository<ClassUser, Long> {
-	@Query(value = """
-		SELECT new com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto(
-			classUser.id,
-			class.id,
-			class.name,
-			user.id,
-			user.displayName,
-			user.avatarUrl,
-			classUser.role,
-			classUser.permissions,
-			(class.owner.id = user.id),
-			classUser.joinedAt
-		)
+
+	@Query("""
+		SELECT
+			classUser.id AS id,
+			class.id AS classId,
+			class.name AS className,
+			user.id AS userId,
+			user.displayName AS userDisplayName,
+			user.avatarUrl AS userAvatarUrl,
+			classUser.role AS role,
+			classUser.permissions AS permissions,
+			CASE WHEN class.owner.id = user.id THEN true ELSE false END AS isOwner,
+			classUser.joinedAt AS joinedAt
 		FROM ClassUser classUser
 		JOIN classUser.clazz class
 		JOIN classUser.user user
 		WHERE class.id = :classId
-	""")
-	List<ClassUserResponseDto> getClassUsers(Long classId);
-	@Query("""
-	select new com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto(
-		classUser.id,
-		class.id,
-		class.name,
-		user.id,
-		user.displayName,
-		user.avatarUrl,
-		classUser.role,
-		classUser.permissions,
-		(class.owner.id = user.id),
-		classUser.joinedAt
-	)
-	from ClassUser classUser
-	join classUser.clazz class
-	join classUser.user user
-	left join GroupUser groupUser on groupUser.clazz.id = class.id and groupUser.user.id = user.id
-	where class.id = :classId
-	and groupUser.id is null
-	order by user.displayName asc
-	""")
-	List<ClassUserResponseDto> getUngroupedClassUsers(Long classId);
+		""")
+	List<ClassUserDetailProjection> getClassUsers(@Param("classId") Long classId);
 
 	@Query("""
-	select new com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto(
-		classUser.id,
-		class.id,
-		class.name,
-		user.id,
-		user.displayName,
-		user.avatarUrl,
-		classUser.role,
-		classUser.permissions,
-		(class.owner.id = user.id),
-		classUser.joinedAt
-	)
-	from ClassUser classUser
-	join classUser.clazz class
-	join classUser.user user
-	join GroupUser groupUser on groupUser.clazz.id = class.id and groupUser.user.id = user.id
-	where class.id = :classId
-	and (groupUser.desk is null or groupUser.deskPosition is null)
-	order by user.displayName asc
-	""")
-	List<ClassUserResponseDto> getUnseatedClassUsers(Long classId);
+		SELECT
+			classUser.id AS id,
+			class.id AS classId,
+			class.name AS className,
+			user.id AS userId,
+			user.displayName AS userDisplayName,
+			user.avatarUrl AS userAvatarUrl,
+			classUser.role AS role,
+			classUser.permissions AS permissions,
+			CASE WHEN class.owner.id = user.id THEN true ELSE false END AS isOwner,
+			classUser.joinedAt AS joinedAt
+		FROM ClassUser classUser
+		JOIN classUser.clazz class
+		JOIN classUser.user user
+		LEFT JOIN GroupUser groupUser ON groupUser.clazz.id = class.id AND groupUser.user.id = user.id
+		WHERE class.id = :classId
+		AND groupUser.id IS NULL
+		ORDER BY user.displayName ASC
+		""")
+	List<ClassUserDetailProjection> getUngroupedClassUsers(@Param("classId") Long classId);
 
-	List<ClassUser> findByClazz_Id(Long classId);
+	@Query("""
+		SELECT
+			classUser.id AS id,
+			class.id AS classId,
+			class.name AS className,
+			user.id AS userId,
+			user.displayName AS userDisplayName,
+			user.avatarUrl AS userAvatarUrl,
+			classUser.role AS role,
+			classUser.permissions AS permissions,
+			CASE WHEN class.owner.id = user.id THEN true ELSE false END AS isOwner,
+			classUser.joinedAt AS joinedAt
+		FROM ClassUser classUser
+		JOIN classUser.clazz class
+		JOIN classUser.user user
+		JOIN GroupUser groupUser ON groupUser.clazz.id = class.id AND groupUser.user.id = user.id
+		WHERE class.id = :classId
+		AND (groupUser.desk IS NULL OR groupUser.deskPosition IS NULL)
+		ORDER BY user.displayName ASC
+		""")
+	List<ClassUserDetailProjection> getUnseatedClassUsers(@Param("classId") Long classId);
+
+	@Query("""
+		SELECT
+			classUser.id AS id,
+			class.id AS classId,
+			class.name AS className,
+			user.id AS userId,
+			user.displayName AS userDisplayName,
+			user.avatarUrl AS userAvatarUrl,
+			classUser.role AS role,
+			classUser.permissions AS permissions,
+			CASE WHEN class.owner.id = user.id THEN true ELSE false END AS isOwner,
+			classUser.joinedAt AS joinedAt
+		FROM ClassUser classUser
+		JOIN classUser.clazz class
+		JOIN classUser.user user
+		WHERE class.id = :classId
+		""")
+	List<ClassUserDetailProjection> findByClazz_Id(@Param("classId") Long classId);
+
+	@Query("""
+		SELECT
+			cu.role AS role,
+			cu.permissions AS permissions
+		FROM ClassUser cu
+		WHERE cu.clazz.id = :classId
+			AND cu.user.id = :userId
+		""")
+	Optional<ClassUserAccessProjection> findAccessByClazz_IdAndUser_Id(
+			@Param("classId") Long classId,
+			@Param("userId") Long userId
+	);
 
 	Optional<ClassUser> findByClazz_IdAndUser_Id(Long classId, Long userId);
 

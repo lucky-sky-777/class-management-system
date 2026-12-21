@@ -1,184 +1,197 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { cn } from "@/lib/cn";
 
 type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
 type AvatarShape = "circle" | "rounded";
 type AvatarStatus = "online" | "offline" | "away" | "busy";
 
 interface AvatarProps {
-    /** Hiển thị ảnh từ URL */
-    src?: string;
-    /** Tên người dùng — dùng để tạo initials và màu nền khi không có ảnh */
-    name?: string;
-    /** Kích thước avatar */
-    size?: AvatarSize;
-    /** Hình dạng avatar */
-    shape?: AvatarShape;
-    /** Trạng thái hoạt động */
-    status?: AvatarStatus;
-    /** Alt text cho ảnh */
-    alt?: string;
-    /** Callback khi click */
-    onClick?: () => void;
-    /** Custom className */
-    className?: string;
+  src?: string;
+  name?: string;
+  size?: AvatarSize;
+  shape?: AvatarShape;
+  status?: AvatarStatus;
+  alt?: string;
+  onClick?: () => void;
+  className?: string;
 }
 
-const SIZE_MAP: Record<AvatarSize, { container: string; text: string; status: string }> = {
-    xs: { container: "w-6 h-6", text: "text-[10px]", status: "w-1.5 h-1.5 border" },
-    sm: { container: "w-8 h-8", text: "text-xs", status: "w-2 h-2 border" },
-    md: { container: "w-10 h-10", text: "text-sm", status: "w-2.5 h-2.5 border-[1.5px]" },
-    lg: { container: "w-12 h-12", text: "text-base", status: "w-3 h-3 border-2" },
-    xl: { container: "w-16 h-16", text: "text-xl", status: "w-3.5 h-3.5 border-2" },
-    "2xl": { container: "w-20 h-20", text: "text-2xl", status: "w-4 h-4 border-2" },
+const SIZE_MAP: Record<
+  AvatarSize,
+  { container: string; text: string; status: string; px: number }
+> = {
+  xs: { container: "size-6", text: "text-[0.625rem]", status: "size-1.5", px: 24 },
+  sm: { container: "size-8", text: "text-ui-caption", status: "size-2", px: 32 },
+  md: { container: "size-9", text: "text-ui-subhead", status: "size-2.5", px: 36 },
+  lg: { container: "size-10", text: "text-ui-subhead", status: "size-3", px: 40 },
+  xl: { container: "size-14", text: "text-ui-title-2", status: "size-3.5", px: 56 },
+  "2xl": { container: "size-20", text: "text-ui-large-title", status: "size-4", px: 80 },
 };
 
 const SHAPE_MAP: Record<AvatarShape, string> = {
-    circle: "rounded-full",
-    rounded: "rounded-xl",
+  circle: "rounded-pill",
+  rounded: "rounded-ui-control",
 };
 
 const STATUS_COLOR: Record<AvatarStatus, string> = {
-    online: "bg-emerald-400",
-    offline: "bg-zinc-400",
-    away: "bg-amber-400",
-    busy: "bg-rose-500",
+  online: "bg-success",
+  offline: "bg-ink-3",
+  away: "bg-warning",
+  busy: "bg-danger",
 };
 
-/** Tạo initials từ tên (tối đa 2 ký tự) */
-function getInitials(name: string): string {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
+const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
 
-/** Hash tên → index màu nhất quán */
-function getColorIndex(name: string): number {
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+function firstGrapheme(str: string): string {
+  if (!str) return "";
+  try {
+    if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+      const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+      for (const item of segmenter.segment(str)) {
+        return item.segment;
+      }
     }
-    return Math.abs(hash) % PALETTE.length;
+  } catch {
+    // fallback below
+  }
+  return Array.from(str)[0] ?? "";
 }
 
-const PALETTE = [
-    "bg-violet-500 text-violet-50",
-    "bg-sky-500 text-sky-50",
-    "bg-teal-500 text-teal-50",
-    "bg-emerald-500 text-emerald-50",
-    "bg-amber-500 text-amber-50",
-    "bg-rose-500 text-rose-50",
-    "bg-pink-500 text-pink-50",
-    "bg-indigo-500 text-indigo-50",
-    "bg-orange-500 text-orange-50",
-    "bg-cyan-500 text-cyan-50",
-];
+function getInitials(name: string): string {
+  const rawParts = name.trim().split(/\s+/).filter(Boolean);
+  if (rawParts.length === 0) return "?";
+  const parts = rawParts.filter(
+    (p) => !SUFFIXES.has(p.replace(/[.,]/g, "").toLowerCase()),
+  );
+  const list = parts.length > 0 ? parts : rawParts;
+  if (list.length === 1) {
+    return Array.from(list[0]).slice(0, 2).join("").toUpperCase();
+  }
+  return (firstGrapheme(list[0]) + firstGrapheme(list[list.length - 1])).toUpperCase();
+}
 
 export function Avatar({
-    src,
-    name,
-    size = "md",
-    shape = "circle",
-    status,
-    alt,
-    onClick,
-    className = "",
+  src,
+  name,
+  size = "md",
+  shape = "circle",
+  status,
+  alt,
+  onClick,
+  className = "",
 }: AvatarProps) {
-    const [imgError, setImgError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const initials = useMemo(() => (name ? getInitials(name) : "?"), [name]);
+  const sizes = SIZE_MAP[size];
+  const shapeClass = SHAPE_MAP[shape];
+  const showImage = Boolean(src) && failedSrc !== src;
 
-    const initials = useMemo(() => (name ? getInitials(name) : "?"), [name]);
-    const colorClass = useMemo(
-        () => (name ? PALETTE[getColorIndex(name)] : "bg-zinc-300 text-zinc-600"),
-        [name]
-    );
-
-    const sizes = SIZE_MAP[size];
-    const shapeClass = SHAPE_MAP[shape];
-    const isClickable = !!onClick;
-
-    const showImage = src && !imgError;
-
-    return (
+  const content = (
+    <>
+      {showImage ? (
+        <img
+          src={src}
+          alt={alt ?? name ?? "Ảnh đại diện"}
+          width={sizes.px}
+          height={sizes.px}
+          loading="lazy"
+          className={cn("size-full border border-hairline object-cover", shapeClass)}
+          onError={() => setFailedSrc(src ?? null)}
+        />
+      ) : (
         <span
-            className={[
-                "relative inline-flex shrink-0 select-none",
-                sizes.container,
-                shapeClass,
-                isClickable ? "cursor-pointer" : "",
-                className,
-            ].join(" ")}
-            onClick={onClick}
-            role={isClickable ? "button" : undefined}
-            tabIndex={isClickable ? 0 : undefined}
+          className={cn(
+            "grid size-full place-items-center bg-surface-3 font-medium leading-none text-ink-2",
+            shapeClass,
+            sizes.text,
+          )}
+          aria-hidden={Boolean(alt || name)}
         >
-            {showImage ? (
-                <img
-                    src={src}
-                    alt={alt ?? name ?? "avatar"}
-                    className={["w-full h-full object-cover", shapeClass].join(" ")}
-                    onError={() => setImgError(true)}
-                />
-            ) : (
-                <span
-                    className={[
-                        "w-full h-full flex items-center justify-center font-semibold",
-                        shapeClass,
-                        colorClass,
-                        sizes.text,
-                    ].join(" ")}
-                    aria-label={name ?? "avatar"}
-                >
-                    {initials}
-                </span>
-            )}
-
-            {status && (
-                <span
-                    className={[
-                        "absolute bottom-0 right-0 rounded-full border-white",
-                        sizes.status,
-                        STATUS_COLOR[status],
-                    ].join(" ")}
-                    aria-label={status}
-                />
-            )}
+          {initials}
         </span>
+      )}
+
+      {status && (
+        <span
+          className={cn(
+            "absolute right-0 bottom-0 rounded-pill ring-2 ring-surface",
+            sizes.status,
+            STATUS_COLOR[status],
+          )}
+          aria-label={status}
+        />
+      )}
+    </>
+  );
+
+  const wrapperClasses = cn(
+    "relative inline-flex shrink-0 select-none overflow-visible",
+    sizes.container,
+    shapeClass,
+    className,
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={alt ?? name ?? "Ảnh đại diện"}
+        className={cn(
+          wrapperClasses,
+          "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+        )}
+      >
+        {content}
+      </button>
     );
+  }
+
+  return (
+    <span className={wrapperClasses} role="img" aria-label={alt ?? name ?? "Ảnh đại diện"}>
+      {content}
+    </span>
+  );
 }
-
-
-// ─── AvatarGroup ───────────────────────────────────────────────────────────
 
 interface AvatarGroupProps {
-    avatars: Array<Pick<AvatarProps, "src" | "name" | "status">>;
-    size?: AvatarSize;
-    max?: number;
-    shape?: AvatarShape;
+  avatars: Array<Pick<AvatarProps, "src" | "name" | "status">>;
+  size?: AvatarSize;
+  max?: number;
+  shape?: AvatarShape;
 }
 
-export function AvatarGroup({ avatars, size = "md", max = 4, shape = "circle" }: AvatarGroupProps) {
-    const visible = avatars.slice(0, max);
-    const overflow = avatars.length - max;
-    const sizes = SIZE_MAP[size];
+export function AvatarGroup({
+  avatars,
+  size = "md",
+  max = 4,
+  shape = "circle",
+}: AvatarGroupProps) {
+  const visible = avatars.slice(0, max);
+  const overflow = avatars.length - max;
+  const sizes = SIZE_MAP[size];
 
-    return (
-        <div className="flex items-center">
-            {visible.map((av, i) => (
-                <div key={i} className="-ml-2 first:ml-0 ring-2 ring-white rounded-full">
-                    <Avatar {...av} size={size} shape={shape} />
-                </div>
-            ))}
-            {overflow > 0 && (
-                <div
-                    className={[
-                        "-ml-2 ring-2 ring-white rounded-full flex items-center justify-center",
-                        "bg-zinc-100 text-zinc-600 font-semibold",
-                        sizes.container,
-                        sizes.text,
-                    ].join(" ")}
-                >
-                    +{overflow}
-                </div>
-            )}
+  return (
+    <div className="flex items-center">
+      {visible.map((av, i) => (
+        <div
+          key={`${av.name ?? "u"}-${i}`}
+          className="-ml-2 rounded-pill ring-2 ring-surface first:ml-0"
+        >
+          <Avatar {...av} size={size} shape={shape} />
         </div>
-    );
+      ))}
+      {overflow > 0 && (
+        <div
+          className={cn(
+            "-ml-2 flex items-center justify-center rounded-pill border border-hairline bg-canvas-subtle font-medium tabular-nums text-ink-2 ring-2 ring-surface",
+            sizes.container,
+            sizes.text,
+          )}
+        >
+          +{overflow}
+        </div>
+      )}
+    </div>
+  );
 }

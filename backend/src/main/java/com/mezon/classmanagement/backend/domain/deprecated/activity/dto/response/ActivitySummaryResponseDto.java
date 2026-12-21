@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.projection.ActivitySummaryProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,7 +28,7 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public class ActivitySummaryResponseDto {
+public class ActivitySummaryResponseDto implements ActivitySummaryProjection {
 
 	@JsonProperty(value = "rank")
 	Short rank;

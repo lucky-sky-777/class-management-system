@@ -1,0 +1,17 @@
+package com.mezon.classmanagement.backend.infrastructure.vector.entity.impl;
+
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
+
+public class Vector3072 extends BaseVector {
+
+	public static final int DIMENSION = 3072;
+
+	public Vector3072() {
+		super(new float[DIMENSION]);
+	}
+
+	public Vector3072(float[] values) {
+		super(values);
+	}
+
+}

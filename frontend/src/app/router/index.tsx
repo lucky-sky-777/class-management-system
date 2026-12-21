@@ -1,24 +1,27 @@
-import { createBrowserRouter } from "react-router-dom";
-import { LoginPage, RegisterPage, OAuth2RedirectHandler } from "@features/auth";
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import {
+  LoginPage,
+  RegisterPage,
+  OAuth2RedirectHandler,
+  ChangePasswordPage,
+} from "@features/auth";
 import App from "@/App";
-import { HomePage } from "@features/home/pages/HomePage";
-import { ClassDiagram } from "@features/classDiagram/pages/ClassDiagram";
-import { LeavePage } from "@features/leave/pages/LeavePage";
+import { HomePage } from "@features/home";
+import { ClassDiagram } from "@features/class-diagram";
+import { LeavePage } from "@features/leave";
 import { NotFoundPage } from "@features/error";
 import { ClassLayout } from "@shared/components/layout/ClassLayout";
-import { Emulation } from "@features/emulation/pages/Emulation";
+import { Emulation } from "@features/emulation";
 import { FundPage } from "@features/fund";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ActivityPage } from "@features/activity";
-import { MemberPage } from "@features/member/pages/MemberPage";
+import { MemberPage } from "@features/member";
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
-import { ChangePasswordPage } from "@features/auth/pages/ChangePasswordPage";
-import { HomePageNew } from "@features/homePageNew/pages/HomePageNew";
-import { DocumentPage } from "@features/document/pages/DocumentPage";
-import { ProfilePage } from "@features/profile/pages/ProfilePage";
-import { FavoritePage } from "@features/favorite/pages/FavoritePage";
+import { HomePageNew } from "@features/home-search";
+import { DocumentPage, DocumentViewerRoute } from "@features/document";
+import { ProfilePage } from "@features/profile";
+import { FavoritePage } from "@features/favorite";
 import { FriendPage } from "@features/friend";
-import { DocumentViewerRoute } from "@features/document/components/DocumentViewerRoute";
 /**
  * Global application router configuration using React Router
  */
@@ -126,7 +129,10 @@ export const router = createBrowserRouter([
         element: <ClassLayout />,
         children: [
           {
-            // index: true,
+            index: true,
+            element: <Navigate to="document" replace />,
+          },
+          {
             path: "diagram",
             element: <ClassDiagram />,
             handle: {

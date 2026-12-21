@@ -5,11 +5,9 @@ import type { ClassRole } from "@shared/domain/enums";
 
 export type SystemUserType = UserType;
 
-export interface User extends DomainUser {}
+export type User = DomainUser;
 
 export type { ClassRole };
 
 // lớp user cho từng người trong lớp hiện tại
-export interface ClassMember extends DomainClassMember {
-    // Nếu feature user cần thêm các field UI-only, thêm ở đây
-}
+export type ClassMember = DomainClassMember;

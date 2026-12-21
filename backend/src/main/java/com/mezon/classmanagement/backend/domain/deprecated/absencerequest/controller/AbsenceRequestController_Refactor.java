@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.request.CreateAbsenceRequestRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.response.AbsenceRequestIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.response.AbsenceRequestResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.projection.AbsenceRequestDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.service.AbsenceRequestService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import lombok.AccessLevel;
@@ -103,10 +104,10 @@ public class AbsenceRequestController_Refactor {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<AbsenceRequestResponseDto>> getListByClass(
+	public ResponseDTO<List<AbsenceRequestDetailProjection>> getListByClass(
 			@PathVariable Long classId
 	) {
-		List<AbsenceRequestResponseDto> response = absenceRequestService.getListByClass(classId);
+		List<AbsenceRequestDetailProjection> response = absenceRequestService.getListByClass(classId);
 
 		return ResponseDTO.ok(
 				"Get absence request list by class successful",
@@ -116,11 +117,11 @@ public class AbsenceRequestController_Refactor {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/users/{userId}")
-	public ResponseDTO<List<AbsenceRequestResponseDto>> getListByClassAndCreator(
+	public ResponseDTO<List<AbsenceRequestDetailProjection>> getListByClassAndCreator(
 			@PathVariable Long classId,
 			@PathVariable Long userId
 	) {
-		List<AbsenceRequestResponseDto> response = absenceRequestService.getListByClassAndCreator(classId, userId);
+		List<AbsenceRequestDetailProjection> response = absenceRequestService.getListByClassAndCreator(classId, userId);
 
 		return ResponseDTO.ok(
 				"Get absence request list by class and creator successful",

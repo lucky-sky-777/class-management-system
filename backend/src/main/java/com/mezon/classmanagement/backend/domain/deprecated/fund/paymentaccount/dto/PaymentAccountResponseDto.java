@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.DateTimeConstant;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.projection.PaymentAccountDetailProjection;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -36,7 +37,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @DTO
-public final class PaymentAccountResponseDto {
+public final class PaymentAccountResponseDto implements PaymentAccountDetailProjection {
 
 	@JsonProperty(value = "id")
 	Long id;

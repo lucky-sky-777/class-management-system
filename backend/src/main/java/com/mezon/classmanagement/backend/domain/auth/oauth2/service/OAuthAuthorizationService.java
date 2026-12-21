@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.mapper.UserProviderMapper;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.dto.ExchangeOAuthAuthorizationCodeRequest;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthAuthorization;

@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserIdResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ public class ClassUserController {
 
 	ClassUserService classUserService;
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PostMapping
 	public ResponseDTO<ClassUserResponseDto> createClassUser(
 			@PathVariable Long classId,
@@ -75,7 +76,7 @@ public class ClassUserController {
 //				.build();
 //	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@DeleteMapping("/{userId}")
 	public ResponseDTO<ClassUserIdResponseDto> deleteClassUser(
 			@PathVariable Long classId,
@@ -92,12 +93,12 @@ public class ClassUserController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<ClassUserResponseDto>> getClassUsers(
+	public ResponseDTO<List<ClassUserDetailProjection>> getClassUsers(
 			@PathVariable Long classId
 	) {
-		List<ClassUserResponseDto> response = classUserService.getClassUsers(classId);
+		List<ClassUserDetailProjection> response = classUserService.getClassUsers(classId);
 
-		return ResponseDTO.<List<ClassUserResponseDto>>builder()
+		return ResponseDTO.<List<ClassUserDetailProjection>>builder()
 				.success(true)
 				.message("Get class users successful")
 				.data(response)
@@ -106,12 +107,12 @@ public class ClassUserController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/ungrouped")
-	public ResponseDTO<List<ClassUserResponseDto>> getUngroupedClassUsers(
+	public ResponseDTO<List<ClassUserDetailProjection>> getUngroupedClassUsers(
 			@PathVariable Long classId
 	) {
-		List<ClassUserResponseDto> response = classUserService.getUngroupedClassUsers(classId);
+		List<ClassUserDetailProjection> response = classUserService.getUngroupedClassUsers(classId);
 
-		return ResponseDTO.<List<ClassUserResponseDto>>builder()
+		return ResponseDTO.<List<ClassUserDetailProjection>>builder()
 				.success(true)
 				.message("Get ungrouped class users successful")
 				.data(response)
@@ -120,12 +121,12 @@ public class ClassUserController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/unseated")
-	public ResponseDTO<List<ClassUserResponseDto>> getUnseatedClassUsers(
+	public ResponseDTO<List<ClassUserDetailProjection>> getUnseatedClassUsers(
 			@PathVariable Long classId
 	) {
-		List<ClassUserResponseDto> response = classUserService.getUnseatedClassUsers(classId);
+		List<ClassUserDetailProjection> response = classUserService.getUnseatedClassUsers(classId);
 
-		return ResponseDTO.<List<ClassUserResponseDto>>builder()
+		return ResponseDTO.<List<ClassUserDetailProjection>>builder()
 				.success(true)
 				.message("Get unseated class users successful")
 				.data(response)

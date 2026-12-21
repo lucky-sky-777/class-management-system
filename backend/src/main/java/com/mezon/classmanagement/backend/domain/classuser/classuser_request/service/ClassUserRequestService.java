@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.classuser.classuser_request.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -9,6 +9,7 @@ import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.response.ClassUserRequestResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.mapper.ClassUserRequestMapper;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.projection.ClassUserRequestDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.repository.ClassUserRequestRepository;
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
@@ -142,12 +143,12 @@ public class ClassUserRequestService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<ClassUserRequestResponseDto> getListByClass(Long classId) {
+	public List<ClassUserRequestDetailProjection> getListByClass(Long classId) {
 		return getListByClassId(classId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<ClassUserRequestResponseDto> getListByCreator(Long creatorUserId) {
+	public List<ClassUserRequestDetailProjection> getListByCreator(Long creatorUserId) {
 		return getListByCreatorUserId(creatorUserId);
 	}
 
@@ -165,13 +166,13 @@ public class ClassUserRequestService {
 	 */
 
 	@Transactional(readOnly = true)
-	public List<ClassUserRequestResponseDto> getListByClassId(Long classId) {
+	public List<ClassUserRequestDetailProjection> getListByClassId(Long classId) {
 		return classUserRequestRepository
 				.getByClazz_IdOrderByCreatedAtDesc(classId);
 	}
 
 	@Transactional(readOnly = true)
-	public List<ClassUserRequestResponseDto> getListByCreatorUserId(Long creatorUserId) {
+	public List<ClassUserRequestDetailProjection> getListByCreatorUserId(Long creatorUserId) {
 		return classUserRequestRepository
 				.getByCreator_IdOrderByCreatedAtDesc(creatorUserId);
 	}

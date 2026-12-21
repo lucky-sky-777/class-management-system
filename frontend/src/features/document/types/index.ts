@@ -67,8 +67,7 @@ export interface CreateDocumentRequestDto {
 }
 
 export interface DeleteDocumentRequestDto {
-  documentIds?: (number | string)[];
-  [key: string]: any;
+  document_id_list: (number | string)[];
 }
 
 export interface DocumentResponseDto {
@@ -98,6 +97,13 @@ export interface DocumentRawMetadata {
 export interface DocumentMetadataResponseDto {
   document_id: number;
   metadata: DocumentRawMetadata;
+}
+
+export interface DocumentPreviewUrlResponseDto {
+  url: string;
+  expires_in_seconds: number;
+  file_name?: string;
+  file_extension?: string;
 }
 
 export interface TagResponse {
@@ -136,6 +142,16 @@ export interface RagAnswerResponseDto {
   question?: string;
   answer: string;
   sources?: DocumentSourceDto[];
+}
+
+export interface RagChatHistoryItemDto {
+  id: number;
+  question: string;
+  answer: string;
+  scope: "GLOBAL" | "CLASS" | "DOCUMENT";
+  classId?: number | null;
+  documentId?: number | null;
+  createdAt?: string;
 }
 
 export interface ApiResponse<T> {

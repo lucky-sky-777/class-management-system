@@ -3,23 +3,23 @@ package com.mezon.classmanagement.backend.rag;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.SplitConfig;
-import com.mezon.classmanagement.backend.domain_document.component.chunk.formatter.ChunkFormatterPipeline;
-import com.mezon.classmanagement.backend.domain_document.component.chunk.formatter.impl.GeminiChunkFormatter;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.service.DocumentChunkService;
-import com.mezon.classmanagement.backend.domain_document.component.document_source.DocumentSource;
-import com.mezon.classmanagement.backend.domain_document.component.document_source.impl.MultipartFileDocumentSource;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.component.parser.impl.TikaV4XDocumentParser;
-import com.mezon.classmanagement.backend.domain_document.component.split.strategy.document_splitter.custom.VnCoreNLPDocumentBySentenceSplitter;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain_document.main.document.entity.Document;
-import com.mezon.classmanagement.backend.domain_document.main.rag.dto.reponse.RagAnswerResponseDto;
-import com.mezon.classmanagement.backend.domain_document.main.rag.service.RagService;
-import com.mezon.classmanagement.backend.domain_document.main.search.service.SearchService;
+import com.mezon.classmanagement.backend.infrastructure.chunk.formatter.ChunkFormatterPipeline;
+import com.mezon.classmanagement.backend.infrastructure.chunk.formatter.impl.GeminiChunkFormatter;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.repository.DocumentChunkRepository;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.service.DocumentChunkService;
+import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
+import com.mezon.classmanagement.backend.infrastructure.document_source.impl.MultipartFileDocumentSource;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.infrastructure.parser.impl.TikaV4XDocumentParser;
+import com.mezon.classmanagement.backend.infrastructure.split.strategy.document_splitter.custom.VnCoreNLPDocumentBySentenceSplitter;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
+import com.mezon.classmanagement.backend.domain.document.entity.Document;
+import com.mezon.classmanagement.backend.domain.rag.dto.response.RagAnswerResponseDto;
+import com.mezon.classmanagement.backend.domain.rag.service.RagService;
+import com.mezon.classmanagement.backend.domain.search.service.SearchService;
 import dev.langchain4j.data.document.DocumentSplitter;
 import dev.langchain4j.data.document.splitter.DocumentByParagraphSplitter;
 import dev.langchain4j.data.segment.TextSegment;
@@ -161,7 +161,7 @@ public class RagTest {
 		 *     int limit
 		 * );
 		 */
-		List<DocumentChunk> documentChunkList = documentChunkRepository
+		List<DocumentChunkSearchProjection> documentChunkList = documentChunkRepository
 				.searchInOneDocument(
 						89L,
 						queryEmbedding,
@@ -172,23 +172,13 @@ public class RagTest {
 		System.out.println("kết quả tìm kiếm:\n");
 		for (int i = 0; i < documentChunkList.size(); i++) {
 			System.out.println("===== " + (i + 1) + " =====\n");
-			System.out.println(
-					"Độ tương đồng: " + EmbeddingUtils.cosine(
-							queryEmbedding,
-							documentChunkList.get(i).getEmbedding().getValues()
-					)
-			);
-			System.out.println(
-					"Khoảng cách: " + EmbeddingUtils.cosineDistance(
-							queryEmbedding,
-							documentChunkList.get(i).getEmbedding().getValues()
-					)
-			);
+			System.out.println("Độ tương đồng: " + documentChunkList.get(i).getCosineSimilarity());
+			System.out.println("Khoảng cách: " + documentChunkList.get(i).getCosineDistance());
 			System.out.println(documentChunkList.get(i).getContent());
 			System.out.println();
 		}
 
-		RagAnswerResponseDto response = ragService.askGlobal(query, true);
+		RagAnswerResponseDto response = ragService.askGlobal(1L, query, true);
 
 		System.out.println(response.getAnswer());
 	}

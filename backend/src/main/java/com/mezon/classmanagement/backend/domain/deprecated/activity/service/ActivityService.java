@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.activity.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.request.CreateAndUpdateActivityRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response.ActivityIdResponseDto;
@@ -8,6 +8,8 @@ import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response.ActivitySummaryResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.entity.Activity;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.mapper.ActivityMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.projection.ActivityDetailProjection;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.projection.ActivitySummaryBaseProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.repository.ActivityRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import lombok.AccessLevel;
@@ -16,6 +18,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -84,16 +87,23 @@ public class ActivityService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<ActivityResponseDto> getByClass(Long classId) {
+	public List<ActivityDetailProjection> getByClass(Long classId) {
 		return getByClassId(classId);
 	}
 
 	@Transactional(readOnly = true)
 	public List<ActivitySummaryResponseDto> getSummaries(Long classId) {
-		List<ActivitySummaryResponseDto> responseList = activityRepository.getSummaries(classId);
+		List<ActivitySummaryBaseProjection> rawList = activityRepository.getSummaries(classId);
+		List<ActivitySummaryResponseDto> responseList = new ArrayList<>(rawList.size());
 		short rank = 1;
-		for (ActivitySummaryResponseDto response : responseList) {
-			response.setRank(rank++);
+		for (ActivitySummaryBaseProjection item : rawList) {
+			responseList.add(ActivitySummaryResponseDto.builder()
+					.rank(rank++)
+					.userId(item.getUserId())
+					.userDisplayName(item.getUserDisplayName())
+					.userAvatarUrl(item.getUserAvatarUrl())
+					.totalPoint(item.getTotalPoint())
+					.build());
 		}
 		return responseList;
 	}
@@ -117,7 +127,7 @@ public class ActivityService {
 	 */
 
 	@Transactional(readOnly = true)
-	public List<ActivityResponseDto> getByClassId(Long classId) {
+	public List<ActivityDetailProjection> getByClassId(Long classId) {
 		return activityRepository.getByClazz_Id(classId);
 	}
 

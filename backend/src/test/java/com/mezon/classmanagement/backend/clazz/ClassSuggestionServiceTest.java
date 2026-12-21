@@ -1,16 +1,17 @@
 package com.mezon.classmanagement.backend.clazz;
 
-import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserSuggestionContextProjection;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassSuggestionCandidateProjection;
 import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.dto.ClassSuggestionResponseDto;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.projection.ClassSuggestionSignalProjection;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.repository.ClassSuggestionRepository;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.ClassSuggestionService;
-import com.mezon.classmanagement.backend.domain_document.component.user_vector.UserVectorService;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
+import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
+import com.mezon.classmanagement.backend.domain.recommendation.calculator.PreferenceCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,57 +51,43 @@ public class ClassSuggestionServiceTest {
     @InjectMocks
     ClassSuggestionService classSuggestionService;
 
-    User clientUser;
-    User sameSchoolOwner;
-    User otherOwner;
-
-    Class classWithFriends;
-    Class publicColdClass;
+    UserSuggestionContextProjection clientUser;
+    ClassSuggestionCandidateProjection classWithFriends;
+    ClassSuggestionCandidateProjection publicColdClass;
 
     @BeforeEach
     void setUp() {
-        clientUser = User.builder()
-                .id(1L)
-                .username("student1")
-                .displayName("Student One")
-                .school("QNU")
-                .major("Software Engineering")
-                .embedding(new Vector1536())
-                .build();
+        clientUser = mock(UserSuggestionContextProjection.class);
+        when(clientUser.getId()).thenReturn(1L);
+        when(clientUser.getSchool()).thenReturn("QNU");
+        when(clientUser.getMajor()).thenReturn("Software Engineering");
+        when(clientUser.getEmbedding()).thenReturn(new Vector1536());
 
-        sameSchoolOwner = User.builder()
-                .id(10L)
-                .username("lecturer1")
-                .displayName("Giảng viên A")
-                .school("QNU")
-                .major("Software Engineering")
-                .build();
+        classWithFriends = mockCandidate(
+                100L, 10L, "Giảng viên A", "QNU", "Software Engineering",
+                "KTPM46 - Đồ án chuyên ngành", "Lớp thảo luận đồ án", "KTPM46", Class.Privacy.PRIVATE
+        );
+        publicColdClass = mockCandidate(
+                200L, 11L, "Giảng viên B", "Other", "Math",
+                "Cộng đồng Toán rời rạc", "Tài liệu ôn thi", "MATH01", Class.Privacy.PUBLIC
+        );
+    }
 
-        otherOwner = User.builder()
-                .id(11L)
-                .username("lecturer2")
-                .displayName("Giảng viên B")
-                .school("Other")
-                .major("Math")
-                .build();
-
-        classWithFriends = Class.builder()
-                .id(100L)
-                .owner(sameSchoolOwner)
-                .name("KTPM46 - Đồ án chuyên ngành")
-                .description("Lớp thảo luận đồ án")
-                .code("KTPM46")
-                .privacy(Class.Privacy.PRIVATE)
-                .build();
-
-        publicColdClass = Class.builder()
-                .id(200L)
-                .owner(otherOwner)
-                .name("Cộng đồng Toán rời rạc")
-                .description("Tài liệu ôn thi")
-                .code("MATH01")
-                .privacy(Class.Privacy.PUBLIC)
-                .build();
+    private ClassSuggestionCandidateProjection mockCandidate(
+            Long id, Long ownerId, String ownerName, String ownerSchool, String ownerMajor,
+            String name, String description, String code, Class.Privacy privacy
+    ) {
+        ClassSuggestionCandidateProjection p = mock(ClassSuggestionCandidateProjection.class);
+        when(p.getId()).thenReturn(id);
+        when(p.getOwnerUserId()).thenReturn(ownerId);
+        when(p.getOwnerDisplayName()).thenReturn(ownerName);
+        when(p.getOwnerSchool()).thenReturn(ownerSchool);
+        when(p.getOwnerMajor()).thenReturn(ownerMajor);
+        when(p.getName()).thenReturn(name);
+        when(p.getDescription()).thenReturn(description);
+        when(p.getCode()).thenReturn(code);
+        when(p.getPrivacy()).thenReturn(privacy);
+        return p;
     }
 
     @Test
@@ -109,11 +96,11 @@ public class ClassSuggestionServiceTest {
         ClassSuggestionSignalProjection sigFriends = mockSignal(100L, 45L, 12L, 3L, "Nguyễn Văn A", 1L, 0.80);
         ClassSuggestionSignalProjection sigPublic = mockSignal(200L, 5L, 1L, 0L, null, 0L, Double.NaN);
 
-        when(userService.findByIdOrThrow(1L)).thenReturn(clientUser);
+        when(userService.findSuggestionContextByIdOrThrow(1L)).thenReturn(clientUser);
         when(userVectorService.getLongTermDocumentInteractionList(1L)).thenReturn(List.of());
         when(classSuggestionRepository.findCandidateSignals(eq(1L), anyBoolean(), any(float[].class), anyInt()))
                 .thenReturn(List.of(sigPublic, sigFriends));
-        when(classRepository.findAllById(List.of(200L, 100L)))
+        when(classRepository.findSuggestionCandidatesByIdIn(List.of(200L, 100L)))
                 .thenReturn(List.of(publicColdClass, classWithFriends));
 
         List<ClassSuggestionResponseDto> results = classSuggestionService.getSuggestions(1L, 10);

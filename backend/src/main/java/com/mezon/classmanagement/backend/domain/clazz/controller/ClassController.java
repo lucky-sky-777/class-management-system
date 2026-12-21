@@ -9,6 +9,8 @@ import com.mezon.classmanagement.backend.domain.clazz.dto.ClassResponseDto;
 import com.mezon.classmanagement.backend.domain.clazz.dto.classid.ClassIdResponseDto;
 import com.mezon.classmanagement.backend.domain.clazz.dto.createandupdate.CreateAndUpdateClassRequestDto;
 import com.mezon.classmanagement.backend.domain.clazz.dto.join.JoinClassRequestDto;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassBaseProjection;
+import com.mezon.classmanagement.backend.domain.clazz.projection.ClassDetailProjection;
 import com.mezon.classmanagement.backend.domain.clazz.service.ClassService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -133,13 +135,13 @@ public class ClassController {
 
 	@Public
 	@GetMapping
-	public ResponseDTO<List<ClassResponseDto>> getJoinedClasses() {
+	public ResponseDTO<List<ClassDetailProjection>> getJoinedClasses() {
 		Authentication authentication = authService.getAuthentication();
 		Long currentUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<ClassResponseDto> response = classService.getJoinedClasses(currentUserId);
+		List<ClassDetailProjection> response = classService.getJoinedClasses(currentUserId);
 
-		return ResponseDTO.<List<ClassResponseDto>>builder()
+		return ResponseDTO.<List<ClassDetailProjection>>builder()
 				.success(true)
 				.message("Get joined classes successful")
 				.data(response)
@@ -148,13 +150,13 @@ public class ClassController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping("/{classId}/data")
-	public ResponseDTO<ClassResponseDto> getClassData(
+	public ResponseDTO<ClassBaseProjection> getClassData(
 			@PathVariable Long classId
 	) {
-		ClassResponseDto response = classService.getClassData(classId);
+		ClassBaseProjection response = classService.getClassData(classId);
 		System.out.println("get class data");
 
-		return ResponseDTO.<ClassResponseDto>builder()
+		return ResponseDTO.<ClassBaseProjection>builder()
 				.success(true)
 				.message("Get class data successful")
 				.data(response)

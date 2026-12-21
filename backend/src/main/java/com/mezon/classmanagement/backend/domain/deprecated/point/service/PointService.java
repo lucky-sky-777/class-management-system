@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.point.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.util.DateTimeUtils;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -14,6 +14,9 @@ import com.mezon.classmanagement.backend.domain.deprecated.point.dto.PointRespon
 import com.mezon.classmanagement.backend.domain.deprecated.point.dto.WeekPointRankingResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.point.entity.Point;
 import com.mezon.classmanagement.backend.domain.deprecated.point.mapper.PointMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.point.projection.MonthPointRankingBaseProjection;
+import com.mezon.classmanagement.backend.domain.deprecated.point.projection.PointDetailProjection;
+import com.mezon.classmanagement.backend.domain.deprecated.point.projection.WeekPointRankingBaseProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.point.repository.PointRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -86,7 +90,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<PointResponseDto> getByClass(
+	public List<PointDetailProjection> getByClass(
 			Long classId,
 			GetPointRequestDto request
 	) {
@@ -101,7 +105,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<PointResponseDto> getByGroup(
+	public List<PointDetailProjection> getByGroup(
 			Long classId,
 			Long groupId,
 			GetPointRequestDto request
@@ -121,26 +125,31 @@ public class PointService {
 			Long classId,
 			GetPointRequestDto request
 	) {
-		List<WeekPointRankingResponseDto> responseList;
+		List<WeekPointRankingBaseProjection> rawList;
 
 		if (request == null) {
-			responseList = pointRepository.getWeekRankingAllGroupByClass(
+			rawList = pointRepository.getWeekRankingAllGroupByClass(
 					classId,
 					DateTimeUtils.getCurrentWeekStartAt(),
 					Instant.now()
 			);
 		} else {
-			responseList = pointRepository.getWeekRankingAllGroupByClass(
+			rawList = pointRepository.getWeekRankingAllGroupByClass(
 					classId,
 					request.getStartAt(),
 					request.getEndAt()
 			);
 		}
 
+		List<WeekPointRankingResponseDto> responseList = new ArrayList<>(rawList.size());
 		short rank = 1;
 
-		for (WeekPointRankingResponseDto response : responseList) {
-			response.setRank(rank++);
+		for (WeekPointRankingBaseProjection item : rawList) {
+			responseList.add(WeekPointRankingResponseDto.builder()
+					.rank(rank++)
+					.groupName(item.getGroupName())
+					.totalPoint(item.getTotalPoint())
+					.build());
 		}
 
 		return responseList;
@@ -152,10 +161,10 @@ public class PointService {
 			Long classId,
 			GetPointRequestDto request
 	) {
-		List<MonthPointRankingResponseDto> monthPointRankingList;
+		List<MonthPointRankingBaseProjection> rawList;
 
 		if (request == null) {
-			monthPointRankingList = pointRepository.getMonthRankingByClass(
+			rawList = pointRepository.getMonthRankingByClass(
 					classId,
 
 					DateTimeUtils.getWeekStartAtBefore(3),
@@ -178,7 +187,7 @@ public class PointService {
 				request.setEndAt(DateTimeUtils.getCurrentWeekEndAt());
 			}
 
-			monthPointRankingList = pointRepository.getMonthRankingByClass(
+			rawList = pointRepository.getMonthRankingByClass(
 					classId,
 
 					DateTimeUtils.getWeekStartAtBefore(request.getStartAt(), 3),
@@ -195,10 +204,19 @@ public class PointService {
 			);
 		}
 
+		List<MonthPointRankingResponseDto> monthPointRankingList = new ArrayList<>(rawList.size());
 		short rank = 1;
 
-		for (MonthPointRankingResponseDto monthPointRanking : monthPointRankingList) {
-			monthPointRanking.setRank(rank++);
+		for (MonthPointRankingBaseProjection item : rawList) {
+			monthPointRankingList.add(MonthPointRankingResponseDto.builder()
+					.rank(rank++)
+					.week1Point(item.getWeek1Point())
+					.week2Point(item.getWeek2Point())
+					.week3Point(item.getWeek3Point())
+					.week4Point(item.getWeek4Point())
+					.groupName(item.getGroupName())
+					.totalPoint(item.getTotalPoint())
+					.build());
 		}
 
 		return monthPointRankingList;
@@ -235,7 +253,7 @@ public class PointService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<PointResponseDto> getByClassId(
+	public List<PointDetailProjection> getByClassId(
 			Long classId,
 			Instant startAt,
 			Instant endAt
@@ -247,7 +265,7 @@ public class PointService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<PointResponseDto> getByClassIdAndGroupId(
+	public List<PointDetailProjection> getByClassIdAndGroupId(
 			Long classId,
 			Long groupId,
 			Instant startAt,

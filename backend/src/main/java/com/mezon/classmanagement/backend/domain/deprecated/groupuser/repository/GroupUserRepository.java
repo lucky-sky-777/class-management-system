@@ -1,9 +1,10 @@
 package com.mezon.classmanagement.backend.domain.deprecated.groupuser.repository;
 
-import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
+import com.mezon.classmanagement.backend.domain.deprecated.groupuser.projection.GroupUserDetailProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -19,56 +20,81 @@ public interface GroupUserRepository extends JpaRepository<GroupUser, Long> {
 	Optional<GroupUser> findByClazz_IdAndGroup_IdAndUser_Id(Long classId, Long groupId, Long userId);
 	Optional<GroupUser> findByClazz_IdAndGroup_IdAndDeskAndDeskPosition(Long classId, Long groupId, Short desk, Short deskPosition);
 
-	List<GroupUser> findByClazz_IdAndGroup_Id(Long classId, Long groupId);
+	@Query("""
+	SELECT
+		groupUser.id AS id,
+		clazz.id AS classId,
+		group.id AS groupId,
+		group.name AS groupName,
+		user.id AS userId,
+		user.displayName AS userDisplayName,
+		user.avatarUrl AS userAvatarUrl,
+		groupUser.role AS role,
+		groupUser.desk AS desk,
+		groupUser.deskPosition AS deskPosition,
+		groupUser.attendanceStatus AS attendanceStatus,
+		groupUser.joinedAt AS joinedAt
+	FROM GroupUser groupUser
+	JOIN groupUser.clazz clazz
+	JOIN groupUser.group group
+	JOIN groupUser.user user
+	WHERE clazz.id = :classId AND group.id = :groupId
+	""")
+	List<GroupUserDetailProjection> findByClazz_IdAndGroup_Id(
+			@Param("classId") Long classId,
+			@Param("groupId") Long groupId
+	);
+
 	List<GroupUser> findByClazz_IdOrderByGroup_IdAscDeskAscDeskPositionAsc(Long classId);
 
-	@Query(value = """
-	select new com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserResponseDto(
-		groupUser.id,
-		clazz.id,
-		group.id,
-		group.name,
-		user.id,
-		user.displayName,
-		user.avatarUrl,
-		groupUser.role,
-		groupUser.desk,
-		groupUser.deskPosition,
-		groupUser.attendanceStatus,
-		groupUser.joinedAt
-	)
-	from GroupUser groupUser
-	join groupUser.clazz clazz
-	join groupUser.group group
-	join groupUser.user user
-	where clazz.id = :classId
-	and groupUser.desk is not null
-	and groupUser.deskPosition is not null
-	order by group.id asc, groupUser.desk asc, groupUser.deskPosition asc
+	@Query("""
+	SELECT
+		groupUser.id AS id,
+		clazz.id AS classId,
+		group.id AS groupId,
+		group.name AS groupName,
+		user.id AS userId,
+		user.displayName AS userDisplayName,
+		user.avatarUrl AS userAvatarUrl,
+		groupUser.role AS role,
+		groupUser.desk AS desk,
+		groupUser.deskPosition AS deskPosition,
+		groupUser.attendanceStatus AS attendanceStatus,
+		groupUser.joinedAt AS joinedAt
+	FROM GroupUser groupUser
+	JOIN groupUser.clazz clazz
+	JOIN groupUser.group group
+	JOIN groupUser.user user
+	WHERE clazz.id = :classId
+	AND groupUser.desk IS NOT NULL
+	AND groupUser.deskPosition IS NOT NULL
+	ORDER BY group.id ASC, groupUser.desk ASC, groupUser.deskPosition ASC
 	""")
-	List<GroupUserResponseDto> getByClazz_IdOrderByGroup_IdAscDeskAscDeskPositionAsc(Long classId);
+	List<GroupUserDetailProjection> getByClazz_IdOrderByGroup_IdAscDeskAscDeskPositionAsc(@Param("classId") Long classId);
 
-	@Query(value = """
-	select new com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserResponseDto(
-		groupUser.id,
-		clazz.id,
-		group.id,
-		group.name,
-		user.id,
-		user.displayName,
-		user.avatarUrl,
-		groupUser.role,
-		groupUser.desk,
-		groupUser.deskPosition,
-		groupUser.attendanceStatus,
-		groupUser.joinedAt
-	)
-	from GroupUser groupUser
-	join groupUser.clazz clazz
-	join groupUser.group group
-	join groupUser.user user
-	where clazz.id = :classId and group.id = :groupId
-	order by group.id asc, user.displayName asc
+	@Query("""
+	SELECT
+		groupUser.id AS id,
+		clazz.id AS classId,
+		group.id AS groupId,
+		group.name AS groupName,
+		user.id AS userId,
+		user.displayName AS userDisplayName,
+		user.avatarUrl AS userAvatarUrl,
+		groupUser.role AS role,
+		groupUser.desk AS desk,
+		groupUser.deskPosition AS deskPosition,
+		groupUser.attendanceStatus AS attendanceStatus,
+		groupUser.joinedAt AS joinedAt
+	FROM GroupUser groupUser
+	JOIN groupUser.clazz clazz
+	JOIN groupUser.group group
+	JOIN groupUser.user user
+	WHERE clazz.id = :classId AND group.id = :groupId
+	ORDER BY group.id ASC, user.displayName ASC
 	""")
-	List<GroupUserResponseDto> getByClazz_IdAndGroup_IdOrderByGroup_IdAscUser_DisplayNameAsc(Long classId, Long groupId);
+	List<GroupUserDetailProjection> getByClazz_IdAndGroup_IdOrderByGroup_IdAscUser_DisplayNameAsc(
+			@Param("classId") Long classId,
+			@Param("groupId") Long groupId
+	);
 }

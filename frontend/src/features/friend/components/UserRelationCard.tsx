@@ -1,105 +1,108 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { GraduationCap, Trash2, Users } from "lucide-react";
-import { Avatar } from "@shared/components/ui/Avatar";
+import { Icons } from "@shared/components/icons";
+import { Avatar } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
 import type { FriendshipStatusType, SocialUserDto } from "../types";
 
 interface UserRelationCardProps {
-    user: SocialUserDto;
-    status: FriendshipStatusType;
-    mutualCount?: number;
-    subLabel?: string;
-    onStatusChange: (userId: number, newStatus: FriendshipStatusType) => void;
-    onOpenMutualFriends?: (userId: number, displayName: string) => void;
-    onRemoveFollower?: (userId: number) => void;
-    isRemovingFollower?: boolean;
+  user: SocialUserDto;
+  status: FriendshipStatusType;
+  mutualCount?: number;
+  subLabel?: string;
+  onStatusChange: (userId: number, newStatus: FriendshipStatusType) => void;
+  onOpenMutualFriends?: (userId: number, displayName: string) => void;
+  onRemoveFollower?: (userId: number) => void;
+  isRemovingFollower?: boolean;
 }
 
 export const UserRelationCard: React.FC<UserRelationCardProps> = ({
-    user,
-    status,
-    mutualCount = 0,
-    subLabel,
-    onStatusChange,
-    onOpenMutualFriends,
-    onRemoveFollower,
-    isRemovingFollower = false,
+  user,
+  status,
+  mutualCount = 0,
+  subLabel,
+  onStatusChange,
+  onOpenMutualFriends,
+  onRemoveFollower,
+  isRemovingFollower = false,
 }) => {
-    const navigate = useNavigate();
-    const displayName = user.display_name || user.username;
+  const navigate = useNavigate();
+  const displayName = user.display_name || user.username;
 
-    const handleOpenProfile = () => {
-        navigate(`/profile/${user.id}`);
-    };
+  const handleOpenProfile = () => {
+    navigate(`/profile/${user.id}`);
+  };
 
-    return (
-        <div className="bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[var(--r-xl)] p-4 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                <Avatar
-                    src={user.avatar_url ?? undefined}
-                    name={displayName}
-                    size="lg"
-                    onClick={handleOpenProfile}
-                    className="ring-1 ring-[var(--rule-md)]"
-                />
+  return (
+    <article className="flex flex-col justify-between gap-3.5 rounded-ui-card border border-hairline bg-surface p-4 transition-colors hover:border-hairline-strong sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <Avatar
+          src={user.avatar_url ?? undefined}
+          name={displayName}
+          size="lg"
+          onClick={handleOpenProfile}
+        />
 
-                <div className="min-w-0 flex-1">
-                    <button
-                        type="button"
-                        onClick={handleOpenProfile}
-                        className="text-left font-bold text-[15px] text-[var(--ink-1)] hover:text-[var(--primary)] transition-colors truncate block max-w-full"
-                    >
-                        {displayName}
-                    </button>
-                    <p className="text-xs text-[var(--ink-3)] truncate">@{user.username}</p>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <button
+            type="button"
+            onClick={handleOpenProfile}
+            className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-strong"
+          >
+            {displayName}
+          </button>
+          <p className="truncate text-xs text-ink-2">@{user.username}</p>
 
-                    {(user.major || user.school) && (
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--ink-2)] truncate">
-                            <GraduationCap size={12} className="shrink-0 text-[var(--ink-3)]" />
-                            <span className="truncate">
-                                {[user.major, user.school].filter(Boolean).join(" · ")}
-                            </span>
-                        </p>
-                    )}
+          {(user.major || user.school) && (
+            <p className="flex min-w-0 items-center gap-1.5 pt-0.5 text-xs text-ink-2">
+              <Icons.AcademicCap size={13} className="shrink-0 text-ink-3" />
+              <span className="truncate">
+                {[user.major, user.school].filter(Boolean).join(" · ")}
+              </span>
+            </p>
+          )}
 
-                    <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                        {mutualCount > 0 && onOpenMutualFriends && (
-                            <button
-                                type="button"
-                                onClick={() => onOpenMutualFriends(user.id, displayName)}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-2)] hover:text-[var(--primary)] transition-colors"
-                            >
-                                <Users size={12} />
-                                <span>{mutualCount} bạn chung</span>
-                            </button>
-                        )}
-                        {subLabel && (
-                            <span className="text-[11px] text-[var(--ink-3)]">{subLabel}</span>
-                        )}
-                    </div>
-                </div>
+          {(mutualCount > 0 || subLabel) && (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {mutualCount > 0 && onOpenMutualFriends && (
+                <button
+                  type="button"
+                  onClick={() => onOpenMutualFriends(user.id, displayName)}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs text-ink-2 transition-colors hover:text-accent-strong"
+                >
+                  <Icons.Users size={13} className="text-ink-3" />
+                  <span className="tabular-nums">{mutualCount} bạn chung</span>
+                </button>
+              )}
+              {subLabel && (
+                <span className="text-xs text-ink-2">{subLabel}</span>
+              )}
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-                <FriendshipButton
-                    targetUserId={user.id}
-                    status={status}
-                    onStatusChange={(nextStatus) => onStatusChange(user.id, nextStatus)}
-                    size="sm"
-                />
-                {onRemoveFollower && (
-                    <button
-                        type="button"
-                        onClick={() => onRemoveFollower(user.id)}
-                        disabled={isRemovingFollower}
-                        title="Gỡ người theo dõi này"
-                        className="p-2 text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] rounded-[var(--r-md)] transition-colors disabled:opacity-50"
-                    >
-                        <Trash2 size={15} />
-                    </button>
-                )}
-            </div>
+          )}
         </div>
-    );
+      </div>
+
+      <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-hairline pt-2.5 sm:border-t-0 sm:pt-0">
+        <FriendshipButton
+          targetUserId={user.id}
+          targetName={displayName}
+          status={status}
+          onStatusChange={(nextStatus) => onStatusChange(user.id, nextStatus)}
+          size="sm"
+        />
+        {onRemoveFollower && (
+          <button
+            type="button"
+            onClick={() => onRemoveFollower(user.id)}
+            disabled={isRemovingFollower}
+            aria-label={`Gỡ người theo dõi ${displayName}`}
+            title="Gỡ người theo dõi này"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text disabled:opacity-40"
+          >
+            <Icons.Trash size={15} />
+          </button>
+        )}
+      </div>
+    </article>
+  );
 };

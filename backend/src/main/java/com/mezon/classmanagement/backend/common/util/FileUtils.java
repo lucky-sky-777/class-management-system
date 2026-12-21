@@ -1,10 +1,9 @@
 package com.mezon.classmanagement.backend.common.util;
 
-import com.mezon.classmanagement.backend.common.constant.FileTypeUtils;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
-import com.mezon.classmanagement.backend.domain_document.component.parser.impl.TikaV4XDocumentParser;
-import com.mezon.classmanagement.backend.domain_document.component.s3.service.S3Service;
+import com.mezon.classmanagement.backend.infrastructure.parser.impl.TikaV4XDocumentParser;
+import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import dev.langchain4j.data.document.Document;
 //import dev.langchain4j.data.document.loader.FileSystemDocumentLoader;
 //import dev.langchain4j.data.document.parser.apache.tika.ApacheTikaDocumentParser;

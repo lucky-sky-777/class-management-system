@@ -1,12 +1,13 @@
 package com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.request.UpdateActivityRegistrationRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.response.ActivityRegistrationIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.response.ActivityRegistrationResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.entity.ActivityRegistration;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.mapper.ActivityRegistrationMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.projection.ActivityRegistrationDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.repository.ActivityRegistrationRepository;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.entity.Activity;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -191,7 +192,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<ActivityRegistrationResponseDto> getByClassAndActivity(Long classId, Long activityId) {
+	public List<ActivityRegistrationDetailProjection> getByClassAndActivity(Long classId, Long activityId) {
 		return getByClassIdAndActivityId(classId, activityId);
 	}
 
@@ -242,7 +243,7 @@ public class ActivityRegistrationService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<ActivityRegistrationResponseDto> getByClassIdAndActivityId(
+	public List<ActivityRegistrationDetailProjection> getByClassIdAndActivityId(
 			Long classId,
 			Long activityId
 	) {

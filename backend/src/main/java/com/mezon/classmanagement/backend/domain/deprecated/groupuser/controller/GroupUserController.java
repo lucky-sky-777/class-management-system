@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.request
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.request.UpdateGroupUserRoleRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserIdResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.dto.response.GroupUserResponseDto;
+import com.mezon.classmanagement.backend.domain.deprecated.groupuser.projection.GroupUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.service.GroupUserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -80,13 +81,13 @@ public class GroupUserController {
 
 	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	@GetMapping
-	public ResponseDTO<List<GroupUserResponseDto>> getGroupUsers(
+	public ResponseDTO<List<GroupUserDetailProjection>> getGroupUsers(
 			@PathVariable Long classId,
 			@PathVariable Long groupId
 	) {
-		List<GroupUserResponseDto> response = groupUserService.getByClassAndGroup(classId, groupId);
+		List<GroupUserDetailProjection> response = groupUserService.getByClassAndGroup(classId, groupId);
 
-		return ResponseDTO.<List<GroupUserResponseDto>>builder()
+		return ResponseDTO.<List<GroupUserDetailProjection>>builder()
 				.success(true)
 				.message("Get group users successful")
 				.data(response)

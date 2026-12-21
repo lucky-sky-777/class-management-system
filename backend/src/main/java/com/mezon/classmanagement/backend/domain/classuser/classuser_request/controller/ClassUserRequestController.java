@@ -5,7 +5,7 @@ import com.mezon.classmanagement.backend.common.security.annotation.Public;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.ClassUserRequestIdResponseDto;
-import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.response.ClassUserRequestResponseDto;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.projection.ClassUserRequestDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.service.ClassUserRequestService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class ClassUserRequestController {
 
 	ClassUserRequestService classUserRequestService;
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PatchMapping("/classes/{classId}/requests/{requestId}/approve")
 	public ResponseDTO<ClassUserRequestIdResponseDto> approve(
 			@PathVariable Long classId,
@@ -49,7 +49,7 @@ public class ClassUserRequestController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PatchMapping("/classes/{classId}/requests/{requestId}/reject")
 	public ResponseDTO<ClassUserRequestIdResponseDto> reject(
 			@PathVariable Long classId,
@@ -85,14 +85,14 @@ public class ClassUserRequestController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@GetMapping("/{classId}")
-	public ResponseDTO<List<ClassUserRequestResponseDto>> getListByClass(
+	public ResponseDTO<List<ClassUserRequestDetailProjection>> getListByClass(
 			@PathVariable Long classId
 	) {
-		List<ClassUserRequestResponseDto> response = classUserRequestService.getListByClass(classId);
+		List<ClassUserRequestDetailProjection> response = classUserRequestService.getListByClass(classId);
 
-		return ResponseDTO.<List<ClassUserRequestResponseDto>>builder()
+		return ResponseDTO.<List<ClassUserRequestDetailProjection>>builder()
 				.success(true)
 				.message("Get join class request list by class successful")
 				.data(response)
@@ -101,13 +101,13 @@ public class ClassUserRequestController {
 
 	@Public
 	@GetMapping
-	public ResponseDTO<List<ClassUserRequestResponseDto>> getListByCreator() {
+	public ResponseDTO<List<ClassUserRequestDetailProjection>> getListByCreator() {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<ClassUserRequestResponseDto> response = classUserRequestService.getListByCreator(userId);
+		List<ClassUserRequestDetailProjection> response = classUserRequestService.getListByCreator(userId);
 
-		return ResponseDTO.<List<ClassUserRequestResponseDto>>builder()
+		return ResponseDTO.<List<ClassUserRequestDetailProjection>>builder()
 				.success(true)
 				.message("Get join class request list by creator successful")
 				.data(response)

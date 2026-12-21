@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
@@ -10,6 +10,7 @@ import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.dto.
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.dto.FundPaymentResponseDto;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.entity.FundPayment;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.mapper.FundPaymentMapper;
+import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.projection.FundPaymentDetailProjection;
 import com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.repository.FundPaymentRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -145,7 +146,7 @@ public class FundPaymentService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
-	public List<FundPaymentResponseDto> getByClassAndFund(Long classId, Long fundId) {
+	public List<FundPaymentDetailProjection> getByClassAndFund(Long classId, Long fundId) {
 		return getByClassIdAndFundId(classId, fundId);
 	}
 
@@ -201,7 +202,7 @@ public class FundPaymentService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<FundPaymentResponseDto> getByClassIdAndFundId(Long classId, Long fundId) {
+	public List<FundPaymentDetailProjection> getByClassIdAndFundId(Long classId, Long fundId) {
 		return fundPaymentRepository.getByClazz_IdAndFund_Id(classId, fundId);
 	}
 

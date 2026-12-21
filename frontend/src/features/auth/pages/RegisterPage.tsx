@@ -1,100 +1,73 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Icons } from "@shared/components/icons";
+import { useUIStore } from "@app/store";
+import { Card } from "@shared/components/ui";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
-import { useUniversities } from "@features/university/hook/useUniversities";
-import { InterestSelector } from "@features/interest/components/InterestSelector";
+import { RegisterStepIndicator } from "../components/RegisterStepIndicator";
+import { RegisterStepAccount } from "../components/RegisterStepAccount";
+import { RegisterStepPersonal } from "../components/RegisterStepPersonal";
+import { RegisterStepAcademic } from "../components/RegisterStepAcademic";
 import {
-  User,
-  Lock,
-  Eye,
-  EyeOff,
-  ArrowLeft,
-  GraduationCap,
-  Phone,
-  Calendar,
-  Cake,
-  School,
-  ChevronDown,
-} from "lucide-react";
+  normalizePhoneNumber,
+  validateRegisterStep1,
+  validateRegisterStep2,
+  type RegisterFormData,
+} from "../utils/registerValidation";
 
-const VN_PHONE_REGEX = /^0[35789]\d{8}$/;
-
-const normalizePhoneNumber = (raw: string): string => {
-  const cleaned = raw.replace(/[\s.-]/g, "");
-  if (cleaned.startsWith("+84")) {
-    return ("0" + cleaned.slice(3)).replace(/\D/g, "").slice(0, 10);
-  }
-  return cleaned.replace(/\D/g, "").slice(0, 10);
+const STEP_HEADERS: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
+  1: {
+    title: "Tạo tài khoản mới",
+    subtitle: "Tham gia hệ thống Quản lý Lớp học Class Management.",
+  },
+  2: {
+    title: "Thông tin cơ bản",
+    subtitle: "Giúp Class Management cá nhân hóa trải nghiệm của bạn.",
+  },
+  3: {
+    title: "Hồ sơ học tập",
+    subtitle: "Dùng để gợi ý tài liệu và nhóm học phù hợp.",
+  },
 };
+
+function getLocalDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 export const RegisterPage: React.FC = () => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<RegisterFormData>({
     displayName: "",
     username: "",
     password: "",
     confirmPassword: "",
     phoneNumber: "",
     dateOfBirth: "",
-    gender: "" as "Nam" | "Nữ" | "Khác" | "",
+    gender: "",
     school: "",
     major: "",
-    interests: [] as string[],
+    interests: [],
   });
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [showSchoolDropdown, setShowSchoolDropdown] = useState(false);
-  const schoolDropdownRef = useRef<HTMLDivElement>(null);
-  const dateInputRef = useRef<HTMLInputElement>(null);
-  const maxBirthDate = new Date().toISOString().split("T")[0];
+  const maxBirthDate = useMemo(() => getLocalDateString(), []);
 
   const { signup, isLoading, error, clearError } = useAuthInternal();
+  const theme = useUIStore((state) => state.theme);
+  const toggleTheme = useUIStore((state) => state.toggleTheme);
   const navigate = useNavigate();
-
-  const {
-    universities,
-    isLoading: isLoadingUniversities,
-    error: universityError,
-  } = useUniversities(formData.school, step === 3 && showSchoolDropdown);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        schoolDropdownRef.current &&
-        !schoolDropdownRef.current.contains(event.target as Node)
-      ) {
-        setShowSchoolDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const handleNextFromStep1 = (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
     clearError();
 
-    if (!formData.displayName.trim()) {
-      setLocalError("Vui lòng nhập Họ và tên");
-      return;
-    }
-    if (!formData.username.trim()) {
-      setLocalError("Vui lòng nhập Tên đăng nhập");
-      return;
-    }
-    if (!formData.password) {
-      setLocalError("Vui lòng nhập Mật khẩu");
-      return;
-    }
-    if (formData.password.length < 6) {
-      setLocalError("Mật khẩu phải có ít nhất 6 ký tự");
-      return;
-    }
-    if (formData.password !== formData.confirmPassword) {
-      setLocalError("Mật khẩu xác nhận không khớp");
+    const validationError = validateRegisterStep1(formData);
+    if (validationError) {
+      setLocalError(validationError);
       return;
     }
 
@@ -106,23 +79,9 @@ export const RegisterPage: React.FC = () => {
     setLocalError(null);
     clearError();
 
-    const normalizedPhone = normalizePhoneNumber(formData.phoneNumber);
-    if (!normalizedPhone) {
-      setLocalError("Vui lòng nhập Số điện thoại");
-      return;
-    }
-    if (!VN_PHONE_REGEX.test(normalizedPhone)) {
-      setLocalError(
-        "Số điện thoại không hợp lệ (gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09)",
-      );
-      return;
-    }
-    if (!formData.dateOfBirth.trim()) {
-      setLocalError("Vui lòng nhập Ngày sinh");
-      return;
-    }
-    if (!formData.gender) {
-      setLocalError("Vui lòng chọn Giới tính");
+    const validationError = validateRegisterStep2(formData);
+    if (validationError) {
+      setLocalError(validationError);
       return;
     }
 
@@ -149,579 +108,141 @@ export const RegisterPage: React.FC = () => {
     if (result.success) {
       navigate("/");
     } else {
-      setLocalError(
-        result.error || "Đăng ký không thành công, vui lòng thử lại",
-      );
+      setLocalError(result.error || "Đăng ký không thành công, vui lòng thử lại.");
     }
   };
 
+  const { title, subtitle } = STEP_HEADERS[step];
+  const displayError = error || localError;
+  const isDark = theme === "dark";
+
   return (
-    <div className="min-h-screen bg-[#f3f4f6] dark:bg-paper-dark flex flex-col items-center justify-center p-4 sm:p-6">
-      {/* Top Stepper Bar */}
-      <div className="w-full max-w-[460px] mb-6 sm:mb-8">
-        <div className="flex items-center justify-between relative px-6 sm:px-8">
-          {/* Connecting Line 1 -> 2 */}
-          <div
-            className={`absolute top-4 left-[20%] right-[50%] h-[2px] -translate-y-1/2 transition-colors duration-300 ${
-              step >= 2 ? "bg-[#00a8e8]" : "bg-gray-300 dark:bg-slate-600"
-            }`}
-          />
-          {/* Connecting Line 2 -> 3 */}
-          <div
-            className={`absolute top-4 left-[50%] right-[20%] h-[2px] -translate-y-1/2 transition-colors duration-300 ${
-              step >= 3 ? "bg-[#00a8e8]" : "bg-gray-300 dark:bg-slate-600"
-            }`}
-          />
-
-          {/* Step 1 Indicator */}
-          <div className="flex flex-col items-center relative z-10">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 bg-white dark:bg-slate-800 ${
-                step >= 1
-                  ? "border-2 border-[#00a8e8] text-[#00a8e8]"
-                  : "border-2 border-gray-300 dark:border-slate-600 text-gray-400"
-              }`}
-            >
-              1
-            </div>
-            <span
-              className={`text-xs mt-1.5 font-medium ${
-                step >= 1 ? "text-[#00a8e8]" : "text-gray-400"
-              }`}
-            >
-              Bước 1
-            </span>
-          </div>
-
-          {/* Step 2 Indicator */}
-          <div className="flex flex-col items-center relative z-10">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 bg-white dark:bg-slate-800 ${
-                step >= 2
-                  ? "border-2 border-[#00a8e8] text-[#00a8e8]"
-                  : "border-2 border-gray-300 dark:border-slate-600 text-gray-400"
-              }`}
-            >
-              2
-            </div>
-            <span
-              className={`text-xs mt-1.5 font-medium ${
-                step >= 2 ? "text-[#00a8e8]" : "text-gray-400"
-              }`}
-            >
-              Bước 2
-            </span>
-          </div>
-
-          {/* Step 3 Indicator */}
-          <div className="flex flex-col items-center relative z-10">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 bg-white dark:bg-slate-800 ${
-                step >= 3
-                  ? "border-2 border-[#00a8e8] text-[#00a8e8]"
-                  : "border-2 border-gray-300 dark:border-slate-600 text-gray-400"
-              }`}
-            >
-              3
-            </div>
-            <span
-              className={`text-xs mt-1.5 font-medium ${
-                step >= 3 ? "text-[#00a8e8]" : "text-gray-400"
-              }`}
-            >
-              Bước 3
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Form Card */}
-      <div className="card w-full max-w-[460px] bg-white dark:bg-surface-dark-1 shadow-sm border border-gray-200 dark:border-rule-dark rounded-2xl animate-fade-up relative overflow-hidden">
-        {/* Card Header */}
-        <div className="card-header flex-col items-center pt-8 pb-4 px-8 border-none relative">
-          {/* Back Button for Step 2 and Step 3 */}
-          {step > 1 && (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => {
-                setLocalError(null);
-                clearError();
-                setStep((prev) => (prev - 1) as 1 | 2);
-              }}
-              className="absolute left-6 top-7 text-ink-3 hover:text-ink-1 transition-colors p-1 rounded-lg hover:bg-surface-2 dark:hover:bg-surface-dark-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Quay lại"
-            >
-              <ArrowLeft size={22} />
-            </button>
-          )}
-
-          {/* Graduation Cap Logo */}
-          <div className="w-12 h-12 rounded-xl border-2 border-[#00a8e8] flex items-center justify-center text-[#00a8e8] mb-3.5">
-            <GraduationCap size={28} />
-          </div>
-
-          {/* Titles based on current step */}
-          {step === 1 && (
-            <>
-              <h1 className="text-2xl font-bold text-ink-1 tracking-tight">
-                Tạo tài khoản
-              </h1>
-              <p className="text-xs text-ink-3 mt-1.5 text-center">
-                Bắt đầu hành trình cùng StudySpace
-              </p>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <h1 className="text-2xl font-bold text-ink-1 tracking-tight">
-                Thông tin cơ bản
-              </h1>
-              <p className="text-xs text-ink-3 mt-1.5 text-center">
-                Giúp StudySpace hiểu hơn về bạn
-              </p>
-            </>
-          )}
-
-          {step === 3 && (
-            <>
-              <h1 className="text-2xl font-bold text-ink-1 tracking-tight">
-                Hồ sơ cá nhân hóa
-              </h1>
-              <p className="text-xs text-ink-3 mt-1.5 text-center">
-                Dùng để gợi ý tài liệu và các nhóm học phù hợp
-              </p>
-            </>
-          )}
+    <div
+      data-density="product"
+      className="lg-root flex min-h-dvh flex-col bg-canvas-subtle text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+    >
+      {/* Left Brand Panel (Desktop) */}
+      <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
+        <div className="flex items-center gap-2.5">
+          <Icons.AcademicCap size={22} className="text-accent-strong" />
+          <span translate="no" className="text-ui-title-2 text-ink">
+            Class Management
+          </span>
         </div>
 
-        {/* Error Banner */}
-        {(error || localError) && (
-          <div className="px-8 pb-2">
-            <div className="p-3 bg-ink-red-fill border border-ink-red-border rounded-lg text-ink-red-text text-xs font-medium animate-pulse-dot">
-              {error || localError}
-            </div>
+        <div className="my-auto max-w-md space-y-4 py-12">
+          <h2 className="text-ui-large-title leading-tight text-ink">
+            Khởi tạo tài khoản học tập.{" "}
+            <span className="text-ink-2">
+              Tham gia lớp học và quản lý tài liệu chỉ trong vài bước.
+            </span>
+          </h2>
+          <p className="text-ui-body leading-relaxed text-ink-2">
+            Sau khi đăng ký, bạn có thể tạo lớp học mới, nhập mã tham gia hoặc khám phá ngay kho học liệu mở cùng trợ lý AI.
+          </p>
+        </div>
+
+        <div className="text-ui-subhead text-ink-3">
+          Hệ thống Quản lý Lớp học Class Management · J97CLUB
+        </div>
+      </aside>
+
+      {/* Right SignUp Column */}
+      <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
+        <div className="absolute top-4 right-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"
+            }
+            className="lg-press lg-hit inline-flex size-8 cursor-pointer items-center justify-center rounded-pill text-ink-2 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
+          >
+            {isDark ? <Icons.Sun size={18} /> : <Icons.Moon size={18} />}
+          </button>
+        </div>
+
+        <div className="w-full max-w-[440px]">
+          <div className="mb-4 flex items-center justify-center gap-2 lg:hidden">
+            <Icons.AcademicCap size={22} className="text-accent-strong" />
+            <span translate="no" className="text-ui-title-2 text-ink">
+              Class Management
+            </span>
           </div>
-        )}
 
-        {/* ── STEP 1: ACCOUNT CREATION ── */}
-        {step === 1 && (
-          <form
-            onSubmit={handleNextFromStep1}
-            className="card-body space-y-4 px-8 pb-8 pt-2"
-          >
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">HỌ VÀ TÊN</label>
-              <div className="input-field">
-                <User size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type="text"
-                  placeholder="Ví dụ: Nguyễn Văn A"
-                  value={formData.displayName}
-                  onChange={(e) =>
-                    setFormData({ ...formData, displayName: e.target.value })
-                  }
-                  required
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
-              </div>
-            </div>
+          <RegisterStepIndicator step={step} />
 
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">TÊN ĐĂNG NHẬP</label>
-              <div className="input-field">
-                <User size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type="text"
-                  placeholder="Ví dụ: nva_2026"
-                  value={formData.username}
-                  onChange={(e) =>
-                    setFormData({ ...formData, username: e.target.value })
-                  }
-                  required
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
-              </div>
-            </div>
-
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">MẬT KHẨU</label>
-              <div className="input-field">
-                <Lock size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Mật khẩu"
-                  value={formData.password}
-                  onChange={(e) =>
-                    setFormData({ ...formData, password: e.target.value })
-                  }
-                  required
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
+          <Card as="div" className="relative overflow-visible rounded-ui-window p-6 sm:p-8">
+            <header className="mb-5 text-center lg:text-left">
+              {step > 1 && (
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="text-ink-3 hover:text-ink-1 focus:outline-none ml-2 flex items-center justify-center shrink-0"
-                  tabIndex={-1}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">XÁC NHẬN MẬT KHẨU</label>
-              <div className="input-field">
-                <Lock size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Nhập lại mật khẩu"
-                  value={formData.confirmPassword}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      confirmPassword: e.target.value,
-                    })
-                  }
-                  required
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="text-ink-3 hover:text-ink-1 focus:outline-none ml-2 flex items-center justify-center shrink-0"
-                  tabIndex={-1}
-                  aria-label={
-                    showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
-                  }
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff size={16} />
-                  ) : (
-                    <Eye size={16} />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary w-full py-3 font-semibold rounded-lg text-sm uppercase tracking-wide mt-2"
-            >
-              TIẾP TỤC
-            </button>
-
-            <div className="text-center pt-4 border-t border-rule">
-              <p className="text-xs text-ink-2">
-                Đã có tài khoản?{" "}
-                <Link
-                  to="/login"
-                  className="text-primary font-semibold hover:underline"
-                >
-                  Đăng nhập
-                </Link>
-              </p>
-            </div>
-          </form>
-        )}
-
-        {/* ── STEP 2: BASIC INFO ── */}
-        {step === 2 && (
-          <form
-            onSubmit={handleNextFromStep2}
-            className="card-body space-y-4 px-8 pb-8 pt-2"
-          >
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">SỐ ĐIỆN THOẠI</label>
-              <div className="input-field">
-                <Phone size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="Ví dụ: 0912345678"
-                  value={formData.phoneNumber}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      phoneNumber: normalizePhoneNumber(e.target.value),
-                    })
-                  }
-                  required
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
-              </div>
-            </div>
-
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">NGÀY SINH</label>
-              <div className="input-field">
-                <Cake size={16} className="text-ink-3 shrink-0" />
-                <input
-                  ref={dateInputRef}
-                  type="date"
-                  max={maxBirthDate}
-                  value={formData.dateOfBirth}
-                  onChange={(e) =>
-                    setFormData({ ...formData, dateOfBirth: e.target.value })
-                  }
-                  required
-                  className="focus:outline-none w-full bg-transparent text-ink-1 [&::-webkit-calendar-picker-indicator]:hidden"
-                />
-                <button
-                  type="button"
+                  disabled={isLoading}
                   onClick={() => {
-                    const input = dateInputRef.current;
-                    if (!input) return;
-                    if (typeof input.showPicker === "function") {
-                      input.showPicker();
-                    } else {
-                      input.focus();
-                    }
+                    setLocalError(null);
+                    clearError();
+                    setStep((prev) => (prev - 1) as 1 | 2);
                   }}
-                  className="text-ink-3 hover:text-ink-1 focus:outline-none flex items-center justify-center shrink-0 cursor-pointer"
-                  tabIndex={-1}
-                  aria-label="Chọn ngày sinh"
+                  className="mb-3 -ml-1.5 inline-flex w-fit cursor-pointer items-center gap-1 rounded-ui-control px-1.5 py-1 text-ui-caption font-medium text-ink-2 hover:bg-ink/[0.05] hover:text-ink disabled:opacity-40"
+                  aria-label="Quay lại bước trước"
                 >
-                  <Calendar size={16} />
+                  <Icons.ArrowLeft size={14} />
+                  <span>Bước trước</span>
                 </button>
-              </div>
-            </div>
-
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">GIỚI TÍNH</label>
-              <div className="grid grid-cols-3 gap-2.5">
-                {/* Nam */}
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, gender: "Nam" })}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
-                    formData.gender === "Nam"
-                      ? "border-blue-500 bg-blue-50/70 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                      : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
-                  }`}
-                >
-                  <svg
-                    className="w-3.5 h-3.5 text-blue-500"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M16 3h5v5" />
-                    <path d="m21 3-6.75 6.75" />
-                    <circle cx="10" cy="14" r="6" />
-                  </svg>
-                  <span>Nam</span>
-                </button>
-
-                {/* Nữ */}
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, gender: "Nữ" })}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
-                    formData.gender === "Nữ"
-                      ? "border-pink-500 bg-pink-50/70 text-pink-700 dark:bg-pink-950/40 dark:text-pink-300"
-                      : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
-                  }`}
-                >
-                  <svg
-                    className="w-3.5 h-3.5 text-pink-500"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="9" r="6" />
-                    <path d="M12 15v7" />
-                    <path d="M9 19h6" />
-                  </svg>
-                  <span>Nữ</span>
-                </button>
-
-                {/* Khác */}
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, gender: "Khác" })}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
-                    formData.gender === "Khác"
-                      ? "border-gray-500 bg-gray-100 text-ink-1 dark:bg-surface-dark-3 dark:text-ink-d1"
-                      : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
-                  }`}
-                >
-                  <svg
-                    className="w-3.5 h-3.5 text-gray-500"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="7" />
-                  </svg>
-                  <span>Khác</span>
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary w-full py-3 font-semibold rounded-lg text-sm uppercase tracking-wide mt-2"
-            >
-              TIẾP TỤC
-            </button>
-
-            <div className="text-center pt-4 border-t border-rule">
-              <p className="text-xs text-ink-2">
-                Đã có tài khoản?{" "}
-                <Link
-                  to="/login"
-                  className="text-primary font-semibold hover:underline"
-                >
-                  Đăng nhập
-                </Link>
-              </p>
-            </div>
-          </form>
-        )}
-
-        {/* ── STEP 3: PERSONALIZED PROFILE ── */}
-        {step === 3 && (
-          <form
-            onSubmit={handleCompleteStep3}
-            className="card-body space-y-4 px-8 pb-8 pt-2"
-          >
-            <div
-              className="input-wrap flex flex-col gap-1.5 relative"
-              ref={schoolDropdownRef}
-            >
-              <label className="input-label">TRƯỜNG HỌC</label>
-              <div className="input-field">
-                <School size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type="text"
-                  placeholder={
-                    isLoadingUniversities
-                      ? "Đang tải danh sách trường..."
-                      : "Chọn hoặc nhập tên trường"
-                  }
-                  value={formData.school}
-                  onFocus={() => setShowSchoolDropdown(true)}
-                  onChange={(e) => {
-                    setFormData({ ...formData, school: e.target.value });
-                    setShowSchoolDropdown(true);
-                  }}
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowSchoolDropdown((prev) => !prev)}
-                  className="text-ink-3 hover:text-ink-1 focus:outline-none flex items-center justify-center shrink-0"
-                  tabIndex={-1}
-                  aria-label="Mở danh sách trường"
-                >
-                  <ChevronDown size={16} />
-                </button>
-              </div>
-              {showSchoolDropdown && (
-                <div className="absolute left-0 right-0 top-full mt-1 z-20 max-h-48 overflow-y-auto rounded-lg border border-rule bg-white dark:bg-surface-dark-2 shadow-lg">
-                  {formData.school.trim().length < 3 ? (
-                    <div className="px-3 py-2 text-xs text-ink-3">
-                      Nhập ít nhất 3 ký tự để tìm trường.
-                    </div>
-                  ) : isLoadingUniversities ? (
-                    <div className="px-3 py-2 text-xs text-ink-3">
-                      Đang tải danh sách trường...
-                    </div>
-                  ) : universityError ? (
-                    <div className="px-3 py-2 text-xs text-ink-3">
-                      {universityError}. Bạn vẫn có thể nhập tên trường.
-                    </div>
-                  ) : universities.length > 0 ? (
-                    universities.map((schoolName) => (
-                      <button
-                        key={schoolName}
-                        type="button"
-                        onClick={() => {
-                          setFormData({ ...formData, school: schoolName });
-                          setShowSchoolDropdown(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs hover:bg-surface-2 dark:hover:bg-surface-dark-3 transition-colors ${
-                          formData.school === schoolName
-                            ? "bg-blue-50 text-blue-700 font-medium dark:bg-blue-950/40 dark:text-blue-300"
-                            : "text-ink-1"
-                        }`}
-                      >
-                        {schoolName}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="px-3 py-2 text-xs text-ink-3">
-                      Không tìm thấy trường phù hợp, bạn có thể giữ tên đã nhập.
-                    </div>
-                  )}
-                </div>
               )}
-            </div>
 
-            <div className="input-wrap flex flex-col gap-1.5">
-              <label className="input-label">NGÀNH HỌC</label>
-              <div className="input-field">
-                <User size={16} className="text-ink-3 shrink-0" />
-                <input
-                  type="text"
-                  placeholder="Ví dụ: Công nghệ thông tin"
-                  value={formData.major}
-                  onChange={(e) =>
-                    setFormData({ ...formData, major: e.target.value })
-                  }
-                  className="focus:outline-none w-full bg-transparent text-ink-1"
-                />
+              <h1 className="text-ui-title-1 text-ink">{title}</h1>
+              <p className="mt-1 text-ui-callout text-ink-2">{subtitle}</p>
+            </header>
+
+            {displayError && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="mb-4 flex items-start gap-2.5 rounded-ui-control bg-danger/[0.12] p-3 text-ui-callout text-danger-text"
+              >
+                <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1 leading-snug">
+                  <span className="block font-medium">
+                    Đăng ký không thành công
+                  </span>
+                  <span className="mt-0.5 block">{displayError}</span>
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Lĩnh vực quan tâm */}
-            <InterestSelector
-              selected={formData.interests}
-              onChange={(interests) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  interests,
-                }))
-              }
-            />
+            {step === 1 && (
+              <RegisterStepAccount
+                formData={formData}
+                onChange={setFormData}
+                onSubmit={handleNextFromStep1}
+              />
+            )}
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`btn btn-primary w-full py-3 font-semibold rounded-lg text-sm uppercase tracking-wide mt-2 ${
-                isLoading ? "opacity-70 cursor-not-allowed" : ""
-              }`}
-            >
-              {isLoading ? "ĐANG ĐĂNG KÝ..." : "HOÀN THÀNH ĐĂNG KÝ"}
-            </button>
+            {step === 2 && (
+              <RegisterStepPersonal
+                formData={formData}
+                maxBirthDate={maxBirthDate}
+                onChange={setFormData}
+                onSubmit={handleNextFromStep2}
+              />
+            )}
 
-            <div className="text-center pt-4 border-t border-rule">
-              <p className="text-xs text-ink-2">
-                Đã có tài khoản?{" "}
-                <Link
-                  to="/login"
-                  className="text-primary font-semibold hover:underline"
-                >
-                  Đăng nhập
-                </Link>
-              </p>
-            </div>
-          </form>
-        )}
-      </div>
+            {step === 3 && (
+              <RegisterStepAcademic
+                formData={formData}
+                isLoading={isLoading}
+                onChange={setFormData}
+                onSubmit={handleCompleteStep3}
+              />
+            )}
+          </Card>
+
+          <footer className="mt-6 text-center text-ui-subhead text-ink-3 lg:hidden">
+            Hệ thống Quản lý Lớp học Class Management
+          </footer>
+        </div>
+      </main>
     </div>
   );
 };

@@ -1,47 +1,46 @@
-import { Clock, X, CheckCircle2, XCircle, Info } from "lucide-react";
+import { Icons } from "@shared/components/icons";
 import { ToastType } from "@shared/domain/enums";
-import { useToastStore } from "@app/store/useToastStore"
+import { useToastStore } from "@app/store/useToastStore";
 
 export const GlobalToast = () => {
   const { isOpen, message, type, hideToast } = useToastStore();
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed bottom-6 md:bottom-10 left-4 right-4 md:left-1/2 md:-translate-x-1/2 md:right-auto md:w-max z-[9999] flex items-center gap-3 px-5 py-4 
-      bg-[var(--bg-surface)] backdrop-blur-2xl 
-      rounded-[var(--r-xl)] shadow-[var(--shadow-lg)] 
-      border border-[var(--rule)] 
-      animate-in slide-in-from-bottom-6 fade-in zoom-in-95 duration-300 pointer-events-auto">
-      
-      {/* Icon Container: Dùng màu fill theo biến global */}
-      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border ${
-        type === ToastType.SUCCESS ? "bg-[var(--green-fill)] border-[var(--green-border)] text-[var(--green-text)]" :
-        type === ToastType.ERROR ? "bg-[var(--red-fill)] border-[var(--red-border)] text-[var(--red-text)]" :
-        type === ToastType.WARNING ? "bg-[var(--amber-fill)] border-[var(--amber-border)] text-[var(--amber-text)]" :
-        "bg-[var(--sky-fill)] border-[var(--sky-border)] text-[var(--sky-text)]"
-      }`}>
-        {type === ToastType.SUCCESS && <CheckCircle2 size={18} />}
-        {type === ToastType.ERROR && <XCircle size={18} />}
-        {type === ToastType.WARNING && <Clock size={18} className="animate-pulse" />}
-        {type === ToastType.INFO && <Info size={18} />}
-      </div>
-      
-      {/* Text nội dung: Dùng màu ink-1 chuẩn */}
-      <span className="text-sm font-bold text-[var(--ink-1)] flex-1 leading-snug">
-        {message}
-      </span>
+  const icon =
+    type === ToastType.SUCCESS ? (
+      <Icons.Success size={18} className="shrink-0 text-success-text" />
+    ) : type === ToastType.ERROR ? (
+      <Icons.Error size={18} className="shrink-0 text-danger-text" />
+    ) : type === ToastType.WARNING ? (
+      <Icons.Warning size={18} className="shrink-0 text-warning-text" />
+    ) : (
+      <Icons.Info size={18} className="shrink-0 text-accent-strong" />
+    );
 
-      {/* Nút đóng: Dùng màu ink-3 */}
-      <button 
-        onClick={(e) => {
-          e.stopPropagation();
-          hideToast();
-        }}
-        className="shrink-0 text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors rounded-full p-1.5"
-      >
-        <X size={18} />
-      </button>
+  return (
+    <div
+      role="status"
+      aria-live={type === ToastType.ERROR ? "assertive" : "polite"}
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-toast flex justify-center px-4 md:bottom-6"
+    >
+      <div className="pointer-events-auto flex max-w-[28rem] items-center gap-3 rounded-ui-card border border-hairline-strong bg-surface py-2.5 pr-2 pl-4 text-ink shadow-elev-2">
+        {icon}
+        <span className="min-w-0 flex-1 break-words text-ui-callout font-medium leading-snug text-ink">
+          {message}
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            hideToast();
+          }}
+          aria-label="Đóng thông báo"
+          className="lg-press lg-hit inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-pill text-ink-2 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
+        >
+          <Icons.X size={16} />
+        </button>
+      </div>
     </div>
   );
 };

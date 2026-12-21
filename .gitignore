@@ -8,3 +8,6 @@ GEMINI.md
 .metals/
 *.log
 hs_err_pid*
+
+skills-lock.json
+.agents/

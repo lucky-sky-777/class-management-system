@@ -1,9 +1,9 @@
 package com.mezon.classmanagement.backend.friend;
 
-import com.mezon.classmanagement.backend.domain_document.main.friend.following.repository.FollowingRepository;
-import com.mezon.classmanagement.backend.domain_document.main.friend.friend.dto.FriendshipStatus;
-import com.mezon.classmanagement.backend.domain_document.main.friend.friend.repository.FriendRepository;
-import com.mezon.classmanagement.backend.domain_document.main.friend.friend.service.FriendRelationHelper;
+import com.mezon.classmanagement.backend.domain.friend.following.repository.FollowingRepository;
+import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
+import com.mezon.classmanagement.backend.domain.friend.repository.FriendRepository;
+import com.mezon.classmanagement.backend.domain.friend.service.FriendRelationHelper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,152 +1,192 @@
 import React, { useState, useEffect } from "react";
-import { Modal } from "@shared/components/ui/Modal";
-import { 
-    Building2, 
-    CreditCard, 
-    User, 
-    Save
-} from "lucide-react";
+import { Button, FormField, Input, Modal, Select } from "@shared/components/ui";
 import { fundAPI } from "../api";
 import type { VietQrBankResponseDto, BankConfig } from "../types";
 
 interface BankConfigModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    initialConfig: BankConfig | null;
-    onSave: (config: BankConfig) => void;
+  isOpen: boolean;
+  onClose: () => void;
+  initialConfig: BankConfig | null;
+  onSave: (config: BankConfig) => void | Promise<void>;
 }
 
-export const BankConfigModal: React.FC<BankConfigModalProps> = ({ isOpen, onClose, initialConfig, onSave }) => {
-    const [banks, setBanks] = useState<VietQrBankResponseDto[]>([]);
-    const [selectedBankBin, setSelectedBankBin] = useState("");
-    const [accountNumber, setAccountNumber] = useState("");
-    const [accountName, setAccountName] = useState("");
-    const [isLoading, setIsLoading] = useState(false);
+export const BankConfigModal: React.FC<BankConfigModalProps> = ({
+  isOpen,
+  onClose,
+  initialConfig,
+  onSave,
+}) => {
+  if (!isOpen) return null;
+  return (
+    <BankConfigModalContent
+      key={initialConfig?.account_number ?? "new"}
+      isOpen={isOpen}
+      onClose={onClose}
+      initialConfig={initialConfig}
+      onSave={onSave}
+    />
+  );
+};
 
-    useEffect(() => {
-        if (isOpen) {
-            fetchBanks();
-            if (initialConfig) {
-                setSelectedBankBin(initialConfig.bank_code);
-                setAccountNumber(initialConfig.account_number);
-                setAccountName(initialConfig.account_name);
-            } else {
-                setAccountNumber("");
-                setAccountName("");
-            }
-        }
-    }, [isOpen, initialConfig]);
+const BankConfigModalContent: React.FC<BankConfigModalProps> = ({
+  isOpen,
+  onClose,
+  initialConfig,
+  onSave,
+}) => {
+  const [banks, setBanks] = useState<VietQrBankResponseDto[]>([]);
+  const [selectedBankBin, setSelectedBankBin] = useState(
+    initialConfig?.bank_code ?? "",
+  );
+  const [accountNumber, setAccountNumber] = useState(
+    initialConfig?.account_number ?? "",
+  );
+  const [accountName, setAccountName] = useState(
+    initialConfig?.account_name ?? "",
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [fetchError, setFetchError] = useState("");
 
-    const fetchBanks = async () => {
-        setIsLoading(true);
-        try {
-            const res = await fundAPI.getBanks();
-            if (res.success) {
-                setBanks(res.data);
-                if (res.data.length > 0 && !initialConfig) {
-                    setSelectedBankBin(res.data[0].bin);
-                }
-            }
-        } catch (err) {
-            console.error("Lỗi tải danh sách ngân hàng", err);
-        } finally {
-            setIsLoading(false);
+  useEffect(() => {
+    let cancelled = false;
+
+    fundAPI
+      .getBanks()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success) {
+          setBanks(res.data);
+          setFetchError("");
+          if (res.data.length > 0 && !initialConfig) {
+            setSelectedBankBin((prev) => prev || res.data[0].bin);
+          }
+        } else {
+          setFetchError("Không thể tải danh sách ngân hàng.");
         }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Lỗi tải danh sách ngân hàng:", err);
+        setFetchError("Lỗi kết nối khi tải danh sách ngân hàng.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
     };
+  }, [initialConfig]);
 
-    const handleSave = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!selectedBankBin || !accountNumber) return;
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedBankBin || !accountNumber.trim()) return;
 
+    setIsSaving(true);
+    try {
+      await Promise.resolve(
         onSave({
-            bank_code: selectedBankBin,
-            account_number: accountNumber,
-            account_name: accountName
-        });
-        onClose();
-    };
+          bank_code: selectedBankBin,
+          account_number: accountNumber.trim(),
+          account_name: accountName.trim().toUpperCase(),
+        }),
+      );
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-    return (
-        <Modal 
-            isOpen={isOpen} 
-            onClose={onClose} 
-            title={
-                <div className="flex items-center gap-2">
-                    <Building2 className="w-5 h-5 text-warm-400" />
-                    <span>Cài đặt Tài khoản Quỹ chung</span>
-                </div>
-            }
-        >
-            <form onSubmit={handleSave} className="space-y-4">
-                <p className="text-sm text-ink-3 mb-4">
-                    Tài khoản này sẽ được sử dụng làm thông tin nhận tiền mặc định cho các khoản thu của lớp.
-                </p>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={isSaving ? () => {} : onClose}
+      closeOnBackdrop={!isSaving}
+      size="md"
+      mobileSheet
+      title="Cài đặt tài khoản ngân hàng"
+      subtitle="Dùng làm tài khoản nhận tiền mặc định cho các khoản thu của lớp."
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={isSaving}>
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form="bank-config-form"
+            variant="primary"
+            isLoading={isSaving}
+            loadingText="Đang lưu…"
+            disabled={isLoading || !selectedBankBin || !accountNumber.trim()}
+          >
+            Lưu cấu hình
+          </Button>
+        </div>
+      }
+    >
+      <form id="bank-config-form" onSubmit={handleSave} className="space-y-4">
+        {fetchError && (
+          <div
+            role="alert"
+            className="rounded-ui-control border border-danger/25 bg-danger/[0.12] px-3 py-2.5 text-xs text-danger-text"
+          >
+            {fetchError}
+          </div>
+        )}
 
-                <div>
-                    <label className="input-label mb-1.5 flex items-center gap-1.5">
-                        <Building2 className="w-3 h-3" />
-                        Ngân hàng thụ hưởng *
-                    </label>
-                    <div className="input-field">
-                        <select 
-                            value={selectedBankBin}
-                            onChange={(e) => setSelectedBankBin(e.target.value)}
-                            className="w-full bg-transparent outline-none py-2 text-sm"
-                            required
-                            disabled={isLoading}
-                        >
-                            {isLoading && banks.length === 0 ? (
-                                <option>Đang tải danh sách ngân hàng...</option>
-                            ) : (
-                                banks.map(b => (
-                                    <option key={b.id} value={b.bin}>{b.shortName || b.short_name} - {b.name}</option>
-                                ))
-                            )}
-                        </select>
-                    </div>
-                </div>
+        <FormField label="Ngân hàng thụ hưởng" required>
+          {(fieldProps) => (
+            <Select
+              {...fieldProps}
+              value={selectedBankBin}
+              onChange={(e) => setSelectedBankBin(e.target.value)}
+              required
+              disabled={isLoading || isSaving}
+            >
+              {isLoading && banks.length === 0 ? (
+                <option value="">Đang tải danh sách ngân hàng…</option>
+              ) : (
+                banks.map((b) => (
+                  <option key={b.id} value={b.bin}>
+                    {b.shortName || b.short_name} — {b.name}
+                  </option>
+                ))
+              )}
+            </Select>
+          )}
+        </FormField>
 
-                <div>
-                    <label className="input-label mb-1.5 flex items-center gap-1.5">
-                        <CreditCard className="w-3 h-3" />
-                        Số tài khoản *
-                    </label>
-                    <div className="input-field">
-                        <input 
-                            type="text" 
-                            value={accountNumber}
-                            onChange={(e) => setAccountNumber(e.target.value)}
-                            placeholder="Nhập số tài khoản..."
-                            required
-                        />
-                    </div>
-                </div>
+        <FormField label="Số tài khoản" required>
+          {(fieldProps) => (
+            <Input
+              {...fieldProps}
+              type="text"
+              inputMode="numeric"
+              spellCheck={false}
+              value={accountNumber}
+              onChange={(e) => setAccountNumber(e.target.value)}
+              placeholder="Nhập số tài khoản…"
+              required
+              disabled={isSaving}
+              className="font-mono tabular-nums"
+            />
+          )}
+        </FormField>
 
-                <div>
-                    <label className="input-label mb-1.5 flex items-center gap-1.5">
-                        <User className="w-3 h-3" />
-                        Tên chủ tài khoản
-                    </label>
-                    <div className="input-field">
-                        <input 
-                            type="text" 
-                            value={accountName}
-                            onChange={(e) => setAccountName(e.target.value.toUpperCase())}
-                            placeholder="VÍ DỤ: NGUYEN VAN A"
-                        />
-                    </div>
-                </div>
-
-                <div className="pt-4 flex gap-3">
-                    <button type="button" onClick={onClose} className="btn btn-secondary flex-1">
-                        Hủy bỏ
-                    </button>
-                    <button type="submit" className="btn btn-primary flex-1 shadow-md shadow-warm-400/20" disabled={isLoading || !selectedBankBin || !accountNumber}>
-                        <Save className="w-4 h-4 mr-2" />
-                        Lưu cấu hình
-                    </button>
-                </div>
-            </form>
-        </Modal>
-    );
+        <FormField label="Tên chủ tài khoản">
+          {(fieldProps) => (
+            <Input
+              {...fieldProps}
+              type="text"
+              value={accountName}
+              onChange={(e) => setAccountName(e.target.value.toUpperCase())}
+              placeholder="VÍ DỤ: NGUYEN VAN A"
+              disabled={isSaving}
+            />
+          )}
+        </FormField>
+      </form>
+    </Modal>
+  );
 };

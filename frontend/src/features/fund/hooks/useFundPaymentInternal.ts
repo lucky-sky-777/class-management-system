@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import type { ID } from "@shared/utils/common";
 import { fundAPI } from "../api";
 import type { FundPaymentResponseDto, CreateFundPaymentRequestDto } from "../types";
-import { toast } from "react-toastify";
+import { useToastStore } from "@app/store/useToastStore";
+import { ToastType } from "@shared/domain/enums";
 
 export const useFundPaymentInternal = (classId: ID) => {
     const [payments, setPayments] = useState<Record<ID, FundPaymentResponseDto[]>>({});
@@ -33,7 +34,7 @@ export const useFundPaymentInternal = (classId: ID) => {
             const res = await fundAPI.createFundPayment(classId, fundId, data);
             if (res.success) {
                 await fetchPayments(fundId);
-                toast.success("Tạo giao dịch thành công");
+                useToastStore.getState().showToast("Tạo giao dịch thành công", ToastType.SUCCESS);
                 return true;
             } else {
                 setError(res.message);
@@ -72,7 +73,7 @@ export const useFundPaymentInternal = (classId: ID) => {
             const res = await fundAPI.rejectFundPayment(classId, fundId, paymentId);
             if (res.success) {
                 await fetchPayments(fundId);
-                toast.success("Đã từ chối minh chứng");
+                useToastStore.getState().showToast("Đã từ chối minh chứng", ToastType.SUCCESS);
                 return true;
             } else {
                 setError(res.message);
@@ -92,7 +93,7 @@ export const useFundPaymentInternal = (classId: ID) => {
             const res = await fundAPI.cancelFundPayment(classId, fundId, paymentId);
             if (res.success) {
                 await fetchPayments(fundId);
-                toast.success("Hủy minh chứng thành công");
+                useToastStore.getState().showToast("Hủy minh chứng thành công", ToastType.SUCCESS);
                 return true;
             } else {
                 setError(res.message);
@@ -109,7 +110,7 @@ export const useFundPaymentInternal = (classId: ID) => {
     // display error toast
     useEffect(() => {
         if (error) {
-            toast.error(error);
+            useToastStore.getState().showToast(error, ToastType.ERROR);
             console.error("Error:", error);
         }
     }, [error]);

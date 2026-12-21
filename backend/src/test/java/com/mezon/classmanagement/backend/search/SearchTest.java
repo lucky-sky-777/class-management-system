@@ -1,10 +1,10 @@
 package com.mezon.classmanagement.backend.search;
 
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
-import com.mezon.classmanagement.backend.domain_document.main.search.service.SearchService;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
+import com.mezon.classmanagement.backend.domain.search.service.SearchService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -24,26 +24,16 @@ public class SearchTest {
 	SearchService searchService;
 
 	private void search(String query, float[] queryEmbedding) {
-		List<DocumentChunk> documentChunkList = searchService.searchDocument(89L, queryEmbedding, 5);
+		List<DocumentChunkSearchProjection> documentChunkList = searchService.searchDocument(89L, queryEmbedding, 5);
 
 		System.out.println("nội dung tìm kiếm: " + query);
 
 		System.out.println("kết quả tìm kiếm:");
 		for (int i = 0; i < documentChunkList.size(); i++) {
 			System.out.println("===== " + (i + 1) + " =====\n");
-			System.out.println("Source: " + documentChunkList.get(i).getDocument().getFileName());
-			System.out.println(
-					"Độ tương đồng: " + EmbeddingUtils.cosine(
-							queryEmbedding,
-							documentChunkList.get(i).getEmbedding().getValues()
-					)
-			);
-			System.out.println(
-					"Khoảng cách: " + EmbeddingUtils.cosineDistance(
-							queryEmbedding,
-							documentChunkList.get(i).getEmbedding().getValues()
-					)
-			);
+			System.out.println("Source: " + documentChunkList.get(i).getDocumentFileName());
+			System.out.println("Độ tương đồng: " + documentChunkList.get(i).getCosineSimilarity());
+			System.out.println("Khoảng cách: " + documentChunkList.get(i).getCosineDistance());
 			System.out.println(documentChunkList.get(i).getContent());
 			System.out.println();
 		}

@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.common.mapper;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 
 import java.util.HashMap;

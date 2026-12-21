@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.moderation.normalizer;
 
-import com.mezon.classmanagement.backend.domain_document.main.moderation.normalizer.TextNormalizer;
+import com.mezon.classmanagement.backend.domain.moderation.normalizer.TextNormalizer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

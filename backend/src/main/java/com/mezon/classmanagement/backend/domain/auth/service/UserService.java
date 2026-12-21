@@ -4,11 +4,14 @@ import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpRequestDto
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.request.UpdateUserRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserAuthProjection;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserSuggestionContextProjection;
 import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -109,7 +112,34 @@ public class UserService {
 	}
 
 	@Transactional(readOnly = true)
-	public User findByProviderIdOrThrow(String providerId) {
+	public UserAuthProjection findAuthByUsernameOrThrow(String username) {
+		return userRepository
+				.findAuthByUsername(username)
+				.orElseThrow(() ->
+						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+				);
+	}
+
+	@Transactional(readOnly = true)
+	public UserProfileProjection findProfileByIdOrThrow(Long userId) {
+		return userRepository
+				.findProfileById(userId)
+				.orElseThrow(() ->
+						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+				);
+	}
+
+	@Transactional(readOnly = true)
+	public UserSuggestionContextProjection findSuggestionContextByIdOrThrow(Long userId) {
+		return userRepository
+				.findSuggestionContextById(userId)
+				.orElseThrow(() ->
+						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+				);
+	}
+
+	@Transactional(readOnly = true)
+	public UserAuthProjection findByProviderIdOrThrow(String providerId) {
 		return userRepository
 				.findByProviderId(providerId)
 				.orElseThrow(() ->
@@ -165,7 +195,7 @@ public class UserService {
 	}
 
 	@Transactional(readOnly = true)
-	public Optional<User> findByEmail(String email) {
+	public Optional<UserAuthProjection> findByEmail(String email) {
 		return userRepository.findByEmail(email);
 	}
 

@@ -2,11 +2,10 @@ package com.mezon.classmanagement.backend.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.entity.DocumentChunk;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.main.rag.service.HydeService;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.repository.DocumentChunkRepository;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.domain.rag.service.HydeService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -203,16 +202,16 @@ public class XquadWeightedHydeTest {
                     float[] vector = combineVectors(q, h, alpha);
                     double fusionMs = elapsed(start);
                     start = System.nanoTime();
-                    List<DocumentChunk> chunks = documentChunkRepository.searchInOneDocument(documentId, vector, TOP_K);
+                    List<DocumentChunkSearchProjection> chunks = documentChunkRepository.searchInOneDocument(documentId, vector, TOP_K);
                     double dbMs = elapsed(start);
                     int rank = 0;
                     StringBuilder details = new StringBuilder("\nAlpha: " + alpha + "\n");
                     for (int j = 0; j < chunks.size(); j++) {
-                        DocumentChunk chunk = chunks.get(j);
+                        DocumentChunkSearchProjection chunk = chunks.get(j);
                         boolean relevant = isRelevant(chunk.getContent(), question);
                         if (relevant && rank == 0) rank = j + 1;
                         details.append("TOP ").append(j + 1).append(" | Similarity: ")
-                                .append(EmbeddingUtils.cosine(vector, chunk.getEmbedding().getValues()))
+                                .append(chunk.getCosineSimilarity())
                                 .append(" | Relevant: ").append(relevant).append('\n')
                                 .append(chunk.getContent()).append('\n');
                     }
