@@ -59,14 +59,14 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
 
   return (
     <>
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface p-3 shadow-xs lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-ui-card border border-hairline bg-surface p-3 lg:flex-row lg:items-center">
         <nav
           aria-label="Đường dẫn thư mục"
           className="no-scrollbar min-w-0 flex-1 overflow-x-auto px-1"
         >
           <ol className="flex items-center gap-1.5 whitespace-nowrap text-sm">
             <li className="inline-flex shrink-0 items-center gap-1.5">
-              <Icons.Folder size={16} className="shrink-0 text-accent-text" />
+              <Icons.Folder size={16} className="shrink-0 text-accent-strong" />
               <button
                 type="button"
                 onClick={onGoToRoot}

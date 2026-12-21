@@ -109,7 +109,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]"
+          data-density="product"
+          className="lg-root fixed inset-0 z-modal flex items-start justify-center px-4 pt-[12vh] overscroll-contain"
           onKeyDown={handleKeyDown}
         >
           <motion.div
@@ -125,14 +126,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Điều hướng nhanh"
+            aria-label="Tìm kiếm và điều hướng nhanh"
             initial={{ opacity: 0, scale: 0.98, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="relative flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-surface text-ink shadow-lg"
+            className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-ui-window border border-hairline-strong bg-surface text-ink shadow-elev-3"
           >
-            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3">
               <Icons.Search size={18} className="shrink-0 text-ink-3" />
               <input
                 ref={inputRef}
@@ -142,82 +143,90 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Tìm trang, lớp học, thao tác nhanh…"
-                aria-label="Tìm kiếm điều hướng nhanh"
-                className="flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
+                placeholder="Tìm trang, lớp học hoặc thao tác nhanh…"
+                aria-label="Tìm kiếm nhanh"
+                className="w-full bg-transparent text-ui-body text-ink outline-none placeholder:text-ink-3"
               />
-              <button
-                type="button"
-                onClick={handleClose}
-                className="cursor-pointer rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-2 hover:text-ink"
-              >
-                ESC
-              </button>
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setActiveIndex(0);
+                    inputRef.current?.focus();
+                  }}
+                  className="cursor-pointer rounded-ui-control px-1.5 py-0.5 text-ui-caption text-ink-2 hover:bg-ink/[0.06]"
+                >
+                  Xóa
+                </button>
+              )}
+              <kbd className="hidden rounded border border-hairline bg-canvas-subtle px-1.5 py-0.5 font-mono text-ui-caption text-ink-3 sm:inline-block">
+                Esc
+              </kbd>
             </div>
 
             <div className="custom-scrollbar max-h-[55vh] overflow-y-auto p-2">
               {grouped.length === 0 ? (
-                <div className="py-10 text-center text-sm text-ink-2">
-                  Không tìm thấy kết quả phù hợp cho “{query}”.
+                <div className="py-10 text-center text-ui-callout text-ink-2">
+                  Không tìm thấy kết quả phù hợp cho &ldquo;{query}&rdquo;.
                 </div>
               ) : (
-                grouped.map(([group, groupItems]) => (
-                  <div key={group} className="mb-2 last:mb-0">
-                    <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">
-                      {group}
-                    </div>
-                    <div className="space-y-0.5">
-                      {groupItems.map((item) => {
-                        flatIdx += 1;
-                        const currentIdx = flatIdx;
-                        const isActive = currentIdx === safeActiveIndex;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onMouseEnter={() => setActiveIndex(currentIdx)}
-                            onClick={() => handleSelect(item)}
-                            className={cn(
-                              "flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
-                              isActive
-                                ? "bg-accent-soft text-accent-text"
-                                : "text-ink hover:bg-surface-subtle",
-                            )}
-                          >
-                            <span className="flex min-w-0 items-center gap-2.5">
+                <div className="space-y-3">
+                  {grouped.map(([group, groupItems]) => (
+                    <div key={group}>
+                      <div className="px-2.5 pb-1 text-ui-caption font-semibold tracking-wider text-ink-3 uppercase">
+                        {group}
+                      </div>
+                      <div className="space-y-0.5">
+                        {groupItems.map((item) => {
+                          flatIdx += 1;
+                          const currentIdx = flatIdx;
+                          const isActive = currentIdx === safeActiveIndex;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onMouseEnter={() => setActiveIndex(currentIdx)}
+                              onClick={() => handleSelect(item)}
+                              className={cn(
+                                "flex w-full cursor-pointer items-center gap-3 rounded-ui-control px-2.5 py-2 text-left transition-colors duration-fast",
+                                isActive
+                                  ? "bg-accent/[0.1] text-ink"
+                                  : "text-ink hover:bg-ink/[0.04]",
+                              )}
+                            >
                               {item.icon && (
                                 <span
                                   className={cn(
                                     "inline-flex shrink-0",
-                                    isActive ? "text-accent-text" : "text-ink-3",
+                                    isActive ? "text-accent-strong" : "text-ink-2",
                                   )}
                                 >
                                   {item.icon}
                                 </span>
                               )}
-                              <span className="truncate font-medium">
-                                {item.label}
-                              </span>
-                            </span>
-                            {item.hint && (
-                              <span className="shrink-0 text-xs text-ink-3">
-                                {item.hint}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-ui-body font-medium text-ink">
+                                  {item.label}
+                                </div>
+                              </div>
+                              {item.hint && (
+                                <span className="shrink-0 rounded border border-hairline bg-canvas-subtle px-1.5 py-0.5 font-mono text-ui-caption text-ink-2">
+                                  {item.hint}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-border bg-surface-subtle px-4 py-2 text-[11px] text-ink-2">
-              <div className="flex items-center gap-3">
-                <span>↑↓ Di chuyển</span>
-                <span>↵ Chọn</span>
-              </div>
+            <div className="flex items-center justify-between border-t border-hairline bg-canvas-subtle px-4 py-2 text-ui-caption text-ink-3">
+              <span>↑↓ Di chuyển · ↵ Chọn</span>
               <span>Esc Đóng</span>
             </div>
           </motion.div>

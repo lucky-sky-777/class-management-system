@@ -71,7 +71,7 @@ const DocumentAIChatContent: React.FC<{
               disabled={isClearingHistory || isLoading}
               aria-label="Xóa lịch sử trò chuyện"
               title="Xóa lịch sử trò chuyện"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text disabled:opacity-40"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text disabled:opacity-40"
             >
               {isClearingHistory ? (
                 <Icons.Refresh size={16} className="animate-spin" />

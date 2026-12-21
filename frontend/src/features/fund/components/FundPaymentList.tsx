@@ -129,7 +129,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
       subtitle={fundTitle}
     >
       <div className="space-y-4">
-        <div className="space-y-1 rounded-xl border border-border bg-surface-subtle p-3.5">
+        <div className="space-y-1 rounded-ui-card border border-hairline bg-canvas-subtle p-3.5">
           <p className="text-[11px] font-medium text-ink-3 uppercase">Khoản thu</p>
           <p className="text-sm font-semibold text-ink">{fundTitle}</p>
           {fundDescription && (
@@ -158,7 +158,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
               return (
                 <div
                   key={payment.id}
-                  className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-xs"
+                  className="space-y-3 rounded-ui-card border border-hairline bg-surface p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -184,7 +184,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                     {renderStatus(payment.status)}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle px-3 py-2">
+                  <div className="flex items-center justify-between gap-3 rounded-ui-control border border-hairline bg-canvas-subtle px-3 py-2">
                     <span className="text-xs font-medium text-ink-2">
                       Ảnh minh chứng
                     </span>
@@ -192,7 +192,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                       href={payment.proof_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
                     >
                       <Icons.ArrowUpRight size={13} />
                       <span>Mở ảnh</span>
@@ -200,7 +200,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                   </div>
 
                   {payment.status === "PENDING" && (
-                    <div className="flex justify-end gap-2 border-t border-border pt-2.5">
+                    <div className="flex justify-end gap-2 border-t border-hairline pt-2.5">
                       {isAdminOrOwner ? (
                         <>
                           <Button

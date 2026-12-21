@@ -33,12 +33,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       size="sm"
       title={title}
       footer={
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={isLoading}>
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
             {cancelText}
           </Button>
           <Button
             variant={variant === "danger" ? "dangerSolid" : "primary"}
+            size="sm"
             onClick={onConfirm}
             isLoading={isLoading}
             loadingText="Đang xử lý…"
@@ -49,7 +50,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       }
     >
       {description && (
-        <div className="text-sm leading-relaxed text-ink-2">{description}</div>
+        <div className="text-ui-body leading-relaxed whitespace-pre-line text-ink-2">
+          {description}
+        </div>
       )}
     </Modal>
   );

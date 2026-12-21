@@ -79,14 +79,14 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
           role="menu"
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "absolute z-50 min-w-48 rounded-xl border border-border bg-surface p-1 shadow-md",
-            side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
+            "lg-menu absolute z-popover w-56 rounded-ui-card border border-hairline-strong bg-surface shadow-elev-2",
+            side === "top" ? "bottom-full mb-2" : "top-full mt-2",
             align === "left" ? "left-0" : "right-0",
             menuClassName,
           )}
         >
           {header && (
-            <div className="mb-1 border-b border-border px-2.5 py-2">{header}</div>
+            <div className="mb-1 border-b border-hairline px-2.5 py-2">{header}</div>
           )}
 
           {regularItems.map((item) => (
@@ -100,17 +100,15 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                 setOpen(false);
                 item.onSelect();
               }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="lg-menu__item cursor-pointer transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {item.icon && (
-                <span className="inline-flex shrink-0 text-ink-2">{item.icon}</span>
-              )}
+              {item.icon}
               <span className="truncate">{item.label}</span>
             </button>
           ))}
 
           {dangerItems.length > 0 && regularItems.length > 0 && (
-            <div className="my-1 border-t border-border" role="separator" />
+            <div className="lg-menu__sep" role="separator" />
           )}
 
           {dangerItems.map((item) => (
@@ -118,17 +116,16 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
               key={item.id}
               type="button"
               role="menuitem"
+              data-destructive=""
               disabled={item.disabled}
               onClick={() => {
                 if (item.disabled) return;
                 setOpen(false);
                 item.onSelect();
               }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-danger-text transition-colors hover:bg-danger-soft focus-visible:bg-danger-soft focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="lg-menu__item cursor-pointer transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {item.icon && (
-                <span className="inline-flex shrink-0">{item.icon}</span>
-              )}
+              {item.icon}
               <span className="truncate">{item.label}</span>
             </button>
           ))}

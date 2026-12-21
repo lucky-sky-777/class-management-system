@@ -20,7 +20,7 @@ export const FundSummaryCards: React.FC<FundSummaryCardsProps> = ({
         value={fmtCurrency(summary?.balance)}
         hint="Chênh lệch giữa tổng thu và tổng chi"
         tone="accent"
-        icon={<Icons.Wallet size={18} className="text-accent-text" />}
+        icon={<Icons.Wallet size={18} className="text-accent-strong" />}
       />
       <StatCard
         label="Tổng thu"

@@ -24,14 +24,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       className,
     )}
   >
-    <div className="mb-3 grid size-11 place-items-center rounded-xl border border-border bg-surface-subtle text-ink-2">
-      {icon ?? <Icons.Inbox size={20} />}
+    <div className="mb-3 flex size-11 items-center justify-center rounded-pill bg-ink/[0.05] text-ink-2">
+      {icon ?? <Icons.Inbox size={22} />}
     </div>
-    <h3 className="text-sm font-semibold text-ink">{title}</h3>
+    <h3 className="text-ui-title-3 text-ink">{title}</h3>
     {description && (
-      <p className="mt-1 max-w-sm text-sm text-ink-2">{description}</p>
+      <p className="mt-1 max-w-[36ch] text-ui-callout leading-relaxed text-ink-2">
+        {description}
+      </p>
     )}
-    {action && <div className="mt-4">{action}</div>}
+    {action && (
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+        {action}
+      </div>
+    )}
   </div>
 );
 
@@ -53,16 +59,18 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   <div
     role="alert"
     className={cn(
-      "flex flex-col items-center justify-center rounded-xl border border-border bg-surface px-6 py-10 text-center shadow-xs",
+      "flex flex-col items-center justify-center rounded-ui-card border border-hairline bg-surface px-6 py-10 text-center",
       className,
     )}
   >
-    <div className="mb-3 grid size-11 place-items-center rounded-xl bg-danger-soft text-danger-text">
+    <div className="mb-3 flex size-11 items-center justify-center rounded-pill bg-danger/[0.12] text-danger-text">
       <Icons.AlertCircle size={22} />
     </div>
-    <h3 className="text-sm font-semibold text-ink">{title}</h3>
+    <h3 className="text-ui-title-3 text-ink">{title}</h3>
     {message && (
-      <p className="mt-1 max-w-md break-words text-sm text-ink-2">{message}</p>
+      <p className="mt-1 max-w-md break-words text-ui-callout leading-relaxed text-ink-2">
+        {message}
+      </p>
     )}
     {onRetry && (
       <Button
@@ -100,12 +108,12 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
         className,
       )}
     >
-      <Icons.Refresh size={20} className="animate-spin text-accent-text" />
-      <span className="text-sm">{label}</span>
+      <Icons.Refresh size={20} className="animate-spin text-accent-strong" />
+      <span className="text-ui-body font-medium">{label}</span>
     </div>
   );
 };
 
 export const Skeleton: React.FC<{ className?: string }> = ({
   className = "h-4 w-full",
-}) => <div aria-hidden="true" className={cn("ws-skeleton", className)} />;
+}) => <div aria-hidden="true" className={cn("lg-skeleton", className)} />;

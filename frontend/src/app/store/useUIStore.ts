@@ -11,7 +11,7 @@ function applyThemeToDOM(theme: ThemeMode) {
   root.style.colorScheme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "#0C0E12" : "#F8F9FB");
+    meta.setAttribute("content", theme === "dark" ? "rgb(9 9 11)" : "rgb(250 250 250)");
   }
   try {
     localStorage.setItem("lg-theme", theme);

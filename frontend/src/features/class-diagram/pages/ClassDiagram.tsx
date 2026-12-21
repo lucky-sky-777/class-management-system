@@ -165,7 +165,7 @@ export const ClassDiagram = () => {
 
       <div
         ref={wrapperRef}
-        className="relative h-[68svh] min-h-96 w-full overflow-hidden rounded-xl border border-border bg-surface-subtle shadow-xs"
+        className="relative h-[68svh] min-h-96 w-full overflow-hidden rounded-ui-card border border-hairline bg-canvas-subtle"
       >
         <TransformWrapper
           initialScale={0.55}
@@ -189,7 +189,7 @@ export const ClassDiagram = () => {
             return (
               <div className="relative size-full">
                 <div
-                  className="absolute top-3 left-3 z-10 inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface p-1 shadow-sm"
+                  className="absolute top-3 left-3 z-10 inline-flex items-center gap-0.5 rounded-ui-control border border-hairline bg-surface p-1"
                   role="group"
                   aria-label="Điều khiển sơ đồ"
                   onClick={(e) => e.stopPropagation()}
@@ -199,7 +199,7 @@ export const ClassDiagram = () => {
                     onClick={() => zoomIn()}
                     aria-label="Phóng to sơ đồ"
                     title="Phóng to"
-                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-canvas-subtle hover:text-ink"
                   >
                     <Icons.ZoomIn size={17} />
                   </button>
@@ -208,7 +208,7 @@ export const ClassDiagram = () => {
                     onClick={() => zoomOut()}
                     aria-label="Thu nhỏ sơ đồ"
                     title="Thu nhỏ"
-                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-canvas-subtle hover:text-ink"
                   >
                     <Icons.ZoomOut size={17} />
                   </button>
@@ -217,7 +217,7 @@ export const ClassDiagram = () => {
                     onClick={() => resetTransform()}
                     aria-label="Căn giữa sơ đồ"
                     title="Căn giữa"
-                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink"
+                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-canvas-subtle hover:text-ink"
                   >
                     <Icons.ArrowsPointingOut size={17} />
                   </button>
@@ -230,8 +230,8 @@ export const ClassDiagram = () => {
                     className={cn(
                       "inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors",
                       showMinimap
-                        ? "bg-accent-soft text-accent-text"
-                        : "text-ink-2 hover:bg-surface-subtle hover:text-ink",
+                        ? "bg-accent/[0.1] text-accent-strong"
+                        : "text-ink-2 hover:bg-canvas-subtle hover:text-ink",
                     )}
                   >
                     <Icons.Map size={17} />
@@ -252,7 +252,7 @@ export const ClassDiagram = () => {
                   contentStyle={{ width: "max-content", height: "max-content" }}
                 >
                   <div ref={contentRef} className="p-10">
-                    <div className="flex flex-col items-center rounded-2xl border border-border bg-surface p-12 shadow-sm">
+                    <div className="flex flex-col items-center rounded-ui-window border border-hairline bg-surface p-12">
                       <div
                         className={`flex gap-14 ${
                           isTeacherView ? "flex-col-reverse" : "flex-col"
@@ -263,7 +263,7 @@ export const ClassDiagram = () => {
                             isTeacherView ? "flex-row-reverse" : "flex-row"
                           }`}
                         >
-                          <div className="flex min-w-40 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle px-10 py-3.5">
+                          <div className="flex min-w-40 shrink-0 items-center justify-center rounded-ui-control border border-hairline bg-canvas-subtle px-10 py-3.5">
                             <span className="text-xs font-semibold text-ink">
                               Bàn giáo viên
                             </span>

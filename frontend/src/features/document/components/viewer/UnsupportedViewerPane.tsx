@@ -14,7 +14,7 @@ export const UnsupportedViewerPane: React.FC<UnsupportedViewerPaneProps> = ({
 }) => {
   return (
     <div className="flex size-full items-center justify-center p-6">
-      <div className="flex max-w-md flex-col items-center rounded-xl border border-border bg-surface p-8 text-center shadow-xs">
+      <div className="flex max-w-md flex-col items-center rounded-ui-card border border-hairline bg-surface p-8 text-center">
         <DocumentIcon extension={ext || "file"} size={40} className="mb-4" />
         <h3 className="mb-2 text-sm font-semibold text-ink">
           Định dạng {ext ? ext.toUpperCase() : "này"} không hỗ trợ xem trực tiếp

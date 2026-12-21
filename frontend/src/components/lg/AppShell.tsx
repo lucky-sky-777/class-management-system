@@ -19,10 +19,6 @@ export interface AppNavItem {
   badge?: string | number;
   /** show in the phone tab bar (max 5) */
   tab?: boolean;
-  /** optional click handler (renders a button instead of link when provided) */
-  onClick?: () => void;
-  /** optional explicit active state */
-  active?: boolean;
 }
 export interface AppNavSection {
   /** section title in sentence case, never ALL CAPS. Omit for the first section. */
@@ -71,31 +67,14 @@ export function AppShell({ brand, nav, currentHref, footer, children, className 
                 <ul className="grid gap-0.5">
                   {section.items.map((item) => {
                     const Icon = item.icon;
-                    const current = item.active ?? item.href === currentHref;
+                    const current = item.href === currentHref;
                     return (
-                      <li key={`${item.href}-${item.label}`}>
-                        {item.onClick ? (
-                          <button
-                            type="button"
-                            className="lg-sidebar__item w-full text-left"
-                            aria-current={current ? "page" : undefined}
-                            title={collapsed ? item.label : undefined}
-                            onClick={() => {
-                              setOpen(false);
-                              item.onClick?.();
-                            }}
-                          >
-                            <Icon />
-                            <span className="lg-sidebar__label flex-1 truncate">{item.label}</span>
-                            {item.badge != null && <span className="lg-sidebar__badge text-ui-subhead tabular-nums text-ink-2">{item.badge}</span>}
-                          </button>
-                        ) : (
-                          <SmartLink href={item.href} className="lg-sidebar__item" aria-current={current ? "page" : undefined} title={collapsed ? item.label : undefined} onClick={() => setOpen(false)}>
-                            <Icon />
-                            <span className="lg-sidebar__label flex-1 truncate">{item.label}</span>
-                            {item.badge != null && <span className="lg-sidebar__badge text-ui-subhead tabular-nums text-ink-2">{item.badge}</span>}
-                          </SmartLink>
-                        )}
+                      <li key={item.href}>
+                        <SmartLink href={item.href} className="lg-sidebar__item" aria-current={current ? "page" : undefined} title={collapsed ? item.label : undefined} onClick={() => setOpen(false)}>
+                          <Icon />
+                          <span className="lg-sidebar__label flex-1 truncate">{item.label}</span>
+                          {item.badge != null && <span className="lg-sidebar__badge text-ui-subhead tabular-nums text-ink-2">{item.badge}</span>}
+                        </SmartLink>
                       </li>
                     );
                   })}
@@ -111,9 +90,8 @@ export function AppShell({ brand, nav, currentHref, footer, children, className 
           <Glass as="nav" shape="pill" className="lg-tabbar" aria-label="Tabs">
             {tabs.map((t) => {
               const Icon = t.icon;
-              const current = t.active ?? t.href === currentHref;
               return (
-                <SmartLink key={t.href} href={t.href} className="lg-tabbar__tab lg-press" aria-current={current ? "page" : undefined}>
+                <SmartLink key={t.href} href={t.href} className="lg-tabbar__tab lg-press" aria-current={t.href === currentHref ? "page" : undefined}>
                   <Icon />
                   {t.label}
                 </SmartLink>

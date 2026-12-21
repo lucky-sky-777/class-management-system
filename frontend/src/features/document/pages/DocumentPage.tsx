@@ -233,7 +233,7 @@ export const DocumentPage = () => {
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-medium text-ink-2">
               Kết quả tìm kiếm cho{" "}
-              <span className="font-semibold text-accent-text">“{searchQuery}”</span>
+              <span className="font-semibold text-accent-strong">“{searchQuery}”</span>
             </h2>
             {!isSearchLoading && (
               <span className="text-xs tabular-nums text-ink-2">
@@ -260,7 +260,7 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <Card className="divide-y divide-border overflow-hidden">
+              <Card className="divide-y divide-hairline overflow-hidden">
                 {displayedFiles.map((file) => (
                   <FilePreviewCard
                     key={file.id}
@@ -309,7 +309,7 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <Card className="divide-y divide-border overflow-hidden">
+              <Card className="divide-y divide-hairline overflow-hidden">
                 {folders.map((folder) => (
                   <FolderCard
                     key={folder.id}
@@ -352,7 +352,7 @@ export const DocumentPage = () => {
                 ))}
               </div>
             ) : (
-              <Card className="divide-y divide-border overflow-hidden">
+              <Card className="divide-y divide-hairline overflow-hidden">
                 {folderFiles.map((file) => (
                   <FilePreviewCard
                     key={file.id}

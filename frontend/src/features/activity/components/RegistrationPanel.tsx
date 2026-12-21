@@ -119,7 +119,7 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
             ].map((s) => (
               <div
                 key={s.label}
-                className="rounded-lg border border-border bg-surface py-2"
+                className="rounded-ui-control border border-hairline bg-surface py-2"
               >
                 <p className={`text-lg font-semibold tabular-nums ${s.cls}`}>
                   {s.count}
@@ -143,7 +143,7 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
           className="py-12"
         />
       ) : (
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-hairline">
           {registrations.map((reg) => {
             const formattedDate = (() => {
               const d = new Date(reg.createdAt);
@@ -175,7 +175,7 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
                         href={reg.proofUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
                       >
                         <span>Xem minh chứng</span>
                         <Icons.ArrowUpRight size={12} />

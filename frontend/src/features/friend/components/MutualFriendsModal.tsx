@@ -113,7 +113,7 @@ const MutualFriendsModalContent: React.FC<{
   }
 
   return (
-    <div className="divide-y divide-border">
+    <div className="divide-y divide-hairline">
       {friends.map((item) => {
         const name = item.display_name || item.username;
         return (
@@ -124,7 +124,7 @@ const MutualFriendsModalContent: React.FC<{
               onClose();
               navigate(`/profile/${item.id}`);
             }}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-surface-subtle"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-ui-control px-2 py-2.5 text-left transition-colors hover:bg-canvas-subtle"
           >
             <Avatar src={item.avatar_url ?? undefined} name={name} size="md" />
             <div className="min-w-0 flex-1">

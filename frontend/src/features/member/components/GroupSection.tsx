@@ -36,7 +36,7 @@ export const GroupSection = ({
       </span>
     </div>
 
-    <Card className="divide-y divide-border overflow-hidden">
+    <Card className="divide-y divide-hairline overflow-hidden">
       {data.length > 0 ? (
         data.map((m) => (
           <MemberItem

@@ -49,22 +49,22 @@ export const ClassLayout = () => {
     <div className="space-y-6">
       {/* Class workspace header + 7-tab module navigation */}
       <div className="space-y-4">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="truncate text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+              <h1 className="truncate text-ui-large-title text-ink">
                 {currentClass?.name || `Lớp học #${classId}`}
               </h1>
 
               {currentClass?.privacy && (
-                <Badge variant={isPublic ? "success" : "warning"} dot>
+                <Badge variant={isPublic ? "success" : "warning"}>
                   {isPublic ? "Công khai" : "Riêng tư"}
                 </Badge>
               )}
             </div>
 
             {currentClass?.description && (
-              <p className="line-clamp-1 max-w-2xl text-sm text-ink-2">
+              <p className="line-clamp-1 max-w-2xl text-ui-callout text-ink-2">
                 {currentClass.description}
               </p>
             )}
@@ -77,7 +77,7 @@ export const ClassLayout = () => {
                 onClick={handleCopyCode}
                 title="Sao chép mã lớp"
                 aria-label={`Sao chép mã lớp ${currentClass.code}`}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 font-mono text-xs font-medium tabular-nums text-ink shadow-xs transition-colors hover:border-border-strong hover:bg-surface-subtle"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ui-control border border-hairline-strong bg-surface px-2.5 font-mono text-ui-caption font-medium tabular-nums text-ink transition-colors duration-fast hover:bg-ink/[0.04]"
               >
                 <span className="text-ink-3">#</span>
                 <span>{currentClass.code}</span>
@@ -91,9 +91,9 @@ export const ClassLayout = () => {
 
             <Link
               to="/groups"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-ink-2 shadow-xs transition-colors hover:border-border-strong hover:bg-surface-subtle hover:text-ink"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ui-control border border-hairline-strong bg-surface px-2.5 text-ui-callout font-medium text-ink transition-colors duration-fast hover:bg-ink/[0.04]"
             >
-              <Icons.ArrowLeft size={13} />
+              <Icons.ArrowLeft size={13} className="text-ink-2" />
               <span>Tất cả lớp</span>
             </Link>
           </div>
@@ -102,7 +102,7 @@ export const ClassLayout = () => {
         {/* All 7 class workspace modules exposed via horizontal underline tabs */}
         <nav
           aria-label="Phân hệ lớp học"
-          className="no-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0"
+          className="no-scrollbar -mx-app flex items-center gap-1 overflow-x-auto border-b border-hairline px-app sm:mx-0 sm:px-0"
         >
           {CLASS_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -112,9 +112,11 @@ export const ClassLayout = () => {
                 to={`/class/${classId}/${tab.path}`}
                 className={({ isActive }) =>
                   cn(
-                    "relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset rounded-t-md",
-                    isActive ? "text-ink" : "text-ink-2 hover:text-ink",
+                    "relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-t-ui-control px-3 py-2.5 text-ui-body transition-colors duration-fast",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-inset",
+                    isActive
+                      ? "font-semibold text-accent-strong"
+                      : "font-medium text-ink-2 hover:text-ink",
                   )
                 }
               >
@@ -124,14 +126,14 @@ export const ClassLayout = () => {
                       size={16}
                       className={cn(
                         "shrink-0",
-                        isActive ? "text-accent-text" : "text-ink-3",
+                        isActive ? "text-accent-strong" : "text-ink-3",
                       )}
                     />
                     <span>{tab.label}</span>
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute right-0 bottom-0 left-0 h-0.5 bg-accent"
+                        className="absolute right-0 bottom-0 left-0 h-0.5 bg-accent-strong"
                       />
                     )}
                   </>

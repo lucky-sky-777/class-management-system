@@ -53,20 +53,20 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
           <LoadingState size="sm" label="Đang tải nhóm gợi ý…" />
         </Card>
       ) : (
-        <Card className="divide-y divide-border overflow-hidden">
+        <Card className="divide-y divide-hairline overflow-hidden">
           {suggestions.map((item) => {
             const isPublic = item.privacy === ClassPrivacy.PUBLIC;
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-4 px-5 py-4 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 px-5 py-4 transition-colors hover:bg-canvas-subtle sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="truncate text-sm font-semibold text-ink">
                       {item.name}
                     </h3>
-                    <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2">
+                    <span className="rounded border border-hairline bg-canvas-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2">
                       #{item.code}
                     </span>
                     <Badge variant={isPublic ? "success" : "warning"}>

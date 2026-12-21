@@ -41,12 +41,12 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
   const zoomPercent = Math.round(imageZoom * 100);
 
   return (
-    <div className="relative size-full overflow-hidden rounded-xl bg-surface-subtle">
+    <div className="relative size-full overflow-hidden rounded-ui-card bg-canvas-subtle">
       {mode === "inline" && onOpenFullScreen && (
         <button
           type="button"
           onClick={onOpenFullScreen}
-          className="absolute top-3 right-3 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-surface-subtle"
+          className="absolute top-3 right-3 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-ui-control border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-canvas-subtle"
         >
           <Icons.ArrowsPointingOut size={14} />
           <span>Toàn màn hình</span>
@@ -63,12 +63,12 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
               ? { width: `${zoomPercent}%`, maxWidth: "none", maxHeight: "none" }
               : undefined
           }
-          className="max-h-full max-w-full select-none rounded-lg object-contain"
+          className="max-h-full max-w-full select-none rounded-ui-control object-contain"
         />
       </div>
 
       {mode === "fullscreen" && (
-        <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-border bg-surface px-2 py-1 shadow-md">
+        <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-ui-card border border-hairline bg-surface px-2 py-1 shadow-elev-2">
           <button
             type="button"
             onClick={() =>
@@ -76,7 +76,7 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
             }
             aria-label="Thu nhỏ ảnh"
             title="Thu nhỏ (-)"
-            className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
+            className="grid size-8 cursor-pointer place-items-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
           >
             <Icons.ZoomOut size={16} />
           </button>
@@ -90,7 +90,7 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
             }
             aria-label="Phóng to ảnh"
             title="Phóng to (+)"
-            className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
+            className="grid size-8 cursor-pointer place-items-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
           >
             <Icons.ZoomIn size={16} />
           </button>
@@ -100,7 +100,7 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
               onClick={() => onZoomChange(1)}
               aria-label="Đặt lại tỷ lệ 100%"
               title="Đặt lại 100% (0)"
-              className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
+              className="grid size-8 cursor-pointer place-items-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
             >
               <Icons.ArrowUturnLeft size={15} />
             </button>

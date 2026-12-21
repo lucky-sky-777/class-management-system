@@ -45,7 +45,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
                 onOpenSource(docId);
               }}
               title="Nhấn để mở tài liệu này"
-              className="mx-0.5 my-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-accent/20 bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-text hover:underline"
+              className="mx-0.5 my-0.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-accent-strong/20 bg-accent/[0.1] px-1.5 py-0.5 text-xs font-medium text-accent-strong hover:underline"
             >
               <span>{props.children}</span>
               <Icons.ArrowUpRight size={11} className="shrink-0" />
@@ -57,7 +57,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-words text-accent-text underline underline-offset-2"
+            className="break-words text-accent-strong underline underline-offset-2"
             {...cleanProps(props as Record<string, unknown>)}
           >
             {props.children}
@@ -135,7 +135,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
       ),
       pre: (props) => (
         <pre
-          className="custom-scrollbar my-2.5 w-full overflow-x-auto rounded-lg border border-border bg-surface-subtle p-3 font-mono text-xs text-ink"
+          className="custom-scrollbar my-2.5 w-full overflow-x-auto rounded-ui-control border border-hairline bg-canvas-subtle p-3 font-mono text-xs text-ink"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
@@ -154,7 +154,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         }
         return (
           <code
-            className="break-words rounded border border-border bg-surface-subtle px-1 py-0.5 font-mono text-xs text-ink"
+            className="break-words rounded border border-hairline bg-canvas-subtle px-1 py-0.5 font-mono text-xs text-ink"
             {...restProps}
           >
             {children as React.ReactNode}
@@ -162,16 +162,16 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         );
       },
       table: (props) => (
-        <div className="my-3 w-full overflow-x-auto rounded-lg border border-border">
+        <div className="my-3 w-full overflow-x-auto rounded-ui-control border border-hairline">
           <table
-            className="ws-table text-xs"
+            className="lg-table text-xs"
             {...cleanProps(props as Record<string, unknown>)}
           />
         </div>
       ),
       hr: (props) => (
         <hr
-          className="my-4 border-border"
+          className="my-4 border-hairline"
           {...cleanProps(props as Record<string, unknown>)}
         />
       ),
@@ -188,8 +188,8 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         className={cn(
           "grid size-7 shrink-0 place-items-center rounded-full border",
           isUser
-            ? "border-border bg-surface-subtle text-ink-2"
-            : "border-accent bg-accent text-accent-ink",
+            ? "border-hairline bg-canvas-subtle text-ink-2"
+            : "border-accent-strong bg-accent text-accent-ink",
         )}
       >
         {isUser ? <Icons.User size={14} /> : <Icons.Assistant size={14} />}
@@ -199,7 +199,7 @@ const ChatMessageItemBase: React.FC<ChatMessageItemProps> = ({
         className={cn(
           "min-w-0 text-[13px]",
           isUser
-            ? "max-w-[85%] whitespace-pre-wrap break-words rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-ink"
+            ? "max-w-[85%] whitespace-pre-wrap break-words rounded-ui-card border border-hairline bg-canvas-subtle px-3.5 py-2.5 text-ink"
             : "flex-1 pt-0.5 text-ink",
         )}
       >

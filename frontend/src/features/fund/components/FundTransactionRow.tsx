@@ -136,7 +136,7 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
               onClick={() => onDelete(fund.id)}
               aria-label={`Xóa giao dịch ${fund.title}`}
               title="Xóa giao dịch"
-              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
             >
               <Icons.Trash size={15} />
             </button>

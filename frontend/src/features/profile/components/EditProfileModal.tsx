@@ -159,7 +159,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
       }
     >
       <form id="edit-profile-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-subtle p-3">
+        <div className="flex items-center gap-3 rounded-ui-card border border-hairline bg-canvas-subtle p-3">
           <Avatar
             src={avatarUrl.trim() || undefined}
             name={displayName || profile.username}
@@ -243,7 +243,7 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
             )}
           </div>
 
-          <div className="custom-scrollbar min-h-16 max-h-40 overflow-y-auto rounded-xl border border-border bg-surface-subtle p-3">
+          <div className="custom-scrollbar min-h-16 max-h-40 overflow-y-auto rounded-ui-card border border-hairline bg-canvas-subtle p-3">
             {isLoadingTopics ? (
               <div className="flex items-center justify-center gap-2 py-3 text-xs text-ink-2">
                 <Icons.Refresh size={14} className="animate-spin" />
@@ -266,8 +266,8 @@ const EditProfileModalContent: React.FC<EditProfileModalProps> = ({
                       className={cn(
                         "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                         selected
-                          ? "border-accent bg-accent text-accent-ink"
-                          : "border-border bg-surface text-ink-2 hover:border-border-strong hover:text-ink",
+                          ? "border-accent-strong bg-accent text-accent-ink"
+                          : "border-hairline bg-surface text-ink-2 hover:border-hairline-strong hover:text-ink",
                       )}
                     >
                       {topic.name}

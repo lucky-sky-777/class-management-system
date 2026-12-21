@@ -95,14 +95,14 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
         {submitError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
+            className="flex items-start gap-2 rounded-ui-control border border-danger/25 bg-danger/[0.12] px-3 py-2.5 text-xs text-danger-text"
           >
             <Icons.AlertCircle size={15} className="mt-0.5 shrink-0" />
             <span>{submitError}</span>
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2.5 text-xs text-warning-text">
+        <div className="flex items-start gap-2 rounded-ui-control border border-warning/25 bg-warning/[0.14] px-3 py-2.5 text-xs text-warning-text">
           <Icons.Warning size={15} className="mt-0.5 shrink-0" />
           <p>
             Đơn sau khi được phê duyệt sẽ tự động cập nhật vào điểm danh của lớp. Vui lòng nêu rõ lý do.

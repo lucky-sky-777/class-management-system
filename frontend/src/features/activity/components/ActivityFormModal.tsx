@@ -107,7 +107,7 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
       {formError && (
         <div
           role="alert"
-          className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
+          className="rounded-ui-control border border-danger/25 bg-danger/[0.12] px-3 py-2.5 text-xs text-danger-text"
         >
           {formError}
         </div>
@@ -209,7 +209,7 @@ const ActivityFormBody: React.FC<ActivityFormBodyProps> = ({
         </FormField>
       </div>
 
-      <div className="rounded-xl border border-border bg-surface-subtle px-4 py-3">
+      <div className="rounded-ui-card border border-hairline bg-canvas-subtle px-4 py-3">
         <Checkbox
           checked={form.isMandatory}
           onChange={(checked) => set("isMandatory", checked)}

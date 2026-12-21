@@ -54,7 +54,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({
       </CardHeader>
 
       <CardBody className="space-y-5">
-        <dl className="divide-y divide-border text-sm">
+        <dl className="divide-y divide-hairline text-sm">
           {items.map((item) => (
             <div
               key={item.label}
@@ -66,7 +66,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({
           ))}
         </dl>
 
-        <div className="space-y-2.5 border-t border-border pt-4">
+        <div className="space-y-2.5 border-t border-hairline pt-4">
           <h3 className="text-xs font-medium text-ink-3">Chủ đề quan tâm</h3>
 
           {profile.topics && profile.topics.length > 0 ? (
@@ -81,7 +81,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({
             <button
               type="button"
               onClick={onEditClick}
-              className="cursor-pointer text-xs font-medium text-accent-text hover:underline"
+              className="cursor-pointer text-xs font-medium text-accent-strong hover:underline"
             >
               Thêm chủ đề quan tâm để nhận gợi ý phù hợp hơn
             </button>

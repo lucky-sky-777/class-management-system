@@ -16,15 +16,16 @@ export const CurrentUserInitializer = ({
       <div
         role="status"
         aria-live="polite"
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-6"
+        data-density="product"
+        className="lg-root fixed inset-0 z-overlay flex flex-col items-center justify-center bg-canvas px-6"
       >
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink shadow-xs">
+          <div className="grid size-11 place-items-center rounded-ui-control bg-accent-fill text-accent-ink">
             <Icons.AcademicCap size={24} />
           </div>
-          <p className="text-sm font-semibold text-ink">Class Management</p>
-          <div className="flex items-center gap-2 text-xs text-ink-2">
-            <Icons.Refresh size={14} className="animate-spin text-accent-text" />
+          <p className="text-ui-headline text-ink">Class Management</p>
+          <div className="flex items-center gap-2 text-ui-caption text-ink-2">
+            <Icons.Refresh size={14} className="animate-spin text-accent-strong" />
             <span>Đang khởi tạo hệ thống…</span>
           </div>
         </div>

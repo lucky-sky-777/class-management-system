@@ -115,7 +115,7 @@ function wrap(Hero: HeroIcon, name: string, filled = false) {
     { size = 20, strokeWidth, title, ...rest },
     ref,
   ) {
-    const sw = filled ? undefined : (strokeWidth ?? (size <= 16 ? 1.75 : 1.5));
+    const sw = filled ? undefined : (strokeWidth ?? (size <= 16 ? 1.5 : 1.35));
     return (
       <Hero
         ref={ref}

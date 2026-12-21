@@ -84,7 +84,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
         }}
         aria-label={`Đổi tên thư mục ${folder.name}`}
         title="Đổi tên"
-        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-canvas-subtle hover:text-ink"
       >
         <Icons.Edit size={15} />
       </button>
@@ -96,7 +96,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
         }}
         aria-label={`Xóa thư mục ${folder.name}`}
         title="Xóa thư mục"
-        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
       >
         <Icons.Trash size={15} />
       </button>
@@ -111,11 +111,11 @@ export const FolderCard: React.FC<FolderCardProps> = ({
           interactive
           className={cn(
             "group relative flex flex-col gap-3 p-4",
-            isEditing && "border-accent ring-2 ring-accent/20",
+            isEditing && "border-accent-strong ring-2 ring-accent-strong/20",
           )}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-accent-soft text-accent-text">
+            <div className="grid size-10 shrink-0 place-items-center rounded-ui-control border border-hairline bg-accent/[0.1] text-accent-strong">
               <Icons.Folder size={20} />
             </div>
             {actionButtons}
@@ -131,7 +131,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
                 onBlur={handleSave}
                 onKeyDown={handleKeyDown}
                 onClick={(e) => e.stopPropagation()}
-                className="relative z-10 h-8 w-full rounded-md border border-accent bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent/20"
+                className="relative z-10 h-8 w-full rounded-md border border-accent-strong bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent-strong/20"
               />
             ) : (
               <h3 className="truncate text-sm font-semibold text-ink">
@@ -139,7 +139,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
                   type="button"
                   onClick={() => onClick(folder)}
                   title={folder.name}
-                  className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-accent-text"
+                  className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
                 >
                   {folder.name}
                 </button>
@@ -159,11 +159,11 @@ export const FolderCard: React.FC<FolderCardProps> = ({
     <>
       <div
         className={cn(
-          "group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-subtle",
-          isEditing && "bg-accent-soft/40",
+          "group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-canvas-subtle",
+          isEditing && "bg-accent/[0.1]",
         )}
       >
-        <Icons.Folder size={19} className="shrink-0 text-accent-text" />
+        <Icons.Folder size={19} className="shrink-0 text-accent-strong" />
 
         <div className="min-w-0 flex-1">
           {isEditing ? (
@@ -175,14 +175,14 @@ export const FolderCard: React.FC<FolderCardProps> = ({
               onBlur={handleSave}
               onKeyDown={handleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className="relative z-10 h-8 w-full max-w-xs rounded-md border border-accent bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent/20"
+              className="relative z-10 h-8 w-full max-w-xs rounded-md border border-accent-strong bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent-strong/20"
             />
           ) : (
             <button
               type="button"
               onClick={() => onClick(folder)}
               title={folder.name}
-              className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-text"
+              className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-strong"
             >
               {folder.name}
             </button>

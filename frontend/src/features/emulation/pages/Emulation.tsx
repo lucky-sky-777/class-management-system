@@ -329,7 +329,7 @@ export const Emulation = () => {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text">
+          <div className="flex items-start gap-2 rounded-ui-control border border-danger/25 bg-danger/[0.12] px-3 py-2.5 text-xs text-danger-text">
             <Icons.Warning size={15} className="mt-0.5 shrink-0" />
             <span>
               Hành động này sẽ xóa toàn bộ điểm số của tổ đã chọn vĩnh viễn.
@@ -343,10 +343,10 @@ export const Emulation = () => {
               return (
                 <label
                   key={group.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-ui-control border px-3 py-2.5 transition-colors ${
                     isSelected
-                      ? "border-danger bg-danger-soft text-danger-text"
-                      : "border-border bg-surface text-ink hover:bg-surface-subtle"
+                      ? "border-danger bg-danger/[0.12] text-danger-text"
+                      : "border-hairline bg-surface text-ink hover:bg-canvas-subtle"
                   }`}
                 >
                   <input

@@ -203,7 +203,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       {step === "PENDING" && (
         <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-warning-soft text-warning-text">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-warning/[0.14] text-warning-text">
             <Icons.Clock size={20} />
           </div>
           <p className="text-sm leading-relaxed text-ink-2">
@@ -216,7 +216,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       {step === "SUCCESS" && (
         <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-success-soft text-success-text">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-success/[0.12] text-success-text">
             <Icons.Success size={20} />
           </div>
           <p className="text-sm leading-relaxed text-ink-2">

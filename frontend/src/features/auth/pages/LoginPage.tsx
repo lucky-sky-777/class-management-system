@@ -4,6 +4,7 @@ import { Icons, GoogleIcon, MezonIcon } from "@shared/components/icons";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { BASE_URL } from "@services/api-client";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
+import { useUIStore } from "@app/store";
 import { Button, Card, FormField, Input } from "@shared/components/ui";
 
 const AUTH_HIGHLIGHTS = [
@@ -30,6 +31,8 @@ export const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const { login, isLoading, error } = useAuthInternal();
   const { refetch } = useFetchCurrentUser();
+  const theme = useUIStore((state) => state.theme);
+  const toggleTheme = useUIStore((state) => state.toggleTheme);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,26 +55,32 @@ export const LoginPage = () => {
     form.remove();
   };
 
+  const isDark = theme === "dark";
+
   return (
-    <div className="grid min-h-dvh lg:grid-cols-12">
-      {/* Left brand panel (desktop) */}
-      <aside className="hidden flex-col justify-between border-r border-border bg-surface p-10 lg:col-span-5 lg:flex xl:p-14">
-        <div className="flex items-center gap-2.5 text-ink">
-          <span className="grid size-9 place-items-center rounded-lg bg-accent text-accent-ink">
-            <Icons.AcademicCap size={20} />
-          </span>
-          <span translate="no" className="text-base font-semibold tracking-tight">
+    <div
+      data-density="product"
+      className="lg-root flex min-h-dvh flex-col bg-canvas-subtle text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+    >
+      {/* Left Brand Panel (Desktop) */}
+      <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
+        <div className="flex items-center gap-2.5">
+          <Icons.AcademicCap size={22} className="text-accent-strong" />
+          <span translate="no" className="text-ui-title-2 text-ink">
             Class Management
           </span>
         </div>
 
-        <div className="max-w-md space-y-8">
+        <div className="my-auto max-w-md space-y-8 py-12">
           <div className="space-y-3">
-            <h2 className="text-3xl font-semibold tracking-tight text-ink">
-              Không gian học tập & quản lý lớp gọn gàng hơn.
+            <h2 className="text-ui-large-title leading-tight text-ink">
+              Chuẩn hóa lớp học số.{" "}
+              <span className="text-ink-2">
+                Quản lý tài liệu, điểm danh và quỹ lớp tập trung.
+              </span>
             </h2>
-            <p className="text-sm leading-relaxed text-ink-2">
-              Số hóa các hoạt động thường nhật của lớp học từ tài liệu, điểm danh, thi đua đến thu chi quỹ lớp trong một nền tảng thống nhất.
+            <p className="text-ui-body leading-relaxed text-ink-2">
+              Không gian làm việc thống nhất cho giảng viên, ban cán sự và thành viên trong lớp học.
             </p>
           </div>
 
@@ -80,14 +89,15 @@ export const LoginPage = () => {
               const Icon = item.icon;
               return (
                 <li key={item.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface-subtle text-accent-text">
-                    <Icon size={16} />
-                  </span>
+                  <Icon
+                    size={20}
+                    className="mt-0.5 shrink-0 text-ink-2"
+                  />
                   <div>
-                    <p className="text-sm font-semibold text-ink">{item.title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-2">
+                    <div className="text-ui-headline text-ink">{item.title}</div>
+                    <div className="mt-0.5 text-ui-callout leading-relaxed text-ink-2">
                       {item.desc}
-                    </p>
+                    </div>
                   </div>
                 </li>
               );
@@ -95,145 +105,165 @@ export const LoginPage = () => {
           </ul>
         </div>
 
-        <p className="text-xs text-ink-3">© Class Management · J97CLUB</p>
+        <div className="text-ui-subhead text-ink-3">
+          Hệ thống Quản lý Lớp học Class Management · J97CLUB
+        </div>
       </aside>
 
-      {/* Right form canvas */}
-      <div className="flex flex-col items-center justify-center bg-canvas p-4 sm:p-8 lg:col-span-7">
-        <div className="mb-6 flex items-center gap-2.5 text-ink lg:hidden">
-          <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-ink">
-            <Icons.AcademicCap size={18} />
-          </span>
-          <span translate="no" className="text-sm font-semibold tracking-tight">
-            Class Management
-          </span>
+      {/* Right Auth Column */}
+      <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
+        <div className="absolute top-4 right-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"
+            }
+            className="lg-press lg-hit inline-flex size-8 cursor-pointer items-center justify-center rounded-pill text-ink-2 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
+          >
+            {isDark ? <Icons.Sun size={18} /> : <Icons.Moon size={18} />}
+          </button>
         </div>
 
-        <Card as="div" className="w-full max-w-md overflow-hidden shadow-sm">
-          <div className="px-6 pt-7 pb-4 sm:px-8">
-            <h1 className="text-xl font-semibold tracking-tight text-ink">
-              Đăng nhập
-            </h1>
-            <p className="mt-1 text-sm text-ink-2">
-              Chào mừng trở lại. Tiếp tục học tập và quản lý lớp học của bạn.
-            </p>
-          </div>
-
-          <div className="space-y-4 px-6 sm:px-8">
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => handleOAuthLogin("google")}
-                disabled={isLoading}
-                leftIcon={<GoogleIcon />}
-              >
-                Google
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => handleOAuthLogin("mezon")}
-                disabled={isLoading}
-                leftIcon={<MezonIcon />}
-              >
-                Mezon
-              </Button>
-            </div>
-
-            <div className="relative py-1">
-              <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center">
-                <span className="bg-surface px-3 text-xs text-ink-3">
-                  Hoặc bằng tài khoản
+        <div className="w-full max-w-[400px]">
+          <Card className="rounded-ui-window p-6 sm:p-8">
+            <header className="mb-6 text-center lg:text-left">
+              <div className="mb-3 inline-flex items-center gap-2 lg:hidden">
+                <Icons.AcademicCap size={22} className="text-accent-strong" />
+                <span translate="no" className="text-ui-title-2 text-ink">
+                  Class Management
                 </span>
               </div>
-            </div>
-          </div>
+              <h1 className="text-ui-title-1 text-ink">Đăng nhập hệ thống</h1>
+              <p className="mt-1 text-ui-callout text-ink-2">
+                Truy cập không gian quản lý lớp học{" "}
+                <span className="font-medium text-ink" translate="no">
+                  Class Management
+                </span>
+              </p>
+            </header>
 
-          <form onSubmit={handleSubmit} className="space-y-4 px-6 pt-2 pb-7 sm:px-8">
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
-              >
-                <Icons.AlertCircle size={15} className="mt-0.5 shrink-0" />
-                <span>{error}</span>
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => handleOAuthLogin("google")}
+                  disabled={isLoading}
+                  leftIcon={<GoogleIcon />}
+                >
+                  Google
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => handleOAuthLogin("mezon")}
+                  disabled={isLoading}
+                  leftIcon={<MezonIcon />}
+                >
+                  Mezon
+                </Button>
               </div>
-            )}
 
-            <FormField label="Tên đăng nhập" required>
-              {(fieldProps) => (
-                <Input
-                  {...fieldProps}
-                  type="text"
-                  name="username"
-                  autoComplete="username"
-                  spellCheck={false}
-                  placeholder="Nhập tên đăng nhập…"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  wrapperClassName="h-10"
-                  leftIcon={<Icons.User size={16} />}
-                />
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-hairline" />
+                <span className="shrink-0 text-ui-subhead text-ink-2">
+                  hoặc dùng tài khoản
+                </span>
+                <div className="h-px flex-1 bg-hairline" />
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="flex items-start gap-2.5 rounded-ui-control bg-danger/[0.12] p-3 text-ui-callout text-danger-text"
+                >
+                  <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1 leading-snug">
+                    <span className="block font-medium">
+                      Đăng nhập không thành công
+                    </span>
+                    <span className="mt-0.5 block">{error}</span>
+                  </div>
+                </div>
               )}
-            </FormField>
 
-            <FormField label="Mật khẩu" required>
-              {(fieldProps) => (
-                <Input
-                  {...fieldProps}
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  autoComplete="current-password"
-                  placeholder="Nhập mật khẩu…"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  wrapperClassName="h-10"
-                  leftIcon={<Icons.Lock size={16} />}
-                  rightElement={
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:text-ink"
-                    >
-                      {showPassword ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
-                    </button>
-                  }
-                />
-              )}
-            </FormField>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <FormField label="Tên đăng nhập" required>
+                  {(fieldProps) => (
+                    <Input
+                      {...fieldProps}
+                      type="text"
+                      name="username"
+                      autoComplete="username"
+                      spellCheck={false}
+                      placeholder="Nhập tên đăng nhập…"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      required
+                      leftIcon={<Icons.User size={16} />}
+                    />
+                  )}
+                </FormField>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
-              isLoading={isLoading}
-              loadingText="Đang đăng nhập…"
-            >
-              Đăng nhập
-            </Button>
+                <FormField label="Mật khẩu" required>
+                  {(fieldProps) => (
+                    <Input
+                      {...fieldProps}
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      autoComplete="current-password"
+                      placeholder="Nhập mật khẩu…"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      leftIcon={<Icons.Lock size={16} />}
+                      rightElement={
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                          className="lg-press inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-2 hover:bg-ink/[0.06] hover:text-ink"
+                        >
+                          {showPassword ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
+                        </button>
+                      }
+                    />
+                  )}
+                </FormField>
 
-            <div className="border-t border-border pt-4 text-center">
-              <p className="text-sm text-ink-2">
+                <div className="pt-1">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    isLoading={isLoading}
+                    loadingText="Đang đăng nhập…"
+                  >
+                    Đăng nhập
+                  </Button>
+                </div>
+              </form>
+
+              <div className="border-t border-hairline pt-4 text-center text-ui-callout text-ink-2">
                 Chưa có tài khoản?{" "}
                 <Link
                   to="/register"
-                  className="font-medium text-accent-text hover:underline"
+                  className="font-medium text-accent-strong hover:underline"
                 >
                   Đăng ký ngay
                 </Link>
-              </p>
+              </div>
             </div>
-          </form>
-        </Card>
-      </div>
+          </Card>
+
+          <footer className="mt-6 text-center text-ui-subhead text-ink-3 lg:hidden">
+            Hệ thống Quản lý Lớp học Class Management
+          </footer>
+        </div>
+      </main>
     </div>
   );
 };

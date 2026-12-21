@@ -39,7 +39,6 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required
-          wrapperClassName="h-10"
           leftIcon={icon}
           rightElement={
             <button
@@ -48,7 +47,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
               aria-label={
                 visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`
               }
-              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:text-ink"
+              className="lg-press inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-2 hover:bg-ink/[0.06] hover:text-ink"
             >
               {visible ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
             </button>
@@ -94,20 +93,18 @@ export const ChangePasswordPage = () => {
 
   return (
     <div className="mx-auto max-w-lg py-4">
-      <Card as="section" padded>
+      <Card as="section" className="rounded-ui-window p-6 sm:p-8">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mb-4 -ml-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink"
+          className="mb-4 -ml-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-ui-control px-2 py-1 text-ui-callout font-medium text-ink-2 transition-colors duration-fast hover:bg-ink/[0.05] hover:text-ink"
         >
           <Icons.ArrowLeft size={15} />
           <span>Quay lại</span>
         </button>
 
-        <h1 className="text-xl font-semibold tracking-tight text-ink">
-          Đổi mật khẩu
-        </h1>
-        <p className="mt-1 mb-6 text-sm text-ink-2">
+        <h1 className="text-ui-title-1 text-ink">Đổi mật khẩu</h1>
+        <p className="mt-1 mb-6 text-ui-callout text-ink-2">
           Sử dụng mật khẩu mạnh gồm tối thiểu 6 ký tự để bảo vệ tài khoản của bạn.
         </p>
 
@@ -115,9 +112,9 @@ export const ChangePasswordPage = () => {
           {displayError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
+              className="flex items-start gap-2.5 rounded-ui-control bg-danger/[0.12] p-3 text-ui-callout text-danger-text"
             >
-              <Icons.AlertCircle size={15} className="mt-0.5 shrink-0" />
+              <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
               <span>{displayError}</span>
             </div>
           )}

@@ -38,9 +38,9 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
     activeEngine === "office" ? "google" : "office";
 
   return (
-    <div className="relative flex size-full flex-col overflow-hidden rounded-xl bg-surface">
+    <div className="relative flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
       {mode === "inline" && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3 py-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas-subtle px-3 py-2">
           <Tabs<OfficeViewerEngine>
             ariaLabel="Trình xem Office"
             variant="segmented"
@@ -58,7 +58,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
               onClick={onReload}
               aria-label="Tải lại bản xem trước"
               title="Tải lại bản xem trước"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-hover hover:text-ink"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink"
             >
               <Icons.Refresh size={16} />
             </button>
@@ -71,7 +71,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
                 onClick={(e) => e.stopPropagation()}
                 aria-label="Mở trong tab mới"
                 title="Mở trong tab mới"
-                className="inline-flex size-8 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-hover hover:text-ink"
+                className="inline-flex size-8 items-center justify-center rounded-ui-control text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink"
               >
                 <Icons.ArrowUpRight size={16} />
               </a>
@@ -98,7 +98,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
             aria-live="polite"
             className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface/95 text-ink-2"
           >
-            <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+            <Icons.Refresh size={22} className="animate-spin text-accent-strong" />
             <p className="px-4 text-center text-sm">
               Đang tải bản xem trước qua{" "}
               {activeEngine === "office" ? "Office Online" : "Google Viewer"}…
@@ -107,7 +107,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
         )}
 
         {showSlowHint && isIframeLoading && (
-          <div className="absolute bottom-3 left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 shadow-md">
+          <div className="absolute bottom-3 left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-ui-card border border-hairline bg-surface px-4 py-2.5 shadow-elev-2">
             <span className="text-xs text-ink-2">
               Bản xem trước tải hơi lâu. Bạn có thể chuyển trình xem khác:
             </span>

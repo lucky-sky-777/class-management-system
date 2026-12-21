@@ -16,6 +16,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeader,
   SearchInput,
   Tabs,
 } from "@shared/components/ui";
@@ -90,7 +91,7 @@ export const FavoritePage = () => {
     <div className="space-y-6">
       {selectedFileId !== null ? (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-3 text-sm">
             <Button
               variant="ghost"
               size="sm"
@@ -124,24 +125,20 @@ export const FavoritePage = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-ink">
-                Tài liệu đã lưu
-              </h1>
-              <p className="mt-1 text-sm text-ink-2">
-                Các tài liệu bạn đã đánh dấu để truy cập lại nhanh chóng.
-              </p>
-            </div>
-            {favorites.length > 0 && (
-              <span className="text-xs font-medium tabular-nums text-ink-2">
-                {favorites.length} tài liệu đã lưu
-              </span>
-            )}
-          </div>
+          <PageHeader
+            title="Tài liệu đã lưu"
+            description="Các tài liệu bạn đã đánh dấu để truy cập lại nhanh chóng."
+            actions={
+              favorites.length > 0 ? (
+                <span className="text-ui-subhead tabular-nums text-ink-2">
+                  {favorites.length} tài liệu đã lưu
+                </span>
+              ) : undefined
+            }
+          />
 
           {favorites.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-ui-card border border-hairline bg-surface p-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0 flex-1 lg:max-w-md">
                 <SearchInput
                   value={searchQuery}
@@ -218,7 +215,7 @@ export const FavoritePage = () => {
               ))}
             </div>
           ) : (
-            <Card className="divide-y divide-border overflow-hidden">
+            <Card className="divide-y divide-hairline overflow-hidden">
               {filteredFavorites.map((file) => (
                 <FilePreviewCard
                   key={file.id}

@@ -16,7 +16,7 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
   step,
 }) => {
   return (
-    <nav aria-label="Tiến trình đăng ký" className="mb-5 w-full max-w-md">
+    <nav aria-label="Tiến trình đăng ký" className="mb-5 w-full">
       <ol className="flex w-full items-start px-2">
         {STEPS.map((item, idx) => {
           const isCompleted = step > item.id;
@@ -31,19 +31,19 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
               >
                 <span
                   className={cn(
-                    "grid size-7 place-items-center rounded-full text-xs font-semibold tabular-nums transition-colors",
+                    "grid size-7 place-items-center rounded-pill text-ui-caption font-semibold tabular-nums transition-colors duration-fast",
                     isCompleted
-                      ? "bg-accent text-accent-ink"
+                      ? "bg-accent-fill text-accent-ink"
                       : isCurrent
-                        ? "border-2 border-accent bg-surface text-accent-text"
-                        : "border border-border-strong bg-surface text-ink-3",
+                        ? "border-2 border-accent-strong bg-surface text-accent-strong"
+                        : "border border-hairline-strong bg-surface text-ink-3",
                   )}
                 >
                   {isCompleted ? <Icons.Check size={13} strokeWidth={2.5} /> : item.id}
                 </span>
                 <span
                   className={cn(
-                    "mt-1.5 whitespace-nowrap text-xs font-medium",
+                    "mt-1.5 whitespace-nowrap text-ui-caption font-medium",
                     isActive ? "text-ink" : "text-ink-3",
                   )}
                 >
@@ -55,8 +55,8 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
                 <li aria-hidden="true" className="mt-3.5 flex-1 px-2">
                   <div
                     className={cn(
-                      "h-0.5 rounded-full transition-colors",
-                      step > item.id ? "bg-accent" : "bg-border",
+                      "h-0.5 rounded-pill transition-colors duration-fast",
+                      step > item.id ? "bg-accent-fill" : "bg-hairline-strong",
                     )}
                   />
                 </li>

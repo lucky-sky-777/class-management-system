@@ -79,8 +79,8 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
-      <div className="rounded-xl border border-border bg-surface-subtle p-4">
-        <dl className="divide-y divide-border text-sm">
+      <div className="rounded-ui-card border border-hairline bg-canvas-subtle p-4">
+        <dl className="divide-y divide-hairline text-sm">
           <div className="py-2.5 first:pt-0">
             <dt className="text-xs font-medium text-ink-3">Mã ngân hàng (BIN)</dt>
             <dd className="mt-0.5 font-mono font-semibold text-ink">
@@ -102,14 +102,14 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
         </dl>
       </div>
 
-      <div className="flex min-h-56 flex-col items-center justify-center rounded-xl border border-border bg-surface-subtle p-4">
+      <div className="flex min-h-56 flex-col items-center justify-center rounded-ui-card border border-hairline bg-canvas-subtle p-4">
         {isLoading ? (
           <LoadingState size="sm" label="Đang tạo mã QR…" />
         ) : error ? (
           <ErrorState message={error} className="border-0 bg-transparent py-4 shadow-none" />
         ) : qrUrl ? (
           <div className="space-y-3 text-center">
-            <div className="inline-block rounded-lg border border-border bg-white p-2.5 shadow-xs">
+            <div className="inline-block rounded-ui-control border border-hairline bg-white p-2.5">
               <img
                 src={qrUrl}
                 alt="Mã QR ngân hàng quỹ lớp"
@@ -124,7 +124,7 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
                 href={qrUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
               >
                 <Icons.ArrowUpRight size={13} />
                 <span>Mở ảnh QR trong tab mới</span>

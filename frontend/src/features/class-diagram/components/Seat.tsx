@@ -35,13 +35,13 @@ const SeatBase = ({
       aria-label={ariaLabel}
       aria-pressed={Boolean(isSelected)}
       className={cn(
-        "relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-lg p-1 transition-all md:h-24 md:w-20",
+        "relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-ui-control p-1 transition-all md:h-24 md:w-20",
         isTeacherView && "rotate-180",
         isSelected
-          ? "z-10 scale-105 border-2 border-accent bg-accent-soft shadow-sm"
+          ? "z-10 scale-105 border-2 border-accent-strong bg-accent/[0.1]"
           : student
-            ? "border border-border bg-surface shadow-xs hover:border-accent"
-            : "border border-dashed border-border-strong bg-surface-subtle hover:bg-surface-hover",
+            ? "border border-hairline bg-surface hover:border-accent-strong"
+            : "border border-dashed border-hairline-strong bg-canvas-subtle hover:bg-surface-3",
       )}
     >
       {student ? (

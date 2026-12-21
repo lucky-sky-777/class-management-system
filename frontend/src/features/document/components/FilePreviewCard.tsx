@@ -127,7 +127,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
           onClick={handleStartEdit}
           aria-label={`Đổi tên ${fileName}`}
           title="Đổi tên"
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 opacity-100 transition-all hover:bg-surface-subtle hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 opacity-100 transition-all hover:bg-canvas-subtle hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
         >
           <Icons.Edit size={15} />
         </button>
@@ -142,7 +142,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
           }}
           aria-label={`Xóa ${fileName}`}
           title="Xóa tệp"
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 opacity-100 transition-all hover:bg-danger-soft hover:text-danger-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 opacity-100 transition-all hover:bg-danger/[0.12] hover:text-danger-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
         >
           <Icons.Trash size={15} />
         </button>
@@ -156,10 +156,10 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
         aria-label={isLiked ? `Bỏ lưu ${fileName}` : `Lưu ${fileName}`}
         title={isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
         className={cn(
-          "inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-all hover:bg-surface-subtle",
+          "inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-all hover:bg-canvas-subtle",
           isLiked
-            ? "text-accent-text opacity-100"
-            : "text-ink-3 opacity-100 hover:text-accent-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100",
+            ? "text-accent-strong opacity-100"
+            : "text-ink-3 opacity-100 hover:text-accent-strong lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100",
         )}
       >
         {isLiked ? <Icons.BookmarkFilled size={15} /> : <Icons.Bookmark size={15} />}
@@ -193,12 +193,12 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
       <>
         <div
           className={cn(
-            "group relative flex w-full items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-subtle",
-            isEditing && "bg-accent-soft/40",
+            "group relative flex w-full items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-canvas-subtle",
+            isEditing && "bg-accent/[0.1]",
           )}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-subtle">
+            <div className="grid size-9 shrink-0 place-items-center rounded-ui-control border border-hairline bg-canvas-subtle">
               <DocumentIcon
                 extension={file.fileExtension || fileFields.fileType || ""}
                 size={19}
@@ -214,7 +214,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
                 onBlur={handleSave}
                 onKeyDown={handleKeyDown}
                 onClick={(e) => e.stopPropagation()}
-                className="relative z-10 h-8 w-full max-w-md rounded-md border border-accent bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent/20"
+                className="relative z-10 h-8 w-full max-w-md rounded-md border border-accent-strong bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent-strong/20"
               />
             ) : (
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -222,7 +222,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
                   type="button"
                   onClick={onClick}
                   title={fileName}
-                  className="cursor-pointer truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-text"
+                  className="cursor-pointer truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-strong"
                 >
                   {fileName}
                 </button>
@@ -256,12 +256,12 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
         interactive
         className={cn(
           "group relative flex w-full flex-col justify-between gap-4 p-4",
-          isEditing && "border-accent ring-2 ring-accent/20",
+          isEditing && "border-accent-strong ring-2 ring-accent-strong/20",
         )}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-surface-subtle">
+            <div className="grid size-10 shrink-0 place-items-center rounded-ui-control border border-hairline bg-canvas-subtle">
               <DocumentIcon
                 extension={file.fileExtension || fileFields.fileType || ""}
                 size={21}
@@ -283,7 +283,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
               onBlur={handleSave}
               onKeyDown={handleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className="relative z-10 h-8 w-full rounded-md border border-accent bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent/20"
+              className="relative z-10 h-8 w-full rounded-md border border-accent-strong bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent-strong/20"
             />
           ) : (
             <h3 className="line-clamp-1 text-sm font-semibold text-ink">
@@ -291,14 +291,14 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
                 type="button"
                 onClick={onClick}
                 title={fileName}
-                className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-accent-text"
+                className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
               >
                 {fileName}
               </button>
             </h3>
           )}
 
-          <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-ink-2">
+          <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2.5 text-xs text-ink-2">
             <span className="truncate">{uploader || "Thành viên"}</span>
             {uploadDate && (
               <span className="shrink-0 tabular-nums">{uploadDate}</span>

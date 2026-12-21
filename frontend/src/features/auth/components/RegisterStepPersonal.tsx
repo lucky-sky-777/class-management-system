@@ -30,7 +30,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-7 sm:px-8">
+    <form onSubmit={onSubmit} className="space-y-4">
       <FormField label="Số điện thoại" required>
         {(fieldProps) => (
           <Input
@@ -49,7 +49,6 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
               }))
             }
             required
-            wrapperClassName="h-10"
             leftIcon={<Icons.Phone size={16} />}
           />
         )}
@@ -69,7 +68,6 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
               onChange((prev) => ({ ...prev, dateOfBirth: e.target.value }))
             }
             required
-            wrapperClassName="h-10"
             className="[&::-webkit-calendar-picker-indicator]:hidden"
             leftIcon={<Icons.Calendar size={16} />}
             rightElement={
@@ -85,7 +83,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
                   }
                 }}
                 aria-label="Mở lịch chọn ngày sinh"
-                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:text-ink"
+                className="lg-press inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-2 hover:bg-ink/[0.06] hover:text-ink"
               >
                 <Icons.Calendar size={16} />
               </button>
@@ -95,7 +93,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
       </FormField>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1 text-[13px] font-medium text-ink">
+        <legend className="mb-1 text-ui-subhead text-ink">
           Giới tính <span className="text-danger-text">*</span>
         </legend>
         <div
@@ -115,10 +113,10 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
                   onChange((prev) => ({ ...prev, gender: opt.value }))
                 }
                 className={cn(
-                  "h-10 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors",
+                  "h-9 cursor-pointer rounded-ui-control border px-3 text-ui-body font-medium transition-colors duration-fast",
                   isSelected
-                    ? "border-accent bg-accent-soft text-accent-text"
-                    : "border-border bg-surface text-ink hover:bg-surface-subtle",
+                    ? "border-accent-strong bg-accent/[0.1] text-accent-strong"
+                    : "border-hairline-strong bg-surface text-ink hover:bg-ink/[0.04]",
                 )}
               >
                 {opt.label}
@@ -128,20 +126,20 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
         </div>
       </fieldset>
 
-      <Button type="submit" variant="primary" size="lg" fullWidth>
-        Tiếp tục
-      </Button>
+      <div className="pt-1">
+        <Button type="submit" variant="primary" size="lg" fullWidth>
+          Tiếp tục
+        </Button>
+      </div>
 
-      <div className="border-t border-border pt-4 text-center">
-        <p className="text-sm text-ink-2">
-          Đã có tài khoản?{" "}
-          <Link
-            to="/login"
-            className="font-medium text-accent-text hover:underline"
-          >
-            Đăng nhập
-          </Link>
-        </p>
+      <div className="border-t border-hairline pt-4 text-center text-ui-callout text-ink-2">
+        Đã có tài khoản?{" "}
+        <Link
+          to="/login"
+          className="font-medium text-accent-strong hover:underline"
+        >
+          Đăng nhập ngay
+        </Link>
       </div>
     </form>
   );

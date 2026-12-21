@@ -16,6 +16,7 @@ import {
   FormField,
   Input,
   Modal,
+  PageHeader,
   SearchInput,
   Skeleton,
   Tabs,
@@ -232,37 +233,32 @@ export const HomePage = () => {
   return (
     <div className="space-y-8">
       {/* Page header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Nhóm học & Lớp học
-          </h1>
-          <p className="mt-1 text-sm text-ink-2">
-            Quản lý không gian lớp học, tài liệu, điểm danh, quỹ lớp và hoạt động.
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 sm:hidden">
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => setIsJoinOpen(true)}
-            leftIcon={<Icons.LogIn size={16} />}
-            className="flex-1"
-          >
-            Tham gia
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setIsCreateOpen(true)}
-            leftIcon={<Icons.Plus size={16} />}
-            className="flex-1"
-          >
-            Tạo lớp
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Nhóm học & Lớp học"
+        description="Quản lý không gian lớp học, tài liệu, điểm danh, quỹ lớp và hoạt động."
+        actions={
+          <div className="flex w-full shrink-0 items-center gap-2 sm:hidden">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsJoinOpen(true)}
+              leftIcon={<Icons.LogIn size={15} />}
+              className="flex-1"
+            >
+              Tham gia
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsCreateOpen(true)}
+              leftIcon={<Icons.Plus size={15} />}
+              className="flex-1"
+            >
+              Tạo lớp
+            </Button>
+          </div>
+        }
+      />
 
       {/* Filters & controls */}
       <section className="space-y-4">
@@ -358,7 +354,7 @@ export const HomePage = () => {
                 ))}
               </div>
             ) : (
-              <Card className="divide-y divide-border overflow-hidden">
+              <Card className="divide-y divide-hairline overflow-hidden">
                 {showClasses.map((item) => (
                   <GroupCard
                     key={item.id}

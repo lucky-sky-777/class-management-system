@@ -238,8 +238,8 @@ export const FundPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="ws-table-wrap">
-              <table className="ws-table">
+            <div className="lg-table__scroll">
+              <table className="lg-table">
                 <thead>
                   <tr>
                     <th scope="col">Giao dịch</th>

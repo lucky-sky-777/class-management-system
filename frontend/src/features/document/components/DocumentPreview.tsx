@@ -104,8 +104,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               aria-label={file.isLiked ? "Bỏ lưu tài liệu" : "Lưu tài liệu"}
               title={file.isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
               className={cn(
-                "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface transition-colors hover:bg-surface-subtle disabled:opacity-40",
-                file.isLiked ? "text-accent-text" : "text-ink-2 hover:text-ink",
+                "inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control border border-hairline bg-surface transition-colors hover:bg-canvas-subtle disabled:opacity-40",
+                file.isLiked ? "text-accent-strong" : "text-ink-2 hover:text-ink",
               )}
             >
               {file.isLiked ? (
@@ -120,11 +120,11 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
       <Card
         as="div"
-        className="relative h-96 w-full overflow-hidden bg-surface-subtle sm:h-[32rem] lg:h-[38rem]"
+        className="relative h-96 w-full overflow-hidden bg-canvas-subtle sm:h-[32rem] lg:h-[38rem]"
       >
         {isResolvingPlaceholder ? (
           <div role="status" className="flex size-full flex-col items-center justify-center gap-3 text-ink-2">
-            <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+            <Icons.Refresh size={22} className="animate-spin text-accent-strong" />
             <p className="text-sm">Đang tải thông tin tài liệu…</p>
           </div>
         ) : (

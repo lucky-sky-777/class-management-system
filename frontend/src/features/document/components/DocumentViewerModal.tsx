@@ -211,14 +211,14 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       aria-label={`Xem tài liệu ${displayTitle}`}
       className="fixed inset-0 z-50 flex flex-col bg-canvas text-ink"
     >
-      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-4">
+      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface px-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng trình xem tài liệu"
             title="Đóng (Esc)"
-            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink"
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 transition-colors hover:bg-canvas-subtle hover:text-ink"
           >
             <Icons.ArrowLeft size={18} />
           </button>
@@ -273,7 +273,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
                 onClick={() => setReloadToken((n) => n + 1)}
                 aria-label="Tải lại bản xem trước"
                 title="Tải lại bản xem trước"
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
               >
                 <Icons.Refresh size={16} />
               </button>
@@ -284,7 +284,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
                   rel="noopener noreferrer"
                   aria-label="Mở trong tab mới"
                   title="Mở trong tab mới"
-                  className="inline-flex size-8 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-subtle hover:text-ink"
+                  className="inline-flex size-8 items-center justify-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
                 >
                   <Icons.ArrowUpRight size={16} />
                 </a>
@@ -299,8 +299,8 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
             aria-label={fileData?.isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
             title={fileData?.isLiked ? "Bỏ lưu" : "Lưu tài liệu"}
             className={cn(
-              "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-surface-subtle",
-              fileData?.isLiked ? "text-accent-text" : "text-ink-2 hover:text-ink",
+              "inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control transition-colors hover:bg-canvas-subtle",
+              fileData?.isLiked ? "text-accent-strong" : "text-ink-2 hover:text-ink",
             )}
           >
             {fileData?.isLiked ? (
@@ -315,7 +315,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
             onClick={handleCopyLink}
             aria-label="Sao chép liên kết tài liệu"
             title="Sao chép liên kết"
-            className="hidden size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink sm:inline-flex"
+            className="hidden size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 transition-colors hover:bg-canvas-subtle hover:text-ink sm:inline-flex"
           >
             {copiedLink ? (
               <Icons.Check size={17} className="text-success-text" />
@@ -348,7 +348,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       </header>
 
       {isOffice && isMetadataReady && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3 py-1.5 lg:hidden">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-canvas-subtle px-3 py-1.5 lg:hidden">
           <Tabs<OfficeViewerEngine>
             ariaLabel="Trình xem tài liệu Office"
             variant="segmented"
@@ -364,7 +364,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
               type="button"
               onClick={() => setReloadToken((n) => n + 1)}
               aria-label="Tải lại bản xem trước"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 hover:bg-surface-hover"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 hover:bg-surface-3"
             >
               <Icons.Refresh size={16} />
             </button>
@@ -374,7 +374,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Mở trong tab mới"
-                className="inline-flex size-8 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-hover"
+                className="inline-flex size-8 items-center justify-center rounded-ui-control text-ink-2 hover:bg-surface-3"
               >
                 <Icons.ArrowUpRight size={16} />
               </a>
@@ -383,11 +383,11 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-surface-subtle p-2 sm:p-3">
-        <div className="relative flex size-full items-center justify-center overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-canvas-subtle p-2 sm:p-3">
+        <div className="relative flex size-full items-center justify-center overflow-hidden rounded-ui-card border border-hairline bg-surface">
           {!isMetadataReady ? (
             <div role="status" className="flex flex-col items-center gap-3 text-ink-2">
-              <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+              <Icons.Refresh size={22} className="animate-spin text-accent-strong" />
               <p className="text-sm">Đang tải thông tin tài liệu…</p>
             </div>
           ) : (

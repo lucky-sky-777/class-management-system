@@ -108,7 +108,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           {isOwnProfile && (
             <Link
               to="/change-password"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[13px] font-medium text-ink shadow-xs transition-colors hover:border-border-strong hover:bg-surface-subtle"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ui-control border border-hairline bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-canvas-subtle"
             >
               <Icons.Key size={15} className="text-ink-3" />
               <span>Đổi mật khẩu</span>

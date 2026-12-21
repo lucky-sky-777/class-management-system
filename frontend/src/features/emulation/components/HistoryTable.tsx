@@ -45,13 +45,13 @@ export const HistoryTable = ({
         </Button>
       </CardHeader>
 
-      <div className="ws-table-wrap custom-scrollbar md:max-h-96 md:overflow-y-auto">
+      <div className="lg-table__scroll custom-scrollbar md:max-h-96 md:overflow-y-auto">
         {filteredHistory.length === 0 ? (
           <div className="py-16 text-center text-sm text-ink-2">
             Chưa có lịch sử ghi điểm nào cho {label}.
           </div>
         ) : (
-          <table className="ws-table">
+          <table className="lg-table">
             <thead>
               <tr>
                 <th scope="col" className="w-36">

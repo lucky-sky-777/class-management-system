@@ -166,7 +166,7 @@ export const GroupSidebar = ({
 
   return (
     <Card as="div" className="overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border bg-surface-subtle px-4 py-3">
+      <div className="flex items-center justify-between border-b border-hairline bg-canvas-subtle px-4 py-3">
         <span className="text-xs font-semibold tracking-wider text-ink-2 uppercase">
           Danh sách tổ
         </span>
@@ -177,7 +177,7 @@ export const GroupSidebar = ({
             onClick={() => setShowDeleteModal(true)}
             aria-label="Xóa tổ"
             title="Xóa tổ"
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
           >
             <Icons.Minus size={14} />
           </button>
@@ -186,7 +186,7 @@ export const GroupSidebar = ({
             onClick={addGroup}
             aria-label="Thêm tổ mới"
             title="Thêm tổ mới"
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-hover hover:text-ink"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink"
           >
             <Icons.Plus size={14} />
           </button>
@@ -205,10 +205,10 @@ export const GroupSidebar = ({
             <div
               key={group.id}
               className={cn(
-                "group flex shrink-0 items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-colors lg:shrink",
+                "group flex shrink-0 items-center justify-between gap-2 rounded-ui-control px-2.5 py-2 transition-colors lg:shrink",
                 isSelected
-                  ? "bg-accent-soft text-accent-text"
-                  : "text-ink-2 hover:bg-surface-subtle hover:text-ink",
+                  ? "bg-accent/[0.1] text-accent-strong"
+                  : "text-ink-2 hover:bg-canvas-subtle hover:text-ink",
               )}
             >
               {isEditing ? (
@@ -216,7 +216,7 @@ export const GroupSidebar = ({
                   <input
                     autoFocus
                     aria-label="Tên tổ mới"
-                    className="h-7 min-w-0 flex-1 rounded-md border border-accent bg-surface px-2 text-xs text-ink outline-none"
+                    className="h-7 min-w-0 flex-1 rounded-md border border-accent-strong bg-surface px-2 text-xs text-ink outline-none"
                     value={editGroupName}
                     onChange={(e) => setEditGroupName(e.target.value)}
                     onKeyDown={(e) => {
@@ -228,7 +228,7 @@ export const GroupSidebar = ({
                     type="button"
                     onClick={() => handleSaveGroupName(group.id)}
                     aria-label="Lưu tên tổ"
-                    className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-success-text hover:bg-success-soft"
+                    className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-success-text hover:bg-success/[0.12]"
                   >
                     <Icons.Check size={14} />
                   </button>
@@ -236,7 +236,7 @@ export const GroupSidebar = ({
                     type="button"
                     onClick={() => setEditingGroupId(null)}
                     aria-label="Hủy đổi tên"
-                    className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-danger-text hover:bg-danger-soft"
+                    className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-danger-text hover:bg-danger/[0.12]"
                   >
                     <Icons.X size={14} />
                   </button>
@@ -253,7 +253,7 @@ export const GroupSidebar = ({
                       aria-hidden="true"
                       className={cn(
                         "size-1.5 shrink-0 rounded-full",
-                        isSelected ? "bg-accent" : "bg-border-strong",
+                        isSelected ? "bg-accent" : "bg-ink/[0.18]",
                       )}
                     />
                     <span className="truncate text-sm font-medium">
@@ -331,7 +331,7 @@ export const GroupSidebar = ({
               Chưa có thành viên nào trong tổ này.
             </p>
           ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            <ul className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline">
               {members.map((m) => {
                 const studentName =
                   m.user_display_name || m.display_name || m.full_name || "Học sinh";
@@ -376,7 +376,7 @@ export const GroupSidebar = ({
                         })
                       }
                       aria-label={`Xóa ${studentName} khỏi tổ`}
-                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-3 hover:bg-danger-soft hover:text-danger-text"
+                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 hover:bg-danger/[0.12] hover:text-danger-text"
                     >
                       <Icons.Trash size={15} />
                     </button>

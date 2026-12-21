@@ -113,10 +113,10 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
               aria-pressed={status === "PUBLIC"}
               onClick={() => setStatus("PUBLIC")}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors",
+                "flex cursor-pointer items-center gap-2.5 rounded-ui-control border px-3.5 py-2.5 text-left transition-colors",
                 status === "PUBLIC"
-                  ? "border-accent bg-accent-soft text-accent-text"
-                  : "border-border bg-surface text-ink hover:bg-surface-subtle",
+                  ? "border-accent-strong bg-accent/[0.1] text-accent-strong"
+                  : "border-hairline bg-surface text-ink hover:bg-canvas-subtle",
               )}
             >
               <Icons.Globe size={17} className="shrink-0" />
@@ -130,10 +130,10 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
               aria-pressed={status === "PRIVATE"}
               onClick={() => setStatus("PRIVATE")}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors",
+                "flex cursor-pointer items-center gap-2.5 rounded-ui-control border px-3.5 py-2.5 text-left transition-colors",
                 status === "PRIVATE"
-                  ? "border-accent bg-accent-soft text-accent-text"
-                  : "border-border bg-surface text-ink hover:bg-surface-subtle",
+                  ? "border-accent-strong bg-accent/[0.1] text-accent-strong"
+                  : "border-hairline bg-surface text-ink hover:bg-canvas-subtle",
               )}
             >
               <Icons.Lock size={17} className="shrink-0" />

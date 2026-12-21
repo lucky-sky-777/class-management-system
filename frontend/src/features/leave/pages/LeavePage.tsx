@@ -71,7 +71,7 @@ const LeaveItem: React.FC<{
   const displayName = leave.user_display_name || `Thành viên #${leave.userId}`;
 
   return (
-    <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-surface-subtle md:flex-row md:items-center md:px-5">
+    <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-canvas-subtle md:flex-row md:items-center md:px-5">
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge variant={STATUS_VARIANTS[leave.status] ?? "info"} dot>
@@ -100,7 +100,7 @@ const LeaveItem: React.FC<{
               href={leave.proof_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
+              className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline"
             >
               <Icons.ArrowUpRight size={13} />
               <span>Xem minh chứng</span>
@@ -109,7 +109,7 @@ const LeaveItem: React.FC<{
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-border pt-3 md:min-w-48 md:flex-col md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-5">
+      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-hairline pt-3 md:min-w-48 md:flex-col md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-5">
         <div className="flex min-w-0 items-center gap-2 md:flex-row-reverse">
           <Avatar
             name={displayName}
@@ -284,7 +284,7 @@ export const LeavePage: React.FC = () => {
             }
           />
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-hairline">
             {filteredLeaves.map((leave) => (
               <LeaveItem
                 key={leave.id}

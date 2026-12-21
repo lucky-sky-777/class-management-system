@@ -20,8 +20,8 @@ export const TextViewerPane: React.FC<TextViewerPaneProps> = ({
   onOpenFullScreen,
 }) => {
   return (
-    <div className="relative flex size-full flex-col overflow-hidden rounded-xl bg-surface">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-subtle px-4 py-2">
+    <div className="relative flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas-subtle px-4 py-2">
         <span className="font-mono text-xs font-medium text-ink-2">
           .{ext || "txt"}
         </span>

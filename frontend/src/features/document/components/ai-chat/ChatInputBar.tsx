@@ -35,8 +35,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   }, [input]);
 
   return (
-    <div className="pb-safe shrink-0 border-t border-border bg-surface p-3.5">
-      <div className="relative flex flex-col rounded-xl border border-border bg-surface shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+    <div className="pb-safe shrink-0 border-t border-hairline bg-surface p-3.5">
+      <div className="relative flex flex-col rounded-ui-card border border-hairline bg-surface transition-colors focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent-strong/20">
         <textarea
           ref={textareaRef}
           value={input}
@@ -59,7 +59,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 aria-expanded={expanded}
                 aria-haspopup={haspopup}
                 disabled={isLoading}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-2.5 text-xs font-medium text-ink-2 transition-colors hover:text-ink disabled:opacity-40"
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-ui-control border border-hairline bg-canvas-subtle px-2.5 text-xs font-medium text-ink-2 transition-colors hover:text-ink disabled:opacity-40"
               >
                 {retrievalMode === "HYDE" ? (
                   <Icons.Cpu size={13} />
@@ -92,7 +92,7 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
             disabled={!input.trim() || isLoading}
             aria-label="Gửi câu hỏi"
             title="Gửi câu hỏi"
-            className="grid size-8 cursor-pointer place-items-center rounded-lg bg-accent text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-3"
+            className="grid size-8 cursor-pointer place-items-center rounded-ui-control bg-accent text-accent-ink transition-colors hover:bg-accent-fill/90 disabled:cursor-not-allowed disabled:bg-canvas-subtle disabled:text-ink-3"
           >
             <Icons.Send size={15} />
           </button>

@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useId } from "react";
+import { motion } from "motion/react";
+import { usePrefersReducedMotion } from "@/components/lg/hooks";
 import { cn } from "@/lib/cn";
 
 export interface TabItem<T extends string = string> {
@@ -26,13 +28,16 @@ export function Tabs<T extends string = string>({
   ariaLabel = "Danh sách tab",
   className = "",
 }: TabsProps<T>) {
+  const layoutGroupId = useId();
+  const reduce = usePrefersReducedMotion();
+
   if (variant === "segmented" || variant === "pill") {
     return (
       <div
         role="tablist"
         aria-label={ariaLabel}
         className={cn(
-          "no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-surface-subtle p-0.5",
+          "no-scrollbar inline-flex max-w-full items-center overflow-x-auto rounded-ui-control border border-hairline bg-canvas-subtle p-1",
           className,
         )}
       >
@@ -48,22 +53,30 @@ export function Tabs<T extends string = string>({
               title={item.ariaLabel}
               onClick={() => onChange(item.id)}
               className={cn(
-                "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset",
-                active
-                  ? "bg-surface text-ink shadow-xs"
-                  : "text-ink-2 hover:text-ink",
+                "lg-press relative inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-ui-control px-3 text-ui-callout font-medium transition-colors duration-fast",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-inset",
+                active ? "text-ink" : "text-ink-2 hover:text-ink",
               )}
             >
-              {item.icon && <span className="inline-flex shrink-0">{item.icon}</span>}
-              {item.label && <span>{item.label}</span>}
+              {active && (
+                <motion.span
+                  layoutId={`${layoutGroupId}-indicator`}
+                  className="lg-segment-indicator absolute inset-0 rounded-ui-control"
+                  transition={
+                    reduce
+                      ? { duration: 0 }
+                      : { type: "spring", bounce: 0.15, duration: 0.35 }
+                  }
+                />
+              )}
+              {item.icon && (
+                <span className="relative inline-flex shrink-0">{item.icon}</span>
+              )}
+              {item.label && <span className="relative">{item.label}</span>}
               {typeof item.count === "number" && (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums leading-none",
-                    active
-                      ? "bg-surface-subtle text-ink"
-                      : "bg-border/60 text-ink-2",
+                    "relative rounded bg-ink/[0.06] px-1.5 py-0.5 text-ui-caption font-medium tabular-nums leading-none text-ink-2",
                   )}
                 >
                   {item.count}
@@ -81,7 +94,7 @@ export function Tabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto border-b border-border",
+        "no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto border-b border-hairline",
         className,
       )}
     >
@@ -95,16 +108,18 @@ export function Tabs<T extends string = string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset rounded-t-md",
-              active ? "text-ink" : "text-ink-2 hover:text-ink",
+              "relative inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-ui-control px-3 py-2.5 text-ui-body transition-colors duration-fast",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-inset",
+              active
+                ? "font-semibold text-accent-strong"
+                : "font-medium text-ink-2 hover:text-ink",
             )}
           >
             {item.icon && (
               <span
                 className={cn(
                   "inline-flex shrink-0",
-                  active ? "text-accent-text" : "text-ink-3",
+                  active ? "text-accent-strong" : "text-ink-3",
                 )}
               >
                 {item.icon}
@@ -114,10 +129,10 @@ export function Tabs<T extends string = string>({
             {typeof item.count === "number" && (
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums leading-none",
+                  "rounded px-1.5 py-0.5 text-ui-caption font-medium tabular-nums leading-none",
                   active
-                    ? "bg-accent-soft text-accent-text"
-                    : "bg-surface-subtle text-ink-2",
+                    ? "bg-accent/[0.1] text-accent-strong"
+                    : "bg-ink/[0.06] text-ink-2",
                 )}
               >
                 {item.count}
@@ -126,7 +141,7 @@ export function Tabs<T extends string = string>({
             {active && (
               <span
                 aria-hidden="true"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-accent"
+                className="absolute right-0 bottom-0 left-0 h-0.5 bg-accent-strong"
               />
             )}
           </button>

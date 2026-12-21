@@ -47,7 +47,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
         </CardHeader>
 
         <CardBody className="space-y-4">
-          <dl className="divide-y divide-border text-sm">
+          <dl className="divide-y divide-hairline text-sm">
             {metaItems.map((item) => (
               <div
                 key={item.label}
@@ -61,14 +61,14 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
             ))}
           </dl>
 
-          <div className="space-y-1.5 border-t border-border pt-3.5">
+          <div className="space-y-1.5 border-t border-hairline pt-3.5">
             <h4 className="text-xs font-medium text-ink-3">Mô tả</h4>
             <p className="whitespace-pre-line break-words text-xs leading-relaxed text-ink-2">
               {file.description?.trim() || "Chưa có mô tả cho tài liệu này."}
             </p>
           </div>
 
-          <div className="space-y-2 border-t border-border pt-3.5">
+          <div className="space-y-2 border-t border-hairline pt-3.5">
             <h4 className="text-xs font-medium text-ink-3">Từ khóa</h4>
             {file.tags && file.tags.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -104,7 +104,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
           onClick={onToggleLike}
           leftIcon={
             file.isLiked ? (
-              <Icons.BookmarkFilled size={16} className="text-accent-text" />
+              <Icons.BookmarkFilled size={16} className="text-accent-strong" />
             ) : (
               <Icons.Bookmark size={16} />
             )

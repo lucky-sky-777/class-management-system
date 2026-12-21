@@ -129,7 +129,7 @@ const BankConfigModalContent: React.FC<BankConfigModalProps> = ({
         {fetchError && (
           <div
             role="alert"
-            className="rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
+            className="rounded-ui-control border border-danger/25 bg-danger/[0.12] px-3 py-2.5 text-xs text-danger-text"
           >
             {fetchError}
           </div>

@@ -1,7 +1,6 @@
 import { Icons } from "@shared/components/icons";
 import { ToastType } from "@shared/domain/enums";
 import { useToastStore } from "@app/store/useToastStore";
-import { cn } from "@/lib/cn";
 
 export const GlobalToast = () => {
   const { isOpen, message, type, hideToast } = useToastStore();
@@ -16,32 +15,18 @@ export const GlobalToast = () => {
     ) : type === ToastType.WARNING ? (
       <Icons.Warning size={18} className="shrink-0 text-warning-text" />
     ) : (
-      <Icons.Info size={18} className="shrink-0 text-accent-text" />
+      <Icons.Info size={18} className="shrink-0 text-accent-strong" />
     );
-
-  const accentBorder =
-    type === ToastType.SUCCESS
-      ? "border-success/30"
-      : type === ToastType.ERROR
-        ? "border-danger/30"
-        : type === ToastType.WARNING
-          ? "border-warning/30"
-          : "border-border";
 
   return (
     <div
       role="status"
       aria-live={type === ToastType.ERROR ? "assertive" : "polite"}
-      className="pointer-events-none fixed inset-x-0 bottom-20 z-[80] flex justify-center px-4 md:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-toast flex justify-center px-4 md:bottom-6"
     >
-      <div
-        className={cn(
-          "pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border bg-surface py-2.5 pr-2 pl-3.5 text-ink shadow-md",
-          accentBorder,
-        )}
-      >
+      <div className="pointer-events-auto flex max-w-[28rem] items-center gap-3 rounded-ui-card border border-hairline-strong bg-surface py-2.5 pr-2 pl-4 text-ink shadow-elev-2">
         {icon}
-        <span className="min-w-0 flex-1 break-words text-sm font-medium text-ink">
+        <span className="min-w-0 flex-1 break-words text-ui-callout font-medium leading-snug text-ink">
           {message}
         </span>
         <button
@@ -51,7 +36,7 @@ export const GlobalToast = () => {
             hideToast();
           }}
           aria-label="Đóng thông báo"
-          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+          className="lg-press lg-hit inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-pill text-ink-2 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
         >
           <Icons.X size={16} />
         </button>

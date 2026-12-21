@@ -69,7 +69,7 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
       }
     >
       <form id="submit-payment-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1 rounded-xl border border-border bg-surface-subtle p-3.5">
+        <div className="space-y-1 rounded-ui-card border border-hairline bg-canvas-subtle p-3.5">
           <p className="text-[11px] font-medium text-ink-3 uppercase">Khoản thu</p>
           <p className="text-sm font-semibold text-ink">{fundTitle}</p>
           <p className="text-lg font-semibold tabular-nums text-ink">
@@ -81,9 +81,9 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
         </div>
 
         {qrCodeUrl && (
-          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-xl border border-border bg-surface-subtle p-4">
+          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-ui-card border border-hairline bg-canvas-subtle p-4">
             <p className="text-xs font-medium text-ink-2">Quét mã để thanh toán</p>
-            <div className="rounded-lg border border-border bg-white p-2.5 shadow-xs">
+            <div className="rounded-ui-control border border-hairline bg-white p-2.5">
               <img
                 src={qrCodeUrl}
                 alt="Mã QR thanh toán"

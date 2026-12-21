@@ -53,7 +53,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
             </div>
             <Icons.ArrowUpRight
               size={16}
-              className="shrink-0 text-ink-3 transition-colors group-hover:text-accent-text"
+              className="shrink-0 text-ink-3 transition-colors group-hover:text-accent-strong"
             />
           </div>
 
@@ -61,14 +61,14 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
             <button
               type="button"
               onClick={() => onClick?.(document.id)}
-              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none group-hover:text-accent-text"
+              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] focus-visible:outline-none group-hover:text-accent-strong"
             >
               {document.title}
             </button>
           </h3>
         </div>
 
-        <div className="mt-4 min-w-0 space-y-2.5 border-t border-border pt-3 text-xs">
+        <div className="mt-4 min-w-0 space-y-2.5 border-t border-hairline pt-3 text-xs">
           {document.category && (
             <div className="flex min-w-0 items-center gap-1.5 text-ink-2">
               <Icons.Folder size={13} className="shrink-0 text-ink-3" />
@@ -99,15 +99,15 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
     <button
       type="button"
       onClick={() => onClick?.(document.id)}
-      className="group flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none"
+      className="group flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-canvas-subtle focus-visible:bg-canvas-subtle focus-visible:outline-none"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-subtle">
+        <div className="grid size-9 shrink-0 place-items-center rounded-ui-control border border-hairline bg-canvas-subtle">
           <DocumentIcon extension={ext} size={20} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink group-hover:text-accent-text">
+          <p className="truncate text-sm font-semibold text-ink group-hover:text-accent-strong">
             {document.title}
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-2">
@@ -152,7 +152,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
 
         <Icons.ArrowUpRight
           size={16}
-          className="hidden text-ink-3 transition-colors group-hover:text-accent-text sm:block"
+          className="hidden text-ink-3 transition-colors group-hover:text-accent-strong sm:block"
         />
       </div>
     </button>

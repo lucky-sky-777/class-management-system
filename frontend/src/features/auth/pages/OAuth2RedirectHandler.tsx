@@ -59,31 +59,33 @@ export const OAuth2RedirectHandler = () => {
   }, [authCode, provider, backendError, fetchTokenWithAuthCode, refetch, navigate]);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-4 sm:p-6">
+    <div
+      data-density="product"
+      className="lg-root flex min-h-dvh flex-col items-center justify-center bg-canvas-subtle p-4 sm:p-6"
+    >
       <Card
         as="div"
-        padded
-        className="flex w-full max-w-md flex-col items-center p-8 text-center shadow-sm"
+        className="flex w-full max-w-[400px] flex-col items-center rounded-ui-window p-8 text-center"
       >
-        <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent text-accent-ink">
+        <div className="mb-6 grid size-11 place-items-center rounded-ui-control bg-accent-fill text-accent-ink">
           <Icons.AcademicCap size={24} />
         </div>
 
         {!errorMsg ? (
           <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
-            <Icons.Refresh size={22} className="animate-spin text-accent-text" />
-            <h1 className="text-lg font-semibold text-ink">Đang kết nối tài khoản…</h1>
-            <p className="max-w-xs text-sm text-ink-2">
+            <Icons.Refresh size={22} className="animate-spin text-accent-strong" />
+            <h1 className="text-ui-title-2 text-ink">Đang kết nối tài khoản…</h1>
+            <p className="max-w-xs text-ui-callout text-ink-2">
               Hệ thống đang thiết lập phiên đăng nhập an toàn của bạn. Vui lòng đợi trong giây lát.
             </p>
           </div>
         ) : (
           <div role="alert" className="w-full space-y-4">
-            <div className="mx-auto grid size-12 place-items-center rounded-full bg-danger-soft text-danger-text">
-              <Icons.Error size={24} />
+            <div className="mx-auto grid size-11 place-items-center rounded-pill bg-danger/[0.12] text-danger-text">
+              <Icons.Error size={22} />
             </div>
-            <h2 className="text-lg font-semibold text-ink">Đăng nhập không thành công</h2>
-            <p className="break-words rounded-lg border border-border bg-surface-subtle px-3.5 py-3 text-sm text-ink-2">
+            <h2 className="text-ui-title-2 text-ink">Đăng nhập không thành công</h2>
+            <p className="break-words rounded-ui-control bg-canvas-subtle px-3.5 py-3 text-ui-callout text-ink-2">
               {errorMsg}
             </p>
             <Button

@@ -127,10 +127,10 @@ export const HomePageNew = () => {
               </Card>
             ))}
           </div>
-          <Card className="divide-y divide-border overflow-hidden">
+          <Card className="divide-y divide-hairline overflow-hidden">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3 p-4">
-                <Skeleton className="size-9 shrink-0 rounded-lg" />
+                <Skeleton className="size-9 shrink-0 rounded-ui-control" />
                 <div className="min-w-0 flex-1 space-y-2">
                   <Skeleton className="h-4 w-1/2" />
                   <Skeleton className="h-3 w-1/3" />
@@ -195,7 +195,7 @@ export const HomePageNew = () => {
                   isSearching ? (
                     <>
                       Kết quả tìm kiếm cho{" "}
-                      <span className="text-accent-text">“{searchQuery}”</span>
+                      <span className="text-accent-strong">“{searchQuery}”</span>
                     </>
                   ) : (
                     "Thư viện học liệu"
@@ -221,7 +221,7 @@ export const HomePageNew = () => {
 
               {/* Search results use rich row view to show matching chunkText snippets */}
               {isSearching ? (
-                <Card className="divide-y divide-border overflow-hidden">
+                <Card className="divide-y divide-hairline overflow-hidden">
                   {directoryDocs.map((doc) => (
                     <DocumentCard
                       key={doc.id}
@@ -235,8 +235,8 @@ export const HomePageNew = () => {
                 <>
                   {/* Desktop structured data table */}
                   <Card className="hidden overflow-hidden md:block">
-                    <div className="ws-table-wrap">
-                      <table className="ws-table">
+                    <div className="lg-table__scroll">
+                      <table className="lg-table">
                         <thead>
                           <tr>
                             <th scope="col">Tài liệu</th>
@@ -267,7 +267,7 @@ export const HomePageNew = () => {
                                         e.stopPropagation();
                                         setLocalViewingDocId(doc.id);
                                       }}
-                                      className="cursor-pointer truncate text-left font-medium text-ink group-hover:text-accent-text"
+                                      className="cursor-pointer truncate text-left font-medium text-ink group-hover:text-accent-strong"
                                     >
                                       {doc.title}
                                     </button>
@@ -294,7 +294,7 @@ export const HomePageNew = () => {
                   </Card>
 
                   {/* Mobile compact list */}
-                  <Card className="divide-y divide-border overflow-hidden md:hidden">
+                  <Card className="divide-y divide-hairline overflow-hidden md:hidden">
                     {directoryDocs.map((doc) => (
                       <DocumentCard
                         key={doc.id}

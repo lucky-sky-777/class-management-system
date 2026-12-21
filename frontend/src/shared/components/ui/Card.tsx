@@ -19,10 +19,10 @@ export const Card: React.FC<CardProps> = ({
   return (
     <Tag
       className={cn(
-        "rounded-xl border border-border bg-surface shadow-xs",
-        padded && "p-5",
+        "rounded-ui-card border border-hairline bg-surface",
+        padded && "p-card-ui",
         interactive &&
-          "transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-sm",
+          "transition-colors duration-fast hover:border-hairline-strong",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      "flex items-start justify-between gap-3 border-b border-border px-5 py-4",
+      "flex items-start justify-between gap-3 border-b border-hairline px-card-ui py-3.5",
       className,
     )}
     {...props}
@@ -53,7 +53,7 @@ export const CardBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   children,
   ...props
 }) => (
-  <div className={cn("p-5", className)} {...props}>
+  <div className={cn("p-card-ui", className)} {...props}>
     {children}
   </div>
 );
@@ -65,7 +65,7 @@ export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      "flex items-center justify-end gap-2 border-t border-border bg-surface-subtle px-5 py-3",
+      "flex items-center justify-end gap-2 border-t border-hairline bg-canvas-subtle px-card-ui py-3",
       className,
     )}
     {...props}
@@ -94,12 +94,51 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     )}
   >
     <div className="min-w-0">
-      <h2 className="text-lg font-semibold tracking-tight text-ink">{title}</h2>
+      <h2 className="text-ui-title-2 text-ink">{title}</h2>
       {description && (
-        <p className="mt-0.5 text-sm text-ink-2">{description}</p>
+        <p className="mt-0.5 text-ui-callout text-ink-2">{description}</p>
       )}
     </div>
     {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+  </div>
+);
+
+export interface PageHeaderProps {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}
+
+export const PageHeader: React.FC<PageHeaderProps> = ({
+  title,
+  description,
+  meta,
+  actions,
+  className,
+}) => (
+  <div
+    className={cn(
+      "flex flex-col gap-3 border-b border-hairline pb-4 sm:flex-row sm:items-end sm:justify-between",
+      className,
+    )}
+  >
+    <div className="min-w-0 space-y-1">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h1 className="text-ui-large-title text-ink">{title}</h1>
+        {meta}
+      </div>
+      {description && (
+        <p className="max-w-2xl text-ui-callout text-ink-2">{description}</p>
+      )}
+    </div>
+
+    {actions && (
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {actions}
+      </div>
+    )}
   </div>
 );
 
@@ -122,7 +161,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 }) => {
   const valueClass =
     tone === "accent"
-      ? "text-accent-text"
+      ? "text-accent-strong"
       : tone === "success"
         ? "text-success-text"
         : tone === "warning"
@@ -134,24 +173,23 @@ export const StatCard: React.FC<StatCardProps> = ({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-surface p-5 shadow-xs",
-        tone === "accent" && "border-accent/25 bg-accent-soft/40",
+        "lg-ui-card lg-ui-card--pad",
         className,
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-ink-2">{label}</span>
+        <span className="text-ui-callout text-ink-2">{label}</span>
         {icon && <span className="text-ink-3">{icon}</span>}
       </div>
       <div
         className={cn(
-          "mt-2 text-2xl font-semibold tracking-tight tabular-nums",
+          "mt-1.5 text-ui-metric tabular-nums",
           valueClass,
         )}
       >
         {value}
       </div>
-      {hint && <p className="mt-1 text-xs text-ink-2">{hint}</p>}
+      {hint && <p className="mt-1 text-ui-caption text-ink-3">{hint}</p>}
     </div>
   );
 };

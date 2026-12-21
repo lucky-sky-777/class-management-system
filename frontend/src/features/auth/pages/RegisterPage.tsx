@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icons } from "@shared/components/icons";
+import { useUIStore } from "@app/store";
 import { Card } from "@shared/components/ui";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { RegisterStepIndicator } from "../components/RegisterStepIndicator";
@@ -16,8 +17,8 @@ import {
 
 const STEP_HEADERS: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   1: {
-    title: "Tạo tài khoản",
-    subtitle: "Bắt đầu hành trình học tập cùng Class Management.",
+    title: "Tạo tài khoản mới",
+    subtitle: "Tham gia hệ thống Quản lý Lớp học Class Management.",
   },
   2: {
     title: "Thông tin cơ bản",
@@ -55,6 +56,8 @@ export const RegisterPage: React.FC = () => {
   const maxBirthDate = useMemo(() => getLocalDateString(), []);
 
   const { signup, isLoading, error, clearError } = useAuthInternal();
+  const theme = useUIStore((state) => state.theme);
+  const toggleTheme = useUIStore((state) => state.toggleTheme);
   const navigate = useNavigate();
 
   const handleNextFromStep1 = (e: React.FormEvent) => {
@@ -111,81 +114,135 @@ export const RegisterPage: React.FC = () => {
 
   const { title, subtitle } = STEP_HEADERS[step];
   const displayError = error || localError;
+  const isDark = theme === "dark";
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-4 sm:p-6">
-      <div className="mb-4 flex items-center gap-2.5 text-ink">
-        <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-ink">
-          <Icons.AcademicCap size={18} />
-        </span>
-        <span translate="no" className="text-sm font-semibold tracking-tight">
-          Class Management
-        </span>
-      </div>
-
-      <RegisterStepIndicator step={step} />
-
-      <Card as="div" className="relative w-full max-w-md overflow-visible shadow-sm">
-        <div className="relative flex flex-col px-6 pt-6 pb-3 sm:px-8">
-          {step > 1 && (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => {
-                setLocalError(null);
-                clearError();
-                setStep((prev) => (prev - 1) as 1 | 2);
-              }}
-              className="mb-2 -ml-1.5 inline-flex w-fit cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-ink-2 hover:bg-surface-subtle hover:text-ink disabled:opacity-40"
-              aria-label="Quay lại bước trước"
-            >
-              <Icons.ArrowLeft size={14} />
-              <span>Bước trước</span>
-            </button>
-          )}
-
-          <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
-          <p className="mt-1 text-sm text-ink-2">{subtitle}</p>
+    <div
+      data-density="product"
+      className="lg-root flex min-h-dvh flex-col bg-canvas-subtle text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+    >
+      {/* Left Brand Panel (Desktop) */}
+      <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
+        <div className="flex items-center gap-2.5">
+          <Icons.AcademicCap size={22} className="text-accent-strong" />
+          <span translate="no" className="text-ui-title-2 text-ink">
+            Class Management
+          </span>
         </div>
 
-        {displayError && (
-          <div className="px-6 pb-2 sm:px-8">
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-xs text-danger-text"
-            >
-              <Icons.AlertCircle size={15} className="mt-0.5 shrink-0" />
-              <span>{displayError}</span>
-            </div>
+        <div className="my-auto max-w-md space-y-4 py-12">
+          <h2 className="text-ui-large-title leading-tight text-ink">
+            Khởi tạo tài khoản học tập.{" "}
+            <span className="text-ink-2">
+              Tham gia lớp học và quản lý tài liệu chỉ trong vài bước.
+            </span>
+          </h2>
+          <p className="text-ui-body leading-relaxed text-ink-2">
+            Sau khi đăng ký, bạn có thể tạo lớp học mới, nhập mã tham gia hoặc khám phá ngay kho học liệu mở cùng trợ lý AI.
+          </p>
+        </div>
+
+        <div className="text-ui-subhead text-ink-3">
+          Hệ thống Quản lý Lớp học Class Management · J97CLUB
+        </div>
+      </aside>
+
+      {/* Right SignUp Column */}
+      <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
+        <div className="absolute top-4 right-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"
+            }
+            className="lg-press lg-hit inline-flex size-8 cursor-pointer items-center justify-center rounded-pill text-ink-2 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
+          >
+            {isDark ? <Icons.Sun size={18} /> : <Icons.Moon size={18} />}
+          </button>
+        </div>
+
+        <div className="w-full max-w-[440px]">
+          <div className="mb-4 flex items-center justify-center gap-2 lg:hidden">
+            <Icons.AcademicCap size={22} className="text-accent-strong" />
+            <span translate="no" className="text-ui-title-2 text-ink">
+              Class Management
+            </span>
           </div>
-        )}
 
-        {step === 1 && (
-          <RegisterStepAccount
-            formData={formData}
-            onChange={setFormData}
-            onSubmit={handleNextFromStep1}
-          />
-        )}
+          <RegisterStepIndicator step={step} />
 
-        {step === 2 && (
-          <RegisterStepPersonal
-            formData={formData}
-            maxBirthDate={maxBirthDate}
-            onChange={setFormData}
-            onSubmit={handleNextFromStep2}
-          />
-        )}
+          <Card as="div" className="relative overflow-visible rounded-ui-window p-6 sm:p-8">
+            <header className="mb-5 text-center lg:text-left">
+              {step > 1 && (
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => {
+                    setLocalError(null);
+                    clearError();
+                    setStep((prev) => (prev - 1) as 1 | 2);
+                  }}
+                  className="mb-3 -ml-1.5 inline-flex w-fit cursor-pointer items-center gap-1 rounded-ui-control px-1.5 py-1 text-ui-caption font-medium text-ink-2 hover:bg-ink/[0.05] hover:text-ink disabled:opacity-40"
+                  aria-label="Quay lại bước trước"
+                >
+                  <Icons.ArrowLeft size={14} />
+                  <span>Bước trước</span>
+                </button>
+              )}
 
-        {step === 3 && (
-          <RegisterStepAcademic
-            formData={formData}
-            isLoading={isLoading}
-            onChange={setFormData}
-            onSubmit={handleCompleteStep3}
-          />
-        )}
-      </Card>
+              <h1 className="text-ui-title-1 text-ink">{title}</h1>
+              <p className="mt-1 text-ui-callout text-ink-2">{subtitle}</p>
+            </header>
+
+            {displayError && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="mb-4 flex items-start gap-2.5 rounded-ui-control bg-danger/[0.12] p-3 text-ui-callout text-danger-text"
+              >
+                <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1 leading-snug">
+                  <span className="block font-medium">
+                    Đăng ký không thành công
+                  </span>
+                  <span className="mt-0.5 block">{displayError}</span>
+                </div>
+              </div>
+            )}
+
+            {step === 1 && (
+              <RegisterStepAccount
+                formData={formData}
+                onChange={setFormData}
+                onSubmit={handleNextFromStep1}
+              />
+            )}
+
+            {step === 2 && (
+              <RegisterStepPersonal
+                formData={formData}
+                maxBirthDate={maxBirthDate}
+                onChange={setFormData}
+                onSubmit={handleNextFromStep2}
+              />
+            )}
+
+            {step === 3 && (
+              <RegisterStepAcademic
+                formData={formData}
+                isLoading={isLoading}
+                onChange={setFormData}
+                onSubmit={handleCompleteStep3}
+              />
+            )}
+          </Card>
+
+          <footer className="mt-6 text-center text-ui-subhead text-ink-3 lg:hidden">
+            Hệ thống Quản lý Lớp học Class Management
+          </footer>
+        </div>
+      </main>
     </div>
   );
 };

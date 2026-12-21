@@ -93,7 +93,7 @@ export const MemberItem = ({
 
   return (
     <>
-      <div className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-canvas-subtle sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar
             src={avatarSrc}
@@ -106,7 +106,7 @@ export const MemberItem = ({
             <button
               type="button"
               onClick={handleOpenProfile}
-              className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-text"
+              className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-strong"
             >
               {name}
             </button>
@@ -175,7 +175,7 @@ export const MemberItem = ({
                 onClick={() => onManagePermissions?.(member)}
                 aria-label={`Phân quyền cho ${name}`}
                 title="Phân quyền chi tiết"
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-hover hover:text-ink"
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-surface-3 hover:text-ink"
               >
                 <Icons.Shield size={16} />
               </button>
@@ -184,7 +184,7 @@ export const MemberItem = ({
                 onClick={() => onKick?.(member.userId)}
                 aria-label={`Xóa ${name} khỏi lớp`}
                 title="Mời ra khỏi lớp"
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
               >
                 <Icons.UserMinus size={16} />
               </button>

@@ -133,7 +133,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                   href={myReg.proofUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 text-xs font-medium text-accent-text hover:underline"
+                  className="inline-flex items-center gap-0.5 text-xs font-medium text-accent-strong hover:underline"
                 >
                   <span>Minh chứng</span>
                   <Icons.ArrowUpRight size={12} />
@@ -182,7 +182,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                       href={myReg.proofUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 font-medium text-accent-text hover:underline"
+                      className="inline-flex items-center gap-0.5 font-medium text-accent-strong hover:underline"
                     >
                       <span>Xem minh chứng</span>
                       <Icons.ArrowUpRight size={12} />
@@ -202,7 +202,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                     type="button"
                     onClick={() => setShowProofInput((prev) => !prev)}
                     disabled={isActionLoading}
-                    className="cursor-pointer font-medium text-accent-text hover:underline"
+                    className="cursor-pointer font-medium text-accent-strong hover:underline"
                   >
                     + Nộp minh chứng
                   </button>
@@ -256,7 +256,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                   onClick={() => onEdit(activity)}
                   aria-label={`Chỉnh sửa ${activity.name}`}
                   title="Chỉnh sửa"
-                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-canvas-subtle hover:text-ink"
                 >
                   <Icons.Edit size={15} />
                 </button>
@@ -265,7 +265,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                   onClick={() => onDelete(activity.id as number)}
                   aria-label={`Xóa ${activity.name}`}
                   title="Xóa hoạt động"
-                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger-text"
+                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
                 >
                   <Icons.Trash size={15} />
                 </button>
@@ -296,7 +296,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
         </div>
 
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
             <div className="flex flex-wrap items-center gap-2">
               {activity.point != null && (
                 <Badge variant="neutral" className="tabular-nums">
@@ -327,7 +327,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
           {showProofInput && (
             <form
               onSubmit={handleSaveProof}
-              className="border-t border-border pt-3"
+              className="border-t border-hairline pt-3"
             >
               <FormField
                 label="Liên kết minh chứng tham gia"

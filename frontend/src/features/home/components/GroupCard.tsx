@@ -83,7 +83,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
           aria-expanded={expanded}
           aria-haspopup={haspopup}
           aria-label="Tùy chọn lớp học"
-          className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+          className="lg-press lg-hit inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-3 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
         >
           <Icons.MoreVertical size={17} />
         </button>
@@ -94,9 +94,9 @@ export const GroupCard: React.FC<GroupCardProps> = ({
 
   if (viewMode === "list") {
     return (
-      <div className="group flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center">
+      <div className="group flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-ink/[0.02] sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-surface-subtle text-ink-2">
+          <div className="grid size-10 shrink-0 place-items-center rounded-ui-control border border-hairline bg-canvas-subtle text-ink-2">
             {isPending ? <Icons.Lock size={18} /> : <Icons.BookOpen size={18} />}
           </div>
 
@@ -105,7 +105,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               <button
                 type="button"
                 onClick={onClick}
-                className="cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-text"
+                className="cursor-pointer truncate text-left text-ui-headline text-ink hover:text-accent-strong"
               >
                 {item.name}
               </button>
@@ -114,7 +114,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
                 onClick={handleCopyCode}
                 title="Sao chép mã lớp"
                 aria-label={`Sao chép mã lớp ${item.code}`}
-                className="inline-flex cursor-pointer items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2 hover:text-ink"
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-ui-caption tabular-nums text-ink-2 hover:text-ink"
               >
                 <span>{item.code}</span>
                 {copied ? (
@@ -132,7 +132,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
                 </Badge>
               )}
             </div>
-            <p className="line-clamp-1 text-xs text-ink-2">
+            <p className="line-clamp-1 text-ui-caption text-ink-2">
               {item.description ||
                 "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
             </p>
@@ -154,7 +154,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             <button
               type="button"
               onClick={onClick}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-accent-text hover:bg-accent-soft"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-ui-control px-2.5 py-1.5 text-xs font-medium text-accent-strong hover:bg-accent/[0.1]"
             >
               <span>Vào lớp</span>
               <Icons.ArrowRight size={13} />
@@ -181,7 +181,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               onClick={handleCopyCode}
               title="Sao chép mã lớp"
               aria-label={`Sao chép mã lớp ${item.code}`}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink-2 transition-colors hover:border-border-strong hover:text-ink"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-hairline bg-canvas-subtle px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink"
             >
               <span>{item.code}</span>
               {copied ? (
@@ -200,23 +200,23 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <h3 className="text-[15px] font-semibold leading-snug text-ink">
+          <h3 className="text-ui-title-3 text-ink">
             <button
               type="button"
               onClick={onClick}
-              className="line-clamp-1 w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none group-hover:text-accent-text"
+              className="line-clamp-1 w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] focus-visible:outline-none group-hover:text-accent-strong"
             >
               {item.name}
             </button>
           </h3>
-          <p className="line-clamp-2 min-h-10 text-sm text-ink-2">
+          <p className="line-clamp-2 min-h-10 text-ui-callout leading-relaxed text-ink-2">
             {item.description ||
               "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-3.5">
+      <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={item.owner_avatar_url ?? undefined}
@@ -238,7 +238,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         ) : (
           <span
             aria-hidden="true"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-2 transition-colors group-hover:text-accent-text"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-2 transition-colors group-hover:text-accent-strong"
           >
             <span>Vào lớp</span>
             <Icons.ArrowUpRight size={14} />

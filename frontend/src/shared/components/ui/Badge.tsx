@@ -17,29 +17,19 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  primary: "bg-accent-soft text-accent-text",
-  info: "bg-info-soft text-info-text",
-  success: "bg-success-soft text-success-text",
-  warning: "bg-warning-soft text-warning-text",
-  danger: "bg-danger-soft text-danger-text",
-  honor: "bg-surface-subtle text-ink",
-  neutral: "bg-surface-subtle text-ink-2",
-};
-
-const DOT_CLASSES: Record<BadgeVariant, string> = {
-  primary: "bg-accent",
-  info: "bg-info",
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
-  honor: "bg-ink-2",
-  neutral: "bg-ink-3",
+  primary: "bg-info/[0.12] text-info-text",
+  info: "bg-info/[0.12] text-info-text",
+  success: "bg-success/[0.12] text-success-text",
+  warning: "bg-warning/[0.14] text-warning-text",
+  danger: "bg-danger/[0.12] text-danger-text",
+  honor: "bg-ink/[0.07] text-ink",
+  neutral: "bg-ink/[0.055] text-ink-2",
 };
 
 export const Badge: React.FC<BadgeProps> = ({
   children,
   variant = "neutral",
-  dot = false,
+  dot = true,
   size = "sm",
   className = "",
   ...props
@@ -47,8 +37,8 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-medium leading-none",
-        size === "sm" ? "px-2 py-1 text-[11px]" : "px-2.5 py-1 text-xs",
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-ui-control font-medium leading-none",
+        size === "sm" ? "h-[22px] px-2 text-ui-caption" : "h-6 px-2.5 text-ui-subhead",
         VARIANT_CLASSES[variant],
         className,
       )}
@@ -57,7 +47,7 @@ export const Badge: React.FC<BadgeProps> = ({
       {dot && (
         <span
           aria-hidden="true"
-          className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASSES[variant])}
+          className="size-1.5 shrink-0 rounded-full bg-current"
         />
       )}
       {children}

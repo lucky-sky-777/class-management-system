@@ -37,14 +37,14 @@ export const ProfileDocumentCard: React.FC<{
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="grid size-8 place-items-center rounded-lg border border-border bg-surface-subtle">
+            <div className="grid size-8 place-items-center rounded-ui-control border border-hairline bg-canvas-subtle">
               <DocumentIcon extension={ext || "file"} size={18} />
             </div>
             <Badge variant={getVariant(ext)}>{(ext || "Tệp").toUpperCase()}</Badge>
           </div>
           <Icons.ArrowUpRight
             size={15}
-            className="text-ink-3 transition-colors group-hover:text-accent-text"
+            className="text-ink-3 transition-colors group-hover:text-accent-strong"
           />
         </div>
 
@@ -54,7 +54,7 @@ export const ProfileDocumentCard: React.FC<{
               type="button"
               onClick={onClick}
               title={doc.name}
-              className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-accent-text"
+              className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
             >
               {doc.name}
             </button>
@@ -65,7 +65,7 @@ export const ProfileDocumentCard: React.FC<{
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-4 border-t border-border pt-2.5 text-xs tabular-nums text-ink-2">
+      <div className="mt-3 flex items-center gap-4 border-t border-hairline pt-2.5 text-xs tabular-nums text-ink-2">
         <span
           aria-label={`${fmt.format(doc.views)} lượt xem`}
           title="Lượt xem"

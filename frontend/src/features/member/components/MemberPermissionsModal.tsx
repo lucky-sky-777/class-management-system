@@ -163,17 +163,17 @@ const MemberPermissionsModalContent: React.FC<
               aria-pressed={selectedRole === "CLASS_MEMBER"}
               onClick={() => handleRoleChange("CLASS_MEMBER")}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
+                "flex cursor-pointer items-start gap-3 rounded-ui-card border p-3.5 text-left transition-colors",
                 selectedRole === "CLASS_MEMBER"
-                  ? "border-accent bg-accent-soft/60"
-                  : "border-border bg-surface hover:bg-surface-subtle",
+                  ? "border-accent-strong bg-accent/[0.1]"
+                  : "border-hairline bg-surface hover:bg-canvas-subtle",
               )}
             >
               <Icons.Users
                 size={18}
                 className={cn(
                   "mt-0.5 shrink-0",
-                  selectedRole === "CLASS_MEMBER" ? "text-accent-text" : "text-ink-3",
+                  selectedRole === "CLASS_MEMBER" ? "text-accent-strong" : "text-ink-3",
                 )}
               />
               <div className="min-w-0">
@@ -189,17 +189,17 @@ const MemberPermissionsModalContent: React.FC<
               aria-pressed={selectedRole === "CLASS_ADMIN"}
               onClick={() => handleRoleChange("CLASS_ADMIN")}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
+                "flex cursor-pointer items-start gap-3 rounded-ui-card border p-3.5 text-left transition-colors",
                 selectedRole === "CLASS_ADMIN"
-                  ? "border-accent bg-accent-soft/60"
-                  : "border-border bg-surface hover:bg-surface-subtle",
+                  ? "border-accent-strong bg-accent/[0.1]"
+                  : "border-hairline bg-surface hover:bg-canvas-subtle",
               )}
             >
               <Icons.Shield
                 size={18}
                 className={cn(
                   "mt-0.5 shrink-0",
-                  selectedRole === "CLASS_ADMIN" ? "text-accent-text" : "text-ink-3",
+                  selectedRole === "CLASS_ADMIN" ? "text-accent-strong" : "text-ink-3",
                 )}
               />
               <div className="min-w-0">
@@ -225,11 +225,11 @@ const MemberPermissionsModalContent: React.FC<
           {isLoadingPermissions ? (
             <LoadingState size="sm" label="Đang tải danh sách quyền…" />
           ) : availablePermissions.length === 0 ? (
-            <p className="rounded-xl border border-border bg-surface-subtle py-4 text-center text-sm text-ink-2">
+            <p className="rounded-ui-card border border-hairline bg-canvas-subtle py-4 text-center text-sm text-ink-2">
               Không có dữ liệu quyền.
             </p>
           ) : (
-            <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline bg-surface">
               {availablePermissions.map((permission) => {
                 const isDisabled = selectedRole === "CLASS_ADMIN";
                 const isChecked =

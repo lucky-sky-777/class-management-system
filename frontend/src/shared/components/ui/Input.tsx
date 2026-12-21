@@ -38,7 +38,7 @@ export function FormField({
       {label && (
         <label
           htmlFor={id}
-          className="flex cursor-pointer select-none items-center gap-1 text-[13px] font-medium text-ink"
+          className="flex cursor-pointer select-none items-center gap-1 text-ui-subhead text-ink"
         >
           <span>{label}</span>
           {required && (
@@ -56,11 +56,11 @@ export function FormField({
           })
         : children}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-danger-text">
+        <p id={errorId} role="alert" className="text-ui-caption text-danger-text">
           {error}
         </p>
       ) : helper ? (
-        <p id={helperId} className="text-xs text-ink-2">
+        <p id={helperId} className="text-ui-caption text-ink-2">
           {helper}
         </p>
       ) : null}
@@ -90,24 +90,24 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div
         className={cn(
-          "flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-ink shadow-xs transition-colors duration-150",
-          "hover:border-border-strong",
-          "focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
-          hasError &&
-            "border-danger hover:border-danger focus-within:border-danger focus-within:ring-danger/20",
-          props.disabled && "cursor-not-allowed bg-surface-subtle opacity-60",
+          "flex h-9 w-full min-w-0 items-center gap-2 rounded-ui-control px-3 text-ui-body text-ink transition-[background-color,box-shadow] duration-fast ease-lg-out pointer-coarse:h-11 pointer-coarse:text-[1rem]",
+          props.disabled
+            ? "cursor-not-allowed bg-canvas-subtle text-ink-3 shadow-[inset_0_0_0_1px_var(--lg-hairline)] opacity-60"
+            : hasError
+              ? "bg-surface shadow-[inset_0_0_0_1px_rgb(var(--lg-danger-text))] ring-3 ring-danger/15"
+              : "bg-surface shadow-[inset_0_0_0_1px_var(--lg-hairline-strong)] hover:shadow-[inset_0_0_0_1px_rgb(var(--lg-ink)/0.25)] focus-within:bg-surface focus-within:shadow-[inset_0_0_0_1.5px_rgb(var(--lg-accent-strong)),0_0_0_3px_rgb(var(--lg-accent)/0.16)]",
           wrapperClassName,
         )}
       >
         {leftIcon && (
-          <span className="inline-flex shrink-0 text-ink-3" aria-hidden="true">
+          <span className="inline-flex shrink-0 text-ink-2" aria-hidden="true">
             {leftIcon}
           </span>
         )}
         <input
           ref={ref}
           className={cn(
-            "h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3 disabled:cursor-not-allowed",
+            "h-full min-w-0 flex-1 bg-transparent text-ui-body text-ink outline-none placeholder:text-ink-3 disabled:cursor-not-allowed pointer-coarse:text-[1rem]",
             className,
           )}
           {...props}
@@ -145,12 +145,11 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   return (
     <div
       className={cn(
-        "flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-ink shadow-xs transition-colors duration-150",
-        "hover:border-border-strong focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
+        "flex h-9 w-full min-w-0 items-center gap-2 rounded-ui-control bg-surface px-3 text-ui-body text-ink shadow-[inset_0_0_0_1px_var(--lg-hairline-strong)] transition-[background-color,box-shadow] duration-fast ease-lg-out hover:shadow-[inset_0_0_0_1px_rgb(var(--lg-ink)/0.25)] focus-within:bg-surface focus-within:shadow-[inset_0_0_0_1.5px_rgb(var(--lg-accent-strong)),0_0_0_3px_rgb(var(--lg-accent)/0.16)] pointer-coarse:h-11 pointer-coarse:text-[1rem]",
         className,
       )}
     >
-      <Icons.Search size={16} className="shrink-0 text-ink-3" />
+      <Icons.Search size={16} className="shrink-0 text-ink-2" />
       <input
         type="search"
         value={value}
@@ -158,7 +157,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         placeholder={placeholder}
         aria-label={ariaLabel || placeholder}
         autoFocus={autoFocus}
-        className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 bg-transparent text-ui-body text-ink outline-none placeholder:text-ink-3 pointer-coarse:text-[1rem] [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <button
@@ -168,12 +167,12 @@ export const SearchInput: React.FC<SearchInputProps> = ({
             onClear?.();
           }}
           aria-label="Xóa từ khóa tìm kiếm"
-          className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-ink-3 hover:bg-surface-subtle hover:text-ink"
+          className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
         >
           <Icons.X size={14} />
         </button>
       ) : shortcut ? (
-        <kbd className="hidden shrink-0 rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-2 sm:inline-block">
+        <kbd className="hidden shrink-0 rounded border border-hairline bg-canvas-subtle px-1.5 py-0.5 font-mono text-ui-caption font-medium text-ink-2 sm:inline-block">
           {shortcut}
         </kbd>
       ) : null}
@@ -192,12 +191,12 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          "min-h-24 w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink shadow-xs outline-none placeholder:text-ink-3",
-          "transition-colors duration-150 hover:border-border-strong",
-          "focus:border-accent focus:ring-2 focus:ring-accent/20",
-          hasError &&
-            "border-danger focus:border-danger focus:ring-danger/20",
-          "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60",
+          "min-h-24 w-full min-w-0 rounded-ui-control px-3 py-2 text-ui-body text-ink outline-none placeholder:text-ink-3 transition-[background-color,box-shadow] duration-fast ease-lg-out",
+          props.disabled
+            ? "cursor-not-allowed bg-canvas-subtle text-ink-3 shadow-[inset_0_0_0_1px_var(--lg-hairline)] opacity-60"
+            : hasError
+              ? "bg-surface shadow-[inset_0_0_0_1px_rgb(var(--lg-danger-text))] ring-3 ring-danger/15"
+              : "bg-surface shadow-[inset_0_0_0_1px_var(--lg-hairline-strong)] hover:shadow-[inset_0_0_0_1px_rgb(var(--lg-ink)/0.25)] focus:bg-surface focus:shadow-[inset_0_0_0_1.5px_rgb(var(--lg-accent-strong)),0_0_0_3px_rgb(var(--lg-accent)/0.16)]",
           className,
         )}
         {...props}
@@ -221,17 +220,19 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div
         className={cn(
-          "relative flex h-9 w-full min-w-0 items-center rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-ink shadow-xs transition-colors duration-150",
-          "hover:border-border-strong focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
-          hasError && "border-danger",
-          props.disabled && "cursor-not-allowed bg-surface-subtle opacity-60",
+          "relative flex h-9 w-full min-w-0 items-center rounded-ui-control pr-8 pl-3 text-ui-body text-ink transition-[background-color,box-shadow] duration-fast ease-lg-out pointer-coarse:h-11 pointer-coarse:text-[1rem]",
+          props.disabled
+            ? "cursor-not-allowed bg-canvas-subtle text-ink-3 shadow-[inset_0_0_0_1px_var(--lg-hairline)] opacity-60"
+            : hasError
+              ? "bg-surface shadow-[inset_0_0_0_1px_rgb(var(--lg-danger-text))] ring-3 ring-danger/15"
+              : "bg-surface shadow-[inset_0_0_0_1px_var(--lg-hairline-strong)] hover:shadow-[inset_0_0_0_1px_rgb(var(--lg-ink)/0.25)] focus-within:bg-surface focus-within:shadow-[inset_0_0_0_1.5px_rgb(var(--lg-accent-strong)),0_0_0_3px_rgb(var(--lg-accent)/0.16)]",
           wrapperClassName,
         )}
       >
         <select
           ref={ref}
           className={cn(
-            "h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-sm text-ink outline-none disabled:cursor-not-allowed",
+            "h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-ui-body font-medium text-ink outline-none disabled:cursor-not-allowed [&_option]:bg-surface [&_option]:text-ink",
             className,
           )}
           {...props}
@@ -240,7 +241,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         </select>
         <Icons.ChevronDown
           size={14}
-          className="pointer-events-none absolute right-2.5 text-ink-3"
+          className="pointer-events-none absolute right-2.5 text-ink-2"
         />
       </div>
     );
@@ -284,16 +285,16 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       <span
         aria-hidden="true"
         className={cn(
-          "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors duration-150",
-          "peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface",
+          "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-[5px] transition-[background-color,box-shadow] duration-fast ease-lg-out",
+          "peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas",
           checked
-            ? "border-accent bg-accent text-accent-ink"
-            : "border-border-strong bg-surface text-transparent",
+            ? "bg-accent-fill text-accent-ink shadow-none"
+            : "bg-surface text-transparent shadow-[inset_0_0_0_1.5px_var(--lg-hairline-strong)]",
         )}
       >
         <Icons.Check size={12} strokeWidth={2.75} />
       </span>
-      {label && <span className="min-w-0 flex-1 text-sm text-ink">{label}</span>}
+      {label && <span className="min-w-0 flex-1 text-ui-body text-ink">{label}</span>}
     </label>
   );
 };

@@ -12,6 +12,7 @@ import {
   Card,
   ConfirmModal,
   EmptyState,
+  PageHeader,
   SearchInput,
   Skeleton,
   Tabs,
@@ -86,39 +87,34 @@ export const FriendPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Cộng đồng & Bạn bè
-          </h1>
-          <p className="mt-1 text-sm text-ink-2">
-            Kết nối với bạn học cùng trường, chuyên ngành và theo dõi học liệu mới.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-2">
-          <span>
-            <strong className="font-semibold tabular-nums text-ink">
-              {fmt.format(summary.friend_count)}
-            </strong>{" "}
-            bạn bè
-          </span>
-          <span className="text-border-strong" aria-hidden="true">·</span>
-          <span>
-            <strong className="font-semibold tabular-nums text-ink">
-              {fmt.format(summary.follower_count)}
-            </strong>{" "}
-            người theo dõi
-          </span>
-          <span className="text-border-strong" aria-hidden="true">·</span>
-          <span>
-            <strong className="font-semibold tabular-nums text-ink">
-              {fmt.format(summary.following_count)}
-            </strong>{" "}
-            đang theo dõi
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="Cộng đồng & Bạn bè"
+        description="Kết nối với bạn học cùng trường, chuyên ngành và theo dõi học liệu mới."
+        actions={
+          <div className="flex flex-wrap items-center gap-3 text-ui-subhead text-ink-2">
+            <span>
+              <strong className="font-semibold tabular-nums text-ink">
+                {fmt.format(summary.friend_count)}
+              </strong>{" "}
+              bạn bè
+            </span>
+            <span className="text-hairline-strong" aria-hidden="true">·</span>
+            <span>
+              <strong className="font-semibold tabular-nums text-ink">
+                {fmt.format(summary.follower_count)}
+              </strong>{" "}
+              người theo dõi
+            </span>
+            <span className="text-hairline-strong" aria-hidden="true">·</span>
+            <span>
+              <strong className="font-semibold tabular-nums text-ink">
+                {fmt.format(summary.following_count)}
+              </strong>{" "}
+              đang theo dõi
+            </span>
+          </div>
+        }
+      />
 
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

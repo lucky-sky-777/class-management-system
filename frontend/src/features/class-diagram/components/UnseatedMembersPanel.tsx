@@ -56,7 +56,7 @@ export const UnseatedMembersPanel = ({
             Cần phân tổ trước khi xếp chỗ.{" "}
             <Link
               to={`/class/${classId}/emulation`}
-              className="font-medium text-accent-text hover:underline"
+              className="font-medium text-accent-strong hover:underline"
             >
               Phân tổ tại đây
             </Link>
@@ -92,10 +92,10 @@ export const UnseatedMembersPanel = ({
                 className={cn(
                   "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                   isSelected
-                    ? "border-accent bg-accent text-accent-ink"
+                    ? "border-accent-strong bg-accent text-accent-ink"
                     : isAssigned
-                      ? "border-border bg-surface-subtle text-ink-3"
-                      : "border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-subtle",
+                      ? "border-hairline bg-canvas-subtle text-ink-3"
+                      : "border-hairline bg-surface text-ink hover:border-hairline-strong hover:bg-canvas-subtle",
                 )}
               >
                 {m.name} {isAssigned ? "✓" : ""}

@@ -9,7 +9,10 @@ export const EmptyLayout = ({ children }: EmptyLayoutProps) => {
   usePageTitle();
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink antialiased">
+    <div
+      data-density="product"
+      className="lg-root min-h-dvh bg-canvas text-ink antialiased"
+    >
       <main>{children}</main>
     </div>
   );

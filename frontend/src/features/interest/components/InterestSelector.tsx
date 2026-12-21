@@ -58,8 +58,8 @@ export const InterestSelector = ({
                   className={cn(
                     "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                     isSelected
-                      ? "border-accent bg-accent text-accent-ink"
-                      : "border-border bg-surface text-ink-2 hover:border-border-strong hover:text-ink",
+                      ? "border-accent-strong bg-accent text-accent-ink"
+                      : "border-hairline bg-surface text-ink-2 hover:border-hairline-strong hover:text-ink",
                   )}
                 >
                   {topic.name}
@@ -73,7 +73,7 @@ export const InterestSelector = ({
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-text hover:underline"
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
               >
                 {showAll ? (
                   <>

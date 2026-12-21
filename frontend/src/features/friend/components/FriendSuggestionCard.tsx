@@ -44,7 +44,7 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
         onClick={() => onDismiss(user.id)}
         aria-label={`Ẩn gợi ý ${displayName}`}
         title="Ẩn gợi ý này"
-        className="absolute top-3 right-3 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
+        className="absolute top-3 right-3 inline-flex size-7 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-canvas-subtle hover:text-ink"
       >
         <Icons.X size={15} />
       </button>
@@ -62,7 +62,7 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
               <button
                 type="button"
                 onClick={handleNavigateProfile}
-                className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-text"
+                className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-strong"
               >
                 {displayName}
               </button>
@@ -105,12 +105,12 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+      <div className="flex items-center justify-between gap-2 border-t border-hairline pt-3">
         {mutual_friend_count > 0 ? (
           <button
             type="button"
             onClick={() => onOpenMutualFriends(user.id, displayName)}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 transition-colors hover:text-accent-text"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 transition-colors hover:text-accent-strong"
           >
             <Icons.Users size={14} className="text-ink-3" />
             <span className="tabular-nums">{mutual_friend_count} bạn chung</span>

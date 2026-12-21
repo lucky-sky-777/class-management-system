@@ -279,7 +279,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
         aria-live="polite"
         className="flex size-full flex-col items-center justify-center gap-3 p-6 text-ink-2"
       >
-        <Icons.Refresh size={22} className="animate-spin text-accent-text" />
+        <Icons.Refresh size={22} className="animate-spin text-accent-strong" />
         <p className="text-sm">
           {isOffice
             ? "Đang chuẩn bị bản xem trước tài liệu…"
@@ -342,15 +342,15 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
 
   if (isPdf && blobUrl) {
     return (
-      <div className="flex size-full flex-col overflow-hidden rounded-xl bg-surface">
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-subtle px-3 py-1.5">
+      <div className="flex size-full flex-col overflow-hidden rounded-ui-card bg-surface">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-canvas-subtle px-3 py-1.5">
           <span className="font-mono text-xs font-medium text-ink-2">PDF</span>
           <div className="flex items-center gap-2">
             <a
               href={blobUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink sm:hidden"
+              className="rounded-md border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink sm:hidden"
             >
               Mở tab mới
             </a>

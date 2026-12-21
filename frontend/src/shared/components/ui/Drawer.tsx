@@ -38,7 +38,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   size = "md",
   showBackdrop = true,
   closeOnBackdrop = true,
-  zIndexClass = "z-50",
+  zIndexClass = "z-modal",
   bodyClassName,
 }) => {
   const titleId = useId();
@@ -73,8 +73,9 @@ export const Drawer: React.FC<DrawerProps> = ({
     <AnimatePresence>
       {isOpen && (
         <div
+          data-density="product"
           className={cn(
-            "fixed inset-0 flex justify-end",
+            "lg-root fixed inset-0 flex justify-end overscroll-contain",
             !showBackdrop && "pointer-events-none",
             zIndexClass,
           )}
@@ -101,22 +102,22 @@ export const Drawer: React.FC<DrawerProps> = ({
             exit={{ x: "100%" }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "pointer-events-auto relative flex h-full max-w-full flex-col border-l border-border bg-surface text-ink shadow-lg outline-none",
+              "pointer-events-auto relative flex h-full max-w-full flex-col border-l border-hairline bg-surface text-ink shadow-elev-3 outline-none",
               SIZE_CLASSES[size],
             )}
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-5 py-4 sm:px-6">
               <div className="min-w-0 flex-1">
                 {title && (
                   <h2
                     id={titleId}
-                    className="truncate text-base font-semibold tracking-tight text-ink"
+                    className="truncate text-ui-title-2 leading-snug text-ink"
                   >
                     {title}
                   </h2>
                 )}
                 {subtitle && (
-                  <p className="mt-0.5 truncate text-xs text-ink-2">{subtitle}</p>
+                  <p className="mt-0.5 truncate text-ui-callout text-ink-2">{subtitle}</p>
                 )}
               </div>
 
@@ -127,16 +128,16 @@ export const Drawer: React.FC<DrawerProps> = ({
                   onClick={onClose}
                   aria-label="Đóng"
                   title="Đóng (Esc)"
-                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="lg-press lg-hit inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-2 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
                 >
-                  <Icons.X size={18} />
+                  <Icons.X size={16} />
                 </button>
               </div>
             </div>
 
             <div
               className={cn(
-                "custom-scrollbar min-h-0 flex-1 overflow-y-auto px-5 py-4",
+                "custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5",
                 bodyClassName,
               )}
             >
@@ -144,7 +145,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             </div>
 
             {footer && (
-              <div className="pb-safe shrink-0 border-t border-border bg-surface-subtle px-5 py-3">
+              <div className="pb-safe shrink-0 border-t border-hairline bg-canvas-subtle px-5 py-3.5 sm:px-6">
                 {footer}
               </div>
             )}

@@ -16,8 +16,21 @@ export { ConfirmModal } from "./ConfirmModal";
 export type { ConfirmModalProps } from "./ConfirmModal";
 export { Badge } from "./Badge";
 export type { BadgeProps, BadgeVariant } from "./Badge";
-export { Card, CardHeader, CardBody, CardFooter, SectionHeader, StatCard } from "./Card";
-export type { CardProps, SectionHeaderProps, StatCardProps } from "./Card";
+export {
+  Card,
+  CardHeader,
+  CardBody,
+  CardFooter,
+  SectionHeader,
+  PageHeader,
+  StatCard,
+} from "./Card";
+export type {
+  CardProps,
+  SectionHeaderProps,
+  PageHeaderProps,
+  StatCardProps,
+} from "./Card";
 export { Tabs } from "./Tabs";
 export type { TabsProps, TabItem } from "./Tabs";
 export { DropdownMenu } from "./DropdownMenu";
