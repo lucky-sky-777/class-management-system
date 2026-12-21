@@ -41,8 +41,8 @@ export const authApi = {
         return apiClient.get<ResponseDTO<AuthResponse>>(`/auth/google/callback?code=${code}`);
     },
 
-    getMe: async (): Promise<ResponseDTO<UserResponse>> => {
-        return apiClient.get<ResponseDTO<UserResponse>>("/auth/user");
+    getMe: async (signal?: AbortSignal): Promise<ResponseDTO<UserResponse>> => {
+        return apiClient.get<ResponseDTO<UserResponse>>("/auth/user", { signal });
     },
 
     fetchJWTTokenWithAuthCode: async (code: string, provider: string): Promise<ResponseDTO<AuthResponse>> => {

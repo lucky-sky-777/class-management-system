@@ -42,7 +42,7 @@ export const InterestSelector = ({
                 key={topic.id}
                 type="button"
                 onClick={() => toggleInterest(topic.name)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                   selected.includes(topic.name)
                     ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
                     : "border-rule bg-white dark:bg-surface-dark-2 text-ink-2 hover:bg-surface-2"

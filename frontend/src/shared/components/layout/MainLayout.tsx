@@ -1,45 +1,38 @@
-import React, { useEffect } from 'react';
-import { Header } from '@shared/components/layout/Header'; 
-import { Sidebar } from '@shared/components/layout/Sidebar';
-import { useUIStore } from '@app/store';
-
-// Định nghĩa Type cho UI Store
-interface UIStoreState {
-  isSidebarOpen: boolean;
-  setSidebarOpen: (isOpen: boolean) => void;
-}
+import React, { useEffect } from "react";
+import { Header } from "@shared/components/layout/Header";
+import { Sidebar } from "@shared/components/layout/Sidebar";
+import { useUIStore } from "@app/store";
 
 interface MainLayoutProps {
   children: React.ReactNode;
 }
 
 export const MainLayout = ({ children }: MainLayoutProps) => {
-  // const isSidebarOpen = useUIStore((state: UIStoreState) => state.isSidebarOpen);
-  const setSidebarOpen = useUIStore((state: UIStoreState) => state.setSidebarOpen);
+  const setSidebarOpen = useUIStore((state) => state.setSidebarOpen);
 
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
-    };
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = (matches: boolean) => setSidebarOpen(matches);
+    sync(mq.matches);
 
-    // Chạy thử 1 lần lúc mới load để check kích thước màn hình
-    handleResize();
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const handler = (e: MediaQueryListEvent) => sync(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
   }, [setSidebarOpen]);
 
   return (
-    <div className="h-screen flex flex-col bg-[var(--bg-paper)] overflow-hidden transition-colors duration-300">
+    <div className="min-h-[100svh] h-[100dvh] flex flex-col bg-[var(--bg-paper)] overflow-hidden">
+      <a href="#main-content" className="skip-link">
+        Chuyển tới nội dung chính
+      </a>
       <Header />
-      
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto p-0 transition-all duration-300 ease-in-out relative">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 min-w-0 overflow-y-auto outline-none relative"
+        >
           {children}
         </main>
       </div>

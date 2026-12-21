@@ -1,41 +1,50 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@services/query/queryKeys";
 import { friendAPI } from "../api";
 import type { FriendSuggestionDto, FriendshipStatusType } from "../types";
 
 export const useFriendSuggestions = (classId?: number, limit: number = 20) => {
-    const [suggestions, setSuggestions] = useState<FriendSuggestionDto[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.friends.suggestions(classId, limit);
 
-    const fetchSuggestions = useCallback(async () => {
-        setIsLoading(true);
-        try {
-            const res = await friendAPI.getSuggestions({ classId, limit });
-            setSuggestions(res.data || []);
-        } catch (err) {
-            console.error("Lỗi tải gợi ý kết bạn:", err);
-            setSuggestions([]);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [classId, limit]);
+  const query = useQuery({
+    queryKey,
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const res = await friendAPI.getSuggestions({ classId, limit });
+      return res.data || [];
+    },
+  });
 
-    useEffect(() => {
-        fetchSuggestions();
-    }, [fetchSuggestions]);
+  const refreshSuggestions = useCallback(() => {
+    return queryClient.invalidateQueries({ queryKey });
+  }, [queryClient, queryKey]);
 
-    const updateSuggestionStatus = useCallback((userId: number, _newStatus: FriendshipStatusType) => {
-        setSuggestions((prev) => prev.filter((item) => item.user.id !== userId));
-    }, []);
+  const updateSuggestionStatus = useCallback(
+    (userId: number, _newStatus?: FriendshipStatusType) => {
+      void _newStatus;
+      queryClient.setQueryData<FriendSuggestionDto[]>(queryKey, (prev = []) =>
+        prev.filter((item) => item.user.id !== userId),
+      );
+    },
+    [queryClient, queryKey],
+  );
 
-    const dismissSuggestion = useCallback((userId: number) => {
-        setSuggestions((prev) => prev.filter((item) => item.user.id !== userId));
-    }, []);
+  const dismissSuggestion = useCallback(
+    (userId: number) => {
+      queryClient.setQueryData<FriendSuggestionDto[]>(queryKey, (prev = []) =>
+        prev.filter((item) => item.user.id !== userId),
+      );
+    },
+    [queryClient, queryKey],
+  );
 
-    return {
-        suggestions,
-        isLoading,
-        refreshSuggestions: fetchSuggestions,
-        updateSuggestionStatus,
-        dismissSuggestion,
-    };
+  return {
+    suggestions: query.data ?? [],
+    isLoading: query.isLoading,
+    refreshSuggestions,
+    updateSuggestionStatus,
+    dismissSuggestion,
+  };
 };

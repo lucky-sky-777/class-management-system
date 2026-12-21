@@ -1,92 +1,98 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { searchDocumentAPI } from "@features/home-search/api";
+import { queryKeys } from "@services/query/queryKeys";
 import type { SearchDocument, SearchHistoryItem } from "@features/home-search/types";
 
 export const useDocumentSearch = () => {
-  // State dữ liệu khởi tạo
-  const [recentSearches, setRecentSearches] = useState<SearchHistoryItem[]>([]);
-  const [recommendedDocs, setRecommendedDocs] = useState<SearchDocument[]>([]);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-
-  // State tìm kiếm
-  const [isSearching, setIsSearching] = useState(false);
-  const [isSearchLoading, setIsSearchLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchDocument[]>([]);
+  const trimmedQuery = searchQuery.trim();
+  const isSearching = trimmedQuery.length > 0;
 
-  // Tải dữ liệu ban đầu (Gợi ý & Lịch sử)
-  useEffect(() => {
-    const fetchInitialData = async () => {
-      try {
-        const [searches, docs] = await Promise.all([
-          searchDocumentAPI.getRecentSearches(),
-          searchDocumentAPI.getRecommendedDocs(),
-        ]);
-        setRecentSearches(searches);
-        setRecommendedDocs(docs);
-      } catch (error) {
-        console.error("Lỗi lấy dữ liệu ban đầu:", error);
-      } finally {
-        setIsInitialLoading(false);
+  const historyQuery = useQuery({
+    queryKey: queryKeys.search.history(),
+    staleTime: 2 * 60 * 1000,
+    queryFn: ({ signal }): Promise<SearchHistoryItem[]> =>
+      searchDocumentAPI.getRecentSearches(signal),
+  });
+
+  const recommendedQuery = useQuery({
+    queryKey: queryKeys.recommendations.all,
+    staleTime: 5 * 60 * 1000,
+    queryFn: ({ signal }): Promise<SearchDocument[]> =>
+      searchDocumentAPI.getRecommendedDocs(signal),
+  });
+
+  const searchResultsQuery = useQuery({
+    queryKey: queryKeys.search.results(trimmedQuery),
+    enabled: isSearching,
+    staleTime: 30 * 1000,
+    queryFn: async ({ signal }): Promise<SearchDocument[]> => {
+      const results = await searchDocumentAPI.searchDocuments(
+        trimmedQuery,
+        undefined,
+        signal,
+      );
+      // Invalidate history in the background without blocking search results render.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.search.history() });
+      return results;
+    },
+  });
+
+  const deleteHistoryMutation = useMutation({
+    mutationFn: (historyId: number) =>
+      searchDocumentAPI.deleteSearchHistory(historyId),
+    onMutate: async (historyId) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.search.history() });
+      const prev = queryClient.getQueryData<SearchHistoryItem[]>(
+        queryKeys.search.history(),
+      );
+      queryClient.setQueryData<SearchHistoryItem[]>(
+        queryKeys.search.history(),
+        (items) => items?.filter((item) => item.id !== historyId) ?? [],
+      );
+      return { prev };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(queryKeys.search.history(), ctx.prev);
       }
-    };
-    queueMicrotask(() => {
-      fetchInitialData();
-    });
+    },
+  });
+
+  const clearHistoryMutation = useMutation({
+    mutationFn: () => searchDocumentAPI.clearSearchHistory(),
+    onSuccess: () => {
+      queryClient.setQueryData<SearchHistoryItem[]>(
+        queryKeys.search.history(),
+        [],
+      );
+    },
+  });
+
+  const handleSearch = useCallback((term: string) => {
+    setSearchQuery(term.trim());
   }, []);
 
-  // Hàm xử lý tìm kiếm
-  const handleSearch = useCallback(async (term: string) => {
-    const trimmedTerm = term.trim();
-    if (!trimmedTerm) {
-      setIsSearching(false);
-      setSearchQuery("");
-      setSearchResults([]);
-      return;
-    }
+  const handleDeleteHistory = useCallback(
+    (historyId: number) => deleteHistoryMutation.mutateAsync(historyId),
+    [deleteHistoryMutation],
+  );
 
-    setSearchQuery(trimmedTerm);
-    setIsSearching(true);
-    setIsSearchLoading(true);
-
-    try {
-      const results = await searchDocumentAPI.searchDocuments(trimmedTerm);
-      setSearchResults(results);
-      const latestHistory = await searchDocumentAPI.getRecentSearches();
-      setRecentSearches(latestHistory);
-    } catch (error) {
-      console.error("Lỗi tìm kiếm:", error);
-    } finally {
-      setIsSearchLoading(false);
-    }
-  }, []);
-
-  const handleDeleteHistory = useCallback(async (historyId: number) => {
-    try {
-      await searchDocumentAPI.deleteSearchHistory(historyId);
-      setRecentSearches((prev) => prev.filter((item) => item.id !== historyId));
-    } catch (error) {
-      console.error("Lỗi xóa lịch sử:", error);
-    }
-  }, []);
-
-  const handleClearHistory = useCallback(async () => {
-    try {
-      await searchDocumentAPI.clearSearchHistory();
-      setRecentSearches([]);
-    } catch (error) {
-      console.error("Lỗi xóa toàn bộ lịch sử:", error);
-    }
-  }, []);
+  const handleClearHistory = useCallback(
+    () => clearHistoryMutation.mutateAsync(),
+    [clearHistoryMutation],
+  );
 
   return {
-    recentSearches,
-    recommendedDocs,
-    isInitialLoading,
+    recentSearches: historyQuery.data ?? [],
+    recommendedDocs: recommendedQuery.data ?? [],
+    isInitialLoading: recommendedQuery.isLoading,
     isSearching,
-    isSearchLoading,
-    searchQuery,
-    searchResults,
+    isSearchLoading: isSearching && searchResultsQuery.isLoading,
+    searchQuery: trimmedQuery,
+    searchResults: searchResultsQuery.data ?? [],
     handleSearch,
     handleDeleteHistory,
     handleClearHistory,

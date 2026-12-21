@@ -437,14 +437,26 @@ public class DocumentService {
 		return findByIdOrThrow(clientUserId, documentId);
 	}
 
-	@Transactional
+	@Transactional(readOnly = true)
 	public List<DocumentDetailProjection> getList(
 			Long clientUserId,
 			Long directoryId
 	) {
-		List<DocumentDetailProjection> documentList = documentRepository.findByDirectoryId(clientUserId, directoryId);
+		return documentRepository.findByDirectoryId(clientUserId, directoryId);
+	}
 
-		return documentList;
+	@Transactional(readOnly = true)
+	public List<DocumentDetailProjection> getRecentVisibleDocuments(
+			Long clientUserId,
+			Long classId,
+			int limit
+	) {
+		int safeLimit = Math.max(1, Math.min(limit, 50));
+		return documentRepository.findRecentVisibleDocuments(
+				clientUserId,
+				classId,
+				PageRequest.of(0, safeLimit)
+		);
 	}
 
 	@Transactional(readOnly = true)

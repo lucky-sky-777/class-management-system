@@ -39,13 +39,14 @@ export const friendAPI = {
         return apiClient.delete<ResponseDTO<void>>(`/followers/${followerUserId}`);
     },
 
-    getMyFriends: async (params?: PageQueryParams): Promise<ResponseDTO<PageResponse<FriendItemDto>>> => {
+    getMyFriends: async (params?: PageQueryParams, signal?: AbortSignal): Promise<ResponseDTO<PageResponse<FriendItemDto>>> => {
         return apiClient.get<ResponseDTO<PageResponse<FriendItemDto>>>("/friends", {
             params: {
                 page: params?.page ?? 0,
                 size: params?.size ?? 20,
                 ...(params?.query ? { query: params.query } : {}),
             },
+            signal,
         });
     },
 
@@ -62,12 +63,13 @@ export const friendAPI = {
         });
     },
 
-    getMyFollowers: async (params?: PageQueryParams): Promise<ResponseDTO<PageResponse<FollowerItemDto>>> => {
+    getMyFollowers: async (params?: PageQueryParams, signal?: AbortSignal): Promise<ResponseDTO<PageResponse<FollowerItemDto>>> => {
         return apiClient.get<ResponseDTO<PageResponse<FollowerItemDto>>>("/followers", {
             params: {
                 page: params?.page ?? 0,
                 size: params?.size ?? 20,
             },
+            signal,
         });
     },
 
@@ -83,12 +85,13 @@ export const friendAPI = {
         });
     },
 
-    getMyFollowings: async (params?: PageQueryParams): Promise<ResponseDTO<PageResponse<FollowingItemDto>>> => {
+    getMyFollowings: async (params?: PageQueryParams, signal?: AbortSignal): Promise<ResponseDTO<PageResponse<FollowingItemDto>>> => {
         return apiClient.get<ResponseDTO<PageResponse<FollowingItemDto>>>("/followings", {
             params: {
                 page: params?.page ?? 0,
                 size: params?.size ?? 20,
             },
+            signal,
         });
     },
 
@@ -117,8 +120,8 @@ export const friendAPI = {
         );
     },
 
-    getMySummary: async (): Promise<ResponseDTO<FriendSummaryDto>> => {
-        return apiClient.get<ResponseDTO<FriendSummaryDto>>("/friends/summary");
+    getMySummary: async (signal?: AbortSignal): Promise<ResponseDTO<FriendSummaryDto>> => {
+        return apiClient.get<ResponseDTO<FriendSummaryDto>>("/friends/summary", { signal });
     },
 
     getUserSummary: async (userId: number): Promise<ResponseDTO<FriendSummaryDto>> => {
@@ -145,13 +148,14 @@ export const friendAPI = {
         q: string;
         page?: number;
         size?: number;
-    }): Promise<ResponseDTO<PageResponse<UserSearchItemDto>>> => {
+    }, signal?: AbortSignal): Promise<ResponseDTO<PageResponse<UserSearchItemDto>>> => {
         return apiClient.get<ResponseDTO<PageResponse<UserSearchItemDto>>>("/users/search", {
             params: {
                 q: params.q,
                 page: params.page ?? 0,
                 size: params.size ?? 20,
             },
+            signal,
         });
     },
 };

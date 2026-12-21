@@ -93,7 +93,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
             <button
               type="button"
               onClick={onOpenFullScreen}
-              className="flex items-center gap-1 px-2.5 py-1 bg-[var(--primary)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition-all ml-0.5"
+              className="flex items-center gap-1 px-2.5 py-1 bg-[var(--primary)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition-[transform,background-color,border-color,color,opacity,box-shadow] ml-0.5"
             >
               <Maximize2 size={13} />
               <span className="hidden sm:inline">Toàn màn hình</span>
@@ -121,7 +121,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
             <button
               type="button"
               onClick={() => onSwitchEngine(alternateEngine)}
-              className="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-90 transition-all"
+              className="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-90 transition-[transform,background-color,border-color,color,opacity,box-shadow]"
             >
               Thử{" "}
               {alternateEngine === "google" ? "Google Viewer" : "Office Online"}
@@ -129,7 +129,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
             <button
               type="button"
               onClick={onReload}
-              className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface-2)] text-[var(--ink-1)] border border-[var(--rule)] text-xs font-medium hover:opacity-80 transition-all"
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface-2)] text-[var(--ink-1)] border border-[var(--rule)] text-xs font-medium hover:opacity-80 transition-[transform,background-color,border-color,color,opacity,box-shadow]"
             >
               Tải lại
             </button>
@@ -137,7 +137,7 @@ export const OfficeViewerPane: React.FC<OfficeViewerPaneProps> = ({
               <button
                 type="button"
                 onClick={onDownload}
-                className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface-2)] text-[var(--ink-1)] border border-[var(--rule)] text-xs font-medium hover:opacity-80 transition-all"
+                className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface-2)] text-[var(--ink-1)] border border-[var(--rule)] text-xs font-medium hover:opacity-80 transition-[transform,background-color,border-color,color,opacity,box-shadow]"
               >
                 Tải xuống
               </button>

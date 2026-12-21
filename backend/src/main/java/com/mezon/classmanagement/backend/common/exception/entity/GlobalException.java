@@ -15,7 +15,8 @@ public class GlobalException extends RuntimeException {
 	int code = 200;
 
 	public GlobalException(Type type) {
-		super();
+		super(type.name());
+		this.code = type.getCode();
 	}
 
 	public GlobalException(

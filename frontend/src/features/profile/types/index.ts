@@ -1,10 +1,7 @@
 import type { FriendshipStatusType } from "@features/friend";
+import type { Topic } from "@features/interest/types";
 
-export interface TopicItem {
-    id: number;
-    name: string;
-    slug: string;
-}
+export type TopicItem = Topic;
 
 export interface UserProfile {
     id: number;

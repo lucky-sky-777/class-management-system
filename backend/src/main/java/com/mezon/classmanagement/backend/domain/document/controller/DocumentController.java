@@ -17,6 +17,7 @@ import com.mezon.classmanagement.backend.domain.document.projection.DocumentStor
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -73,7 +75,7 @@ public class DocumentController {
 		for (MultipartFile multipartFile : multipartFileList) {
 			totalFileSize += multipartFile.getSize();
 		}
-		if (totalFileSize > 500 * 1014 * 1024) {
+		if (totalFileSize > 500L * 1024 * 1024) {
 			throw new GlobalException(
 					GlobalException.Type.INVALID_REQUEST,
 					"Chỉ nhận tối đa 500 MB mỗi yêu cầu"
@@ -194,7 +196,7 @@ public class DocumentController {
 	@PatchMapping("/documents/{documentId}")
 	public ResponseDTO<DocumentDetailProjection> update(
 			@PathVariable Long documentId,
-			@RequestBody UpdateDocumentRequestDto request
+			@Valid @RequestBody UpdateDocumentRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
@@ -328,11 +330,36 @@ public class DocumentController {
 	}
 
 	/**
+	 * Lấy danh sách tài liệu mới nhất mà người dùng có quyền xem
+	 */
+	@PreAuthorize("@TokenSecurity.isValid()")
+	@GetMapping("/documents/recent")
+	public ResponseDTO<List<DocumentDetailProjection>> getRecent(
+			@RequestParam(value = "classId", required = false) Long classId,
+			@RequestParam(value = "limit", defaultValue = "12") int limit
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		List<DocumentDetailProjection> responseList = documentService.getRecentVisibleDocuments(
+				clientUserId,
+				classId,
+				limit
+		);
+
+		return ResponseDTO.ok(
+				"Get recent documents successful",
+				responseList
+		);
+	}
+
+	/**
 	 * Lấy URL xem trước tạm thời (Presigned URL) cho tài liệu
 	 *
 	 * @param documentId ID tài liệu muốn xem trước
 	 * @return {@code DocumentPreviewUrlResponseDto}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}/preview-url")
 	public ResponseDTO<DocumentPreviewUrlResponseDto> getPreviewUrl(
 			@PathVariable Long documentId

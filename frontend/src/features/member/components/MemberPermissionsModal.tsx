@@ -1,8 +1,9 @@
-// src/features/member/pages/MemberPermissionsModal.tsx
 import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { X, Shield, Users, Check } from "lucide-react";
+import { Shield, Users, Check, Loader2 } from "lucide-react";
 import { useParams } from "react-router-dom";
+import { Modal } from "@shared/components/ui/Modal";
+import { Button } from "@shared/components/ui/Button";
+import { Badge } from "@shared/components/ui/Badge";
 import type {
   Member,
   MemberRole,
@@ -28,58 +29,48 @@ const PERMISSION_DESCRIPTIONS: Record<string, string> = {
     "Chỉnh sửa, xóa và quản lý metadata, từ khóa tài liệu trong lớp.",
 };
 
-export const MemberPermissionsModal = ({
-  isOpen,
-  onClose,
-  member,
-  onSave,
-  isSubmitting,
-}: MemberPermissionsModalProps) => {
+const MemberPermissionsForm: React.FC<{
+  member: Member;
+  onClose: () => void;
+  onSave: (role: MemberRole, permissions: PermissionCode[]) => Promise<void>;
+  isSubmitting: boolean;
+}> = ({ member, onClose, onSave, isSubmitting }) => {
   const { classId } = useParams<{ classId: string }>();
+  const initialRole: MemberRole =
+    member.role === "OWNER" ? "CLASS_ADMIN" : member.role;
 
   const [availablePermissions, setAvailablePermissions] = useState<
     ClassRoleOrPermission[]
   >([]);
-  const [isLoadingPermissions, setIsLoadingPermissions] = useState(false);
-
-  const [selectedRole, setSelectedRole] = useState<MemberRole>("CLASS_MEMBER");
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(
+    Boolean(classId),
+  );
+  const [selectedRole, setSelectedRole] = useState<MemberRole>(initialRole);
   const [selectedPermissions, setSelectedPermissions] = useState<
     PermissionCode[]
-  >([]);
+  >(initialRole === "CLASS_ADMIN" ? [] : member.permissions || []);
 
   useEffect(() => {
-    const fetchPermissions = async () => {
-      if (isOpen && classId && availablePermissions.length === 0) {
-        setIsLoadingPermissions(true);
-        try {
-          const response =
-            await memberAPI.getClassRoleAndPermissionList(classId);
-          setAvailablePermissions(response.permissions || []);
-        } catch (error) {
-          console.error("Lỗi lấy danh mục quyền:", error);
-        } finally {
-          setIsLoadingPermissions(false);
-        }
-      }
+    if (!classId) return;
+    let active = true;
+    memberAPI
+      .getClassRoleAndPermissionList(classId)
+      .then((response) => {
+        if (active) setAvailablePermissions(response.permissions || []);
+      })
+      .catch((error) => {
+        console.error("Lỗi lấy danh mục quyền:", error);
+      })
+      .finally(() => {
+        if (active) setIsLoadingPermissions(false);
+      });
+    return () => {
+      active = false;
     };
-    fetchPermissions();
-  }, [isOpen, classId, availablePermissions.length]);
-
-  useEffect(() => {
-    if (member) {
-      const currentRole = member.role === "OWNER" ? "CLASS_ADMIN" : member.role;
-      setSelectedRole(currentRole);
-      setSelectedPermissions(
-        currentRole === "CLASS_ADMIN" ? [] : member.permissions || [],
-      );
-    }
-  }, [member, isOpen]);
-
-  if (!isOpen || !member) return null;
+  }, [classId]);
 
   const handleRoleChange = (role: MemberRole) => {
     if (role === selectedRole) return;
-
     setSelectedRole(role);
     setSelectedPermissions([]);
   };
@@ -105,198 +96,202 @@ export const MemberPermissionsModal = ({
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+    e?.preventDefault();
     await onSave(selectedRole, selectedPermissions);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 transition-opacity"
-      onClick={onClose}
-    >
-      <div
-        className="bg-[var(--bg-surface)] w-full max-w-lg rounded-xl shadow-[var(--shadow-lg)] border border-[var(--rule)] overflow-hidden flex flex-col max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-[var(--rule)] flex items-center justify-between">
-          <div>
-            <h3 className="font-sans font-black text-xl tracking-tight text-[var(--ink-1)]">
-              Phân quyền thành viên
-            </h3>
-            <p className="font-sans text-xs text-[var(--ink-2)] mt-1">
-              Thiết lập vai trò và quyền hạn cho{" "}
-              <span className="font-bold text-[var(--ink-1)]">
-                {member.displayName}
-              </span>
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-colors p-1.5 rounded-full hover:bg-[var(--bg-surface-2)]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Nội dung form duy nhất */}
-        <form
-          onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-6 space-y-6"
-        >
-          <div className="space-y-3">
-            <label className="font-sans text-[0.65rem] font-bold tracking-widest uppercase text-[var(--ink-3)]">
-              Vai trò trong lớp
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => handleRoleChange("CLASS_MEMBER")}
-                className={`flex items-start gap-3 p-4 rounded-xl border text-left transition-all ${
-                  selectedRole === "CLASS_MEMBER"
-                    ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)] shadow-sm"
-                    : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-1)]"
-                }`}
-              >
-                <Users className="w-5 h-5 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-sans font-bold text-sm">
-                    Quyền giới hạn
-                  </div>
-                  <div
-                    className={`font-sans text-[10px] mt-0.5 ${selectedRole === "CLASS_MEMBER" ? "opacity-90 font-medium" : "text-[var(--ink-2)]"}`}
-                  >
-                    Chỉ thao tác trong quyền được cho phép.
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleRoleChange("CLASS_ADMIN")}
-                className={`flex items-start gap-3 p-4 rounded-xl border text-left transition-all ${
-                  selectedRole === "CLASS_ADMIN"
-                    ? "border-[var(--primary)] bg-[var(--primary-fill)] text-[var(--primary-text)] shadow-sm"
-                    : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-1)]"
-                }`}
-              >
-                <Shield className="w-5 h-5 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-sans font-bold text-sm">
-                    Quyền quản trị
-                  </div>
-                  <div
-                    className={`font-sans text-[10px] mt-0.5 ${selectedRole === "CLASS_ADMIN" ? "opacity-90 font-medium" : "text-[var(--ink-2)]"}`}
-                  >
-                    Quản trị viên có toàn quyền quản lý lớp.
-                  </div>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="font-sans text-[0.65rem] font-bold tracking-widest uppercase text-[var(--ink-3)]">
-                Cấp quyền chi tiết
-              </label>
-              {selectedRole === "CLASS_ADMIN" && (
-                <span className="font-sans text-[9px] text-[var(--primary-text)] bg-[var(--primary-fill)] border border-[var(--primary-border)] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                  Đã có toàn quyền
-                </span>
-              )}
-            </div>
-
-            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-              {isLoadingPermissions ? (
-                <div className="py-6 flex justify-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-2 border-[var(--rule)] border-t-[var(--primary)]"></div>
-                </div>
-              ) : availablePermissions.length === 0 ? (
-                <div className="py-4 text-center text-sm font-sans text-[var(--ink-3)] bg-[var(--bg-surface-2)] rounded-lg">
-                  Không có dữ liệu quyền.
-                </div>
-              ) : (
-                availablePermissions.map((permission) => {
-                  const isChecked =
-                    selectedRole === "CLASS_ADMIN" ||
-                    selectedPermissions.includes(
-                      permission.code as PermissionCode,
-                    );
-                  const isDisabled = selectedRole === "CLASS_ADMIN";
-                  const description =
-                    PERMISSION_DESCRIPTIONS[permission.code] ||
-                    "Quyền hệ thống.";
-
-                  return (
-                    <div
-                      key={permission.code}
-                      onClick={() => handlePermissionToggle(permission.code)}
-                      className={`group flex items-start gap-3 p-3.5 rounded-xl border transition-all ${
-                        isDisabled
-                          ? "opacity-60 bg-[var(--bg-surface-2)] border-[var(--rule)] cursor-not-allowed"
-                          : isChecked
-                            ? "border-[var(--primary-border)] bg-[var(--primary-fill)] cursor-pointer"
-                            : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)] cursor-pointer"
-                      }`}
-                    >
-                      <div className="flex items-center h-5 mt-0.5">
-                        <div
-                          className={`w-4.5 h-4.5 rounded md:w-5 md:h-5 flex items-center justify-center border transition-all ${
-                            isChecked
-                              ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
-                              : "border-[var(--ink-3)] bg-[var(--bg-surface)] group-hover:border-[var(--primary)]"
-                          }`}
-                        >
-                          {isChecked && (
-                            <Check className="w-3.5 h-3.5 md:w-4 md:h-4 stroke-[3px]" />
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex-1">
-                        <div
-                          className={`font-sans font-bold text-xs md:text-sm ${isChecked ? "text-[var(--primary-text)]" : "text-[var(--ink-1)]"}`}
-                        >
-                          {permission.label}
-                        </div>
-                        <div className="font-sans text-[10px] md:text-xs text-[var(--ink-2)] mt-0.5 leading-relaxed">
-                          {description}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </form>
-
-        <div className="px-6 py-4 border-t border-[var(--rule)] bg-[var(--bg-surface-2)] flex items-center justify-end gap-3 shrink-0">
-          <button
-            type="button"
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Phân quyền thành viên"
+      description={
+        <>
+          Thiết lập vai trò và quyền hạn cho{" "}
+          <span className="font-medium text-[var(--ink-1)]">
+            {member.displayName}
+          </span>
+        </>
+      }
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="font-sans py-2.5 px-4 text-xs font-bold rounded-lg text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--rule-md)] transition-colors"
           >
-            Hủy
-          </button>
-          <button
-            onClick={handleSubmit}
+            Hủy bỏ
+          </Button>
+          <Button
+            variant="accent"
+            size="sm"
+            onClick={() => void handleSubmit()}
             disabled={isSubmitting}
-            className="font-sans py-2.5 px-6 text-xs font-bold rounded-lg text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-50 flex items-center gap-2 shadow-sm transition-all active:scale-95"
+            isLoading={isSubmitting}
           >
             {isSubmitting ? (
-              <>
-                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                Đang lưu...
-              </>
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            ) : null}
+            <span>{isSubmitting ? "Đang lưu…" : "Lưu thay đổi"}</span>
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+        <fieldset className="space-y-2.5">
+          <legend className="text-[12px] font-medium text-[var(--ink-2)]">
+            Vai trò trong lớp
+          </legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              aria-pressed={selectedRole === "CLASS_MEMBER"}
+              onClick={() => handleRoleChange("CLASS_MEMBER")}
+              className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors ${
+                selectedRole === "CLASS_MEMBER"
+                  ? "border-[var(--primary-text)] bg-[var(--primary-fill)] text-[var(--primary-text)]"
+                  : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-1)]"
+              }`}
+            >
+              <Users className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-[13px] font-medium">Quyền giới hạn</div>
+                <div
+                  className={`text-xs mt-0.5 ${
+                    selectedRole === "CLASS_MEMBER"
+                      ? "text-[var(--primary-text)]/80"
+                      : "text-[var(--ink-3)]"
+                  }`}
+                >
+                  Chỉ thao tác trong quyền được cấp.
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={selectedRole === "CLASS_ADMIN"}
+              onClick={() => handleRoleChange("CLASS_ADMIN")}
+              className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors ${
+                selectedRole === "CLASS_ADMIN"
+                  ? "border-[var(--primary-text)] bg-[var(--primary-fill)] text-[var(--primary-text)]"
+                  : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-1)]"
+              }`}
+            >
+              <Shield className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-[13px] font-medium">Quyền quản trị</div>
+                <div
+                  className={`text-xs mt-0.5 ${
+                    selectedRole === "CLASS_ADMIN"
+                      ? "text-[var(--primary-text)]/80"
+                      : "text-[var(--ink-3)]"
+                  }`}
+                >
+                  Toàn quyền quản lý lớp học.
+                </div>
+              </div>
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <legend className="text-[12px] font-medium text-[var(--ink-2)]">
+              Cấp quyền chi tiết
+            </legend>
+            {selectedRole === "CLASS_ADMIN" ? (
+              <Badge tone="accent">Đã có toàn quyền</Badge>
+            ) : null}
+          </div>
+
+          <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
+            {isLoadingPermissions ? (
+              <div className="py-6 flex justify-center">
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-[var(--rule)] border-t-[var(--primary)]" />
+              </div>
+            ) : availablePermissions.length === 0 ? (
+              <div className="py-4 text-center text-[13px] text-[var(--ink-3)] bg-[var(--bg-surface-2)] rounded-xl">
+                Không có dữ liệu quyền.
+              </div>
             ) : (
-              "Lưu thay đổi"
+              availablePermissions.map((permission) => {
+                const isChecked =
+                  selectedRole === "CLASS_ADMIN" ||
+                  selectedPermissions.includes(
+                    permission.code as PermissionCode,
+                  );
+                const isDisabled = selectedRole === "CLASS_ADMIN";
+                const description =
+                  PERMISSION_DESCRIPTIONS[permission.code] || "Quyền hệ thống.";
+
+                return (
+                  <button
+                    key={permission.code}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isChecked}
+                    disabled={isDisabled}
+                    onClick={() => handlePermissionToggle(permission.code)}
+                    className={`w-full text-left flex items-start gap-3 p-3 rounded-xl border transition-colors ${
+                      isDisabled
+                        ? "opacity-60 bg-[var(--bg-surface-2)] border-[var(--rule)] cursor-not-allowed"
+                        : isChecked
+                          ? "border-[var(--primary-border)] bg-[var(--primary-fill)] cursor-pointer"
+                          : "border-[var(--rule)] hover:bg-[var(--bg-surface-2)] cursor-pointer"
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 w-4 h-4 rounded-[5px] flex items-center justify-center border shrink-0 transition-colors ${
+                        isChecked
+                          ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                          : "border-[var(--rule-md)] bg-[var(--bg-surface)]"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isChecked ? <Check size={12} strokeWidth={2.5} /> : null}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span
+                        className={`block text-[13px] font-medium ${
+                          isChecked
+                            ? "text-[var(--primary-text)]"
+                            : "text-[var(--ink-1)]"
+                        }`}
+                      >
+                        {permission.label}
+                      </span>
+                      <span className="block text-xs text-[var(--ink-3)] mt-0.5 leading-5">
+                        {description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })
             )}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+          </div>
+        </fieldset>
+      </form>
+    </Modal>
+  );
+};
+
+export const MemberPermissionsModal = ({
+  isOpen,
+  member,
+  onClose,
+  onSave,
+  isSubmitting,
+}: MemberPermissionsModalProps) => {
+  if (!isOpen || !member) return null;
+  return (
+    <MemberPermissionsForm
+      key={String(member.userId)}
+      member={member}
+      onClose={onClose}
+      onSave={onSave}
+      isSubmitting={isSubmitting}
+    />
   );
 };

@@ -1,11 +1,13 @@
-// src/features/document/components/DocumentPreview.tsx
 import React from "react";
 import { Heart, Loader2, Maximize2 } from "lucide-react";
 import type { FileItem } from "@/features/document/types";
 import { classDocumentsAPI } from "@/features/document/api";
 import { DocumentContentViewer } from "@/features/document/components/DocumentContentViewer";
+import { Button } from "@shared/components/ui/Button";
+import { Badge } from "@shared/components/ui/Badge";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
 import {
-  getFileBadgeStyle,
   isPreviewableExtension,
   normalizeExtension,
 } from "@/features/document/utils/documentPreviewUtils";
@@ -24,6 +26,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   onToggleLike,
   isLiking = false,
 }) => {
+  const showToast = useToastStore((s) => s.showToast);
   const ext = normalizeExtension(file.fileExtension);
   const isResolvingPlaceholder =
     file.name === "Đang tải thông tin tài liệu..." ||
@@ -43,7 +46,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Lỗi tải xuống tài liệu:", err);
-      alert("Không thể tải tài liệu về máy.");
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
     }
   };
 
@@ -51,77 +54,80 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      {/* Header */}
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold text-[var(--ink-1)] break-words">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-1)] break-words">
             {file.name}
           </h2>
-          <p className="text-sm text-[var(--ink-3)] mt-1 flex flex-wrap items-center gap-2">
-            <span>{file.uploader || "Đang tải..."}</span>
-            {file.uploadDate && (
+          <p className="text-[13px] text-[var(--ink-3)] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+            <span>{file.uploader || "Đang tải…"}</span>
+            {file.uploadDate ? (
               <>
-                <span>•</span>
+                <span aria-hidden="true">·</span>
                 <span>{file.uploadDate}</span>
               </>
-            )}
-            {file.size && file.size !== "--" && (
+            ) : null}
+            {file.size && file.size !== "--" ? (
               <>
-                <span>•</span>
+                <span aria-hidden="true">·</span>
                 <span>{file.size}</span>
               </>
-            )}
+            ) : null}
           </p>
         </div>
 
-        {/* Nhóm nút góc phải */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          {canPreview && !isResolvingPlaceholder && (
-            <button
-              type="button"
+        <div className="flex items-center gap-2 shrink-0">
+          {canPreview && !isResolvingPlaceholder ? (
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={onOpenFullScreen}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--rule)] text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/50 transition-all shadow-sm active:scale-95"
-              title="Mở toàn màn hình"
+              className="hidden sm:inline-flex"
             >
-              <Maximize2 size={14} /> Toàn màn hình
-            </button>
-          )}
+              <Maximize2 size={14} aria-hidden="true" />
+              <span>Toàn màn hình</span>
+            </Button>
+          ) : null}
 
-          {onToggleLike && (
+          {onToggleLike ? (
             <button
               type="button"
               disabled={isLiking}
               onClick={() => onToggleLike(file.id)}
-              className={`p-2 rounded-full transition-all active:scale-95 border ${
-                isLiking ? "opacity-60 cursor-not-allowed" : ""
-              } ${
+              aria-label={file.isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+              aria-pressed={Boolean(file.isLiked)}
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors disabled:opacity-60 ${
                 file.isLiked
-                  ? "bg-red-50 border-red-100 text-red-500 shadow-sm"
-                  : "bg-[var(--bg-surface)] border-[var(--rule)] text-[var(--ink-3)] hover:text-red-500 hover:bg-red-50 hover:border-red-100 shadow-sm"
+                  ? "bg-[var(--red-fill)] border-[var(--red-border)] text-[var(--red-text)]"
+                  : "bg-[var(--bg-surface)] border-[var(--rule-md)] text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)]"
               }`}
-              title={file.isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
             >
-              <Heart size={18} className={file.isLiked ? "fill-current" : ""} />
+              <Heart
+                size={15}
+                className={file.isLiked ? "fill-current" : ""}
+                aria-hidden="true"
+              />
             </button>
-          )}
+          ) : null}
 
-          {ext && (
-            <span
-              className={`px-3 py-1.5 text-xs font-bold rounded-full uppercase tracking-wider border ${getFileBadgeStyle(ext)}`}
-            >
+          {ext ? (
+            <Badge tone="neutral" className="uppercase font-mono">
               {ext}
-            </span>
-          )}
+            </Badge>
+          ) : null}
         </div>
       </div>
 
-      {/* Vùng hiển thị xem trước */}
       <div className="h-[540px] lg:h-[620px] w-full bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-2xl overflow-hidden relative">
         {isResolvingPlaceholder ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-3">
-            <Loader2 className="animate-spin text-[var(--primary)]" size={32} />
+            <Loader2
+              className="animate-spin text-[var(--ink-3)]"
+              size={28}
+              aria-hidden="true"
+            />
             <p className="text-xs text-[var(--ink-3)]">
-              Đang tải thông tin tài liệu...
+              Đang tải thông tin tài liệu…
             </p>
           </div>
         ) : (

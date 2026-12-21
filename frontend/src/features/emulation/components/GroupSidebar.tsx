@@ -184,7 +184,7 @@ export const GroupSidebar = ({
         {groups.map((group) => (
           <div
             key={group.id}
-            className={`w-full flex items-center justify-between px-3 py-3 md:px-4 md:py-3 rounded-xl transition-all duration-200 group relative cursor-pointer border ${
+            className={`w-full flex items-center justify-between px-3 py-3 md:px-4 md:py-3 rounded-xl transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-200 group relative cursor-pointer border ${
               selectedTeam === group.id
                 ? "bg-[var(--warm-fill)] text-[var(--warm-text)] shadow-sm border-[var(--warm-border)]"
                 : "hover:bg-[var(--bg-surface-2)] text-[var(--ink-2)] border-transparent"
@@ -241,7 +241,7 @@ export const GroupSidebar = ({
 
             {/* Điều khiển tác vụ */}
             {editingGroupId !== group.id && (
-              <div className="flex items-center gap-1 ml-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
+              <div className="flex items-center gap-1 ml-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-[transform,background-color,border-color,color,opacity,box-shadow]">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();

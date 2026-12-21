@@ -1,89 +1,96 @@
-import {useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
+import { Button } from "@shared/components/ui/Button";
 
 export const OAuth2RedirectHandler = () => {
-    const [searchParams] = useSearchParams();
-    const navigate = useNavigate();
-    const { refetch } = useFetchCurrentUser();
-    const { fetchTokenWithAuthCode } = useAuthInternal();
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-    const auth_code = searchParams.get("authorization-code");
-    const provider = searchParams.get("provider");
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { refetch } = useFetchCurrentUser();
+  const { fetchTokenWithAuthCode } = useAuthInternal();
+  const [errorMsg, setErrorMsg] = useState<string | null>(() => {
     const backendError = searchParams.get("error-message");
+    if (backendError) return decodeURIComponent(backendError);
+    if (!searchParams.get("authorization-code") || !searchParams.get("provider")) {
+      return "Thông tin xác thực từ máy chủ không hợp lệ hoặc bị thiếu.";
+    }
+    return null;
+  });
 
+  const authCode = searchParams.get("authorization-code");
+  const provider = searchParams.get("provider");
+  const backendError = searchParams.get("error-message");
 
-    useEffect( () => {
-        const processAuthentication = async () => {
-            if (backendError) {
-                setErrorMsg(decodeURIComponent(backendError));
-                return;
-            }
+  useEffect(() => {
+    if (backendError || !authCode || !provider) return;
 
-            if (auth_code && provider) {
-                try {
-                    // fetch mã tạm thời
-                    await fetchTokenWithAuthCode(auth_code, provider);
-                    // Tải thông tin tài khoản người dùng hiện tại lên Global Store
-                    await refetch();
-                    // Điều hướng thành công về trang chủ
-                    navigate("/", { replace: true });
-                } catch (err: unknown) {
-                    console.error("Lỗi khi tải thông tin người dùng đăng nhập qua OAuth2:", err);
-                    setErrorMsg("Không thể xác thực thông tin tài khoản sau khi đăng nhập.");
-                }
-            } else {
-                // Trường hợp thiếu tham số xác thực thiết yếu
-                setErrorMsg("Thông tin xác thực từ máy chủ không hợp lệ hoặc bị thiếu.");
-            }
-        };
+    let cancelled = false;
+    const processAuth = async () => {
+      try {
+        const ok = await fetchTokenWithAuthCode(authCode, provider);
+        if (cancelled) return;
+        if (!ok) {
+          setErrorMsg("Không thể trao đổi mã xác thực OAuth2.");
+          return;
+        }
+        await refetch();
+        if (!cancelled) {
+          navigate("/", { replace: true });
+        }
+      } catch {
+        if (!cancelled) {
+          setErrorMsg("Không thể xác thực thông tin tài khoản sau khi đăng nhập.");
+        }
+      }
+    };
+    void processAuth();
+    return () => {
+      cancelled = true;
+    };
+  }, [authCode, provider, backendError, fetchTokenWithAuthCode, refetch, navigate]);
 
-        processAuthentication();
-    }, [auth_code, provider, backendError]);
-
-    return (
-        <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-6">
-            <div className="card w-full max-w-[450px] shadow-sm animate-fade-up p-8 text-center flex flex-col items-center">
-                <div className="w-12 h-12 rounded-lg bg-sidebar-accent flex items-center justify-center font-serif font-semibold text-white text-xl mb-6 shadow-sm">
-                    E
-                </div>
-
-                {!errorMsg ? (
-                    <div className="space-y-4 flex flex-col items-center">
-                        {/* Loading Spinner mượt mà phù hợp tone Warm Accent */}
-                        <div className="w-10 h-10 border-2 border-warm-200 border-t-warm-400 rounded-full animate-spin mb-2"></div>
-                        <h2 className="text-2xl font-serif font-semibold text-ink-1 tracking-tight">
-                            Đang kết nối tài khoản...
-                        </h2>
-                        <p className="text-sm text-ink-2 font-sans">
-                            Hệ thống đang thiết lập phiên đăng nhập an toàn của bạn. Vui lòng đợi trong giây lát.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        <div className="w-12 h-12 rounded-full bg-red-fill border border-red-border flex items-center justify-center text-red-text text-xl mx-auto mb-2 font-sans">
-                            ✕
-                        </div>
-                        <h2 className="text-2xl font-serif font-semibold text-ink-red-text tracking-tight">
-                            Đăng nhập không thành công
-                        </h2>
-                        <p className="text-sm text-ink-2 font-sans bg-surface-2 p-3.5 rounded border border-rule">
-                            {errorMsg}
-                        </p>
-                        <div className="pt-4">
-                            <button
-                                onClick={() => navigate("/login", { replace: true })}
-                                className="btn btn-primary w-full py-2.5 font-semibold transition-base"
-                            >
-                                Quay lại trang đăng nhập
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
+  return (
+    <div className="min-h-[100svh] bg-[var(--bg-paper)] flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-[420px] bg-[var(--bg-surface)] border border-[var(--rule)] rounded-[20px] shadow-[var(--shadow-sm)] p-8 text-center flex flex-col items-center gap-4">
+        <div
+          className="w-10 h-10 rounded-[12px] bg-[var(--ink-1)] text-[var(--canvas)] flex items-center justify-center text-sm font-semibold tracking-tight"
+          aria-hidden="true"
+        >
+          CM
         </div>
-    );
+
+        {!errorMsg ? (
+          <>
+            <span
+              className="w-7 h-7 border-2 border-[var(--rule-md)] border-t-[var(--ink-1)] rounded-full animate-spin mt-2"
+              aria-hidden="true"
+            />
+            <h1 className="text-[18px] font-semibold text-[var(--ink-1)]">
+              Đang kết nối tài khoản…
+            </h1>
+            <p className="text-[13px] text-[var(--ink-3)] leading-5">
+              Hệ thống đang thiết lập phiên đăng nhập an toàn của bạn.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="text-[18px] font-semibold text-[var(--red-text)]">
+              Đăng nhập không thành công
+            </h1>
+            <p className="text-[13px] text-[var(--ink-2)] bg-[var(--bg-surface-2)] p-3 rounded-[10px] border border-[var(--rule)] w-full">
+              {errorMsg}
+            </p>
+            <Button
+              variant="accent"
+              className="w-full mt-2 rounded-[10px]"
+              onClick={() => navigate("/login", { replace: true })}
+            >
+              Quay lại đăng nhập
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 };

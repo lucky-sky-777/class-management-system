@@ -55,7 +55,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
                 type="button"
                 onClick={handleClick}
                 disabled={isBusy}
-                className={`inline-flex items-center justify-center font-semibold bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-all active:scale-95 disabled:opacity-60 ${sizeClasses} ${className}`}
+                className={`inline-flex items-center justify-center font-semibold bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-[transform,background-color,border-color,color,opacity,box-shadow] active:scale-95 disabled:opacity-60 ${sizeClasses} ${className}`}
             >
                 {isBusy ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
                 <span>Theo dõi</span>
@@ -69,7 +69,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
                 type="button"
                 onClick={handleClick}
                 disabled={isBusy}
-                className={`inline-flex items-center justify-center font-semibold bg-[var(--primary-fill)] text-[var(--primary-text)] border border-[var(--primary-border)] hover:bg-[var(--primary)] hover:text-white transition-all active:scale-95 disabled:opacity-60 ${sizeClasses} ${className}`}
+                className={`inline-flex items-center justify-center font-semibold bg-[var(--primary-fill)] text-[var(--primary-text)] border border-[var(--primary-border)] hover:bg-[var(--primary)] hover:text-white transition-[transform,background-color,border-color,color,opacity,box-shadow] active:scale-95 disabled:opacity-60 ${sizeClasses} ${className}`}
             >
                 {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                 <span>Theo dõi lại</span>
@@ -85,7 +85,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
                 onMouseEnter={() => setIsHovered(true)}
                 onMouseLeave={() => setIsHovered(false)}
                 disabled={isBusy}
-                className={`inline-flex items-center justify-center font-semibold border transition-all active:scale-95 disabled:opacity-60 ${
+                className={`inline-flex items-center justify-center font-semibold border transition-[transform,background-color,border-color,color,opacity,box-shadow] active:scale-95 disabled:opacity-60 ${
                     isHovered
                         ? "bg-[var(--red-fill)] text-[var(--red-text)] border-[var(--red-border)]"
                         : "bg-[var(--bg-surface-2)] text-[var(--ink-2)] border-[var(--rule-md)]"
@@ -110,7 +110,7 @@ export const FriendshipButton: React.FC<FriendshipButtonProps> = ({
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             disabled={isBusy}
-            className={`inline-flex items-center justify-center font-semibold border transition-all active:scale-95 disabled:opacity-60 ${
+            className={`inline-flex items-center justify-center font-semibold border transition-[transform,background-color,border-color,color,opacity,box-shadow] active:scale-95 disabled:opacity-60 ${
                 isHovered
                     ? "bg-[var(--red-fill)] text-[var(--red-text)] border-[var(--red-border)]"
                     : "bg-[var(--green-fill)] text-[var(--green-text)] border-[var(--green-border)]"

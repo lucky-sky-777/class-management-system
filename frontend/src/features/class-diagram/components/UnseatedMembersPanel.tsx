@@ -40,7 +40,7 @@ export const UnseatedMembersPanel = ({
 
         <button
           onClick={onShuffle}
-          className="group flex items-center shrink-0 gap-1.5 px-3 py-1.5 bg-white border border-[var(--warm-border)] text-[var(--warm-600)] rounded-lg text-[10px] md:text-xs font-bold shadow-[var(--shadow-sm)] hover:bg-[var(--bg-surface-2)] transition-all active:scale-95"
+          className="group flex items-center shrink-0 gap-1.5 px-3 py-1.5 bg-white border border-[var(--warm-border)] text-[var(--warm-600)] rounded-lg text-[10px] md:text-xs font-bold shadow-[var(--shadow-sm)] hover:bg-[var(--bg-surface-2)] transition-[transform,background-color,border-color,color,opacity,box-shadow] active:scale-95"
         >
           <Shuffle
             size={14}
@@ -66,7 +66,7 @@ export const UnseatedMembersPanel = ({
             <button
               key={m.id}
               onClick={() => onSelectStudent(m.id)}
-              className={`px-3 py-1.5 rounded-md text-[10px] md:text-xs font-bold border transition-all ${
+              className={`px-3 py-1.5 rounded-md text-[10px] md:text-xs font-bold border transition-[transform,background-color,border-color,color,opacity,box-shadow] ${
                 selectedStudentId === m.id
                   ? "bg-[var(--warm-600)] text-white border-[var(--warm-600)] shadow-[var(--shadow-sm)]"
                   : isAssigned

@@ -40,43 +40,6 @@ export const useEmulation = (classId: string) => {
     endDate: "",
   });
 
-  const loadWeeks = useCallback(async () => {
-    try {
-      const currentYear = filters.year || new Date().getFullYear();
-      const weeksData = await emulationAPI.getWeeks(currentYear);
-      setWeeks(weeksData);
-
-      if (weeksData && weeksData.length > 0) {
-        const currentWeek = weeksData.find((w: WeekItem) => w.is_current_week);
-        if (currentWeek) {
-          setFilters((prev) => ({
-            ...prev,
-            startDate: currentWeek.start_at,
-            endDate: currentWeek.end_at,
-          }));
-        } else {
-          setFilters((prev) => ({
-            ...prev,
-            startDate: weeksData[0].start_at,
-            endDate: weeksData[0].end_at,
-          }));
-        }
-      } else {
-        setData({
-          teamCount: 4,
-          teams: {},
-          history: [],
-          weeklyRanking: [],
-          monthlyRanking: [],
-        });
-        setIsLoading(false);
-      }
-    } catch (error) {
-      console.error("Lỗi lấy danh sách tuần:", error);
-      setIsLoading(false);
-    }
-  }, [filters.year]);
-
   const loadData = useCallback(
     async (silent = false) => {
       if (!classId || !filters.startDate) return;
@@ -249,14 +212,104 @@ export const useEmulation = (classId: string) => {
   // }, [checkPermission]);
 
   useEffect(() => {
-    loadWeeks();
-  }, [loadWeeks]);
+    let active = true;
+    const currentYear = filters.year || new Date().getFullYear();
+
+    emulationAPI
+      .getWeeks(currentYear)
+      .then((weeksData) => {
+        if (!active) return;
+        setWeeks(weeksData);
+        if (weeksData && weeksData.length > 0) {
+          const currentWeek =
+            weeksData.find((w: WeekItem) => w.is_current_week) ?? weeksData[0];
+          setFilters((prev) => ({
+            ...prev,
+            startDate: currentWeek.start_at,
+            endDate: currentWeek.end_at,
+          }));
+        } else {
+          setData({
+            teamCount: 4,
+            teams: {},
+            history: [],
+            weeklyRanking: [],
+            monthlyRanking: [],
+          });
+          setIsLoading(false);
+        }
+      })
+      .catch((error) => {
+        console.error("Lỗi lấy danh sách tuần:", error);
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [filters.year]);
 
   useEffect(() => {
-    if (filters.startDate) {
-      loadData(true);
-    }
-  }, [loadData, filters.startDate]);
+    if (!classId || !filters.startDate) return;
+    let active = true;
+
+    Promise.all([
+      emulationAPI.getHistoryByClass(classId, filters.startDate, filters.endDate),
+      emulationAPI.getWeekRanking(classId, filters.startDate, filters.endDate),
+      emulationAPI.getMonthRanking(classId, filters.startDate, filters.endDate),
+      emulationAPI.getGroups(classId),
+    ])
+      .then(([historyRes, weekRankRes, monthRankRes, groupRes]) => {
+        if (!active) return;
+        setGroups(groupRes);
+        const history: CompetitionHistory[] = (
+          historyRes as unknown as RawHistoryItem[]
+        ).map((item) => ({
+          id: item.id?.toString() || Math.random().toString(),
+          date: item.created_at || "Vừa xong",
+          content: item.description || "Chưa có nội dung",
+          points: item.point || 0,
+          teamId: item.group_id || 1,
+          actor: item.actor_display_name || "Giáo viên",
+          actor_avatar_url: item.actor_avatar_url || null,
+        }));
+        const weeklyRanking: TeamRanking[] = (
+          weekRankRes as unknown as RawRankItem[]
+        ).map((item) => ({
+          rank: item.rank,
+          teamId:
+            item.group_id ||
+            (item.group_name ? parseInt(item.group_name.replace(/\D/g, "")) : 1),
+          points: item.total_point || 0,
+        }));
+        const monthlyRanking: TeamRanking[] = (
+          monthRankRes as unknown as RawRankItem[]
+        ).map((item) => ({
+          rank: item.rank,
+          teamId:
+            item.group_id ||
+            (item.group_name ? parseInt(item.group_name.replace(/\D/g, "")) : 1),
+          points: item.total_point || 0,
+        }));
+        setData({
+          teamCount: Math.max(weeklyRanking.length, 4),
+          teams: {},
+          history,
+          weeklyRanking,
+          monthlyRanking,
+        });
+      })
+      .catch((error) => {
+        console.error("Lỗi khi gọi API Thi đua:", error);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [classId, filters.startDate, filters.endDate]);
 
   return {
     data,

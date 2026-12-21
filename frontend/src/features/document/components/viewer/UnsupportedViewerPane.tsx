@@ -30,7 +30,7 @@ export const UnsupportedViewerPane: React.FC<UnsupportedViewerPaneProps> = ({
           <button
             type="button"
             onClick={onDownload}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all shadow-sm active:scale-95"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-[transform,background-color,border-color,color,opacity,box-shadow] shadow-sm active:scale-95"
           >
             <Download size={17} /> Tải file về máy
           </button>

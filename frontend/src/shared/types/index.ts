@@ -1,9 +1,13 @@
+import type { FieldErrorDto, PageResponseDto } from "@shared/utils/common";
+
 export interface ResponseDTO<T> {
-    success: boolean;
-    code: number;
-    message: string;
-    data: T;
-    time: string;
+  success: boolean;
+  code: number;
+  message: string;
+  data: T;
+  errors?: FieldErrorDto[];
+  time: string;
 }
 
-export * from './ValueOf';
+export type { FieldErrorDto, PageResponseDto };
+export * from "./ValueOf";

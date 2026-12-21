@@ -1,5 +1,5 @@
-// src/features/document/hooks/useClassDocuments.ts
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { classDocumentsAPI } from "@/features/document/api";
 import type {
   FolderItem,
@@ -11,8 +11,10 @@ import {
   mapDtoToFileItem,
 } from "@/features/document/utils/documentMappers";
 import { useDocumentSearchState } from "./useDocumentSearchState";
+import { queryKeys } from "@services/query/queryKeys";
 
 export const useClassDocuments = (classId: string | number | undefined) => {
+  const queryClient = useQueryClient();
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [recentFiles, setRecentFiles] = useState<FileItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,67 +55,78 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     mapDto,
   });
 
-  const fetchRootData = useCallback(async () => {
-    if (!classId) return;
-    if (lastClassIdRef.current === classId) return;
+  useEffect(() => {
+    if (!classId || lastClassIdRef.current === classId) return;
+    let cancelled = false;
 
-    setIsLoading(true);
-    setCurrentFolder(null);
-    setFolderFiles([]);
-    setFolders([]);
-    setRecentFiles([]);
+    const loadRoot = async () => {
+      setIsLoading(true);
+      setCurrentFolder(null);
+      setFolderFiles([]);
+      setFolders([]);
+      setRecentFiles([]);
 
-    try {
-      const [foldersRes, filesRes, fetchedBookmarks] = await Promise.all([
-        classDocumentsAPI.getFolders(classId),
-        classDocumentsAPI.getRecentFiles(),
-        fetchUserBookmarkedIds(),
-      ]);
+      try {
+        const [foldersRes, filesRes, fetchedBookmarks] = await Promise.all([
+          classDocumentsAPI.getFolders(classId),
+          classDocumentsAPI.getRecentFiles(classId, 12),
+          fetchUserBookmarkedIds(),
+        ]);
 
-      bookmarkedIdsRef.current = fetchedBookmarks;
-      setBookmarkedIds(fetchedBookmarks);
-      setFolders(foldersRes.data || []);
+        if (cancelled) return;
+        bookmarkedIdsRef.current = fetchedBookmarks;
+        setBookmarkedIds(fetchedBookmarks);
+        setFolders(foldersRes.data || []);
 
-      const rawRecent = Array.isArray(filesRes)
-        ? filesRes
-        : (filesRes as { data?: DocumentResponseDto[] })?.data || [];
-      setRecentFiles(
-        rawRecent.map((f) => mapDto(f, undefined, fetchedBookmarks)),
-      );
+        const rawRecent = Array.isArray(filesRes?.data) ? filesRes.data : [];
+        setRecentFiles(
+          rawRecent.map((f) => mapDto(f, undefined, fetchedBookmarks)),
+        );
+        lastClassIdRef.current = classId;
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Lỗi khi tải dữ liệu trang gốc:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
 
-      lastClassIdRef.current = classId;
-    } catch (error) {
-      console.error("Lỗi khi tải dữ liệu trang gốc:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    const timer = setTimeout(() => {
+      void loadRoot();
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [classId, mapDto]);
 
-  useEffect(() => {
-    fetchRootData();
-  }, [fetchRootData]);
+  const handleOpenFolder = useCallback(
+    async (folder: FolderItem) => {
+      if (!classId || !folder?.id) return;
+      resetSearch();
 
-  const handleOpenFolder = async (folder: FolderItem) => {
-    if (!classId || !folder?.id) return;
-    resetSearch();
+      setCurrentFolder(folder);
+      setIsFolderLoading(true);
 
-    setCurrentFolder(folder);
-    setIsFolderLoading(true);
-
-    try {
-      const res = await classDocumentsAPI.getDocumentsByDirectory(
-        classId,
-        folder.id,
-      );
-      const documents = (res.data || []).map((doc) => mapDto(doc, folder.id));
-      setFolderFiles(documents);
-    } catch (error) {
-      console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error);
-      setFolderFiles([]);
-    } finally {
-      setIsFolderLoading(false);
-    }
-  };
+      try {
+        const res = await classDocumentsAPI.getDocumentsByDirectory(
+          classId,
+          folder.id,
+        );
+        setFolderFiles((res.data || []).map((doc) => mapDto(doc, folder.id)));
+      } catch (error) {
+        console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error);
+        setFolderFiles([]);
+      } finally {
+        setIsFolderLoading(false);
+      }
+    },
+    [classId, mapDto, resetSearch],
+  );
 
   const handleToggleFileLike = async (
     id: string | number,
@@ -146,6 +159,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     if (explicitNextState === undefined) {
       try {
         await classDocumentsAPI.toggleBookmark(id);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarks.all });
       } catch (error) {
         const revertSet = new Set(bookmarkedIdsRef.current);
         if (!nextLiked) revertSet.add(strId);
@@ -168,47 +182,33 @@ export const useClassDocuments = (classId: string | number | undefined) => {
 
   const handleCreateFolder = async (folderName: string) => {
     if (!classId) return;
-    try {
-      const res = await classDocumentsAPI.createFolder(classId, {
-        name: folderName,
-      });
-      const folderData = res.data;
-      const newFolder: FolderItem = {
-        id: folderData.id,
-        name: folderData.name,
-        itemCount: 0,
-      };
-      setFolders((prev) => [...(prev || []), newFolder]);
-    } catch (error) {
-      console.error("Lỗi khi tạo thư mục:", error);
-    }
+    const res = await classDocumentsAPI.createFolder(classId, {
+      name: folderName,
+    });
+    const folderData = res.data;
+    setFolders((prev) => [
+      ...(prev || []),
+      { id: folderData.id, name: folderData.name, itemCount: 0 },
+    ]);
   };
 
   const handleRenameFolder = async (id: string | number, newName: string) => {
     if (!classId) return;
-    try {
-      await classDocumentsAPI.renameFolder(classId, id, newName);
-      setFolders((prev) =>
-        prev.map((f) => (f.id === id ? { ...f, name: newName } : f)),
-      );
-      if (currentFolder?.id === id) {
-        setCurrentFolder((prev) => (prev ? { ...prev, name: newName } : null));
-      }
-    } catch (error) {
-      console.error("Lỗi khi sửa tên thư mục:", error);
+    await classDocumentsAPI.renameFolder(classId, id, newName);
+    setFolders((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, name: newName } : f)),
+    );
+    if (currentFolder?.id === id) {
+      setCurrentFolder((prev) => (prev ? { ...prev, name: newName } : null));
     }
   };
 
   const handleDeleteFolder = async (id: string | number) => {
     if (!classId) return;
-    try {
-      await classDocumentsAPI.deleteFolder(classId, id);
-      setFolders((prev) => prev.filter((f) => f.id !== id));
-      if (currentFolder?.id === id) {
-        handleGoToRoot();
-      }
-    } catch (error) {
-      console.error("Lỗi khi xóa thư mục:", error);
+    await classDocumentsAPI.deleteFolder(classId, id);
+    setFolders((prev) => prev.filter((f) => f.id !== id));
+    if (currentFolder?.id === id) {
+      handleGoToRoot();
     }
   };
 
@@ -217,50 +217,43 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     files: File[],
   ) => {
     if (!classId || files.length === 0) return;
-
+    setIsLoading(true);
     try {
-      setIsLoading(true);
       await classDocumentsAPI.uploadDocuments(classId, folderId, files);
-
       const res = await classDocumentsAPI.getDocumentsByDirectory(
         classId,
         folderId,
       );
       setFolderFiles((res.data || []).map((doc) => mapDto(doc, folderId)));
-    } catch (error) {
-      console.error("Lỗi khi tải lên tài liệu:", error);
-      throw error;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.documents.all });
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleRenameFile = async (id: string | number, newName: string) => {
-    try {
-      await classDocumentsAPI.renameFile(id, newName);
-
-      const updateFiles = (prevFiles: FileItem[]) =>
-        prevFiles.map((file) =>
-          file.id === id ? { ...file, name: newName } : file,
-        );
-
-      setRecentFiles(updateFiles);
-      setFolderFiles(updateFiles);
-      setSearchResults(updateFiles);
-    } catch (error) {
-      console.error("Lỗi khi đổi tên file:", error);
-    }
+    await classDocumentsAPI.renameFile(id, newName);
+    const updateFiles = (prevFiles: FileItem[]) =>
+      prevFiles.map((file) =>
+        file.id === id ? { ...file, name: newName } : file,
+      );
+    setRecentFiles(updateFiles);
+    setFolderFiles(updateFiles);
+    setSearchResults(updateFiles);
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.documents.detail(id),
+    });
   };
 
   const handleDeleteFile = async (id: string | number): Promise<boolean> => {
     try {
       await classDocumentsAPI.deleteDocument(id);
-
       const filterFiles = (prev: FileItem[]) =>
         prev.filter((f) => String(f.id) !== String(id));
       setRecentFiles(filterFiles);
       setFolderFiles(filterFiles);
       setSearchResults(filterFiles);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarks.all });
       return true;
     } catch (error) {
       console.error("Lỗi khi xóa file:", error);

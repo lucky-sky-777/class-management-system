@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { classDocumentsAPI } from "@/features/document/api";
 import type { FileItem } from "@/features/document/types";
 
@@ -11,6 +11,10 @@ export const useDocumentDetail = (
   );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isTogglingLike, setIsTogglingLike] = useState<boolean>(false);
+  const initialFileRef = useRef(initialFile);
+  useEffect(() => {
+    initialFileRef.current = initialFile;
+  }, [initialFile]);
 
   const [prevId, setPrevId] = useState(fileId);
   if (fileId !== prevId) {
@@ -28,7 +32,7 @@ export const useDocumentDetail = (
       try {
         const fullData = await classDocumentsAPI.getFileDetail(
           fileId,
-          initialFile,
+          initialFileRef.current,
         );
         if (isMounted) {
           setFileDetail((prev) => ({

@@ -136,10 +136,32 @@ export const useLeaveInternal = (classId: ID) => {
         }
     };
 
-    // Tự động tải dữ liệu khi hook được mount hoặc classId thay đổi
     useEffect(() => {
-        fetchLeaves();
-    }, [fetchLeaves]);
+        if (!classId) return;
+        let active = true;
+        leaveAPI
+            .getLeavesByClass(classId)
+            .then((response) => {
+                if (!active) return;
+                if (response.success) {
+                    setLeaves(response.data);
+                    setError(null);
+                } else {
+                    setError(response.message);
+                }
+            })
+            .catch((err) => {
+                if (!active) return;
+                const message = err instanceof Error ? err.message : "Không thể kết nối đến máy chủ";
+                setError(message);
+            })
+            .finally(() => {
+                if (active) setIsLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [classId]);
 
     return {
         leaves,

@@ -1,48 +1,35 @@
-import {type ReactNode} from "react";
+import type { ReactNode } from "react";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
+import { useAuthStore } from "@features/auth/hooks/useAuthStore";
 
 interface CurrentUserInitializerProps {
   children: ReactNode;
 }
 
-/**
- * Component để khởi tạo thông tin user hiện tại
- * Lấy dữ liệu từ API /auth/user và lưu vào global store
- *
- * Sử dụng: Bọc component này ở mức cao (AppBootstrap, MainLayout, etc.)
- *
- * @example
- * <CurrentUserInitializer>
- *   <YourApp />
- * </CurrentUserInitializer>
- */
 export const CurrentUserInitializer = ({
   children,
 }: CurrentUserInitializerProps) => {
-  const { isLoading, error } = useFetchCurrentUser();
+  const { isLoading } = useFetchCurrentUser();
+  const hasHydratedUser = useAuthStore((s) => Boolean(s.user));
 
-  // Có thể hiển thị loading state nếu cần
-  if (isLoading) {
+  // Only block paint on first load when there is a stored token and no cached user yet.
+  if (isLoading && !hasHydratedUser) {
     return (
-      <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[var(--bg-paper)] transition-colors duration-300">
-        <div className="flex flex-col items-center gap-4 animate-in fade-in duration-300">
-          {/* Biểu tượng Logo chữ E nhún nhảy đồng bộ với hệ thống */}
-          <div className="w-12 h-12 rounded-xl bg-[var(--primary)] flex items-center justify-center font-serif font-semibold text-white text-2xl shadow-md animate-bounce">
-            E
+      <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[var(--bg-paper)]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 rounded-[12px] bg-[var(--ink-1)] text-[var(--canvas)] flex items-center justify-center font-semibold text-sm tracking-tight">
+            CM
           </div>
-          {/* Vòng xoay Spinner tinh tế bằng CSS tokens */}
-          <div className="w-6 h-6 border-3 border-[var(--primary-border)] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-[var(--ink-3)] mt-1 animate-pulse">
-            Đang khởi tạo hệ thống...
+          <span
+            className="w-5 h-5 rounded-full border-2 border-[var(--rule-md)] border-t-[var(--ink-1)] animate-spin"
+            aria-hidden="true"
+          />
+          <p className="text-[13px] text-[var(--ink-3)] font-medium">
+            Đang khởi tạo…
           </p>
         </div>
       </div>
     );
-  }
-  // Có thể hiển thị error state nếu cần
-  if (error) {
-    console.warn("Failed to fetch user:", error);
-    // Không block app, chỉ log warning
   }
 
   return <>{children}</>;

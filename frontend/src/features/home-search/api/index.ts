@@ -1,14 +1,12 @@
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
-import type { SearchHistoryItem } from "@features/home-search/types";
 import type {
+  SearchHistoryItem,
   SearchDocument,
   DocumentResponseDto,
-  SearchParams
+  SearchParams,
 } from "@features/home-search/types";
 
-// Helper trích xuất đuôi file (pdf, docx, pptx...)
-// Helper trích xuất đuôi file (pdf, docx, pptx...)
 const extractExtension = (dto: DocumentResponseDto): string => {
   const source = dto.file_name || dto.title || "";
   const match = source.match(/\.([0-9a-z]+)(?:[?#]|$)/i);
@@ -16,17 +14,14 @@ const extractExtension = (dto: DocumentResponseDto): string => {
 };
 
 export const searchDocumentAPI = {
-  getRecentSearches: async (): Promise<SearchHistoryItem[]> => {
-    try {
-      const res =
-        await apiClient.get<ResponseDTO<SearchHistoryItem[]>>(
-          "/search/history",
-        );
-      return res.data || [];
-    } catch (error) {
-      console.error("Lỗi khi lấy lịch sử tìm kiếm:", error);
-      return [];
-    }
+  getRecentSearches: async (
+    signal?: AbortSignal,
+  ): Promise<SearchHistoryItem[]> => {
+    const res = await apiClient.get<ResponseDTO<SearchHistoryItem[]>>(
+      "/search/history",
+      { signal },
+    );
+    return res.data || [];
   },
 
   deleteSearchHistory: async (historyId: number): Promise<void> => {
@@ -37,34 +32,31 @@ export const searchDocumentAPI = {
     await apiClient.delete("/search/history");
   },
 
-  getRecommendedDocs: async (): Promise<SearchDocument[]> => {
-    try {
-      const res =
-        await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
-          "/recommendations",
-        );
+  getRecommendedDocs: async (
+    signal?: AbortSignal,
+  ): Promise<SearchDocument[]> => {
+    const res = await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
+      "/recommendations",
+      { signal },
+    );
 
-      const docs = res.data || [];
-
-      return docs.map((doc) => ({
-        id: doc.id,
-        title: doc.title || doc.file_name || "Tài liệu chưa đặt tên",
-        category: "Tài liệu gợi ý",
-        author: doc.creator_display_name || "Thành viên hệ thống",
-        authorId: doc.creator_user_id,
-        date: doc.created_at || "Mới cập nhật",
-        downloads: doc.download_count ?? 0,
-        fileExtension: extractExtension(doc),
-      }));
-    } catch (error) {
-      console.error("Lỗi khi lấy danh sách tài liệu gợi ý:", error);
-      return [];
-    }
+    const docs = res.data || [];
+    return docs.map((doc) => ({
+      id: doc.id,
+      title: doc.title || doc.file_name || "Tài liệu chưa đặt tên",
+      category: "Tài liệu gợi ý",
+      author: doc.creator_display_name || "Thành viên hệ thống",
+      authorId: doc.creator_user_id,
+      date: doc.created_at || "Mới cập nhật",
+      downloads: doc.download_count ?? 0,
+      fileExtension: extractExtension(doc),
+    }));
   },
 
   searchDocuments: async (
     term: string,
     options?: Omit<SearchParams, "q">,
+    signal?: AbortSignal,
   ): Promise<SearchDocument[]> => {
     const res = await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
       "/search",
@@ -73,16 +65,17 @@ export const searchDocumentAPI = {
           q: term.trim(),
           ...options,
         },
+        signal,
       },
     );
 
     const docs = res.data || [];
-
     return docs.map((doc) => ({
       id: doc.id,
       title: doc.title || doc.file_name || "Tài liệu chưa đặt tên",
       category: "Kết quả tìm kiếm",
       author: doc.creator_display_name || "Thành viên hệ thống",
+      authorId: doc.creator_user_id,
       date: doc.created_at || "Mới cập nhật",
       downloads: doc.download_count ?? 0,
       fileExtension: extractExtension(doc),

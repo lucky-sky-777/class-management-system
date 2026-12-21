@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, GraduationCap } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { RegisterStepIndicator } from "../components/RegisterStepIndicator";
 import { RegisterStepAccount } from "../components/RegisterStepAccount";
@@ -16,15 +16,15 @@ import {
 const STEP_HEADERS: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   1: {
     title: "Tạo tài khoản",
-    subtitle: "Bắt đầu hành trình cùng StudySpace",
+    subtitle: "Bắt đầu hành trình học tập cùng Class Management",
   },
   2: {
     title: "Thông tin cơ bản",
-    subtitle: "Giúp StudySpace hiểu hơn về bạn",
+    subtitle: "Giúp hoàn thiện hồ sơ học tập của bạn",
   },
   3: {
     title: "Hồ sơ cá nhân hóa",
-    subtitle: "Dùng để gợi ý tài liệu và các nhóm học phù hợp",
+    subtitle: "Dùng để gợi ý tài liệu và nhóm học phù hợp",
   },
 };
 
@@ -52,13 +52,11 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setLocalError(null);
     clearError();
-
     const validationError = validateRegisterStep1(formData);
     if (validationError) {
       setLocalError(validationError);
       return;
     }
-
     setStep(2);
   };
 
@@ -66,13 +64,11 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setLocalError(null);
     clearError();
-
     const validationError = validateRegisterStep2(formData);
     if (validationError) {
       setLocalError(validationError);
       return;
     }
-
     setStep(3);
   };
 
@@ -105,12 +101,12 @@ export const RegisterPage: React.FC = () => {
   const { title, subtitle } = STEP_HEADERS[step];
 
   return (
-    <div className="min-h-screen bg-[#f3f4f6] dark:bg-paper-dark flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-[100svh] bg-[var(--bg-paper)] flex flex-col items-center justify-center p-4 sm:p-6">
       <RegisterStepIndicator step={step} />
 
-      <div className="card w-full max-w-[460px] bg-white dark:bg-surface-dark-1 shadow-sm border border-gray-200 dark:border-rule-dark rounded-2xl animate-fade-up relative overflow-hidden">
-        <div className="card-header flex-col items-center pt-8 pb-4 px-8 border-none relative">
-          {step > 1 && (
+      <div className="w-full max-w-[460px] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] border border-[var(--rule)] rounded-[20px] animate-ui-dialog relative overflow-hidden">
+        <div className="flex flex-col items-center pt-7 pb-3 px-7 relative">
+          {step > 1 ? (
             <button
               type="button"
               disabled={isLoading}
@@ -119,56 +115,64 @@ export const RegisterPage: React.FC = () => {
                 clearError();
                 setStep((prev) => (prev - 1) as 1 | 2);
               }}
-              className="absolute left-6 top-7 text-ink-3 hover:text-ink-1 transition-colors p-1 rounded-lg hover:bg-surface-2 dark:hover:bg-surface-dark-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Quay lại"
+              aria-label="Quay lại bước trước"
+              className="absolute left-5 top-6 w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors disabled:opacity-50"
             >
-              <ArrowLeft size={22} />
+              <ArrowLeft size={18} aria-hidden="true" />
             </button>
-          )}
+          ) : null}
 
-          <div className="w-12 h-12 rounded-xl border-2 border-[#00a8e8] flex items-center justify-center text-[#00a8e8] mb-3.5">
-            <GraduationCap size={28} />
+          <div
+            className="w-10 h-10 rounded-[12px] bg-[var(--ink-1)] text-[var(--canvas)] flex items-center justify-center text-sm font-semibold tracking-tight mb-4"
+            aria-hidden="true"
+          >
+            CM
           </div>
 
-          <h1 className="text-2xl font-bold text-ink-1 tracking-tight">
+          <h1 className="text-[22px] font-semibold text-[var(--ink-1)] tracking-[-0.02em]">
             {title}
           </h1>
-          <p className="text-xs text-ink-3 mt-1.5 text-center">{subtitle}</p>
+          <p className="text-[13px] text-[var(--ink-3)] mt-1 text-center">
+            {subtitle}
+          </p>
         </div>
 
-        {(error || localError) && (
-          <div className="px-8 pb-2">
-            <div className="p-3 bg-ink-red-fill border border-ink-red-border rounded-lg text-ink-red-text text-xs font-medium animate-pulse-dot">
+        {error || localError ? (
+          <div className="px-7 pb-2">
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 bg-[var(--red-fill)] border border-[var(--red-border)] rounded-[10px] text-[var(--red-text)] text-[13px] font-medium"
+            >
               {error || localError}
             </div>
           </div>
-        )}
+        ) : null}
 
-        {step === 1 && (
+        {step === 1 ? (
           <RegisterStepAccount
             formData={formData}
             onChange={setFormData}
             onSubmit={handleNextFromStep1}
           />
-        )}
+        ) : null}
 
-        {step === 2 && (
+        {step === 2 ? (
           <RegisterStepPersonal
             formData={formData}
             maxBirthDate={maxBirthDate}
             onChange={setFormData}
             onSubmit={handleNextFromStep2}
           />
-        )}
+        ) : null}
 
-        {step === 3 && (
+        {step === 3 ? (
           <RegisterStepAcademic
             formData={formData}
             isLoading={isLoading}
             onChange={setFormData}
             onSubmit={handleCompleteStep3}
           />
-        )}
+        ) : null}
       </div>
     </div>
   );

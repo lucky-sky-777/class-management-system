@@ -25,7 +25,7 @@ export const Seat = ({ student, onClick, isTeacherView, isSelected }: SeatProps)
   return (
     <div
       onClick={onClick}
-      className={`relative w-16 h-20 md:w-20 md:h-24 rounded-[var(--r-xl)] flex flex-col items-center justify-center p-1 cursor-pointer transition-all duration-[var(--t-base)]
+      className={`relative w-16 h-20 md:w-20 md:h-24 rounded-[var(--r-xl)] flex flex-col items-center justify-center p-1 cursor-pointer transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-[var(--t-base)]
         ${isTeacherView ? "rotate-180" : ""}
         
         ${isSelected

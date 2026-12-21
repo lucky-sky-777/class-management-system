@@ -2,6 +2,7 @@ package com.mezon.classmanagement.backend.domain.documentaction.document_bookmar
 
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
+import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.entity.DocumentBookmark;
 import com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.repository.DocumentBookmarkRepository;
@@ -53,6 +54,12 @@ public class DocumentBookmarkService {
 	public List<DocumentActionProjection> getListByUser(Long clientUserId) {
 		return documentBookmarkRepository
 				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<DocumentDetailProjection> getBookmarkedDocumentsByUser(Long clientUserId) {
+		return documentBookmarkRepository
+				.findBookmarkedDocumentsByCreatorIdOrderByCreatedAtDesc(clientUserId);
 	}
 
 	@Transactional(readOnly = true)

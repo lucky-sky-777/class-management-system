@@ -1,4 +1,3 @@
-// src/features/class-diagram/pages/ClassDiagram.tsx
 import { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -16,6 +15,8 @@ import { Group } from "@features/class-diagram/components/Group";
 import { ClassDiagramToolbar } from "@features/class-diagram/components/ClassDiagramToolbar";
 import { UnseatedMembersPanel } from "@features/class-diagram/components/UnseatedMembersPanel";
 import { ClassDiagramMinimap } from "@features/class-diagram/components/ClassDiagramMinimap";
+import { Button } from "@shared/components/ui/Button";
+import { LoadingPanel } from "@shared/components/ui/States";
 
 export const ClassDiagram = () => {
   const { classId } = useParams();
@@ -64,16 +65,7 @@ export const ClassDiagram = () => {
   }, [currentGroups]);
 
   if (isLoading || !data) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">
-            Đang tải sơ đồ lớp học...
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingPanel label="Đang tải sơ đồ lớp học…" />;
   }
 
   const handleSeatClick = async (
@@ -134,61 +126,65 @@ export const ClassDiagram = () => {
 
   return (
     <div
-      className="space-y-6 select-none max-w-7xl mx-auto p-2 md:p-4 bg-[var(--bg-paper)] min-h-screen overflow-hidden"
+      className="space-y-4 select-none pb-10 overflow-hidden"
       onClick={() => setSelectedStudentId(null)}
     >
-      {/* 1. THANH CÔNG CỤ */}
-      <ClassDiagramToolbar mode={mode} onModeChange={setMode} data={data} />
-
-      {/* 2. KHU VỰC ĐIỀU KHIỂN RIÊNG */}
-      <div className="flex flex-col-reverse md:flex-row justify-between items-end gap-4 w-full relative z-10">
-        <div className="w-full md:w-2/3" onClick={(e) => e.stopPropagation()}>
-          {mode === "setup" && (
-            <UnseatedMembersPanel
-              classId={classId!}
-              data={data}
-              unseatedMembers={unseatedMembers}
-              selectedStudentId={selectedStudentId}
-              onSelectStudent={setSelectedStudentId}
-              onShuffle={shuffle}
-            />
-          )}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-1)]">
+            Sơ đồ lớp
+          </h1>
+          <p className="text-[13px] text-[var(--ink-3)] mt-0.5">
+            Xem chỗ ngồi, điểm danh nhanh và sắp xếp bàn học
+          </p>
         </div>
 
-        <div
-          className="flex justify-end w-full md:w-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            onClick={() => setPerspective(isTeacherView ? "student" : "teacher")}
-            className="group flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[11px] md:text-xs font-bold bg-[var(--bg-surface)] text-[var(--warm-600)] border-2 border-[var(--warm-border)] hover:bg-[var(--warm-fill)] transition-all shadow-[var(--shadow-sm)] w-full sm:w-auto"
+        <div onClick={(e) => e.stopPropagation()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              setPerspective(isTeacherView ? "student" : "teacher")
+            }
           >
-            <div className="text-[var(--warm-600)] transition-transform duration-300 group-hover:scale-110">
-              {isTeacherView ? (
-                <Presentation size={15} strokeWidth={2.5} />
-              ) : (
-                <GraduationCap size={16} strokeWidth={2.5} />
-              )}
-            </div>
-            <span className="uppercase tracking-wider">
+            {isTeacherView ? (
+              <Presentation size={15} aria-hidden="true" />
+            ) : (
+              <GraduationCap size={15} aria-hidden="true" />
+            )}
+            <span>
               Góc nhìn: {isTeacherView ? "Giáo viên" : "Học sinh"}
             </span>
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* 3. CONTAINER SƠ ĐỒ LỚP HỌC */}
+      <ClassDiagramToolbar mode={mode} onModeChange={setMode} data={data} />
+
+      {mode === "setup" ? (
+        <div onClick={(e) => e.stopPropagation()}>
+          <UnseatedMembersPanel
+            classId={classId!}
+            data={data}
+            unseatedMembers={unseatedMembers}
+            selectedStudentId={selectedStudentId}
+            onSelectStudent={setSelectedStudentId}
+            onShuffle={shuffle}
+          />
+        </div>
+      ) : null}
+
       <div
         ref={wrapperRef}
-        className="w-full h-[75vh] min-h-[500px] relative overflow-hidden bg-gray-50/30 rounded-xl border-4 border-[var(--rule-md)] shadow-sm"
+        className="w-full h-[70vh] min-h-[460px] relative overflow-hidden bg-[var(--bg-surface-2)]/60 rounded-2xl border border-[var(--rule-md)]"
         onClick={(e) => e.stopPropagation()}
       >
         <TransformWrapper
           initialScale={0.4}
           minScale={0.1}
           maxScale={3}
-          centerOnInit={true}
-          centerZoomedOut={true}
+          centerOnInit
+          centerZoomedOut
           limitToBounds={false}
           panning={{
             allowLeftClickPan: true,
@@ -207,82 +203,83 @@ export const ClassDiagram = () => {
 
             return (
               <div className="w-full h-full relative">
-                {/* THANH CÔNG CỤ ZOOM */}
-                <div className="absolute top-4 left-4 z-10 flex flex-col gap-2 bg-[var(--bg-surface)]/90 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-[var(--rule-md)]">
+                <div className="absolute top-3 left-3 z-10 flex flex-col gap-1 bg-[var(--bg-surface)]/95 p-1 rounded-2xl shadow-[var(--shadow-sm)] border border-[var(--rule-md)]">
                   <button
+                    type="button"
                     onClick={() => zoomIn()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-                    title="Phóng to"
+                    aria-label="Phóng to sơ đồ"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                   >
-                    <ZoomIn size={18} />
+                    <ZoomIn size={16} aria-hidden="true" />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => zoomOut()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-                    title="Thu nhỏ"
+                    aria-label="Thu nhỏ sơ đồ"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                   >
-                    <ZoomOut size={18} />
+                    <ZoomOut size={16} aria-hidden="true" />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => resetTransform()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-                    title="Căn giữa"
+                    aria-label="Căn giữa sơ đồ"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                   >
-                    <Maximize size={18} />
+                    <Maximize size={16} aria-hidden="true" />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => setShowMinimap(!showMinimap)}
-                    className={`p-2 transition-colors ${showMinimap ? "text-[var(--warm-600)]" : "text-[var(--ink-2)]"}`}
-                    title="Bật/Tắt sơ đồ thu nhỏ"
+                    aria-label="Bật hoặc tắt sơ đồ thu nhỏ"
+                    aria-pressed={showMinimap}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                      showMinimap
+                        ? "text-[var(--primary-text)] bg-[var(--primary-fill)]"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
+                    }`}
                   >
-                    <MapIcon size={18} />
+                    <MapIcon size={16} aria-hidden="true" />
                   </button>
                 </div>
 
-                {/* MINIMAP */}
-                {showMinimap && minimapImg && (
+                {showMinimap && minimapImg ? (
                   <ClassDiagramMinimap
                     minimapRef={minimapRef}
                     viewBoxRef={viewBoxRef}
                     minimapImg={minimapImg}
                     {...minimapHandlers}
                   />
-                )}
+                ) : null}
 
-                {/* CANVAS SƠ ĐỒ CHÍNH */}
                 <TransformComponent
                   wrapperStyle={{ width: "100%", height: "100%", cursor: "grab" }}
                   contentStyle={{ width: "max-content", height: "max-content" }}
                 >
                   <div ref={contentRef} className="p-10">
                     <div
-                      className="p-14 flex flex-col items-center bg-[var(--bg-surface)] border-[3px] border-[var(--rule-md)] rounded-[2rem] shadow-sm"
+                      className="p-14 flex flex-col items-center bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-3xl shadow-[var(--shadow-xs)]"
                       style={{ touchAction: "pan-y" }}
                     >
                       <div
-                        className={`flex ${isTeacherView ? "flex-col-reverse" : "flex-col"} gap-16 transition-all duration-500`}
+                        className={`flex ${isTeacherView ? "flex-col-reverse" : "flex-col"} gap-16`}
                       >
-                        {/* BÀN GIÁO VIÊN VÀ BẢNG ĐEN */}
                         <div
                           className={`flex w-full items-center justify-center gap-16 ${isTeacherView ? "flex-row-reverse" : "flex-row"}`}
                         >
-                          <div className="bg-[var(--bg-surface)] px-12 py-4 rounded-xl border-2 border-[var(--warm-border)] flex items-center justify-center relative shrink-0 min-w-[160px]">
-                            <span className="text-xs font-black text-[var(--warm-600)] uppercase tracking-[0.15em]">
-                              Bàn Giáo Viên
+                          <div className="bg-[var(--bg-surface-2)] px-10 py-3.5 rounded-xl border border-[var(--rule-md)] flex items-center justify-center shrink-0 min-w-[160px]">
+                            <span className="text-xs font-semibold text-[var(--ink-1)] uppercase tracking-wider">
+                              Bàn giáo viên
                             </span>
                           </div>
                           <div className="flex flex-col items-center gap-2 shrink-0">
-                            <span className="text-xs font-black text-[var(--ink-3)] uppercase tracking-[0.4em]">
-                              Bảng Đen
+                            <span className="text-xs font-semibold text-[var(--ink-3)] uppercase tracking-[0.2em]">
+                              Bảng đen
                             </span>
-                            <div className="w-96 h-5 bg-[#1a1c23] rounded-md shadow-lg border-b-[4px] border-[#4a3f35]" />
+                            <div className="w-96 h-5 bg-[#1D1D1F] rounded-md border-b-2 border-[#6E6E73]" />
                           </div>
                         </div>
 
-                        {/* LƯỚI CHỖ NGỒI */}
                         <div
                           className={`flex flex-nowrap justify-center gap-12 ${mode !== "view" ? "cursor-crosshair" : ""} ${isTeacherView ? "rotate-180" : "rotate-0"}`}
                         >

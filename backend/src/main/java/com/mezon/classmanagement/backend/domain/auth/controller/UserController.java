@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.controller;
 
+import com.mezon.classmanagement.backend.common.dto.PageResponseDto;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserProfileResponseDto;
@@ -11,12 +12,14 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserProfileFacadeService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -39,10 +42,11 @@ public class UserController {
     AuthService authService;
     JwtService jwtService;
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @PatchMapping("/{userId}")
     public ResponseDTO<UserResponseDto> update(
             @PathVariable Long userId,
-            @RequestBody UpdateUserRequestDto request
+            @Valid @RequestBody UpdateUserRequestDto request
     ) {
         Long clientUserId = getClientUserId();
         if (!clientUserId.equals(userId)) {
@@ -60,17 +64,19 @@ public class UserController {
         );
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/search")
-    public ResponseDTO<Page<UserSearchItemResponseDto>> searchUsers(
+    public ResponseDTO<PageResponseDto<UserSearchItemResponseDto>> searchUsers(
             @RequestParam(value = "q", required = false, defaultValue = "") String q,
             @PageableDefault(size = 20) Pageable pageable
     ) {
         Long clientUserId = getClientUserId();
         Page<UserSearchItemResponseDto> response = userProfileFacadeService.searchUsers(clientUserId, q, pageable);
 
-        return ResponseDTO.ok("Search users successful", response);
+        return ResponseDTO.ok("Search users successful", PageResponseDto.from(response));
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/{userId}/profile")
     public ResponseDTO<UserProfileResponseDto> getUserProfile(
             @PathVariable Long userId
@@ -81,6 +87,7 @@ public class UserController {
         return ResponseDTO.ok("Get user profile successful", response);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/{userId}/documents")
     public ResponseDTO<List<DocumentDetailProjection>> getUserDocuments(
             @PathVariable Long userId

@@ -24,9 +24,10 @@ export const useDocumentSearchState = ({
 
   const handleSearch = (term: string) => {
     searchRequestRef.current += 1;
+    const hasTerm = Boolean(term.trim() && classId);
     setSearchQuery(term);
-    setIsSearching(Boolean(term.trim()));
-    setIsSearchLoading(Boolean(term.trim()));
+    setIsSearching(hasTerm);
+    setIsSearchLoading(hasTerm);
     setSearchResults([]);
   };
 
@@ -40,20 +41,13 @@ export const useDocumentSearchState = ({
 
   useEffect(() => {
     const query = searchQuery.trim();
-
     if (!query || !classId) {
-      setIsSearching(false);
-      setIsSearchLoading(false);
-      setSearchResults([]);
       return;
     }
 
     const requestId = ++searchRequestRef.current;
 
-    setIsSearching(true);
-    setIsSearchLoading(true);
-
-    const timer = setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
       try {
         const res = await classDocumentsAPI.searchDocuments({
           q: query,
@@ -80,17 +74,19 @@ export const useDocumentSearchState = ({
     }, 500);
 
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       searchRequestRef.current += 1;
     };
   }, [searchQuery, classId, directoryId, mapDto]);
 
+  const hasActiveQuery = Boolean(searchQuery.trim() && classId);
+
   return {
     searchQuery,
-    searchResults,
+    searchResults: hasActiveQuery ? searchResults : [],
     setSearchResults,
-    isSearching,
-    isSearchLoading,
+    isSearching: hasActiveQuery && isSearching,
+    isSearchLoading: hasActiveQuery && isSearchLoading,
     handleSearch,
     resetSearch,
   };

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.controller;
 
+import com.mezon.classmanagement.backend.common.constant.ClientConstant;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -27,6 +28,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @SuppressWarnings({WarningConstant.SPELL_CHECKING_INSPECTION})
@@ -74,6 +77,10 @@ public class OAuthController {
 
 		String clientRedirectUrl;
 
+		if (state == null || !ClientConstant.ALLOWED_ORIGIN_LIST.contains(state)) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Invalid OAuth redirect origin");
+		}
+
 		try {
 			String accessToken = null;
 
@@ -101,14 +108,15 @@ public class OAuthController {
 			clientRedirectUrl =
 					state
 							+ "/oauth2-signin-redirect?authorization-code="
-							+ oAuthAuthorization.getCode()
+							+ URLEncoder.encode(oAuthAuthorization.getCode(), StandardCharsets.UTF_8)
 							+ "&provider="
-							+ provider;
+							+ URLEncoder.encode(provider, StandardCharsets.UTF_8);
 		} catch (Exception e) {
+			String safeMsg = e.getMessage() != null ? e.getMessage() : "Authentication failed";
 			clientRedirectUrl =
 					state
 							+ "/oauth2-signin-redirect?error-message="
-							+ e.getMessage();
+							+ URLEncoder.encode(safeMsg, StandardCharsets.UTF_8);
 		}
 
 		try {

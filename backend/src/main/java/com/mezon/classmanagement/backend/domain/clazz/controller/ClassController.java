@@ -1,7 +1,6 @@
 package com.mezon.classmanagement.backend.domain.clazz.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.common.security.annotation.Public;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.classuser.dto.response.CreateClassUserResponseDto;
@@ -12,9 +11,12 @@ import com.mezon.classmanagement.backend.domain.clazz.dto.join.JoinClassRequestD
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassBaseProjection;
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassDetailProjection;
 import com.mezon.classmanagement.backend.domain.clazz.service.ClassService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,28 +40,31 @@ public class ClassController {
 	AuthService authService;
 	JwtService jwtService;
 
-	@Public
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping
-	public ResponseDTO<ClassResponseDto> createClass(
-			@RequestBody CreateAndUpdateClassRequestDto request
+	public ResponseEntity<ResponseDTO<ClassResponseDto>> createClass(
+			@Valid @RequestBody CreateAndUpdateClassRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
 		ClassResponseDto response = classService.createClass(clientUserId, request);
 
-		return ResponseDTO.<ClassResponseDto>builder()
-				.success(true)
-				.message("Create class successful")
-				.data(response)
-				.build();
+		return ResponseEntity
+				.status(HttpStatus.CREATED)
+				.body(ResponseDTO.<ClassResponseDto>builder()
+						.success(true)
+						.code(HttpStatus.CREATED.value())
+						.message("Create class successful")
+						.data(response)
+						.build());
 	}
 
 	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/{classId}")
 	public ResponseDTO<ClassResponseDto> updateClass(
 			@PathVariable Long classId,
-			@RequestBody CreateAndUpdateClassRequestDto request
+			@Valid @RequestBody CreateAndUpdateClassRequestDto request
 	) {
 		ClassResponseDto response = classService.updateClass(classId, request);
 
@@ -99,10 +104,10 @@ public class ClassController {
 //				.build();
 //	}
 
-	@Public
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping("/join")
 	public ResponseDTO<CreateClassUserResponseDto> joinClass(
-			@RequestBody JoinClassRequestDto request
+			@Valid @RequestBody JoinClassRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
@@ -133,7 +138,7 @@ public class ClassController {
 				.build();
 	}
 
-	@Public
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@GetMapping
 	public ResponseDTO<List<ClassDetailProjection>> getJoinedClasses() {
 		Authentication authentication = authService.getAuthentication();
@@ -154,7 +159,6 @@ public class ClassController {
 			@PathVariable Long classId
 	) {
 		ClassBaseProjection response = classService.getClassData(classId);
-		System.out.println("get class data");
 
 		return ResponseDTO.<ClassBaseProjection>builder()
 				.success(true)

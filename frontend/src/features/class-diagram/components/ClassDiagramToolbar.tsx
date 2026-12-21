@@ -22,7 +22,7 @@ export const ClassDiagramToolbar = ({
             <button
               key={m}
               onClick={() => onModeChange(m)}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-md text-[11px] md:text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+              className={`flex-1 sm:flex-none px-3 py-2 rounded-md text-[11px] md:text-xs font-bold transition-[transform,background-color,border-color,color,opacity,box-shadow] flex items-center justify-center gap-1 ${
                 mode === m
                   ? "bg-[var(--bg-surface)] text-[var(--warm-600)] shadow-[var(--shadow-xs)]"
                   : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"

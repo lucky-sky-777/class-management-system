@@ -15,7 +15,7 @@ export const HistoryTable = ({
   const filteredHistory = history.filter((h) => h.teamId === selectedTeam);
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-[var(--r-xl)] border border-[var(--rule-md)] shadow-[var(--shadow-sm)] overflow-hidden flex flex-col h-[450px] transition-all">
+    <div className="bg-[var(--bg-surface)] rounded-[var(--r-xl)] border border-[var(--rule-md)] shadow-[var(--shadow-sm)] overflow-hidden flex flex-col h-[450px] transition-[transform,background-color,border-color,color,opacity,box-shadow]">
       <div className="p-3.5 border-b border-[var(--rule)] bg-[var(--bg-paper)] flex justify-between items-center sticky top-0 z-10">
         <div>
           <h3 className="text-base font-semibold italic text-[var(--ink-1)] leading-none mb-1">
@@ -25,7 +25,7 @@ export const HistoryTable = ({
 
         <button
           onClick={onOpenPointModal}
-          className="flex items-center gap-1.5 bg-[var(--warm-400)] hover:bg-[var(--warm-600)] text-white px-3.5 py-1.5 rounded-[var(--r-md)] font-black text-[10px] uppercase tracking-tight shadow-[var(--shadow-sm)] transition-all active:scale-95"
+          className="flex items-center gap-1.5 bg-[var(--warm-400)] hover:bg-[var(--warm-600)] text-white px-3.5 py-1.5 rounded-[var(--r-md)] font-black text-[10px] uppercase tracking-tight shadow-[var(--shadow-sm)] transition-[transform,background-color,border-color,color,opacity,box-shadow] active:scale-95"
         >
           <span>+ Ghi điểm</span>
         </button>

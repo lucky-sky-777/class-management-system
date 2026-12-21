@@ -8,6 +8,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ID } from "@shared/utils/common";
+import { Avatar } from "@shared/components/ui/Avatar";
+import { Badge } from "@shared/components/ui/Badge";
 import type { FundPaymentResponseDto, FundResponseDto } from "../types";
 
 interface FundTransactionRowProps {
@@ -33,36 +35,39 @@ export const FundTransactionRow: React.FC<FundTransactionRowProps> = ({
     latestPayment?.status === "PENDING" || latestPayment?.status === "APPROVED";
 
   return (
-    <tr className="group hover:bg-[var(--bg-surface-2)]/40 transition-all border-b border-[var(--rule)] last:border-0">
-      <td className="px-6 py-4">
-        <div className="flex items-center gap-3.5">
+    <tr className="group hover:bg-[var(--bg-surface-2)]/50 transition-colors border-b border-[var(--rule)] last:border-0">
+      <td className="px-5 py-3.5">
+        <div className="flex items-center gap-3">
           <div
-            className={`hidden sm:flex w-9 h-9 rounded-xl items-center justify-center flex-shrink-0 border ${
+            className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center shrink-0 ${
               fund.type === "INCOME"
-                ? "bg-[var(--green-fill)] text-[var(--green-text)] border-[var(--green-border)]"
-                : "bg-[var(--warm-fill)] text-[var(--warm-text)] border-[var(--warm-border)]"
+                ? "bg-[var(--green-fill)] text-[var(--green-text)]"
+                : "bg-[var(--bg-surface-2)] text-[var(--ink-2)]"
             }`}
+            aria-hidden="true"
           >
             {fund.type === "INCOME" ? (
-              <ArrowDownLeft className="w-4 h-4" />
+              <ArrowDownLeft size={15} />
             ) : (
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight size={15} />
             )}
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-ink-1 text-sm truncate group-hover:text-[var(--warm-600)] transition-colors flex items-center">
-              {fund.title}
-              {latestPayment && (
-                <span
-                  className={`ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-medium text-[var(--ink-1)] text-sm truncate">
+                {fund.title}
+              </span>
+              {latestPayment ? (
+                <Badge
+                  tone={
                     latestPayment.status === "APPROVED"
-                      ? "bg-ink-green-fill text-ink-green-text"
+                      ? "success"
                       : latestPayment.status === "PENDING"
-                        ? "bg-warm-fill text-warm-text animate-pulse"
+                        ? "warning"
                         : latestPayment.status === "REJECTED"
-                          ? "bg-ink-red-fill text-ink-red-text"
-                          : "bg-surface-2 text-ink-3"
-                  }`}
+                          ? "danger"
+                          : "neutral"
+                  }
                 >
                   {latestPayment.status === "APPROVED"
                     ? "Đã đóng"
@@ -71,12 +76,12 @@ export const FundTransactionRow: React.FC<FundTransactionRowProps> = ({
                       : latestPayment.status === "REJECTED"
                         ? "Bị từ chối"
                         : "Đã hủy"}
-                </span>
-              )}
+                </Badge>
+              ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-              <div className="flex items-center gap-1 text-[11px] text-ink-3 font-medium">
-                <Calendar className="w-3 h-3" />
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-xs text-[var(--ink-3)] tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <Calendar size={12} aria-hidden="true" />
                 {new Date(fund.created_at).toLocaleDateString("vi-VN", {
                   day: "2-digit",
                   month: "2-digit",
@@ -84,91 +89,94 @@ export const FundTransactionRow: React.FC<FundTransactionRowProps> = ({
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
-              </div>
-              {fund.description && (
-                <div
-                  className="text-[11px] text-ink-3 italic truncate max-w-[150px] sm:max-w-[250px]"
+              </span>
+              {fund.description ? (
+                <span
+                  className="truncate max-w-[200px] sm:max-w-[280px]"
                   title={fund.description}
                 >
-                  — {fund.description}
-                </div>
-              )}
+                  · {fund.description}
+                </span>
+              ) : null}
             </div>
           </div>
         </div>
       </td>
-      <td className="px-6 py-4 text-right">
-        <div
-          className={`text-base font-serif font-bold [font-variant-numeric:lining-nums] ${
-            fund.type === "INCOME" ? "text-[var(--green-text)]" : "text-ink-1"
+
+      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+        <span
+          className={`text-sm font-semibold tabular-nums ${
+            fund.type === "INCOME"
+              ? "text-[var(--green-text)]"
+              : "text-[var(--ink-1)]"
           }`}
         >
-          {fund.type === "INCOME" ? "+" : "-"}
-          {fund.amount.toLocaleString("vi-VN")}
-          <span className="text-xs ml-0.5 font-sans font-bold">đ</span>
+          {fund.type === "INCOME" ? "+" : "−"}
+          {fund.amount.toLocaleString("vi-VN")} đ
+        </span>
+      </td>
+
+      <td className="px-5 py-3.5 hidden md:table-cell">
+        <div className="flex items-center gap-2 text-xs text-[var(--ink-2)] min-w-0">
+          <Avatar name={creatorName} size="xs" />
+          <span className="truncate max-w-[140px]">{creatorName}</span>
         </div>
       </td>
-      <td className="px-6 py-4 hidden md:table-cell">
-        <div className="flex items-center gap-2 text-xs text-ink-2 font-semibold">
-          <div className="w-6 h-6 rounded-full bg-[var(--bg-surface-3)] border border-[var(--rule)] flex items-center justify-center text-[10px] font-black text-ink-1 shadow-2xs">
-            {creatorName.charAt(0).toUpperCase()}
-          </div>
-          <span className="truncate max-w-[120px]">{creatorName}</span>
-        </div>
-      </td>
-      <td className="px-6 py-4 text-right">
-        <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-150">
-          {fund.type === "INCOME" &&
-            (isAdminOrOwner ? (
+
+      <td className="px-5 py-3.5 text-right">
+        <div className="flex items-center justify-end gap-1">
+          {fund.type === "INCOME" ? (
+            isAdminOrOwner ? (
               <button
+                type="button"
                 onClick={() => onViewPayments(fund)}
-                className="p-1.5 text-ink-3 hover:text-[var(--warm-600)] hover:bg-[var(--warm-fill)] border border-transparent hover:border-[var(--warm-border)] rounded-lg transition-all"
-                title="Xem và duyệt minh chứng"
+                aria-label={`Xem và duyệt minh chứng cho ${fund.title}`}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
               >
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck size={15} aria-hidden="true" />
               </button>
             ) : (
-              <div className="flex items-center gap-1">
+              <>
                 <button
+                  type="button"
                   onClick={() => {
                     if (isPaymentLocked) return;
                     onSubmitPayment(fund);
                   }}
                   disabled={isPaymentLocked}
-                  className={`p-1.5 rounded-lg transition-all border border-transparent ${
-                    isPaymentLocked
-                      ? "text-ink-4 cursor-not-allowed opacity-50"
-                      : "text-ink-3 hover:text-[var(--green-text)] hover:bg-[var(--green-fill)] hover:border-[var(--green-border)]"
-                  }`}
-                  title={
+                  aria-label={
                     latestPayment?.status === "PENDING"
-                      ? "Đang chờ duyệt minh chứng"
+                      ? `Đang chờ duyệt minh chứng cho ${fund.title}`
                       : latestPayment?.status === "APPROVED"
-                        ? "Đã nộp và phê duyệt thành công"
-                        : "Nộp minh chứng thanh toán"
+                        ? `Đã đóng ${fund.title}`
+                        : `Nộp minh chứng thanh toán ${fund.title}`
                   }
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--green-text)] hover:bg-[var(--green-fill)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <QrCode className="w-4 h-4" />
+                  <QrCode size={15} aria-hidden="true" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => onViewPayments(fund)}
-                  className="p-1.5 text-ink-3 hover:text-[var(--warm-600)] hover:bg-[var(--warm-fill)] border border-transparent hover:border-[var(--warm-border)] rounded-lg transition-all"
-                  title="Xem minh chứng đã nộp"
+                  aria-label={`Xem minh chứng đã nộp cho ${fund.title}`}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                 >
-                  <ShieldCheck className="w-4 h-4" />
+                  <ShieldCheck size={15} aria-hidden="true" />
                 </button>
-              </div>
-            ))}
+              </>
+            )
+          ) : null}
 
-          {isAdminOrOwner && (
+          {isAdminOrOwner ? (
             <button
+              type="button"
               onClick={() => onDelete(fund.id)}
-              className="p-1.5 text-ink-3 hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] border border-transparent hover:border-[var(--red-border)] rounded-lg transition-all"
-              title="Xóa giao dịch"
+              aria-label={`Xóa giao dịch ${fund.title}`}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 size={15} aria-hidden="true" />
             </button>
-          )}
+          ) : null}
         </div>
       </td>
     </tr>

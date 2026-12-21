@@ -67,7 +67,7 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
 
               {/* Thân Cột bục: Hạng 1 phủ màu Xanh Thương hiệu nổi bật, Hạng 2 & 3 phủ màu xám nền nhạt */}
               <div
-                className={`w-full rounded-t-2xl flex flex-col items-center justify-end pb-4 transition-all duration-500 shadow-xs ${podiumHeight} ${
+                className={`w-full rounded-t-2xl flex flex-col items-center justify-end pb-4 transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-500 shadow-xs ${podiumHeight} ${
                   isTop1
                     ? "bg-gradient-to-b from-[var(--warm-400)] to-[var(--warm-600)]"
                     : "bg-[var(--bg-surface-2)] dark:bg-[var(--bg-surface-3)] border-t border-x border-[var(--rule)]"
@@ -107,7 +107,7 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
         {others.map((team) => (
           <div
             key={team.teamId}
-            className="flex items-center justify-between p-3.5 bg-surface rounded-xl border border-[var(--rule)] hover:border-[var(--rule-lg)] hover:shadow-xs transition-all group"
+            className="flex items-center justify-between p-3.5 bg-surface rounded-xl border border-[var(--rule)] hover:border-[var(--rule-lg)] hover:shadow-xs transition-[transform,background-color,border-color,color,opacity,box-shadow] group"
           >
             <div className="flex items-center gap-3">
               {/* Vòng tròn số thứ tự hạng, hover chuột vào sẽ đảo ngược màu cực bắt mắt */}

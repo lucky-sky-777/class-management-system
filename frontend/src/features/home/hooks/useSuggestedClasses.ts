@@ -1,42 +1,39 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { homeAPI } from "@features/home/api";
 import type { ClassItems } from "@features/home/types";
+import { queryKeys } from "@services/query/queryKeys";
 
-export const useSuggestedClasses = (limit: number = 10) => {
-    const [suggestedClasses, setSuggestedClasses] = useState<ClassItems[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
+export const useSuggestedClasses = (limit = 10) => {
+  const queryClient = useQueryClient();
+  const key = queryKeys.classes.suggestions(limit);
 
-    const fetchSuggested = useCallback(async () => {
-        try {
-            setIsLoading(true);
-            const res = await homeAPI.getSuggestedClasses(limit);
+  const query = useQuery({
+    queryKey: key,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async ({ signal }): Promise<ClassItems[]> => {
+      const res = await homeAPI.getSuggestedClasses(limit, signal);
+      return res.data || [];
+    },
+  });
 
-            if (res.success) {
-                setSuggestedClasses(res.data || []);
-            }
-        } catch (err) {
-            console.error("Lỗi lấy danh sách gợi ý lớp học:", err);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [limit]);
+  const refreshSuggested = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: key });
+  }, [queryClient, key]);
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            fetchSuggested();
-        }, 0);
+  const removeSuggestedClass = useCallback(
+    (classId: number) => {
+      queryClient.setQueryData<ClassItems[]>(key, (prev) =>
+        prev ? prev.filter((item) => item.id !== classId) : [],
+      );
+    },
+    [queryClient, key],
+  );
 
-        return () => clearTimeout(timer);
-    }, [fetchSuggested]);
-
-    const removeSuggestedClass = useCallback((classId: number) => {
-        setSuggestedClasses((prev) => prev.filter((item) => item.id !== classId));
-    }, []);
-
-    return {
-        suggestedClasses,
-        isLoading,
-        refreshSuggested: fetchSuggested,
-        removeSuggestedClass,
-    };
+  return {
+    suggestedClasses: query.data ?? [],
+    isLoading: query.isLoading,
+    refreshSuggested,
+    removeSuggestedClass,
+  };
 };

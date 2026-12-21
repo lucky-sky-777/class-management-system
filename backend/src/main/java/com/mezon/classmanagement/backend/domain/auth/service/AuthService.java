@@ -156,33 +156,33 @@ public class AuthService {
 			Authentication authentication,
 			String rawRefreshToken
 	) {
-		try {
-			Jwt refreshTokenJwt = null;
-			if (rawRefreshToken != null && !rawRefreshToken.isEmpty()) {
+		Jwt refreshTokenJwt = null;
+		if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+			try {
 				refreshTokenJwt = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
 				refreshTokenService.revokeByJti(jwtService.extractJtiFromJwt(refreshTokenJwt));
+			} catch (RuntimeException ignored) {
+				refreshTokenJwt = null;
 			}
+		}
 
-			Jwt accessTokenJwt = jwtService.extractJwtFromAuthentication(authentication);
+		Jwt accessTokenJwt = jwtService.extractJwtFromAuthentication(authentication);
 
-			InvalidatedAccessToken newInvalidatedAccessToken = InvalidatedAccessToken.builder()
-					.jti(jwtService.extractJtiFromJwt(accessTokenJwt))
-					.expiryDate(jwtService.extractExpiryFromJwt(accessTokenJwt))
+		InvalidatedAccessToken newInvalidatedAccessToken = InvalidatedAccessToken.builder()
+				.jti(jwtService.extractJtiFromJwt(accessTokenJwt))
+				.expiryDate(jwtService.extractExpiryFromJwt(accessTokenJwt))
+				.build();
+		invalidatedAccessTokenService.save(newInvalidatedAccessToken);
+
+		if (refreshTokenJwt == null) {
+			return SignOutResponseDto.builder()
+					.signedOutAccessToken(jwtService.extractTokenFromJwt(accessTokenJwt))
 					.build();
-			invalidatedAccessTokenService.save(newInvalidatedAccessToken);
-
-			if (refreshTokenJwt == null) {
-				return SignOutResponseDto.builder()
-						.signedOutAccessToken(jwtService.extractTokenFromJwt(accessTokenJwt))
-						.build();
-			} else {
-				return SignOutResponseDto.builder()
-						.signedOutAccessToken(jwtService.extractTokenFromJwt(accessTokenJwt))
-						.signedOutRefreshToken(jwtService.extractTokenFromJwt(refreshTokenJwt))
-						.build();
-			}
-		} catch (Exception e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
+		} else {
+			return SignOutResponseDto.builder()
+					.signedOutAccessToken(jwtService.extractTokenFromJwt(accessTokenJwt))
+					.signedOutRefreshToken(jwtService.extractTokenFromJwt(refreshTokenJwt))
+					.build();
 		}
 	}
 
@@ -209,7 +209,15 @@ public class AuthService {
 
 	@Transactional
 	public SignInResponseDto refresh(String rawRefreshToken) {
-		String jti = jwtService.extractJtiFromRefreshToken(rawRefreshToken);
+		if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Refresh token is required");
+		}
+		String jti;
+		try {
+			jti = jwtService.extractJtiFromRefreshToken(rawRefreshToken);
+		} catch (RuntimeException ex) {
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Invalid refresh token");
+		}
 
 		refreshTokenService.throwIfIsRevoked(jti);
 		refreshTokenService.throwIfIsExpired(jti);

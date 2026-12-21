@@ -298,7 +298,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
             <button
               type="button"
               onClick={handleReloadOffice}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--bg-surface-2)] hover:opacity-80 text-[var(--ink-1)] border border-[var(--rule)] rounded-lg text-xs font-semibold transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--bg-surface-2)] hover:opacity-80 text-[var(--ink-1)] border border-[var(--rule)] rounded-lg text-xs font-semibold transition-[transform,background-color,border-color,color,opacity,box-shadow]"
             >
               <RefreshCw size={14} /> Thử lại
             </button>
@@ -306,7 +306,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
               <button
                 type="button"
                 onClick={onDownload}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-lg text-xs font-semibold transition-[transform,background-color,border-color,color,opacity,box-shadow]"
               >
                 <Download size={14} /> Tải về máy
               </button>
@@ -344,7 +344,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
           <button
             type="button"
             onClick={onOpenFullScreen}
-            className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 bg-black/75 hover:bg-black text-white rounded-lg text-xs font-medium shadow backdrop-blur transition-all"
+            className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 bg-black/75 hover:bg-black text-white rounded-lg text-xs font-medium shadow backdrop-blur transition-[transform,background-color,border-color,color,opacity,box-shadow]"
           >
             <Maximize2 size={14} /> Toàn màn hình
           </button>

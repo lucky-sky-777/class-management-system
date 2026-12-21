@@ -113,7 +113,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                 ) : (
                     <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
                         {fundPayments.map(payment => (
-                            <div key={payment.id} className="border border-rule rounded-xl p-4 bg-white shadow-sm hover:shadow-md transition-all">
+                            <div key={payment.id} className="border border-rule rounded-xl p-4 bg-white shadow-sm hover:shadow-md transition-[transform,background-color,border-color,color,opacity,box-shadow]">
                                 <div className="flex justify-between items-start mb-3">
                                     <div className="flex items-center gap-3">
                                         <div className="relative">

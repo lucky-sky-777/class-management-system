@@ -1,74 +1,120 @@
-import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import React, { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 
 export interface ModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    title?: React.ReactNode;
-    children: React.ReactNode;
-    footer?: React.ReactNode;
+  isOpen: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  size?: "sm" | "md" | "lg";
+  children: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer }) => {
-    // Prevent scrolling on body when modal is open
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
+const SIZE_MAP = {
+  sm: "max-w-sm",
+  md: "max-w-lg",
+  lg: "max-w-2xl",
+};
 
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [isOpen]);
+export const Modal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  description,
+  size = "md",
+  children,
+  footer,
+}) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-    if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
 
-    const modalContent = (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
-            {/* Backdrop Overlay */}
-            <div 
-                className="absolute inset-0 bg-[var(--ink-1)]/40 backdrop-blur-sm transition-opacity"
-                onClick={onClose}
-                aria-hidden="true"
-            />
+    const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
 
-            {/* Modal Container: Đã thêm viền (border-[var(--rule)]) để phân biệt với nền trắng */}
-            <div 
-                className="relative flex flex-col w-full max-w-lg max-h-[90vh] bg-[var(--bg-paper)] rounded-2xl border border-[var(--rule)] shadow-[var(--shadow-lg)] overflow-hidden transform transition-all"
-                role="dialog"
-                aria-modal="true"
-            >
-                {/* Fixed Header */}
-                <div className="flex items-center justify-between p-4 sm:px-6 sm:py-4 border-b border-[var(--rule)] shrink-0 bg-[var(--bg-paper)]">
-                    <div className="text-lg font-bold text-[var(--ink-1)] truncate pr-4">
-                        {title}
-                    </div>
-                    <button 
-                        onClick={onClose}
-                        className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-2)] text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--ink-blue-text)] shrink-0"
-                        aria-label="Close"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    dialogRef.current?.focus();
 
-                {/* Scrollable Content Body */}
-                <div className="overflow-y-auto p-4 sm:p-6 custom-scrollbar">
-                    {children}
-                </div>
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      prevFocused?.focus?.();
+    };
+  }, [isOpen, onClose]);
 
-                {/* Fixed Footer */}
-                {footer && (
-                    <div className="p-4 sm:px-6 sm:py-4 border-t border-[var(--rule)] shrink-0 bg-[var(--bg-surface-2)]">
-                        {footer}
-                    </div>
-                )}
+  if (!isOpen) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 animate-ui-fade"
+      style={{ overscrollBehavior: "contain" }}
+    >
+      <div
+        className="absolute inset-0 bg-[var(--scrim)]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        className={`relative flex flex-col w-full ${SIZE_MAP[size]} max-h-[90svh] bg-[var(--bg-surface)] rounded-[20px] border border-[var(--rule-md)] shadow-[var(--shadow-lg)] overflow-hidden animate-ui-dialog outline-none`}
+      >
+        {(title || description) && (
+          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--rule)] shrink-0">
+            <div className="min-w-0">
+              {title ? (
+                <h2
+                  id={titleId}
+                  className="text-[17px] font-semibold text-[var(--ink-1)] leading-6 tracking-[-0.015em]"
+                >
+                  {title}
+                </h2>
+              ) : null}
+              {description ? (
+                <p className="text-[13px] text-[var(--ink-3)] mt-0.5 leading-5">
+                  {description}
+                </p>
+              ) : null}
             </div>
-        </div>
-    );
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng hộp thoại"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors shrink-0 -mr-1 -mt-0.5"
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
-    return createPortal(modalContent, document.body);
+        <div
+          className="overflow-y-auto px-5 py-4 flex-1"
+          style={{ overscrollBehavior: "contain" }}
+        >
+          {children}
+        </div>
+
+        {footer ? (
+          <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--rule)] bg-[var(--bg-surface-2)]/60 shrink-0">
+            {footer}
+          </div>
+        ) : null}
+      </div>
+    </div>,
+    document.body,
+  );
 };

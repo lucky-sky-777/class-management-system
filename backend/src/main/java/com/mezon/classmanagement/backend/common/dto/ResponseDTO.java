@@ -16,12 +16,14 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
+import java.util.List;
 
 @JsonPropertyOrder(value = {
 		"success",
 		"code",
 		"message",
 		"data",
+		"errors",
 		"time"
 })
 @JsonInclude(value = JsonInclude.Include.NON_NULL)
@@ -47,6 +49,9 @@ public final class ResponseDTO<Data> {
 	@JsonProperty(value = "data")
 	Data data;
 
+	@JsonProperty(value = "errors")
+	List<FieldErrorDto> errors;
+
 	@Builder.Default
 	@JsonFormat(pattern = DateTimeConstant.PATTERN_FULL_DATETIME, timezone = DateTimeConstant.TIMEZONE)
 	@JsonProperty(value = "time")
@@ -60,6 +65,19 @@ public final class ResponseDTO<Data> {
 				.success(false)
 				.code(code)
 				.message(message)
+				.build();
+	}
+
+	public static <Data> ResponseDTO<Data> fail(
+			Integer code,
+			String message,
+			List<FieldErrorDto> errors
+	) {
+		return ResponseDTO.<Data>builder()
+				.success(false)
+				.code(code)
+				.message(message)
+				.errors(errors)
 				.build();
 	}
 

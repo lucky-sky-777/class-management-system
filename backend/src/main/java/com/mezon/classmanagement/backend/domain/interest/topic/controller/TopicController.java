@@ -14,12 +14,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @SuppressWarnings({WarningConstant.UNUSED})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@PreAuthorize("@TokenSecurity.isValid()")
 @RestController
 @RequestMapping("/api/topics")
 @RequiredArgsConstructor
@@ -34,27 +36,33 @@ public class TopicController {
     }
 
     @PostMapping
-    public ResponseEntity<TopicResponse> createTopic(
+    public ResponseEntity<ResponseDTO<TopicResponse>> createTopic(
             @Valid @RequestBody CreateTopicRequest request
     ) {
         TopicResponse response = topicService.createTopic(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ResponseDTO.<TopicResponse>builder()
+                        .success(true)
+                        .code(HttpStatus.CREATED.value())
+                        .message("Create topic successful")
+                        .data(response)
+                        .build());
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<TopicResponse> updateTopic(
+    public ResponseDTO<TopicResponse> updateTopic(
             @PathVariable("id") Long id,
             @Valid @RequestBody UpdateTopicRequest request
     ) {
         TopicResponse response = topicService.updateTopic(id, request);
-        return ResponseEntity.ok(response);
+        return ResponseDTO.ok("Update topic successful", response);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<TopicIdResponse> deleteTopic(
+    public ResponseDTO<TopicIdResponse> deleteTopic(
             @PathVariable("id") Long id
     ) {
         TopicIdResponse response = topicService.deleteTopic(id);
-        return ResponseEntity.ok(response);
+        return ResponseDTO.ok("Delete topic successful", response);
     }
 }

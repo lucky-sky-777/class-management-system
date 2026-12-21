@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseD
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -33,7 +34,7 @@ public class ClassUserController {
 	@PostMapping
 	public ResponseDTO<ClassUserResponseDto> createClassUser(
 			@PathVariable Long classId,
-			@RequestBody CreateClassUserRequestDto request
+			@Valid @RequestBody CreateClassUserRequestDto request
 	) {
 		ClassUserResponseDto response = classUserService.createClassUser(classId, request, ClassRole.CLASS_MEMBER);
 

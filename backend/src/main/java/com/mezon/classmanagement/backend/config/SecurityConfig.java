@@ -33,11 +33,9 @@ public class SecurityConfig {
 	public SecurityFilterChain filterChain(HttpSecurity httpSecurity) {
 		httpSecurity
 				.csrf(AbstractHttpConfigurer::disable)
-//				.cors(cors -> cors
-//						.configurationSource(
-//								corsConfig.corsConfigurationSource()
-//						)
-//				)
+				.cors(cors -> cors
+						.configurationSource(corsConfig.corsConfigurationSource())
+				)
 				.sessionManagement(session -> session
 						.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
 				)
@@ -79,16 +77,19 @@ public class SecurityConfig {
 
 						/// Public
 
+						.requestMatchers(HttpMethod.POST, "/api/auth/forgot-password").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/reset-password").permitAll()
 						.requestMatchers("/api/public/**").permitAll()
 
-						// test
-						.requestMatchers("/**").permitAll()
-						//.requestMatchers("/api/documents/**").permitAll()
+						// actuator health check only
+						.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+						.requestMatchers("/error").permitAll()
 
-						// actuator
-						.requestMatchers("/actuator/**").permitAll()
+						// all other API endpoints require authentication
+						.requestMatchers("/api/**").authenticated()
+						.requestMatchers("/actuator/**").authenticated()
 
-						.anyRequest().authenticated()
+						.anyRequest().permitAll()
 				);
 
 		return httpSecurity.build();

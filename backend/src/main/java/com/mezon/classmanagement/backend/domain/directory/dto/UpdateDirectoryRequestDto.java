@@ -2,6 +2,8 @@ package com.mezon.classmanagement.backend.domain.directory.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,6 +21,8 @@ import lombok.experimental.FieldDefaults;
 @DTO
 public final class UpdateDirectoryRequestDto {
 
+	@NotBlank(message = "Tên thư mục không được để trống")
+	@Size(max = 255, message = "Tên thư mục không được vượt quá 255 ký tự")
 	@JsonProperty(value = "name")
 	String name;
 

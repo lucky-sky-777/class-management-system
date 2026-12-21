@@ -5,24 +5,23 @@ export const useUniversities = (keyword: string, enabled: boolean = true) => {
   const [universities, setUniversities] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const trimmed = keyword.trim();
+  const shouldFetch = enabled && trimmed.length >= 3;
 
   useEffect(() => {
-    setUniversities([]);
-    setError(null);
-    setIsLoading(false);
-
-    if (!enabled || keyword.trim().length < 3) {
+    if (!shouldFetch) {
       return;
     }
 
     let active = true;
 
-    const timeout = setTimeout(async () => {
+    const timeout = window.setTimeout(async () => {
       setIsLoading(true);
+      setError(null);
 
       try {
         const response = await universityApi.getUniversities({
-          keyword: keyword.trim(),
+          keyword: trimmed,
           page: 1,
           perPage: 10,
         });
@@ -30,11 +29,11 @@ export const useUniversities = (keyword: string, enabled: boolean = true) => {
         if (!active) return;
 
         const names = response.data.map((item) => item.name);
-
         setUniversities([...new Set(names)]);
       } catch {
         if (active) {
           setError("Không thể tải danh sách trường");
+          setUniversities([]);
         }
       } finally {
         if (active) {
@@ -45,13 +44,13 @@ export const useUniversities = (keyword: string, enabled: boolean = true) => {
 
     return () => {
       active = false;
-      clearTimeout(timeout);
+      window.clearTimeout(timeout);
     };
-  }, [keyword, enabled]);
+  }, [trimmed, shouldFetch]);
 
   return {
-    universities,
-    isLoading,
-    error,
+    universities: shouldFetch ? universities : [],
+    isLoading: shouldFetch ? isLoading : false,
+    error: shouldFetch ? error : null,
   };
 };

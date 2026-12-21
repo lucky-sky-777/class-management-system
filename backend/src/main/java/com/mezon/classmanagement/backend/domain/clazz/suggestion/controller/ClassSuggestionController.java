@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.ClassSu
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +27,7 @@ public class ClassSuggestionController {
     AuthService authService;
     JwtService jwtService;
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping
     public ResponseDTO<List<ClassSuggestionResponseDto>> getSuggestions(
             @RequestParam(defaultValue = "10") Integer limit

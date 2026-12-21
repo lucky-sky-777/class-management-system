@@ -22,11 +22,11 @@ import lombok.experimental.FieldDefaults;
 @DTO
 public final class SignInRequestDto {
 
+    @NotBlank(message = "Tên đăng nhập không được để trống")
     @JsonProperty(value = "username")
     String username;
 
-    @NotBlank
-    //@Size(min = AuthConstant.MIN_PASSWORD_LENGTH, max = AuthConstant.MAX_PASSWORD_LENGTH)
+    @NotBlank(message = "Mật khẩu không được để trống")
     @JsonProperty(value = "password")
     String password;
 

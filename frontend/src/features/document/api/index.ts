@@ -306,51 +306,31 @@ export const classDocumentsAPI = {
     };
   },
 
-  // Giữ nguyên mock do Backend DocumentController chưa có endpoint đổi tên document
-  renameFile: async (_id: string | number, _newName: string): Promise<void> => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
+  renameFile: async (
+    id: string | number,
+    newName: string,
+  ): Promise<ResponseDTO<DocumentResponseDto>> => {
+    return apiClient.patch<ResponseDTO<DocumentResponseDto>>(
+      `/documents/${id}`,
+      { title: newName },
+    );
   },
 
-  getRecentFiles: async (): Promise<FileItem[]> => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    return [
+  getRecentFiles: async (
+    classId?: string | number,
+    limit = 12,
+    signal?: AbortSignal,
+  ): Promise<ResponseDTO<DocumentResponseDto[]>> => {
+    return apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
+      "/documents/recent",
       {
-        id: 1,
-        name: "NCKHSV 26-27.pdf",
-        size: "71.4 MB",
-        uploader: "Đặng Phong Hào",
-        uploadDate: "21/10/2026",
-        fileExtension: "pdf",
-        downloads: 12,
-        likes: 5,
-        description: "Báo cáo nghiên cứu khoa học sinh viên",
-        tags: ["Nghiên cứu", "Báo cáo"],
+        params: {
+          limit,
+          ...(classId ? { classId } : {}),
+        },
+        signal,
       },
-      {
-        id: 2,
-        name: "Tài liệu đặc tả.docx",
-        size: "50.1 MB",
-        uploader: "Đặng Phong Hào",
-        uploadDate: "22/10/2026",
-        fileExtension: "docx",
-        downloads: 8,
-        likes: 3,
-        description: "Tài liệu đặc tả yêu cầu phần mềm",
-        tags: ["SRS", "Thiết kế"],
-      },
-      {
-        id: 3,
-        name: "NCKHSV 26-27.pptx",
-        size: "171.4 MB",
-        uploader: "Đặng Phong Hào",
-        uploadDate: "25/10/2026",
-        fileExtension: "pptx",
-        downloads: 20,
-        likes: 9,
-        description: "Slide thuyết trình tổng kết",
-        tags: ["Slide", "Thuyết trình"],
-      },
-    ];
+    );
   },
 
   // Bookmark / Like

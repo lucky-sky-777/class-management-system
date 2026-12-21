@@ -1,12 +1,9 @@
-export interface Topic {
-    id: number;
-    name: string;
-}
+import type {
+  InterestDto,
+  TopicDto,
+  UpdateInterestRequestDto,
+} from "@services/api/types";
 
-export interface InterestResponse {
-    interests: string[];
-}
-
-export interface UpdateInterestRequest {
-    interests: string[];
-}
+export type Topic = TopicDto;
+export type InterestResponse = InterestDto;
+export type UpdateInterestRequest = UpdateInterestRequestDto;

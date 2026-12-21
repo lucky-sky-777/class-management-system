@@ -5,13 +5,16 @@ import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.dto.Tag
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.projection.TagProjection;
 import java.util.List;
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
+@PreAuthorize("@TokenSecurity.isValid()")
 @RequestMapping("/api/tags")
 @RestController
 public class TagController {
@@ -29,7 +32,7 @@ public class TagController {
 
 	@PostMapping
 	public ResponseDTO<Void> create(
-			@RequestBody TagCreateRequest request
+			@Valid @RequestBody TagCreateRequest request
 	) {
 		tagService.create(request.getName());
 		return ResponseDTO.ok(

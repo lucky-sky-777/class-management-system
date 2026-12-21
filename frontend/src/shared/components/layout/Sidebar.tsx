@@ -1,41 +1,40 @@
-// src/shared/components/layout/Sidebar.tsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  Home,
-  MonitorPlay,
+  Search,
+  FolderKanban,
   Users,
-  ChevronDown,
-  ChevronUp,
-  Lock,
-  Globe,
   Heart,
   User,
-  UserPlus,
+  ChevronDown,
+  Lock,
+  Globe,
 } from "lucide-react";
 import { useHome } from "@features/home/hooks/useHome";
 import { useUIStore, useToastStore } from "@app/store";
-import { ToastType } from "@shared/domain/enums";
+import { ClassStatus, ToastType } from "@shared/domain/enums";
 
-interface UIStoreState {
-  isSidebarOpen: boolean;
-  setSidebarOpen?: (isOpen: boolean) => void;
-  toggleSidebar: (isOpen?: boolean) => void;
-}
+const PRIMARY_NAV = [
+  { to: "/", label: "Khám phá", icon: Search, end: true },
+  { to: "/groups", label: "Nhóm học", icon: FolderKanban, end: false },
+  { to: "/favorites", label: "Yêu thích", icon: Heart, end: false },
+  { to: "/friends", label: "Bạn bè", icon: Users, end: false },
+  { to: "/profile", label: "Hồ sơ", icon: User, end: false },
+];
 
 export const Sidebar = () => {
-  const [isRegisteredOpen, setIsRegisteredOpen] = useState(true);
+  const [isClassesOpen, setIsClassesOpen] = useState(true);
   const location = useLocation();
-  const { classes, isLoading, refresh } = useHome();
+  const { classes, isLoading } = useHome();
+  const isSidebarOpen = useUIStore((s) => s.isSidebarOpen);
+  const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
+  const showToast = useToastStore((s) => s.showToast);
 
-  const isSidebarOpen = useUIStore(
-    (state: UIStoreState) => state.isSidebarOpen,
-  );
-  const setSidebarOpen = useUIStore(
-    (state: UIStoreState) => state.setSidebarOpen || state.toggleSidebar,
-  );
-
-  const showToast = useToastStore((state) => state.showToast);
+  const handleCloseOnMobile = () => {
+    if (window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
+  };
 
   const handlePendingClick = () => {
     showToast(
@@ -44,241 +43,167 @@ export const Sidebar = () => {
     );
   };
 
-  useEffect(() => {
-    const handleRefresh = () => {
-      refresh();
-    };
-    window.addEventListener("refreshHomeClasses", handleRefresh);
-
-    return () => {
-      window.removeEventListener("refreshHomeClasses", handleRefresh);
-    };
-  }, [refresh]);
-
-  const myClasses = classes || [];
-
-  // Kiểm tra xem người dùng có đang ở trang Nhóm học (/groups) hoặc đang xem chi tiết lớp học (/class/...) hay không
-  const isGroupSection = location.pathname.startsWith("/groups") || location.pathname.startsWith("/class");
-
   return (
     <>
-      {isSidebarOpen && (
+      {isSidebarOpen ? (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden transition-opacity"
-          onClick={() => setSidebarOpen?.(false)}
+          className="fixed inset-0 bg-[var(--scrim)] z-30 lg:hidden animate-ui-fade"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
         />
-      )}
+      ) : null}
 
       <aside
-        className={`bg-[var(--bg-surface)] border-r border-[var(--rule)] flex flex-col fixed md:sticky top-[64px] z-40 h-[calc(100vh-64px)] w-64 transition-transform duration-300 ease-in-out ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full md:-ml-64"
-        }`}
+        aria-label="Thanh điều hướng bên"
+        className={[
+          "w-[248px] shrink-0 bg-[var(--sidebar-bg)] border-r border-[var(--sidebar-border)] flex flex-col",
+          "fixed lg:static top-[56px] bottom-0 left-0 z-40 h-[calc(100dvh-56px)] lg:h-full",
+          "transition-[transform,margin-left] duration-200 ease-[var(--ease-drawer)]",
+          isSidebarOpen
+            ? "translate-x-0 lg:ml-0"
+            : "-translate-x-full lg:-ml-[248px]",
+        ].join(" ")}
       >
-        <nav className="flex-1 py-2 overflow-y-auto p-2.5">
-          {/* Menu Trang chủ */}
-          <NavLink to="/" end>
-            {({ isActive }: { isActive: boolean }) => (
-              <div
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--r-xl)] transition-all font-medium ${
-                  isActive
-                    ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                    : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <Home size={20} className="shrink-0" />
-                <span>Trang chủ</span>
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary-text)]"></span>
-                )}
-              </div>
-            )}
-          </NavLink>
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+          {/* Primary Navigation */}
+          <ul className="space-y-0.5">
+            {PRIMARY_NAV.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    onClick={handleCloseOnMobile}
+                    className={({ isActive }) =>
+                      [
+                        "flex items-center gap-2.5 h-9 px-3 rounded-[10px] text-[13.5px] font-medium transition-colors duration-150",
+                        isActive
+                          ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-text-active)] font-semibold"
+                          : "text-[var(--sidebar-text)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
+                      ].join(" ")
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon
+                          size={17}
+                          strokeWidth={isActive ? 2 : 1.65}
+                          className={
+                            isActive
+                              ? "text-[var(--sidebar-accent)] shrink-0"
+                              : "text-[var(--ink-3)] shrink-0"
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
 
-          {/* Menu Nhóm học */}
-          <NavLink to="/groups">
-            {({ isActive }: { isActive: boolean }) => (
-              <div
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--r-xl)] transition-all font-medium mt-1 ${
-                  isActive
-                    ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                    : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <MonitorPlay size={20} className="shrink-0" />
-                <span>Nhóm học</span>
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary-text)]"></span>
-                )}
+          {/* Persistent Joined Classes section (always discoverable across workspace!) */}
+          <div className="pt-4 border-t border-[var(--rule)]">
+            <button
+              type="button"
+              onClick={() => setIsClassesOpen((v) => !v)}
+              aria-expanded={isClassesOpen}
+              className="w-full flex items-center justify-between px-3 py-1.5 text-[12px] font-medium text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-colors"
+            >
+              <span>Lớp của bạn</span>
+              <div className="flex items-center gap-1.5">
+                {classes.length > 0 ? (
+                  <span className="tabular-nums text-[11px]">{classes.length}</span>
+                ) : null}
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-150 ${
+                    isClassesOpen ? "rotate-0" : "-rotate-90"
+                  }`}
+                  aria-hidden="true"
+                />
               </div>
-            )}
-          </NavLink>
+            </button>
 
-          {/* CHỈ HIỆN KHI ĐANG Ở KHU VỰC NHÓM HỌC HOẶC CHI TIẾT LỚP */}
-          {isGroupSection && (
-            <div className="mt-4 animate-in fade-in duration-200">
-              <div
-                className="flex items-center justify-between px-3 py-2 cursor-pointer text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] rounded-[var(--r-xl)] transition-colors"
-                onClick={() => setIsRegisteredOpen(!isRegisteredOpen)}
-              >
-                <div className="flex items-center gap-3">
-                  {/* <MonitorPlay size={20} className="shrink-0" /> */}
-                  <span className="text-[10px] font-bold tracking-wider uppercase">
-                    đã đăng ký
-                  </span>
-                </div>
-                {isRegisteredOpen ? (
-                  <ChevronUp size={14} />
-                ) : (
-                  <ChevronDown size={14} />
-                )}
-              </div>
-
-              {isRegisteredOpen && (
-                <ul className="mt-1 flex flex-col gap-0.5">
-                  {isLoading ? (
-                    <li className="px-10 py-3">
-                      <div className="skeleton h-4 w-full opacity-20 rounded-md"></div>
+            {isClassesOpen ? (
+              <ul className="mt-1 space-y-0.5">
+                {isLoading ? (
+                  <>
+                    <li className="px-3 py-1.5">
+                      <div className="skeleton h-5 w-4/5 rounded-md" />
                     </li>
-                  ) : myClasses.length > 0 ? (
-                    myClasses.map((item) => {
-                      const isPending = item.status !== "JOINED";
+                    <li className="px-3 py-1.5">
+                      <div className="skeleton h-5 w-3/5 rounded-md" />
+                    </li>
+                  </>
+                ) : classes.length > 0 ? (
+                  classes.map((item) => {
+                    const isPending = item.status !== ClassStatus.JOINED;
+                    const isClassActive = location.pathname.startsWith(
+                      `/class/${item.id}`,
+                    );
 
+                    if (isPending) {
                       return (
                         <li key={item.id}>
-                          {isPending ? (
-                            <div
-                              onClick={handlePendingClick}
-                              className="group flex items-center justify-between px-3 py-2.5 rounded-[var(--r-xl)] text-[var(--ink-3)] opacity-60 cursor-pointer hover:bg-[var(--bg-surface-2)] transition-all bg-[var(--bg-surface-2)]/50"
-                              title="Lớp đang chờ giáo viên duyệt"
-                            >
-                              <div className="flex items-center gap-3 truncate">
-                                <Users size={18} className="shrink-0" />
-                                <span className="text-sm font-medium truncate leading-tight">
-                                  {item.name}
-                                </span>
-                              </div>
-                              <Lock
-                                size={12}
-                                className="text-[var(--amber-text)] opacity-80"
-                              />
-                            </div>
-                          ) : (
-                            <NavLink to={`/class/${item.id}/document`}>
-                              {({ isActive }: { isActive: boolean }) => (
-                                <div
-                                  className={`group flex items-center justify-between px-3 py-2.5 rounded-[var(--r-xl)] transition-all ${
-                                    isActive
-                                      ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                                      : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-3 truncate">
-                                    <Users size={18} className="shrink-0" />
-                                    <span className="text-sm font-medium truncate leading-tight">
-                                      {item.name}
-                                    </span>
-                                  </div>
-
-                                  <div
-                                    title={
-                                      item.privacy === "PUBLIC"
-                                        ? "Cộng đồng"
-                                        : "Nhóm kín"
-                                    }
-                                  >
-                                    {item.privacy === "PUBLIC" ? (
-                                      <Globe
-                                        size={12}
-                                        className={
-                                          isActive
-                                            ? "text-[var(--primary-text)] opacity-80"
-                                            : "text-[var(--green-text)] opacity-60"
-                                        }
-                                      />
-                                    ) : (
-                                      <Lock
-                                        size={12}
-                                        className={
-                                          isActive
-                                            ? "text-[var(--primary-text)] opacity-80"
-                                            : "text-[var(--amber-text)] opacity-80"
-                                        }
-                                      />
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            </NavLink>
-                          )}
+                          <button
+                            type="button"
+                            onClick={handlePendingClick}
+                            title="Đang chờ chủ nhóm duyệt"
+                            className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-[10px] text-[13px] text-[var(--ink-3)] hover:bg-[var(--bg-surface-2)] transition-colors text-left"
+                          >
+                            <span className="truncate min-w-0">{item.name}</span>
+                            <Lock
+                              size={12}
+                              className="text-[var(--amber-text)] shrink-0"
+                              aria-label="Đang chờ duyệt"
+                            />
+                          </button>
                         </li>
                       );
-                    })
-                  ) : (
-                    <li className="px-10 py-4 text-xs text-[var(--ink-3)] opacity-80 italic">
-                      Chưa tham gia lớp nào
-                    </li>
-                  )}
-                </ul>
-              )}
-            </div>
-          )}
+                    }
 
-          {/* Menu Bạn bè */}
-          <NavLink to="/friends">
-            {({ isActive }: { isActive: boolean }) => (
-              <div
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--r-xl)] transition-all font-medium mt-1 ${
-                  isActive
-                    ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                    : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <UserPlus size={20} className="shrink-0" />
-                <span>Bạn bè</span>
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary-text)]"></span>
+                    return (
+                      <li key={item.id}>
+                        <NavLink
+                          to={`/class/${item.id}/document`}
+                          onClick={handleCloseOnMobile}
+                          className={[
+                            "flex items-center justify-between gap-2 h-9 px-3 rounded-[10px] text-[13px] transition-colors",
+                            isClassActive
+                              ? "bg-[var(--sidebar-active-bg)] text-[var(--ink-1)] font-medium"
+                              : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
+                          ].join(" ")}
+                        >
+                          <span className="truncate min-w-0">{item.name}</span>
+                          {item.privacy === "PUBLIC" ? (
+                            <Globe
+                              size={12}
+                              className="text-[var(--ink-4)] shrink-0"
+                              aria-label="Công khai"
+                            />
+                          ) : (
+                            <Lock
+                              size={12}
+                              className="text-[var(--ink-4)] shrink-0"
+                              aria-label="Riêng tư"
+                            />
+                          )}
+                        </NavLink>
+                      </li>
+                    );
+                  })
+                ) : (
+                  <li className="px-3 py-2 text-[12px] text-[var(--ink-3)]">
+                    Chưa tham gia lớp nào.
+                  </li>
                 )}
-              </div>
-            )}
-          </NavLink>
-
-          {/* Menu Yêu thích */}
-          <NavLink to="/favorites">
-            {({ isActive }: { isActive: boolean }) => (
-              <div
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--r-xl)] transition-all font-medium mt-1 ${
-                  isActive
-                    ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                    : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <Heart size={20} className="shrink-0" />
-                <span>Yêu thích</span>
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary-text)]"></span>
-                )}
-              </div>
-            )}
-          </NavLink>
-
-          {/* Menu Hồ sơ cá nhân */}
-          <NavLink to="/profile">
-            {({ isActive }: { isActive: boolean }) => (
-              <div
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--r-xl)] transition-all font-medium mt-1 ${
-                  isActive
-                    ? "bg-[var(--primary-fill)] text-[var(--primary-text)]"
-                    : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
-                }`}
-              >
-                <User size={20} className="shrink-0" />
-                <span>Hồ sơ cá nhân</span>
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary-text)]"></span>
-                )}
-              </div>
-            )}
-          </NavLink>
+              </ul>
+            ) : null}
+          </div>
         </nav>
       </aside>
     </>

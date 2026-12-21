@@ -26,7 +26,7 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
         <button
           type="button"
           onClick={onOpenFullScreen}
-          className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 bg-black/75 hover:bg-black text-white rounded-lg text-xs font-medium shadow backdrop-blur transition-all"
+          className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 bg-black/75 hover:bg-black text-white rounded-lg text-xs font-medium shadow backdrop-blur transition-colors"
         >
           <Maximize2 size={14} /> Toàn màn hình
         </button>

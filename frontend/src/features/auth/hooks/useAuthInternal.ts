@@ -14,6 +14,7 @@ import { storage } from "@shared/storages";
 import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
 import { UserType } from "@shared/domain/enums";
 import { ApiError } from "@services/api-client";
+import { queryClient } from "@services/query/queryClient";
 
 /**
  * useAuthInternal: Chỉ dùng nội bộ trong feature auth (LoginPage, RegisterPage)
@@ -33,8 +34,6 @@ export const useAuthInternal = () => {
       try {
         const response = await authApi.signIn(data);
         if (response.success && response.data) {
-          console.log("Dữ liệu thật từ Backend trả về:", response.data);
-
           const token = response.data;
 
           //  luu token vào localStorage thông qua storage abstraction
@@ -62,7 +61,7 @@ export const useAuthInternal = () => {
         setIsLoading(false);
       }
     },
-    [setUser],
+    [],
   );
 
     // đăng kí (tạo tài khoản -> tự động đăng nhập -> cập nhật hồ sơ -> đồng bộ user)
@@ -216,6 +215,9 @@ export const useAuthInternal = () => {
       console.error("Lỗi đăng xuất:", err);
       setError("Lỗi đăng xuất, vui lòng thử lại");
     } finally {
+      storage.remove(AUTH_STORAGE_KEY.TOKEN);
+      storage.remove(AUTH_STORAGE_KEY.REFRESH);
+      queryClient.clear();
       storeLogout();
       setIsLoading(false);
     }

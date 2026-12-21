@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.friend.controller;
 
+import com.mezon.classmanagement.backend.common.dto.PageResponseDto;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
@@ -16,6 +17,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +33,7 @@ import java.util.Map;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
+@PreAuthorize("@TokenSecurity.isValid()")
 @RequestMapping("/api/friends")
 @RestController
 public class FriendController {
@@ -40,18 +43,18 @@ public class FriendController {
     JwtService jwtService;
 
     @GetMapping
-    public ResponseDTO<Page<FriendResponseDto>> getMyFriendList(
+    public ResponseDTO<PageResponseDto<FriendResponseDto>> getMyFriendList(
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20) Pageable pageable
     ) {
         Long clientUserId = getClientUserId();
         Page<FriendResponseDto> response = friendService.getFriendList(clientUserId, clientUserId, query, pageable);
 
-        return ResponseDTO.ok("Fetch friend list successfully", response);
+        return ResponseDTO.ok("Fetch friend list successfully", PageResponseDto.from(response));
     }
 
     @GetMapping("/users/{userId}")
-    public ResponseDTO<Page<FriendResponseDto>> getUserFriendList(
+    public ResponseDTO<PageResponseDto<FriendResponseDto>> getUserFriendList(
             @PathVariable Long userId,
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20) Pageable pageable
@@ -59,7 +62,7 @@ public class FriendController {
         Long clientUserId = getClientUserId();
         Page<FriendResponseDto> response = friendService.getFriendList(clientUserId, userId, query, pageable);
 
-        return ResponseDTO.ok("Fetch user friend list successfully", response);
+        return ResponseDTO.ok("Fetch user friend list successfully", PageResponseDto.from(response));
     }
 
     @GetMapping("/status/{targetUserId}")
@@ -95,6 +98,7 @@ public class FriendController {
     public ResponseDTO<FriendSummaryResponseDto> getUserSummary(
             @PathVariable Long userId
     ) {
+        getClientUserId();
         FriendSummaryResponseDto response = friendService.getSummary(userId);
 
         return ResponseDTO.ok("Fetch user friend summary successfully", response);

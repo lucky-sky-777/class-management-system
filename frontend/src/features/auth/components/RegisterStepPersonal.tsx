@@ -87,7 +87,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
           <button
             type="button"
             onClick={() => onChange({ ...formData, gender: "Nam" })}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-[transform,background-color,border-color,color,opacity,box-shadow] ${
               formData.gender === "Nam"
                 ? "border-blue-500 bg-blue-50/70 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
                 : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
@@ -113,7 +113,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
           <button
             type="button"
             onClick={() => onChange({ ...formData, gender: "Nữ" })}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-[transform,background-color,border-color,color,opacity,box-shadow] ${
               formData.gender === "Nữ"
                 ? "border-pink-500 bg-pink-50/70 text-pink-700 dark:bg-pink-950/40 dark:text-pink-300"
                 : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"
@@ -139,7 +139,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
           <button
             type="button"
             onClick={() => onChange({ ...formData, gender: "Khác" })}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-[transform,background-color,border-color,color,opacity,box-shadow] ${
               formData.gender === "Khác"
                 ? "border-gray-500 bg-gray-100 text-ink-1 dark:bg-surface-dark-3 dark:text-ink-d1"
                 : "border-rule hover:bg-surface-2 dark:hover:bg-surface-dark-2 text-ink-2"

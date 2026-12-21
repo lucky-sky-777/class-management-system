@@ -2,47 +2,28 @@ import axios from "axios";
 import type { AxiosRequestConfig } from "axios";
 import { axiosInstance } from "./core";
 import type { ApiClientOptions } from "./config";
+import type { FieldErrorDto } from "@shared/utils/common";
 
-/**
- * Class representing an error returned from the API.
- * Extends the native Error class with additional status and business logic codes.
- */
 export class ApiError extends Error {
-  /**
-   * HTTP Status code returned from the server (e.g., 400, 401, 403, 404, 500).
-   * If no response was received, this will be 0.
-   */
   status: number;
-
-  /**
-   * Specific business logic error code returned in the ResponseDTO from the backend (e.g., 1000).
-   * This field is optional and may be undefined if no custom code is provided.
-   */
   code?: number;
+  errors?: FieldErrorDto[];
 
-  /**
-   * Creates an instance of ApiError.
-   *
-   * @param message - The error message detailing the reason for the failure.
-   * @param status - The HTTP Status code.
-   * @param code - The custom business logic error code (optional).
-   */
-  constructor(message: string, status: number, code?: number) {
+  constructor(
+    message: string,
+    status: number,
+    code?: number,
+    errors?: FieldErrorDto[],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
-
-    // Restore prototype chain
+    this.errors = errors;
     Object.setPrototypeOf(this, ApiError.prototype);
   }
 }
 
-let tempHeaders: Record<string, string> = {};
-
-/**
- * Unified request executor that handles headers merging, parameters, timeouts, and error handling.
- */
 async function runRequest<T>(
   method: "get" | "post" | "put" | "patch" | "delete",
   endpoint: string,
@@ -50,23 +31,13 @@ async function runRequest<T>(
   options: ApiClientOptions = {},
 ): Promise<T> {
   const { headers = {}, params, timeout, signal, axiosConfig = {} } = options;
+  const currentHeaders: Record<string, string | undefined> = { ...headers };
 
-  // Merge permanent/temp/custom headers
-  const currentHeaders: Record<string, string | undefined> = {
-    ...tempHeaders,
-    ...headers,
-  };
-  tempHeaders = {};
-
-  const isFormData =
-    typeof FormData !== "undefined" && body instanceof FormData;
-
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   if (isFormData) {
-    // Xóa Content-Type để Axios và trình duyệt tự sinh boundary multipart
     delete currentHeaders["Content-Type"];
     delete currentHeaders["content-type"];
   } else if (body !== undefined && !currentHeaders["Content-Type"]) {
-    // Tự động gán application/json cho các request có body thông thường
     currentHeaders["Content-Type"] = "application/json";
   }
 
@@ -80,7 +51,6 @@ async function runRequest<T>(
       ...(signal ? { signal } : {}),
       ...axiosConfig,
     };
-
     if (body !== undefined) {
       config.data = body;
     }
@@ -88,39 +58,33 @@ async function runRequest<T>(
     const response = await axiosInstance.request<T>(config);
     return response.data;
   } catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     if (axios.isAxiosError(error)) {
       if (error.response) {
         const data = error.response.data as
-          | { message?: string; code?: number }
+          | { message?: string; code?: number; errors?: FieldErrorDto[] }
           | undefined;
         const status = error.response.status;
         const message =
-          data?.message || error.response.statusText || `API Error: ${status}`;
-        const code = data?.code;
-        throw new ApiError(message, status, code);
-      } else if (error.request) {
-        throw new ApiError("No response received from the server", 0);
-      } else {
-        throw new ApiError(error.message, 0);
+          (typeof data?.message === "string" && data.message) ||
+          error.response.statusText ||
+          `API Error: ${status}`;
+        throw new ApiError(message, status, data?.code, data?.errors);
       }
+      if (error.request) {
+        throw new ApiError("Không thể kết nối tới máy chủ", 0);
+      }
+      throw new ApiError(error.message, 0);
     }
     throw error;
   }
 }
 
 export const apiClient = {
-  /**
-   * Set a header for API requests
-   * @param key Header name
-   * @param value Header value
-   * @param permanent If true (default), the header will be set for all subsequent requests. If false, it will only be set for the next immediate request.
-   */
-  setHeader(key: string, value: string, permanent: boolean = true) {
-    if (permanent) {
-      axiosInstance.defaults.headers.common[key] = value;
-    } else {
-      tempHeaders[key] = value;
-    }
+  setHeader(key: string, value: string) {
+    axiosInstance.defaults.headers.common[key] = value;
   },
 
   async get<T>(endpoint: string, options: ApiClientOptions = {}): Promise<T> {
@@ -151,10 +115,7 @@ export const apiClient = {
     return runRequest<T>("put", endpoint, body, options);
   },
 
-  async delete<T>(
-    endpoint: string,
-    options: ApiClientOptions = {},
-  ): Promise<T> {
+  async delete<T>(endpoint: string, options: ApiClientOptions = {}): Promise<T> {
     return runRequest<T>("delete", endpoint, options.data, options);
   },
 };

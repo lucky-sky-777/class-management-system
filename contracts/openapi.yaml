@@ -1,0 +1,1008 @@
+openapi: 3.1.0
+info:
+  title: Class Management API
+  version: 1.1.0
+  description: >
+    Authoritative REST contract for the ClassManagement platform (Spring Boot 4 + React 19).
+    All protected endpoints require a Bearer JWT access token unless explicitly marked public.
+    Standard envelope: ResponseDTO<T> with success, code, message, optional data, optional errors, and time.
+servers:
+  - url: http://localhost:8080/api
+    description: Local development
+  - url: https://api.iclass.website/api
+    description: Production
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshTokenHeader:
+      type: apiKey
+      in: header
+      name: X-Refresh-Token
+
+  schemas:
+    FieldErrorDto:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+        code: { type: ["string", "null"] }
+
+    ResponseMeta:
+      type: object
+      required: [success, code, message, time]
+      properties:
+        success: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        errors:
+          type: ["array", "null"]
+          items: { $ref: "#/components/schemas/FieldErrorDto" }
+        time: { type: string }
+
+    EmptyResponse:
+      allOf:
+        - $ref: "#/components/schemas/ResponseMeta"
+
+    PageMeta:
+      type: object
+      required: [page, size, total_elements, total_pages, has_next, has_previous]
+      properties:
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        total_elements: { type: integer, format: int64, minimum: 0 }
+        total_pages: { type: integer, minimum: 0 }
+        has_next: { type: boolean }
+        has_previous: { type: boolean }
+
+    UserProvider:
+      type: string
+      enum: [GOOGLE, MEZON, INTERNAL]
+
+    ClassPrivacy:
+      type: string
+      enum: [PUBLIC, PRIVATE]
+
+    ClassMembershipStatus:
+      type: string
+      enum: [JOINED, PENDING_REQUEST]
+
+    ClassRole:
+      type: string
+      enum: [CLASS_ADMIN, CLASS_MEMBER]
+
+    ClassPermission:
+      type: string
+      enum: [MANAGE_MEMBER, MANAGE_DIRECTORY, MANAGE_DOCUMENT]
+
+    DocumentStatus:
+      type: string
+      enum: [UPLOADING, UPLOADED, ERROR]
+
+    FriendshipStatus:
+      type: string
+      enum: [SELF, FRIEND, FOLLOWING, FOLLOWER, NONE]
+
+    RagScope:
+      type: string
+      enum: [GLOBAL, CLASS, DOCUMENT]
+
+    AuthTokens:
+      type: object
+      required: [access_token, refresh_token]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+
+    UserDto:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: integer, format: int64 }
+        provider: { $ref: "#/components/schemas/UserProvider" }
+        username: { type: string }
+        display_name: { type: ["string", "null"] }
+        avatar_url: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        school: { type: ["string", "null"] }
+        major: { type: ["string", "null"] }
+        joined_at: { type: ["string", "null"] }
+
+    SignInRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1 }
+        password: { type: string, minLength: 1 }
+
+    SignUpRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, minLength: 6, maxLength: 64 }
+        display_name: { type: ["string", "null"] }
+        avatar_url: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+
+    SignUpData:
+      type: object
+      required: [user_id, username]
+      properties:
+        user_id: { type: integer, format: int64 }
+        username: { type: string }
+
+    ChangePasswordRequest:
+      type: object
+      required: [old_password, new_password]
+      properties:
+        old_password: { type: string }
+        new_password: { type: string, minLength: 6, maxLength: 64 }
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        display_name: { type: ["string", "null"], maxLength: 120 }
+        avatar_url: { type: ["string", "null"], maxLength: 1000 }
+        phone: { type: ["string", "null"], maxLength: 32 }
+        school: { type: ["string", "null"], maxLength: 255 }
+        major: { type: ["string", "null"], maxLength: 255 }
+
+    TopicDto:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: string }
+
+    InterestDto:
+      type: object
+      required: [id, userId, topicIds]
+      properties:
+        id: { type: integer, format: int64 }
+        userId: { type: integer, format: int64 }
+        topicIds:
+          type: array
+          items: { type: integer, format: int64 }
+
+    UpdateInterestRequest:
+      type: object
+      required: [topicIds]
+      properties:
+        topicIds:
+          type: array
+          items: { type: integer, format: int64 }
+
+    UserProfileStatsDto:
+      type: object
+      required:
+        [friend_count, follower_count, following_count, mutual_friend_count, document_count, download_count, class_count]
+      properties:
+        friend_count: { type: integer, format: int64 }
+        follower_count: { type: integer, format: int64 }
+        following_count: { type: integer, format: int64 }
+        mutual_friend_count: { type: integer, format: int64 }
+        document_count: { type: integer, format: int64 }
+        download_count: { type: integer, format: int64 }
+        class_count: { type: integer, format: int64 }
+
+    UserProfileDto:
+      type: object
+      required: [user, relationship_status, stats]
+      properties:
+        user: { $ref: "#/components/schemas/UserDto" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        stats: { $ref: "#/components/schemas/UserProfileStatsDto" }
+        topics:
+          type: array
+          items: { $ref: "#/components/schemas/TopicDto" }
+
+    ClassSummaryDto:
+      type: object
+      required: [id, name, code, privacy]
+      properties:
+        id: { type: integer, format: int64 }
+        owner_user_id: { type: ["integer", "null"], format: int64 }
+        owner_display_name: { type: ["string", "null"] }
+        owner_avatar_url: { type: ["string", "null"] }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        code: { type: string }
+        avatar_url: { type: ["string", "null"] }
+        privacy: { $ref: "#/components/schemas/ClassPrivacy" }
+        status: { $ref: "#/components/schemas/ClassMembershipStatus" }
+        member_count: { type: ["integer", "null"] }
+        created_at: { type: ["string", "null"] }
+
+    CreateOrUpdateClassRequest:
+      type: object
+      properties:
+        name: { type: ["string", "null"], maxLength: 255 }
+        description: { type: ["string", "null"], maxLength: 2000 }
+        avatar_url: { type: ["string", "null"], maxLength: 1000 }
+        privacy: { $ref: "#/components/schemas/ClassPrivacy" }
+
+    JoinClassRequest:
+      type: object
+      required: [class_code]
+      properties:
+        class_code: { type: string, maxLength: 32 }
+        message: { type: ["string", "null"], maxLength: 500 }
+
+    ClassMemberDto:
+      type: object
+      required: [user_id, role]
+      properties:
+        id: { type: ["integer", "null"], format: int64 }
+        class_id: { type: ["integer", "null"], format: int64 }
+        class_name: { type: ["string", "null"] }
+        user_id: { type: integer, format: int64 }
+        user_display_name: { type: ["string", "null"] }
+        user_avatar_url: { type: ["string", "null"] }
+        role: { $ref: "#/components/schemas/ClassRole" }
+        permissions:
+          type: array
+          items: { $ref: "#/components/schemas/ClassPermission" }
+        is_owner: { type: ["boolean", "null"] }
+        joined_at: { type: ["string", "null"] }
+
+    DirectoryDto:
+      type: object
+      required: [id, class_id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        class_id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: ["string", "null"] }
+        creator_user_id: { type: ["integer", "null"], format: int64 }
+        created_at: { type: ["string", "null"] }
+
+    DocumentDetailDto:
+      type: object
+      required: [id, file_name]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        file_name: { type: string }
+        view_count: { type: integer, format: int64 }
+        download_count: { type: integer, format: int64 }
+        bookmark_count: { type: integer, format: int64 }
+        is_bookmarked: { type: boolean }
+        creator_user_id: { type: ["integer", "null"], format: int64 }
+        creator_display_name: { type: ["string", "null"] }
+        creator_avatar_url: { type: ["string", "null"] }
+        created_at: { type: ["string", "null"] }
+        status: { $ref: "#/components/schemas/DocumentStatus" }
+
+    UpdateDocumentRequest:
+      type: object
+      properties:
+        title: { type: ["string", "null"], maxLength: 255 }
+        description: { type: ["string", "null"], maxLength: 2000 }
+
+    DocumentMetadataDto:
+      type: object
+      required: [document_id, metadata]
+      properties:
+        document_id: { type: integer, format: int64 }
+        metadata:
+          type: object
+          additionalProperties: true
+
+    DocumentPreviewUrlDto:
+      type: object
+      required: [url, expires_in_seconds]
+      properties:
+        url: { type: string }
+        expires_in_seconds: { type: integer, format: int64 }
+        file_name: { type: ["string", "null"] }
+        file_extension: { type: ["string", "null"] }
+
+    TagDto:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: string }
+
+    SearchHistoryDto:
+      type: object
+      required: [id, search_query]
+      properties:
+        id: { type: integer, format: int64 }
+        search_query: { type: string }
+        created_at: { type: ["string", "null"] }
+
+    RagAskRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string }
+        useHyde: { type: boolean, default: false }
+
+    RagSourceDto:
+      type: object
+      required: [id, fileName]
+      properties:
+        id: { type: integer, format: int64 }
+        fileName: { type: string }
+
+    RagAnswerDto:
+      type: object
+      required: [answer]
+      properties:
+        question: { type: ["string", "null"] }
+        answer: { type: string }
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/RagSourceDto" }
+
+    RagChatHistoryDto:
+      type: object
+      required: [id, question, answer, scope]
+      properties:
+        id: { type: integer, format: int64 }
+        question: { type: string }
+        answer: { type: string }
+        scope: { $ref: "#/components/schemas/RagScope" }
+        classId: { type: ["integer", "null"], format: int64 }
+        documentId: { type: ["integer", "null"], format: int64 }
+        createdAt: { type: ["string", "null"] }
+
+    FriendSummaryDto:
+      type: object
+      required: [friend_count, follower_count, following_count]
+      properties:
+        friend_count: { type: integer, format: int64 }
+        follower_count: { type: integer, format: int64 }
+        following_count: { type: integer, format: int64 }
+
+    FriendshipStatusResponseDto:
+      type: object
+      required: [target_user_id, status]
+      properties:
+        target_user_id: { type: integer, format: int64 }
+        status: { $ref: "#/components/schemas/FriendshipStatus" }
+
+    FriendItemDto:
+      type: object
+      required: [id, friend]
+      properties:
+        id: { type: integer, format: int64 }
+        friend: { $ref: "#/components/schemas/UserDto" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        mutual_friend_count: { type: integer, format: int64 }
+        friended_at: { type: ["string", "null"] }
+
+    FollowerItemDto:
+      type: object
+      required: [id, requester]
+      properties:
+        id: { type: integer, format: int64 }
+        requester: { $ref: "#/components/schemas/UserDto" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        mutual_friend_count: { type: integer, format: int64 }
+        received_at: { type: ["string", "null"] }
+
+    FollowingItemDto:
+      type: object
+      required: [id, target_user]
+      properties:
+        id: { type: integer, format: int64 }
+        target_user: { $ref: "#/components/schemas/UserDto" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        mutual_friend_count: { type: integer, format: int64 }
+        sent_at: { type: ["string", "null"] }
+
+    UserSearchItemDto:
+      type: object
+      required: [user, relationship_status, mutual_friend_count]
+      properties:
+        user: { $ref: "#/components/schemas/UserDto" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        mutual_friend_count: { type: integer, format: int64 }
+
+    FriendSuggestionDto:
+      type: object
+      required:
+        [user, relationship_status, score, match_percent, mutual_friend_count, shared_class_count, primary_reason, reasons]
+      properties:
+        user: { $ref: "#/components/schemas/UserDto" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        score: { type: number }
+        match_percent: { type: integer }
+        mutual_friend_count: { type: integer, format: int64 }
+        shared_class_count: { type: integer, format: int64 }
+        primary_reason: { type: string }
+        reasons:
+          type: array
+          items: { type: string }
+
+paths:
+  /auth/signin:
+    post:
+      security: []
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignInRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResponseMeta"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/AuthTokens" }
+        "400": { description: Validation error }
+        "401": { description: Invalid credentials }
+
+  /auth/signup:
+    post:
+      security: []
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignUpRequest" }
+      responses:
+        "200":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResponseMeta"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/SignUpData" }
+        "409": { description: Username already exists }
+
+  /auth/refresh:
+    post:
+      security:
+        - refreshTokenHeader: []
+      tags: [Auth]
+      responses:
+        "200":
+          description: Rotated tokens
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResponseMeta"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/AuthTokens" }
+        "401": { description: Invalid or expired refresh token }
+
+  /auth/signout:
+    post:
+      tags: [Auth]
+      responses:
+        "200": { description: Signed out }
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResponseMeta"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/UserDto" }
+
+  /auth/password:
+    patch:
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "200": { description: Password updated }
+        "400": { description: Validation error }
+        "401": { description: Incorrect current password }
+
+  /users/{userId}:
+    patch:
+      tags: [Users]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateUserRequest" }
+      responses:
+        "200": { description: Updated profile }
+        "403": { description: Cannot edit another user }
+
+  /users/{userId}/profile:
+    get:
+      tags: [Users]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "200": { description: User profile with aggregated stats }
+
+  /users/{userId}/documents:
+    get:
+      tags: [Users]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "200": { description: Visible documents uploaded by user }
+
+  /users/search:
+    get:
+      tags: [Users]
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 20 }
+      responses:
+        "200": { description: Paginated user search results (PageResponseDto) }
+
+  /classes:
+    get:
+      tags: [Classes]
+      responses:
+        "200": { description: Joined and pending classes }
+    post:
+      tags: [Classes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOrUpdateClassRequest" }
+      responses:
+        "201": { description: Class created }
+
+  /classes/{classId}:
+    patch:
+      tags: [Classes]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Class updated }
+    delete:
+      tags: [Classes]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Class deleted }
+
+  /classes/join:
+    post:
+      tags: [Classes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JoinClassRequest" }
+      responses:
+        "200": { description: Joined or join request submitted }
+
+  /classes/suggestions:
+    get:
+      tags: [Classes]
+      parameters:
+        - { in: query, name: limit, schema: { type: integer, default: 10 } }
+      responses:
+        "200": { description: Suggested public classes }
+
+  /classes/{classId}/leave:
+    delete:
+      tags: [Classes]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Left class }
+
+  /classes/{classId}/data:
+    get:
+      tags: [Classes]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Class base data }
+
+  /classes/{classId}/members:
+    get:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Class members }
+
+  /classes/{classId}/members/{userId}:
+    delete:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: userId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Member removed }
+
+  /classes/{classId}/join-class-requests:
+    get:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Pending join requests for class }
+
+  /classes/{classId}/join-class-requests/{joinClassRequestId}/approve:
+    patch:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: joinClassRequestId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Request approved }
+
+  /classes/{classId}/join-class-requests/{joinClassRequestId}/reject:
+    patch:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: joinClassRequestId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Request rejected }
+
+  /classes/{classId}/authorities:
+    get:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Available roles and permissions }
+
+  /classes/{classId}/authorities/members/{userId}:
+    put:
+      tags: [Members]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: userId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Member role and permissions updated }
+
+  /classes/{classId}/directories:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Directories in class }
+    post:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Directory created }
+
+  /classes/{classId}/directories/{directoryId}:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: directoryId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Documents in directory }
+    patch:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: directoryId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Directory renamed }
+    delete:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: directoryId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Directory deleted }
+
+  /documents/recent:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: query, name: classId, schema: { type: integer, format: int64 } }
+        - { in: query, name: limit, schema: { type: integer, default: 12, maximum: 50 } }
+      responses:
+        "200": { description: Recent visible documents (replaces mock data) }
+
+  /documents/{documentId}:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Document details (records a view) }
+    patch:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateDocumentRequest" }
+      responses:
+        "200": { description: Document updated }
+    delete:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Document deleted }
+
+  /documents/{documentId}/metadata:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Document metadata }
+
+  /documents/{documentId}/preview-url:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Presigned preview URL }
+
+  /documents/{documentId}/file:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Inline file stream }
+
+  /documents/{documentId}/download:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Attachment file stream (records download) }
+
+  /document-tags/{documentId}/tags:
+    get:
+      tags: [Documents]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Document tags }
+
+  /document-bookmarks/documents/{documentId}:
+    post:
+      tags: [Bookmarks]
+      parameters:
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Toggle bookmark }
+
+  /document-bookmarks/users/current:
+    get:
+      tags: [Bookmarks]
+      responses:
+        "200": { description: Bookmarked document IDs for current user }
+
+  /document-bookmarks/users/current/documents:
+    get:
+      tags: [Bookmarks]
+      responses:
+        "200": { description: Full bookmarked documents in a single read-only query }
+
+  /search:
+    get:
+      tags: [Search]
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: classId, schema: { type: integer, format: int64 } }
+        - { in: query, name: directoryId, schema: { type: integer, format: int64 } }
+        - { in: query, name: documentId, schema: { type: integer, format: int64 } }
+        - { in: query, name: mode, schema: { type: string } }
+        - { in: query, name: limit, schema: { type: integer } }
+        - { in: query, name: minSimilarity, schema: { type: number } }
+      responses:
+        "200": { description: Hybrid search results }
+
+  /search/history:
+    get:
+      tags: [Search]
+      parameters:
+        - { in: query, name: limit, schema: { type: integer } }
+      responses:
+        "200": { description: Recent searches }
+    delete:
+      tags: [Search]
+      responses:
+        "200": { description: Cleared all search history }
+
+  /search/history/{historyId}:
+    delete:
+      tags: [Search]
+      parameters:
+        - { in: path, name: historyId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Deleted single search history entry }
+
+  /recommendations:
+    get:
+      tags: [Recommendations]
+      responses:
+        "200": { description: Personalized document recommendations }
+
+  /rag/global:
+    post:
+      tags: [RAG]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RagAskRequest" }
+      responses:
+        "200": { description: ResponseDTO<RagAnswerDto> }
+
+  /rag/global/history:
+    get:
+      tags: [RAG]
+      parameters:
+        - { in: query, name: limit, schema: { type: integer, default: 30, maximum: 100 } }
+      responses:
+        "200": { description: Global chat history }
+    delete:
+      tags: [RAG]
+      responses:
+        "200": { description: Global chat history cleared }
+
+  /rag/classes/{classId}:
+    post:
+      tags: [RAG]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: ResponseDTO<RagAnswerDto> }
+
+  /rag/classes/{classId}/history:
+    get:
+      tags: [RAG]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: limit, schema: { type: integer, default: 30, maximum: 100 } }
+      responses:
+        "200": { description: Class chat history }
+    delete:
+      tags: [RAG]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Class chat history cleared }
+
+  /rag/classes/{classId}/documents/{documentId}:
+    post:
+      tags: [RAG]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: ResponseDTO<RagAnswerDto> }
+
+  /rag/classes/{classId}/documents/{documentId}/history:
+    get:
+      tags: [RAG]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: limit, schema: { type: integer, default: 30, maximum: 100 } }
+      responses:
+        "200": { description: Document chat history }
+    delete:
+      tags: [RAG]
+      parameters:
+        - { in: path, name: classId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: documentId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Document chat history cleared }
+
+  /friends:
+    get:
+      tags: [Social]
+      responses:
+        "200": { description: Paginated friends list }
+  /friends/summary:
+    get:
+      tags: [Social]
+      responses:
+        "200": { description: Friend/follower/following counts }
+  /friends/suggestions:
+    get:
+      tags: [Social]
+      responses:
+        "200": { description: Friend suggestions }
+  /followers:
+    get:
+      tags: [Social]
+      responses:
+        "200": { description: Paginated followers list }
+  /followings:
+    get:
+      tags: [Social]
+      responses:
+        "200": { description: Paginated following list }
+  /topics:
+    get:
+      tags: [Topics]
+      responses:
+        "200": { description: All topics }
+    post:
+      tags: [Topics]
+      responses:
+        "201": { description: Topic created (ResponseDTO) }
+  /interests/users/{userId}:
+    get:
+      tags: [Interests]
+      parameters:
+        - { in: path, name: userId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: User interests }
+    put:
+      tags: [Interests]
+      parameters:
+        - { in: path, name: userId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Updated interests (ResponseDTO) }
+  /public/universities:
+    get:
+      security: []
+      tags: [Public]
+      parameters:
+        - { in: query, name: keyword, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: perPage, schema: { type: integer, default: 10 } }
+      responses:
+        "200": { description: University lookup results }

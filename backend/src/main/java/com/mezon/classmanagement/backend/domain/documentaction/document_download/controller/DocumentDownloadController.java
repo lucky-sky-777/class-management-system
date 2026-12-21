@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.domain.documentaction.projection.Docume
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,7 +20,7 @@ import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
-@RequestMapping("/api/document-downloads/")
+@RequestMapping("/api/document-downloads")
 @RestController
 public class DocumentDownloadController {
 
@@ -28,6 +29,7 @@ public class DocumentDownloadController {
 	AuthService authService;
 	JwtService jwtService;
 
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@PostMapping("/{documentId}")
 	public ResponseDTO<Void> create(
 			@PathVariable Long documentId
@@ -40,6 +42,7 @@ public class DocumentDownloadController {
 		return ResponseDTO.ok("Successful");
 	}
 
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/{documentId}")
 	public ResponseDTO<List<DocumentActionProjection>> getListByDocument(
 			@PathVariable Long documentId
@@ -52,6 +55,7 @@ public class DocumentDownloadController {
 		);
 	}
 
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@GetMapping("/users/current")
 	public ResponseDTO<List<DocumentActionProjection>> getListByCurrentUser() {
 		Authentication authentication = authService.getAuthentication();

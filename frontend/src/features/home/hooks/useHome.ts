@@ -1,151 +1,121 @@
-// src/features/home/hooks/useHome.ts
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { homeAPI } from "@features/home/api";
-import { useClassStore } from "@app/store";
-import type { ClassResponse, JoinClassResult } from "@features/home/types";
+import type { ClassItems, ClassResponse, JoinClassResult } from "@features/home/types";
 import { useAuth } from "@features/auth";
 import { ClassPrivacy } from "@shared/domain/enums";
+import { queryKeys } from "@services/query/queryKeys";
 
 export const useHome = () => {
   const { user, isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = user?.id;
 
-  // Lôi trực tiếp State dùng chung từ Zustand ra
-  const {
-    classes,
-    isLoading,
-    error,
-    fetchClasses,
-    forceRefresh,
-    clearClasses,
-  } = useClassStore();
+  const classesQuery = useQuery({
+    queryKey: queryKeys.classes.list(userId),
+    enabled: Boolean(isAuthenticated && userId),
+    staleTime: 2 * 60 * 1000,
+    queryFn: ({ signal }): Promise<ClassItems[]> => homeAPI.getClasses(signal),
+  });
 
-  const [isCreating, setIsCreating] = useState(false);
-  const [isJoining, setIsJoining] = useState(false);
+  const invalidateClasses = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.classes.all });
+  }, [queryClient]);
 
-  // TỰ ĐỘNG TRIGGER FETCH CHUẨN ZUSTAND:
-  // Tất cả component Header, Sidebar, HomePage đều dùng chung 1 State nên sẽ đồng loạt nhận được data!
-  useEffect(() => {
-    if (!isAuthenticated || !user || !user.id) {
-      clearClasses();
-      return;
-    }
-
-    fetchClasses(user.id, isAuthenticated);
-  }, [isAuthenticated, user, fetchClasses, clearClasses]);
-
-  // Hàm ép đồng bộ thủ công khi có biến động
- const loadData = useCallback(async () => {
-    if (user?.id) {
-      await forceRefresh(isAuthenticated, user.id);
-    }
-  }, [isAuthenticated, user, forceRefresh]);
-
-  const createClassMutation = async (formData: {
-    className: string;
-    description: string;
-    status: string;
-  }) => {
-    try {
-      setIsCreating(true);
+  const createClass = useMutation({
+    mutationFn: async (formData: {
+      className: string;
+      description: string;
+      status: string;
+    }) => {
       const payload: Omit<ClassResponse, "id"> = {
-        name: formData.className,
-        description: formData.description,
+        name: formData.className.trim(),
+        description: formData.description.trim(),
         privacy: formData.status as ClassPrivacy,
-        owner_username: user?.username || "alice",
+        owner_username: user?.username || "",
         avatar_url: "",
       };
       const res = await homeAPI.createClass(payload);
-
-      if (res.success) {
-        window.dispatchEvent(new Event("refreshHomeClasses"));
-      } else {
+      if (!res.success) {
         throw new Error(res.message || "Tạo lớp thất bại");
       }
-    } catch (err) {
-      console.error("Lỗi khi tạo lớp:", err);
-      throw err;
-    } finally {
-      setIsCreating(false);
-    }
-  };
+      return res;
+    },
+    onSuccess: invalidateClasses,
+  });
 
-  const joinClassMutation = async (
-    code: string,
-  ): Promise<JoinClassResult | undefined> => {
-    try {
-      setIsJoining(true);
-      const res = await homeAPI.joinClass(code);
-
-      if (res.success) {
-        window.dispatchEvent(new Event("refreshHomeClasses"));
-        return res.data as JoinClassResult;
-      } else {
+  const joinClass = useMutation({
+    mutationFn: async (code: string): Promise<JoinClassResult | undefined> => {
+      const res = await homeAPI.joinClass(code.trim());
+      if (!res.success) {
         throw new Error(res.message || "Không thể tham gia lớp học");
       }
-    } catch (err: unknown) {
-      console.error("Lỗi khi tham gia lớp:", err);
-      throw err;
-    } finally {
-      setIsJoining(false);
-    }
-  };
+      return res.data;
+    },
+    onSuccess: invalidateClasses,
+  });
 
-  const deleteClassMutation = async (classId: number) => {
-    try {
+  const deleteClass = useMutation({
+    mutationFn: async (classId: number) => {
       const res = await homeAPI.deleteClass(classId);
-      if (res.success) {
-        window.dispatchEvent(new Event("refreshHomeClasses"));
-      } else {
+      if (!res.success) {
         throw new Error(res.message || "Không thể xóa lớp");
       }
-    } catch (err: unknown) {
-      console.error("Lỗi khi xóa lớp:", err);
-      throw err;
-    }
-  };
+      return res;
+    },
+    onSuccess: invalidateClasses,
+  });
 
-  const leaveClassMutation = async (classId: number) => {
-    try {
+  const leaveClass = useMutation({
+    mutationFn: async (classId: number) => {
       const res = await homeAPI.leaveClass(classId);
-      if (res.success) {
-        window.dispatchEvent(new Event("refreshHomeClasses"));
-      } else {
+      if (!res.success) {
         throw new Error(res.message || "Không thể rời lớp");
       }
-    } catch (err: unknown) {
-      console.error("Lỗi khi rời lớp:", err);
-      throw err;
-    }
-  };
+      return res;
+    },
+    onSuccess: invalidateClasses,
+  });
 
-  const updateClassMutation = async (
-    classId: number,
-    updateData: Partial<ClassResponse>,
-  ) => {
-    try {
+  const updateClass = useMutation({
+    mutationFn: async ({
+      classId,
+      updateData,
+    }: {
+      classId: number;
+      updateData: Partial<ClassResponse>;
+    }) => {
       const res = await homeAPI.updateClass(classId, updateData);
-      if (res.success) {
-        window.dispatchEvent(new Event("refreshHomeClasses"));
-      } else {
+      if (!res.success) {
         throw new Error(res.message || "Cập nhật thất bại");
       }
-    } catch (err: unknown) {
-      console.error("Lỗi khi cập nhật lớp:", err);
-      throw err;
-    }
-  };
+      return res;
+    },
+    onSuccess: invalidateClasses,
+  });
+
+  const loadData = useCallback(async () => {
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.classes.list(userId),
+    });
+  }, [queryClient, userId]);
 
   return {
-    classes,
-    isLoading,
-    isCreating,
-    isJoining,
-    error,
+    classes: classesQuery.data ?? [],
+    isLoading: Boolean(isAuthenticated && userId) && classesQuery.isLoading,
+    isCreating: createClass.isPending,
+    isJoining: joinClass.isPending,
+    error: classesQuery.error instanceof Error ? classesQuery.error.message : null,
     refresh: loadData,
-    createClassMutation,
-    joinClassMutation,
-    deleteClassMutation,
-    leaveClassMutation,
-    updateClassMutation,
+    createClassMutation: (formData: {
+      className: string;
+      description: string;
+      status: string;
+    }) => createClass.mutateAsync(formData),
+    joinClassMutation: (code: string) => joinClass.mutateAsync(code),
+    deleteClassMutation: (classId: number) => deleteClass.mutateAsync(classId),
+    leaveClassMutation: (classId: number) => leaveClass.mutateAsync(classId),
+    updateClassMutation: (classId: number, updateData: Partial<ClassResponse>) =>
+      updateClass.mutateAsync({ classId, updateData }),
   };
 };

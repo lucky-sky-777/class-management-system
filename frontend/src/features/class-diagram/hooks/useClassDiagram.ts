@@ -1,4 +1,3 @@
-// src/features/classDiagram/hooks/useClassDiagram.ts
 import { useState, useEffect, useCallback } from "react";
 import { classDiagramAPI } from "@features/class-diagram/api";
 import type {
@@ -43,13 +42,41 @@ export const useClassDiagram = (
   }, [classId]);
 
   useEffect(() => {
-    if (mode === "setup" && classId) fetchUnseatedMembers();
-    else setUnseatedMembers([]);
-  }, [mode, classId, fetchUnseatedMembers]);
+    if (mode !== "setup" || !classId) {
+      return;
+    }
+    let active = true;
+    classDiagramAPI
+      .getMembers(classId)
+      .then((memberList) => {
+        if (active) setUnseatedMembers(memberList);
+      })
+      .catch((error) => {
+        console.error("Lỗi tải danh sách chưa có chỗ:", error);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, classId]);
 
   useEffect(() => {
-    fetchDiagram(true); // Chỉ hiện loading ở lần load đầu tiên
-  }, [fetchDiagram]);
+    if (!classId) return;
+    let active = true;
+    classDiagramAPI
+      .getDiagram(classId)
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch((error) => {
+        console.error("Lỗi tải sơ đồ:", error);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [classId]);
 
   const assignOrUpdateSeat = async (
     studentId: string,
@@ -88,7 +115,6 @@ export const useClassDiagram = (
           null,
         );
       }
-      // Không hiện loading, chỉ cập nhật data
       await fetchDiagram(false);
       if (mode === "setup") await fetchUnseatedMembers();
       return true;
@@ -98,7 +124,6 @@ export const useClassDiagram = (
     }
   };
 
-  // Tương tự, hàm markAttendance và shuffleDiagram cũng nên dùng fetchDiagram(false)
   const markAttendance = async (
     groupId: number,
     studentId: string,
@@ -125,8 +150,6 @@ export const useClassDiagram = (
   const shuffleDiagram = async () => {
     try {
       await classDiagramAPI.shuffleSeats(classId);
-
-      // Load lại dữ liệu ngầm mà không làm UI bị giật
       await fetchDiagram(false);
       await fetchUnseatedMembers();
     } catch (error) {
@@ -137,7 +160,7 @@ export const useClassDiagram = (
   return {
     data,
     isLoading,
-    unseatedMembers,
+    unseatedMembers: mode === "setup" ? unseatedMembers : [],
     refresh: fetchDiagram,
     shuffle: shuffleDiagram,
     assignSeat: assignOrUpdateSeat,

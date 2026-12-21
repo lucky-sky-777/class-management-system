@@ -1,61 +1,87 @@
-import { useCallback, useEffect, useState } from 'react';
-import { authApi } from '@features/auth/api';
-import { useAuthStore } from '@features/auth/hooks/useAuthStore';
-import type { User } from '@shared/domain/user';
+import { useCallback, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { authApi } from "@features/auth/api";
+import { useAuthStore } from "@features/auth/hooks/useAuthStore";
+import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
+import { storage } from "@shared/storages";
+import { queryKeys } from "@services/query/queryKeys";
+import type { User } from "@shared/domain/user";
 
 interface UseFetchCurrentUserReturn {
-    user: User | null;
-    isLoading: boolean;
-    error: Error | null;
-    refetch: () => Promise<void>;
+  user: User | null;
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => Promise<User | null>;
 }
 
-/**
- * Hook để lấy thông tin user hiện tại từ API /auth/user
- * Tự động lưu vào global auth store
- */
+function hasStoredSession(): boolean {
+  return Boolean(
+    storage.get<string>(AUTH_STORAGE_KEY.TOKEN) ||
+      storage.get<string>(AUTH_STORAGE_KEY.REFRESH),
+  );
+}
+
 export const useFetchCurrentUser = (): UseFetchCurrentUserReturn => {
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<Error | null>(null);
-    const { user, setUser } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { user, setUser } = useAuthStore();
+  const shouldFetch = hasStoredSession();
 
-    const fetchUser = useCallback( async () => {
-        try {
-            setIsLoading(true);
-            setError(null);
-            const response = await authApi.getMe();
-            
-            if (response.data) {
-                // Chuyển đổi UserResponse thành User domain object
-                const userData: User = {
-                    id: response.data.id,
-                    username: response.data.username,
-                    displayName: response.data.display_name,
-                    avatarUrl: response.data.avatar_url,
-                    phone: response.data.phone,
-                    email: response.data.email,
-                    joinedAt: response.data.joined_at,
-                };
-                setUser(userData);
-            }
-        } catch (err) {
-            const error = err instanceof Error ? err : new Error('Failed to fetch user');
-            setError(error);
-            console.error('Error fetching current user:', error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [setUser]);
+  const query = useQuery({
+    queryKey: queryKeys.auth.me(),
+    enabled: shouldFetch,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async ({ signal }): Promise<User | null> => {
+      const response = await authApi.getMe(signal);
+      if (!response.data) return null;
+      return {
+        id: response.data.id,
+        username: response.data.username,
+        displayName: response.data.display_name,
+        avatarUrl: response.data.avatar_url,
+        phone: response.data.phone,
+        email: response.data.email,
+        joinedAt: response.data.joined_at,
+      };
+    },
+  });
 
-    // Tự động fetch khi component mount
-    useEffect(() => {
-        fetchUser();
-    }, []);
+  useEffect(() => {
+    if (query.data) {
+      setUser(query.data);
+    }
+  }, [query.data, setUser]);
 
-    return {
-        user: user || null,
-        isLoading,
-        error,
-        refetch: fetchUser,
-    };
+  const refetch = useCallback(async (): Promise<User | null> => {
+    if (!hasStoredSession()) {
+      return null;
+    }
+    const result = await queryClient.fetchQuery({
+      queryKey: queryKeys.auth.me(),
+      staleTime: 0,
+      queryFn: async ({ signal }): Promise<User | null> => {
+        const response = await authApi.getMe(signal);
+        if (!response.data) return null;
+        return {
+          id: response.data.id,
+          username: response.data.username,
+          displayName: response.data.display_name,
+          avatarUrl: response.data.avatar_url,
+          phone: response.data.phone,
+          email: response.data.email,
+          joinedAt: response.data.joined_at,
+        };
+      },
+    });
+    if (result) {
+      setUser(result);
+    }
+    return result;
+  }, [queryClient, setUser]);
+
+  return {
+    user: user || null,
+    isLoading: shouldFetch && query.isLoading,
+    error: query.error instanceof Error ? query.error : null,
+    refetch,
+  };
 };

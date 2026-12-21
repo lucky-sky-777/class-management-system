@@ -1,4 +1,5 @@
 import { apiClient } from "@services/api-client";
+import { interestApi } from "@features/interest/api";
 import type { ResponseDTO } from "@shared/types";
 import type { FriendshipStatusType } from "@features/friend";
 import type {
@@ -44,19 +45,20 @@ interface BackendDocumentDto {
   created_at?: string | null;
 }
 
-const extractExt = (
-  title?: string | null,
-  fileName?: string | null,
-): string => {
+const extractExt = (title?: string | null, fileName?: string | null): string => {
   const source = fileName || title || "";
   const match = source.match(/\.([0-9a-z]+)(?:[?#]|$)/i);
   return match ? match[1].toLowerCase() : "pdf";
 };
 
 export const profileAPI = {
-  getProfile: async (userId: number): Promise<UserProfile> => {
+  getProfile: async (
+    userId: number,
+    signal?: AbortSignal,
+  ): Promise<UserProfile> => {
     const res = await apiClient.get<ResponseDTO<BackendUserProfileDto>>(
       `/users/${userId}/profile`,
+      { signal },
     );
     const data = res.data;
     const u = data.user;
@@ -88,12 +90,15 @@ export const profileAPI = {
     };
   },
 
-  getUserDocuments: async (userId: number): Promise<ProfileDocument[]> => {
+  getUserDocuments: async (
+    userId: number,
+    signal?: AbortSignal,
+  ): Promise<ProfileDocument[]> => {
     const res = await apiClient.get<ResponseDTO<BackendDocumentDto[]>>(
       `/users/${userId}/documents`,
+      { signal },
     );
-    const docs = res.data || [];
-    return docs.map((doc) => ({
+    return (res.data || []).map((doc) => ({
       id: doc.id,
       name: doc.title || doc.file_name || "Tài liệu không tên",
       description: doc.description,
@@ -112,12 +117,9 @@ export const profileAPI = {
     );
   },
 
-  getAllTopics: async (): Promise<TopicItem[]> => {
-    const res = await apiClient.get<ResponseDTO<TopicItem[]>>("/topics");
-    return res.data || [];
-  },
+  getAllTopics: (signal?: AbortSignal): Promise<TopicItem[]> =>
+    interestApi.getTopics(signal),
 
-  updateUserInterests: async (userId: number, topicIds: number[]) => {
-    return apiClient.put(`/interests/users/${userId}`, { topicIds });
-  },
+  updateUserInterests: (userId: number, topicIds: number[]) =>
+    interestApi.updateUserInterests(userId, { topicIds }),
 };

@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.domain.directory.dto.DirectoryResponseD
 import com.mezon.classmanagement.backend.domain.directory.dto.UpdateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryDetailProjection;
 import com.mezon.classmanagement.backend.domain.directory.service.DirectoryService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -41,7 +42,7 @@ public class DirectoryController {
 	//@PostMapping("/classes/{classId}")
 	public ResponseDTO<DirectoryResponseDto> create(
 			@PathVariable Long classId,
-			@RequestBody CreateDirectoryRequestDto request
+			@Valid @RequestBody CreateDirectoryRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
@@ -59,7 +60,7 @@ public class DirectoryController {
 	public ResponseDTO<DirectoryResponseDto> update(
 			@PathVariable Long classId,
 			@PathVariable Long directoryId,
-			@RequestBody UpdateDirectoryRequestDto request
+			@Valid @RequestBody UpdateDirectoryRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);

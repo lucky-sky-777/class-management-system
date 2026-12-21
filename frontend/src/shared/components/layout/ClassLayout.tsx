@@ -1,57 +1,158 @@
-import { NavLink, Outlet, useParams } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+import { NavLink, Outlet, useLocation, useParams } from "react-router-dom";
+import {
+  FileText,
+  Users,
+  ChevronDown,
+  LayoutGrid,
+  Wallet,
+  Trophy,
+  CalendarOff,
+  Activity,
+} from "lucide-react";
+
+const PRIMARY_TABS = [
+  { path: "document", label: "Tài liệu", icon: FileText },
+  { path: "members", label: "Thành viên", icon: Users },
+];
+
+const UTILITY_TABS = [
+  { path: "diagram", label: "Sơ đồ lớp", icon: LayoutGrid },
+  { path: "fund", label: "Quỹ lớp", icon: Wallet },
+  { path: "emulation", label: "Thi đua", icon: Trophy },
+  { path: "absent", label: "Nghỉ phép", icon: CalendarOff },
+  { path: "activity", label: "Hoạt động", icon: Activity },
+];
 
 export const ClassLayout = () => {
   const { classId } = useParams<{ classId: string }>();
+  const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
 
-  const menuItems = [
-    // { path: "diagram", label: "Sơ đồ lớp" },
-    // { path: "fund", label: "Quỹ lớp" },
-    // { path: "emulation", label: "Thi đua" },
-    // { path: "absent", label: "Nghỉ phép" },
-    // { path: "activity", label: "Hoạt động" },
-    { path: "document", label: "Tài liệu" },
-    { path: "members", label: "Thành viên" },
-  ];
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [moreOpen]);
+
+  const activeUtility = UTILITY_TABS.find((t) =>
+    location.pathname.endsWith(`/${t.path}`),
+  );
 
   return (
-    <div className="flex flex-col h-full bg-[var(--bg-surface)] font-sans transition-colors duration-300">
-      {/* THANH MENU CON */}
-      <div className="flex items-stretch border-b border-[var(--rule)] px-4 bg-[var(--bg-surface)] sticky top-0 z-20 flex-nowrap overflow-x-auto no-scrollbar shadow-[var(--shadow-sm)] min-h-[56px] transition-colors duration-300">
-        {menuItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={
-              item.path === ""
-                ? `/class/${classId}`
-                : `/class/${classId}/${item.path}`
-            }
-            end={item.path === ""}
-            className={({ isActive }) =>
-              `px-5 flex items-center justify-center text-[13px] md:text-sm font-bold transition-all whitespace-nowrap shrink-0 relative ${
-                isActive
-                  ? "text-[var(--primary-text)] bg-[var(--primary-fill)]"
-                  : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
-              }`
-            }
+    <div className="flex flex-col min-h-full bg-[var(--bg-paper)]">
+      {/* Clean Contextual Sub-Nav */}
+      <div className="sticky top-0 z-20 ui-glass-bar border-b border-[var(--rule)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-4">
+          <nav
+            aria-label="Điều hướng lớp học"
+            className="flex items-center gap-1 h-full overflow-x-auto no-scrollbar"
           >
-            {({ isActive }) => (
-              <>
-                <span className="relative z-10">{item.label}</span>
-                {isActive && (
-                  // Gạch chân active dùng màu Primary (Blue)
-                  <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--primary)] z-20" />
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+            {PRIMARY_TABS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.path}
+                  to={`/class/${classId}/${item.path}`}
+                  className={({ isActive }) =>
+                    [
+                      "relative h-full px-3.5 flex items-center gap-2 text-[13.5px] whitespace-nowrap shrink-0 transition-colors",
+                      isActive
+                        ? "text-[var(--ink-1)] font-semibold"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)] font-medium",
+                    ].join(" ")
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon size={15} strokeWidth={isActive ? 2 : 1.65} aria-hidden="true" />
+                      <span>{item.label}</span>
+                      {isActive ? (
+                        <span
+                          className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full bg-[var(--ink-1)]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+
+            {/* Utility Tools Menu — preserves 100% of secondary/legacy features cleanly */}
+            <div className="relative h-full flex items-center ml-1" ref={moreRef}>
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                className={[
+                  "relative h-8 px-3 rounded-full flex items-center gap-1.5 text-[13px] whitespace-nowrap shrink-0 transition-colors",
+                  activeUtility
+                    ? "bg-[var(--bg-surface-2)] text-[var(--ink-1)] font-semibold"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] font-medium",
+                ].join(" ")}
+              >
+                <span>{activeUtility ? activeUtility.label : "Tiện ích lớp"}</span>
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-150 ${
+                    moreOpen ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {moreOpen ? (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-[calc(100%+4px)] w-48 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[14px] shadow-[var(--shadow-lg)] p-1.5 z-50 animate-ui-popover origin-top-left"
+                >
+                  {UTILITY_TABS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.path}
+                        to={`/class/${classId}/${item.path}`}
+                        role="menuitem"
+                        onClick={() => setMoreOpen(false)}
+                        className={({ isActive }) =>
+                          [
+                            "flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[13px] font-medium transition-colors",
+                            isActive
+                              ? "bg-[var(--bg-surface-2)] text-[var(--ink-1)] font-semibold"
+                              : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]",
+                          ].join(" ")
+                        }
+                      >
+                        <Icon size={15} strokeWidth={1.65} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          </nav>
+        </div>
       </div>
 
-      {/* Nội dung trang con */}
-      <div className="p-4 md:p-6 overflow-y-auto">
-        <div className="max-w-7xl mx-auto">
-          <Outlet />
-        </div>
+      {/* Page Body */}
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <Outlet />
       </div>
     </div>
   );

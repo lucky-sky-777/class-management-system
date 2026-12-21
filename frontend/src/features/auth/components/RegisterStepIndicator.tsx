@@ -29,7 +29,7 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
             className="flex flex-col items-center relative z-10"
           >
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 bg-white dark:bg-slate-800 ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-300 bg-white dark:bg-slate-800 ${
                 step >= stepNumber
                   ? "border-2 border-[#00a8e8] text-[#00a8e8]"
                   : "border-2 border-gray-300 dark:border-slate-600 text-gray-400"

@@ -28,7 +28,7 @@ export const TextViewerPane: React.FC<TextViewerPaneProps> = ({
           <button
             type="button"
             onClick={onCopyText}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--rule)] text-xs font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-all"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--rule)] text-xs font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-[transform,background-color,border-color,color,opacity,box-shadow]"
           >
             {copiedText ? (
               <>
@@ -46,7 +46,7 @@ export const TextViewerPane: React.FC<TextViewerPaneProps> = ({
             <button
               type="button"
               onClick={onOpenFullScreen}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--primary)] text-white rounded-lg text-xs font-semibold hover:opacity-90 transition-all"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--primary)] text-white rounded-lg text-xs font-semibold hover:opacity-90 transition-[transform,background-color,border-color,color,opacity,box-shadow]"
             >
               <Maximize2 size={13} />
               <span>Toàn màn hình</span>
