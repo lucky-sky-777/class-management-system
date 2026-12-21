@@ -607,7 +607,8 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
             <DropdownMenu
               align="left"
               side="top"
-              menuClassName="w-56"
+              className="flex w-full min-w-0"
+              menuClassName="w-56 max-w-[calc(100vw-2rem)]"
               header={
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink">
@@ -624,7 +625,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                   aria-haspopup={haspopup}
                   aria-label="Menu tài khoản"
                   className={cn(
-                    "flex w-full cursor-pointer items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "flex w-full min-w-0 overflow-hidden cursor-pointer items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                     compact && "justify-center",
                   )}
                 >

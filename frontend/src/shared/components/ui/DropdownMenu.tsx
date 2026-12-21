@@ -21,6 +21,7 @@ export interface DropdownMenuProps {
   items: DropdownMenuItem[];
   align?: "left" | "right";
   side?: "bottom" | "top";
+  className?: string;
   menuClassName?: string;
 }
 
@@ -30,6 +31,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   items,
   align = "right",
   side = "bottom",
+  className,
   menuClassName,
 }) => {
   const [open, setOpen] = useState(false);
@@ -61,7 +63,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   const dangerItems = items.filter((item) => item.variant === "danger");
 
   return (
-    <div ref={containerRef} className="relative inline-flex">
+    <div ref={containerRef} className={cn("relative inline-flex", className)}>
       {trigger({
         isOpen: open,
         onClick: (e) => {
