@@ -35,7 +35,7 @@ const SeatBase = ({
       aria-label={ariaLabel}
       aria-pressed={Boolean(isSelected)}
       className={cn(
-        "lg-press relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-ui-control p-1 md:h-24 md:w-20",
+        "relative flex h-20 w-16 cursor-pointer flex-col items-center justify-center rounded-lg p-1 transition-colors duration-fast active:scale-[0.97] md:h-24 md:w-20",
         isTeacherView && "rotate-180",
         isSelected
           ? "z-raised scale-105 bg-accent/10 ring-2 ring-accent-strong"

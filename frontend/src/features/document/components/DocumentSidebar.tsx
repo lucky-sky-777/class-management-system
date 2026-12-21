@@ -1,6 +1,6 @@
 import React from "react";
-import { DescriptionList, Icons, UICard, UICardHeader } from "@/components/lg";
-import { Badge, Button } from "@shared/components/ui";
+import * as Icons from "@/components/lg/icons";
+import { Badge, Button, Card, CardBody, CardHeader } from "@shared/components/ui";
 import type { FileItem } from "@/features/document/types";
 
 interface DocumentSidebarProps {
@@ -28,7 +28,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
           {
             label: "Định dạng",
             value: (
-              <span className="font-mono text-ui-caption">
+              <span className="font-mono text-xs">
                 {file.fileExtension?.toUpperCase()}
               </span>
             ),
@@ -40,39 +40,54 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
   ];
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-app-gap lg:w-80">
-      <UICard as="div">
-        <UICardHeader title="Chi tiết tài liệu" className="mb-2" />
+    <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-80">
+      <Card>
+        <CardHeader>
+          <h3 className="text-sm font-semibold text-ink">Chi tiết tài liệu</h3>
+        </CardHeader>
+        <CardBody className="space-y-4">
+          <dl className="divide-y divide-hairline">
+            {metaItems.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0"
+              >
+                <dt className="text-xs text-ink-3">{item.label}</dt>
+                <dd className="text-xs font-medium tabular-nums text-ink">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-        <DescriptionList items={metaItems} />
+          <div className="space-y-1.5 border-t border-hairline pt-3.5">
+            <h4 className="text-xs font-medium text-ink-3">Mô tả</h4>
+            <p className="whitespace-pre-line break-words text-xs leading-relaxed text-ink-2">
+              {file.description?.trim() || "Chưa có mô tả cho tài liệu này."}
+            </p>
+          </div>
 
-        <div className="mt-4 space-y-1.5 border-t border-hairline pt-4">
-          <h4 className="text-ui-subhead text-ink-2">Mô tả</h4>
-          <p className="whitespace-pre-line break-words text-ui-callout text-ink-2">
-            {file.description?.trim() || "Chưa có mô tả cho tài liệu này."}
-          </p>
-        </div>
-
-        <div className="mt-4 space-y-2 border-t border-hairline pt-4">
-          <h4 className="text-ui-subhead text-ink-2">Từ khóa</h4>
-          {file.tags && file.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {file.tags.map((tag) => (
-                <Badge key={tag} variant="neutral">
-                  {tag.startsWith("#") ? tag : `#${tag}`}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <p className="text-ui-caption text-ink-2">Không có từ khóa</p>
-          )}
-        </div>
-      </UICard>
+          <div className="space-y-2 border-t border-hairline pt-3.5">
+            <h4 className="text-xs font-medium text-ink-3">Từ khóa</h4>
+            {file.tags && file.tags.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {file.tags.map((tag) => (
+                  <Badge key={tag} variant="neutral">
+                    {tag.startsWith("#") ? tag : `#${tag}`}
+                  </Badge>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-ink-3">Không có từ khóa</p>
+            )}
+          </div>
+        </CardBody>
+      </Card>
 
       <div className="flex flex-col gap-2">
         <Button
           variant="primary"
-          size="lg"
+          size="md"
           fullWidth
           onClick={onDownload}
           leftIcon={<Icons.Download size={16} />}
@@ -82,7 +97,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
 
         <Button
           variant="outline"
-          size="lg"
+          size="md"
           fullWidth
           aria-pressed={Boolean(file.isLiked)}
           onClick={onToggleLike}
@@ -94,7 +109,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
             )
           }
         >
-          {file.isLiked ? "Đã yêu thích" : "Lưu vào yêu thích"}
+          {file.isLiked ? "Đã lưu vào yêu thích" : "Lưu vào yêu thích"}
         </Button>
 
         {(onEdit || onDelete) && (
@@ -102,10 +117,10 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
             {onEdit && (
               <Button
                 variant="outline"
-                size="md"
+                size="sm"
                 fullWidth
                 onClick={onEdit}
-                leftIcon={<Icons.Edit size={16} />}
+                leftIcon={<Icons.Edit size={15} />}
               >
                 Chỉnh sửa
               </Button>
@@ -113,10 +128,10 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
             {onDelete && (
               <Button
                 variant="danger"
-                size="md"
+                size="sm"
                 fullWidth
                 onClick={onDelete}
-                leftIcon={<Icons.Trash size={16} />}
+                leftIcon={<Icons.Trash size={15} />}
               >
                 Xóa tài liệu
               </Button>

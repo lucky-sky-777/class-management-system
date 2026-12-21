@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { DescriptionList, Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { ErrorState, LoadingState, Modal } from "@shared/components/ui";
 import { fundAPI } from "../api";
 import type { BankConfig } from "../types";
@@ -79,14 +79,19 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
-      <div className="rounded-ui-card bg-surface-2 p-4">
-        <DescriptionList
-          items={[
+      <div className="rounded-lg border border-hairline bg-surface-2/60 p-4">
+        <dl className="divide-y divide-hairline">
+          {[
             { label: "Mã ngân hàng (BIN)", value: bankConfig?.bank_code || "—" },
             { label: "Số tài khoản", value: bankConfig?.account_number || "—" },
             { label: "Chủ tài khoản", value: bankConfig?.account_name || "—" },
-          ]}
-        />
+          ].map((item) => (
+            <div key={item.label} className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+              <dt className="text-xs text-ink-3">{item.label}</dt>
+              <dd className="font-mono text-xs font-medium text-ink">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       <div className="flex min-h-56 flex-col items-center justify-center rounded-ui-card bg-surface-2 p-4">

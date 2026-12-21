@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Icons, SearchField, SegmentedControl } from "@/components/lg";
-import { Button } from "@shared/components/ui";
+import * as Icons from "@/components/lg/icons";
+import { Button, SearchInput, Tabs } from "@shared/components/ui";
 import type { SearchHistoryItem } from "@features/home-search/types";
 
 interface HeroSearchProps {
@@ -8,18 +8,17 @@ interface HeroSearchProps {
   currentQuery: string;
   selectedExt: string;
   onSelectExt: (ext: string) => void;
-  onOpenAI: () => void;
   recentSearches?: SearchHistoryItem[];
   onDeleteHistory?: (id: number) => void;
   onClearHistory?: () => void;
 }
 
 const FILE_FILTERS = [
-  { value: "all", label: "Tất cả" },
-  { value: "pdf", label: "PDF" },
-  { value: "doc", label: "Word" },
-  { value: "ppt", label: "Slide" },
-  { value: "xls", label: "Excel" },
+  { id: "all", label: "Tất cả" },
+  { id: "pdf", label: "PDF" },
+  { id: "doc", label: "Word" },
+  { id: "ppt", label: "Slide" },
+  { id: "xls", label: "Excel" },
 ];
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
@@ -28,7 +27,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   recentSearches = [],
   selectedExt,
   onSelectExt,
-  onOpenAI,
   onDeleteHistory,
   onClearHistory,
 }) => {
@@ -46,52 +44,54 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleSubmit} className="min-w-0 flex-1 sm:max-w-xl">
-          <SearchField
+    <div className="space-y-3 rounded-[10px] border border-hairline bg-surface p-4 shadow-elev-1">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
+      >
+        <div className="min-w-0 flex-1">
+          <SearchInput
             value={inputValue}
             onChange={(val) => {
               setInputValue(val);
               if (val === "") onSearch("");
             }}
             placeholder="Tìm giáo trình, đề thi, tên môn học…"
-          />
-        </form>
-
-        <Button
-          variant="primary"
-          size="md"
-          onClick={onOpenAI}
-          leftIcon={<Icons.Assistant size={16} />}
-        >
-          Trợ lý AI
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-full overflow-x-auto no-scrollbar">
-          <SegmentedControl
-            aria-label="Lọc theo định dạng tài liệu"
-            size="sm"
-            value={selectedExt}
-            onChange={onSelectExt}
-            options={FILE_FILTERS}
+            ariaLabel="Tìm kiếm tài liệu học tập"
           />
         </div>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          leftIcon={<Icons.Search size={15} />}
+          className="sm:w-auto"
+        >
+          Tìm kiếm
+        </Button>
+      </form>
+
+      <div className="flex flex-col gap-2.5 border-t border-hairline pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs
+          variant="segmented"
+          items={FILE_FILTERS}
+          value={selectedExt}
+          onChange={onSelectExt}
+          ariaLabel="Lọc theo định dạng tài liệu"
+        />
 
         {recentSearches.length > 0 && (
-          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto text-ui-caption">
-            <span className="shrink-0 text-ink-2">Gần đây:</span>
+          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto text-xs">
+            <span className="shrink-0 text-ink-3">Gần đây:</span>
             {recentSearches.map((item) => (
               <div
                 key={item.id}
-                className="inline-flex shrink-0 items-center overflow-hidden rounded-pill border border-hairline bg-surface"
+                className="inline-flex shrink-0 items-center overflow-hidden rounded-md border border-hairline bg-surface-2"
               >
                 <button
                   type="button"
                   onClick={() => onSearch(item.search_query)}
-                  className="max-w-40 truncate py-1 pr-1.5 pl-2.5 text-ink-2 hover:text-ink"
+                  className="max-w-36 cursor-pointer truncate py-1 pl-2 pr-1 text-ink-2 hover:text-ink"
                 >
                   {item.search_query}
                 </button>
@@ -100,7 +100,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     type="button"
                     onClick={() => onDeleteHistory(item.id)}
                     aria-label={`Xóa từ khóa ${item.search_query}`}
-                    className="py-1 pr-2 pl-1 text-ink-2 hover:text-danger-text"
+                    className="cursor-pointer py-1 pl-0.5 pr-1.5 text-ink-3 hover:text-danger-text"
                   >
                     <Icons.X size={12} />
                   </button>
@@ -111,9 +111,9 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               <button
                 type="button"
                 onClick={onClearHistory}
-                className="shrink-0 whitespace-nowrap px-1.5 py-1 text-ink-2 hover:text-danger-text"
+                className="shrink-0 cursor-pointer whitespace-nowrap px-1.5 py-1 text-ink-3 hover:text-danger-text"
               >
-                Xóa hết
+                Xóa lịch sử
               </button>
             )}
           </div>

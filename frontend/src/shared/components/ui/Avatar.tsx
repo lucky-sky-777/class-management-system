@@ -139,7 +139,7 @@ export function Avatar({
         aria-label={alt ?? name ?? "Ảnh đại diện"}
         className={cn(
           wrapperClasses,
-          "lg-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+          "cursor-pointer transition-transform duration-fast active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
         )}
       >
         {content}

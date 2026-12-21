@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { cn } from "@/lib/cn";
 import { Button, FormField, Modal, Select } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
@@ -252,7 +252,7 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
                     onClick={() => removeFile(key)}
                     disabled={isSubmitting}
                     aria-label={`Xóa tệp ${file.name}`}
-                    className="lg-toolbar__btn lg-hit shrink-0 text-ink-2 hover:text-danger-text disabled:opacity-40"
+                    className="cm-hit grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-ink-3 hover:bg-danger/10 hover:text-danger-text disabled:opacity-40"
                   >
                     <Icons.Trash size={16} />
                   </button>

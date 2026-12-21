@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "./liquid-glass.css";
+@import "@fontsource-variable/inter";
+@import "./design-system.css";
 
 @layer base {
   input::-ms-reveal,
@@ -9,7 +10,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(var(--lg-ink-4)) transparent;
+    scrollbar-color: rgb(var(--cm-ink-4)) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -22,12 +23,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: rgb(var(--lg-ink-4));
+    background-color: rgb(var(--cm-ink-4) / 0.6);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(var(--lg-ink-3));
+    background-color: rgb(var(--cm-ink-3));
   }
 }
 
@@ -47,11 +48,11 @@
 
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: rgb(var(--lg-ink-4)) transparent;
+    scrollbar-color: rgb(var(--cm-ink-4) / 0.7) transparent;
   }
 
   .pb-safe {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
   .pt-safe {

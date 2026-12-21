@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
 
 interface LeaveFormModalProps {

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons, UICard, UISectionHeader } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { useHome } from "@features/home/hooks/useHome";
 import { useSuggestedClasses } from "@features/home/hooks/useSuggestedClasses";
 import { useAuth } from "@features/auth";
@@ -9,17 +9,24 @@ import { ClassStatus, ToastType } from "@shared/domain/enums";
 import type { ClassItems } from "@features/home/types";
 import {
   Button,
+  Card,
   ConfirmModal,
   EmptyState,
   ErrorState,
   FormField,
   Input,
   Modal,
+  PageHeader,
+  SearchInput,
   Skeleton,
+  Tabs,
   Textarea,
+  type TabItem,
 } from "@shared/components/ui";
 import { GroupCard } from "@/features/home/components/GroupCard";
 import { SuggestedGroups } from "@/features/home/components/SuggestedGroups";
+
+type ClassFilter = "all" | "owned" | "joined" | "pending";
 
 function extractErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
@@ -47,9 +54,10 @@ export const HomePage = () => {
   const { user } = useAuth();
   const showToast = useToastStore((state) => state.showToast);
 
-  const myClasses = classes || [];
-  const [showAll, setShowAll] = useState(false);
-  const showClasses = showAll ? myClasses : myClasses.slice(0, 6);
+  const myClasses = useMemo(() => classes || [], [classes]);
+  const [filter, setFilter] = useState<ClassFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     const handleRefresh = () => refresh();
@@ -72,6 +80,56 @@ export const HomePage = () => {
   }>({ isOpen: false, classId: null, name: "", description: "" });
 
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const isOwnerOf = (item: ClassItems) =>
+    Boolean(
+      user?.id &&
+        item.owner_user_id &&
+        String(user.id) === String(item.owner_user_id),
+    );
+
+  const counts = useMemo(() => {
+    let owned = 0;
+    let joined = 0;
+    let pending = 0;
+    for (const c of myClasses) {
+      if (c.status === ClassStatus.PENDING_REQUEST) pending += 1;
+      else joined += 1;
+      if (user?.id && c.owner_user_id && String(user.id) === String(c.owner_user_id)) {
+        owned += 1;
+      }
+    }
+    return { all: myClasses.length, owned, joined, pending };
+  }, [myClasses, user]);
+
+  const filterTabs: TabItem<ClassFilter>[] = useMemo(
+    () => [
+      { id: "all", label: "Tất cả", count: counts.all },
+      { id: "owned", label: "Của tôi", count: counts.owned },
+      { id: "joined", label: "Đã tham gia", count: counts.joined },
+      ...(counts.pending > 0
+        ? [{ id: "pending" as const, label: "Chờ duyệt", count: counts.pending }]
+        : []),
+    ],
+    [counts],
+  );
+
+  const filteredClasses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return myClasses.filter((item) => {
+      if (filter === "owned" && !(user?.id && String(user.id) === String(item.owner_user_id))) {
+        return false;
+      }
+      if (filter === "joined" && item.status !== ClassStatus.JOINED) return false;
+      if (filter === "pending" && item.status !== ClassStatus.PENDING_REQUEST) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.code || "").toLowerCase().includes(q) ||
+        (item.description || "").toLowerCase().includes(q)
+      );
+    });
+  }, [myClasses, filter, searchQuery, user]);
 
   const handleJoinSuggested = async (id: number, code: string) => {
     try {
@@ -155,51 +213,89 @@ export const HomePage = () => {
     );
   };
 
+  const openCreateModal = () =>
+    window.dispatchEvent(new Event("openCreateClassModal"));
+  const openJoinModal = () =>
+    window.dispatchEvent(new Event("openJoinClassModal"));
+
   return (
-    <div className="space-y-8">
-      <section>
-        <UISectionHeader
-          title="Không gian học tập"
-          description={
-            !isLoading && myClasses.length > 0
-              ? `${myClasses.length} nhóm đã tham gia hoặc chờ duyệt.`
-              : "Các nhóm học bạn đã tham gia."
-          }
-          action={
-            myClasses.length > 6 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowAll((prev) => !prev)}
-                rightIcon={
-                  showAll ? (
-                    <Icons.ChevronUp size={15} />
-                  ) : (
-                    <Icons.ChevronDown size={15} />
-                  )
-                }
-              >
-                {showAll ? "Thu gọn" : `Xem tất cả (${myClasses.length})`}
-              </Button>
-            ) : undefined
-          }
-        />
+    <div className="space-y-6">
+      <PageHeader
+        title="Lớp học của tôi"
+        description={
+          !isLoading && myClasses.length > 0
+            ? `${counts.joined} đã tham gia${counts.pending > 0 ? ` · ${counts.pending} đang chờ duyệt` : ""}.`
+            : "Quản lý và truy cập nhanh các không gian lớp học của bạn."
+        }
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={openJoinModal}
+              leftIcon={<Icons.LogIn size={16} />}
+            >
+              Tham gia bằng mã
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={openCreateModal}
+              leftIcon={<Icons.Plus size={16} />}
+            >
+              Tạo lớp mới
+            </Button>
+          </>
+        }
+      />
+
+      <section className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Tabs
+            items={filterTabs}
+            value={filter}
+            onChange={setFilter}
+            ariaLabel="Lọc danh sách lớp học"
+            className="flex-1"
+          />
+
+          <div className="flex items-center gap-2 sm:shrink-0">
+            <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Tìm tên hoặc mã lớp…"
+              />
+            </div>
+
+            <Tabs
+              variant="segmented"
+              value={viewMode}
+              onChange={setViewMode}
+              ariaLabel="Chế độ hiển thị lớp học"
+              items={[
+                { id: "grid", label: <Icons.Grid size={15} /> },
+                { id: "list", label: <Icons.List size={15} /> },
+              ]}
+            />
+          </div>
+        </div>
 
         {isLoading && (
-          <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <UICard key={i} className="space-y-4">
+              <Card key={i} className="space-y-4 p-4">
                 <div className="flex justify-between">
                   <Skeleton className="h-5 w-20" />
                   <Skeleton className="h-5 w-16" />
                 </div>
                 <Skeleton className="h-5 w-3/4" />
                 <Skeleton className="h-4 w-full" />
-                <div className="flex items-center justify-between pt-4">
+                <div className="flex items-center justify-between border-t border-hairline pt-3">
                   <Skeleton className="h-7 w-28" />
-                  <Skeleton className="h-7 w-20" />
+                  <Skeleton className="h-4 w-16" />
                 </div>
-              </UICard>
+              </Card>
             ))}
           </div>
         )}
@@ -212,19 +308,15 @@ export const HomePage = () => {
           />
         )}
 
-        {!isLoading && !error && myClasses.length > 0 && (
-          <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2 lg:grid-cols-3">
-            {showClasses.map((item) => {
-              const isAdmin = Boolean(
-                user?.id &&
-                  item.owner_user_id &&
-                  String(user.id) === String(item.owner_user_id),
-              );
-              return (
+        {!isLoading && !error && filteredClasses.length > 0 && (
+          viewMode === "grid" ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredClasses.map((item) => (
                 <GroupCard
                   key={item.id}
                   item={item}
-                  isAdmin={isAdmin}
+                  viewMode="grid"
+                  isAdmin={isOwnerOf(item)}
                   onEdit={() => handleEdit(item)}
                   onDelete={() =>
                     setConfirmModal({
@@ -244,19 +336,87 @@ export const HomePage = () => {
                   }
                   onClick={() => handleClassClick(item)}
                 />
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <div className="hidden grid-cols-12 gap-4 border-b border-hairline bg-surface-2/70 px-4 py-2.5 text-xs font-medium text-ink-2 md:grid">
+                <span className="col-span-5">Lớp học</span>
+                <span className="col-span-2">Mã lớp</span>
+                <span className="col-span-2">Chế độ</span>
+                <span className="col-span-3 text-right">Trưởng nhóm</span>
+              </div>
+              <div className="divide-y divide-hairline">
+                {filteredClasses.map((item) => (
+                  <GroupCard
+                    key={item.id}
+                    item={item}
+                    viewMode="list"
+                    isAdmin={isOwnerOf(item)}
+                    onEdit={() => handleEdit(item)}
+                    onDelete={() =>
+                      setConfirmModal({
+                        isOpen: true,
+                        type: "delete",
+                        classId: item.id,
+                        className: item.name,
+                      })
+                    }
+                    onLeave={() =>
+                      setConfirmModal({
+                        isOpen: true,
+                        type: "leave",
+                        classId: item.id,
+                        className: item.name,
+                      })
+                    }
+                    onClick={() => handleClassClick(item)}
+                  />
+                ))}
+              </div>
+            </Card>
+          )
         )}
 
-        {!isLoading && !error && myClasses.length === 0 && (
-          <UICard>
+        {!isLoading && !error && filteredClasses.length === 0 && (
+          <Card>
             <EmptyState
-              icon={<Icons.Inbox size={22} />}
-              title="Bạn chưa tham gia nhóm học nào"
-              description="Tạo nhóm mới ở thanh công cụ hoặc chọn một nhóm gợi ý bên dưới để bắt đầu."
+              icon={<Icons.Users size={20} />}
+              title={
+                myClasses.length === 0
+                  ? "Bạn chưa tham gia lớp học nào"
+                  : "Không tìm thấy lớp học phù hợp"
+              }
+              description={
+                myClasses.length === 0
+                  ? "Tạo lớp mới, nhập mã lớp để tham gia hoặc chọn một lớp gợi ý bên dưới."
+                  : "Thử thay đổi bộ lọc hoặc xóa từ khóa tìm kiếm."
+              }
+              action={
+                myClasses.length === 0 ? (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button variant="outline" size="sm" onClick={openJoinModal}>
+                      Tham gia bằng mã
+                    </Button>
+                    <Button variant="primary" size="sm" onClick={openCreateModal}>
+                      Tạo lớp mới
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setFilter("all");
+                      setSearchQuery("");
+                    }}
+                  >
+                    Đặt lại bộ lọc
+                  </Button>
+                )
+              }
             />
-          </UICard>
+          </Card>
         )}
       </section>
 
@@ -279,13 +439,13 @@ export const HomePage = () => {
           confirmModal.type === "delete" ? (
             <>
               Bạn có chắc chắn muốn xóa lớp{" "}
-              <strong className="font-medium text-ink">{confirmModal.className}</strong>{" "}
+              <strong className="font-semibold text-ink">{confirmModal.className}</strong>{" "}
               không? Toàn bộ dữ liệu liên quan sẽ bị xóa vĩnh viễn.
             </>
           ) : (
             <>
               Bạn có chắc chắn muốn rời khỏi lớp{" "}
-              <strong className="font-medium text-ink">{confirmModal.className}</strong>{" "}
+              <strong className="font-semibold text-ink">{confirmModal.className}</strong>{" "}
               không?
             </>
           )
@@ -302,12 +462,13 @@ export const HomePage = () => {
         }
         closeOnBackdrop={!isProcessing}
         size="md"
-        title="Chỉnh sửa thông tin nhóm"
+        title="Chỉnh sửa thông tin lớp"
         subtitle="Cập nhật tên và mô tả hiển thị của lớp học."
         footer={
           <div className="flex items-center justify-end gap-2">
             <Button
               variant="outline"
+              size="sm"
               onClick={() => setEditModal((prev) => ({ ...prev, isOpen: false }))}
               disabled={isProcessing}
             >
@@ -317,6 +478,7 @@ export const HomePage = () => {
               type="submit"
               form="edit-class-form"
               variant="primary"
+              size="sm"
               isLoading={isProcessing}
               loadingText="Đang lưu…"
             >
@@ -326,7 +488,7 @@ export const HomePage = () => {
         }
       >
         <form id="edit-class-form" onSubmit={handleSaveEdit} className="space-y-4">
-          <FormField label="Tên nhóm" required>
+          <FormField label="Tên lớp" required>
             {(fieldProps) => (
               <Input
                 {...fieldProps}
@@ -335,7 +497,7 @@ export const HomePage = () => {
                 onChange={(e) =>
                   setEditModal((prev) => ({ ...prev, name: e.target.value }))
                 }
-                placeholder="Nhập tên nhóm…"
+                placeholder="Nhập tên lớp…"
                 required
               />
             )}
@@ -353,7 +515,7 @@ export const HomePage = () => {
                     description: e.target.value,
                   }))
                 }
-                placeholder="Nhập mô tả ngắn gọn về nhóm…"
+                placeholder="Nhập mô tả ngắn gọn về lớp…"
               />
             )}
           </FormField>

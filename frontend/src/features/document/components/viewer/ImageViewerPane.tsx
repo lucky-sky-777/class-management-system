@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Glass, Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 
 interface ImageViewerPaneProps {
   documentId: string | number;
@@ -23,7 +23,10 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
   useEffect(() => {
     if (mode !== "fullscreen") return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
         return;
       }
       if (e.key === "+" || e.key === "=") {
@@ -41,12 +44,12 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
   const zoomPercent = Math.round(imageZoom * 100);
 
   return (
-    <div className="relative size-full overflow-hidden rounded-ui-card bg-surface-2">
+    <div className="relative size-full overflow-hidden rounded-[10px] bg-surface-2">
       {mode === "inline" && onOpenFullScreen && (
         <button
           type="button"
           onClick={onOpenFullScreen}
-          className="lg-glass lg-glass--clear lg-glass--dim lg-press absolute top-3 right-3 z-raised inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-ui-caption font-medium"
+          className="absolute top-3 right-3 z-raised inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-hairline-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink shadow-elev-1 transition-colors duration-fast hover:bg-surface-2"
         >
           <Icons.ArrowsPointingOut size={14} />
           <span>Toàn màn hình</span>
@@ -63,17 +66,12 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
               ? { width: `${zoomPercent}%`, maxWidth: "none", maxHeight: "none" }
               : undefined
           }
-          className="max-h-full max-w-full select-none rounded-ui-control object-contain"
+          className="max-h-full max-w-full select-none rounded-lg object-contain"
         />
       </div>
 
       {mode === "fullscreen" && (
-        <Glass
-          variant="clear"
-          dim
-          shape="pill"
-          className="absolute bottom-4 left-1/2 z-sticky flex -translate-x-1/2 items-center gap-1 px-2 py-1"
-        >
+        <div className="absolute bottom-4 left-1/2 z-sticky flex -translate-x-1/2 items-center gap-1 rounded-lg border border-hairline-strong bg-surface px-2 py-1 shadow-elev-2">
           <button
             type="button"
             onClick={() =>
@@ -81,11 +79,11 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
             }
             aria-label="Thu nhỏ ảnh"
             title="Thu nhỏ (-)"
-            className="lg-hit grid size-8 place-items-center rounded-pill"
+            className="cm-hit grid size-8 cursor-pointer place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <Icons.ZoomOut size={16} />
           </button>
-          <span className="min-w-12 text-center text-ui-caption font-medium tabular-nums">
+          <span className="min-w-12 text-center text-xs font-medium tabular-nums text-ink">
             {zoomPercent}%
           </span>
           <button
@@ -95,7 +93,7 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
             }
             aria-label="Phóng to ảnh"
             title="Phóng to (+)"
-            className="lg-hit grid size-8 place-items-center rounded-pill"
+            className="cm-hit grid size-8 cursor-pointer place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <Icons.ZoomIn size={16} />
           </button>
@@ -105,12 +103,12 @@ export const ImageViewerPane: React.FC<ImageViewerPaneProps> = ({
               onClick={() => onZoomChange(1)}
               aria-label="Đặt lại tỷ lệ 100%"
               title="Đặt lại 100% (0)"
-              className="lg-hit grid size-8 place-items-center rounded-pill"
+              className="cm-hit grid size-8 cursor-pointer place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"
             >
               <Icons.ArrowUturnLeft size={15} />
             </button>
           )}
-        </Glass>
+        </div>
       )}
     </div>
   );

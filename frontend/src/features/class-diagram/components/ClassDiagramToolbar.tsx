@@ -1,5 +1,4 @@
-import { UICard } from "@/components/lg";
-import { Badge, Tabs, type BadgeVariant, type TabItem } from "@shared/components/ui";
+import { Badge, Card, Tabs, type BadgeVariant, type TabItem } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface ClassDiagramToolbarProps {
@@ -9,7 +8,7 @@ interface ClassDiagramToolbarProps {
 }
 
 const MODE_TABS: TabItem<"view" | "attendance" | "setup">[] = [
-  { id: "view", label: "Xem" },
+  { id: "view", label: "Xem sơ đồ" },
   { id: "attendance", label: "Điểm danh" },
   { id: "setup", label: "Xếp chỗ" },
 ];
@@ -34,11 +33,9 @@ export const ClassDiagramToolbar = ({
 
   return (
     <div onClick={(e) => e.stopPropagation()}>
-      <UICard
-        as="div"
-        className="flex flex-col items-start justify-between gap-3 p-3 md:flex-row md:items-center"
-      >
+      <Card className="flex flex-col items-start justify-between gap-3 p-3.5 md:flex-row md:items-center">
         <Tabs
+          variant="segmented"
           items={MODE_TABS}
           value={mode}
           onChange={onModeChange}
@@ -47,13 +44,13 @@ export const ClassDiagramToolbar = ({
 
         <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
           {stats.map((s) => (
-            <Badge key={s.label} variant={s.variant} className="tabular-nums">
+            <Badge key={s.label} variant={s.variant} dot className="tabular-nums">
               <span>{s.label}:</span>
               <span>{s.val}</span>
             </Badge>
           ))}
         </div>
-      </UICard>
+      </Card>
     </div>
   );
 };

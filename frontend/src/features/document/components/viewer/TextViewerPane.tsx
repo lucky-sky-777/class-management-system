@@ -1,5 +1,5 @@
 import React from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { Button } from "@shared/components/ui";
 
 interface TextViewerPaneProps {

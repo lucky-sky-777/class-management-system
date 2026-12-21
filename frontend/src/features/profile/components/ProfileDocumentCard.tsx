@@ -1,9 +1,10 @@
 import React from "react";
-import { Badge, Icons, UICard, type Tone } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import type { ProfileDocument } from "../types";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
+import { Badge, type BadgeVariant } from "@shared/components/ui";
 
-function getTone(ext: string): Tone {
+function getVariant(ext: string): BadgeVariant {
   switch (ext) {
     case "docx":
     case "doc":
@@ -29,66 +30,64 @@ export const ProfileDocumentCard: React.FC<{
   const fmt = new Intl.NumberFormat("vi-VN");
 
   return (
-    <UICard
-      as="article"
-      padded={false}
-      className="group relative flex flex-col overflow-hidden transition-shadow duration-fast hover:shadow-elev-2"
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full cursor-pointer flex-col justify-between gap-3 px-4 py-3.5 text-left transition-colors duration-fast hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none sm:flex-row sm:items-center"
     >
-      <div className="relative flex h-24 w-full items-center justify-center border-b border-hairline bg-surface-2 p-4">
-        <DocumentIcon extension={ext || "file"} size={28} />
-        <div className="absolute top-3 right-3">
-          <Badge tone={getTone(ext)} dot={false}>
-            {(ext || "Tệp").toUpperCase()}
-          </Badge>
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-2">
+          <DocumentIcon extension={ext || "file"} size={20} />
         </div>
-      </div>
 
-      <div className="flex w-full min-w-0 flex-1 flex-col justify-between gap-3 p-4">
-        <div className="min-w-0">
-          <h3 className="line-clamp-1 text-ui-headline text-ink">
-            <button
-              type="button"
-              onClick={onClick}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3
               title={doc.name}
-              className="w-full truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+              className="max-w-full truncate text-sm font-medium text-ink group-hover:text-accent-strong"
             >
               {doc.name}
-            </button>
-          </h3>
-          <p className="mt-1 line-clamp-2 min-h-8 text-ui-caption text-ink-2">
-            {doc.description || "Chưa có mô tả"}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2.5 text-ui-caption tabular-nums text-ink-2">
-          <span
-            aria-label={`${fmt.format(doc.views)} lượt xem`}
-            title="Lượt xem"
-            className="inline-flex items-center gap-1"
-          >
-            <Icons.Eye size={14} />
-            {fmt.format(doc.views)}
-          </span>
-
-          <span
-            aria-label={`${fmt.format(doc.downloads)} lượt tải`}
-            title="Lượt tải xuống"
-            className="inline-flex items-center gap-1"
-          >
-            <Icons.Download size={14} />
-            {fmt.format(doc.downloads)}
-          </span>
-
-          <span
-            aria-label={`${fmt.format(doc.likes)} lượt lưu`}
-            title="Lượt đánh dấu"
-            className="inline-flex items-center gap-1"
-          >
-            <Icons.Heart size={14} />
-            {fmt.format(doc.likes)}
-          </span>
+            </h3>
+            <Badge variant={getVariant(ext)}>
+              {(ext || "Tệp").toUpperCase()}
+            </Badge>
+          </div>
+          {doc.description && (
+            <p className="mt-0.5 line-clamp-1 text-xs text-ink-2">
+              {doc.description}
+            </p>
+          )}
         </div>
       </div>
-    </UICard>
+
+      <div className="flex shrink-0 items-center gap-4 pl-12 text-xs tabular-nums text-ink-3 sm:pl-0">
+        <span
+          aria-label={`${fmt.format(doc.views)} lượt xem`}
+          title="Lượt xem"
+          className="inline-flex items-center gap-1"
+        >
+          <Icons.Eye size={14} />
+          {fmt.format(doc.views)}
+        </span>
+
+        <span
+          aria-label={`${fmt.format(doc.downloads)} lượt tải`}
+          title="Lượt tải xuống"
+          className="inline-flex items-center gap-1"
+        >
+          <Icons.Download size={14} />
+          {fmt.format(doc.downloads)}
+        </span>
+
+        <span
+          aria-label={`${fmt.format(doc.likes)} lượt lưu`}
+          title="Lượt đánh dấu"
+          className="inline-flex items-center gap-1"
+        >
+          <Icons.Heart size={14} />
+          {fmt.format(doc.likes)}
+        </span>
+      </div>
+    </button>
   );
 };

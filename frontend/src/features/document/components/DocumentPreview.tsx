@@ -1,9 +1,9 @@
 import React from "react";
-import { Badge, Icons, UICard } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import type { FileItem } from "@/features/document/types";
 import { classDocumentsAPI } from "@/features/document/api";
 import { DocumentContentViewer } from "@/features/document/components/DocumentContentViewer";
-import { Button } from "@shared/components/ui";
+import { Badge, Button, Card } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import {
@@ -57,8 +57,10 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-ui-title-2 text-ink">{file.name}</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui-caption text-ink-2">
+          <h2 className="break-words text-lg font-semibold text-ink">
+            {file.name}
+          </h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-3">
             <span>{file.uploader || "Đang tải…"}</span>
             {file.uploadDate && (
               <>
@@ -82,7 +84,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               size="sm"
               onClick={onOpenFullScreen}
               title="Mở toàn màn hình"
-              leftIcon={<Icons.ArrowsPointingOut size={15} />}
+              leftIcon={<Icons.ArrowsPointingOut size={14} />}
               className="hidden sm:inline-flex"
             >
               Toàn màn hình
@@ -95,33 +97,36 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               disabled={isLiking}
               onClick={() => onToggleLike(file.id)}
               aria-pressed={Boolean(file.isLiked)}
-              aria-label={file.isLiked ? "Bỏ yêu thích tài liệu" : "Yêu thích tài liệu"}
+              aria-label={
+                file.isLiked ? "Bỏ yêu thích tài liệu" : "Yêu thích tài liệu"
+              }
               title={file.isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-              className={`lg-toolbar__btn lg-hit disabled:opacity-40 ${
-                file.isLiked ? "text-danger-text" : "text-ink-2 hover:text-ink"
+              className={`cm-hit grid size-8 cursor-pointer place-items-center rounded-lg border border-hairline-strong bg-surface transition-colors duration-fast disabled:opacity-40 ${
+                file.isLiked
+                  ? "text-danger-text hover:bg-danger/10"
+                  : "text-ink-2 hover:bg-surface-2 hover:text-ink"
               }`}
             >
               {file.isLiked ? (
-                <Icons.HeartFilled size={18} />
+                <Icons.HeartFilled size={16} />
               ) : (
-                <Icons.Heart size={18} />
+                <Icons.Heart size={16} />
               )}
             </button>
           )}
 
-          {ext && <Badge dot={false}>{ext.toUpperCase()}</Badge>}
+          {ext && <Badge variant="neutral">{ext.toUpperCase()}</Badge>}
         </div>
       </div>
 
-      <UICard
-        as="div"
-        padded={false}
-        className="relative h-96 w-full overflow-hidden bg-surface-2 sm:h-[32rem] lg:h-[38rem]" // lg-audit-ignore: preview canvas height
-      >
+      <Card className="relative h-96 bg-surface-2 sm:h-[32rem] lg:h-[38rem]">
         {isResolvingPlaceholder ? (
-          <div role="status" className="flex size-full flex-col items-center justify-center gap-3 text-ink-2">
-            <Icons.Refresh size={22} className="animate-spin" />
-            <p className="text-ui-callout">Đang tải thông tin tài liệu…</p>
+          <div
+            role="status"
+            className="flex size-full flex-col items-center justify-center gap-3 text-ink-2"
+          >
+            <Icons.Refresh size={20} className="animate-spin" />
+            <p className="text-xs font-medium">Đang tải thông tin tài liệu…</p>
           </div>
         ) : (
           <DocumentContentViewer
@@ -133,7 +138,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             onDownload={handleDownload}
           />
         )}
-      </UICard>
+      </Card>
     </div>
   );
 };

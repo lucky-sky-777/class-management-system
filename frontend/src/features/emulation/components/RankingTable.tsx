@@ -1,5 +1,5 @@
-import { Icons, UICard, UICardHeader } from "@/components/lg";
-import { EmptyState } from "@shared/components/ui";
+import * as Icons from "@/components/lg/icons";
+import { Card, CardHeader, EmptyState } from "@shared/components/ui";
 import type { TeamRanking } from "@features/emulation/types";
 import Rank1 from "@assets/rank1.png";
 import Rank2 from "@assets/rank2.png";
@@ -27,10 +27,10 @@ export const RankingTable = ({
     groupNameMap?.get(teamId) || `Tổ ${teamId}`;
 
   return (
-    <UICard padded={false} className="overflow-hidden">
-      <div className="border-b border-hairline px-card-ui pt-4">
-        <UICardHeader title={title} className="mb-3" />
-      </div>
+    <Card>
+      <CardHeader>
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      </CardHeader>
 
       {rows.length === 0 ? (
         <EmptyState
@@ -40,8 +40,8 @@ export const RankingTable = ({
           className="py-10"
         />
       ) : (
-        <div className="lg-table__scroll">
-          <table className="lg-table">
+        <div className="cm-table-scroll">
+          <table className="cm-table">
             <thead>
               <tr>
                 <th scope="col" className="w-20">
@@ -68,17 +68,17 @@ export const RankingTable = ({
                           className="size-6 object-contain"
                         />
                       ) : (
-                        <span className="text-ui-subhead text-ink-2">
+                        <span className="text-xs font-medium text-ink-3">
                           {team.rank}
                         </span>
                       )}
                     </td>
-                    <td className="text-ui-headline text-ink">
+                    <td className="text-sm font-medium text-ink">
                       {getTeamLabel(team.teamId)}
                     </td>
                     <td
                       data-align="end"
-                      className="tabular-nums text-ui-headline text-ink"
+                      className="text-sm font-semibold tabular-nums text-ink"
                     >
                       {team.points} điểm
                     </td>
@@ -89,6 +89,6 @@ export const RankingTable = ({
           </table>
         </div>
       )}
-    </UICard>
+    </Card>
   );
 };

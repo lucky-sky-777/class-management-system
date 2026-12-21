@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Glass, Icons, usePrefersReducedMotion } from "@/components/lg";
+import { createPortal } from "react-dom";
+import * as Icons from "@/components/lg/icons";
 import { useAIChat } from "@/features/document/hooks/useAIChat";
 import type { FileItem } from "@/features/document/types";
 import { ConfirmModal } from "@shared/components/ui";
@@ -57,12 +57,14 @@ const DocumentAIChatContent: React.FC<{
 
   return (
     <>
-      <div className="flex h-toolbar shrink-0 items-center justify-between gap-2 border-b border-hairline px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <Icons.Assistant size={20} className="shrink-0 text-ink" />
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent-strong">
+            <Icons.Assistant size={17} />
+          </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-ui-headline text-ink">Trợ lý AI</h2>
-            <p className="truncate text-ui-caption text-ink-2" title={subtitle}>
+            <h2 className="text-sm font-semibold text-ink">Trợ lý AI</h2>
+            <p className="truncate text-xs text-ink-3" title={subtitle}>
               {subtitle}
             </p>
           </div>
@@ -76,12 +78,12 @@ const DocumentAIChatContent: React.FC<{
               disabled={isClearingHistory || isLoading}
               aria-label="Xóa lịch sử trò chuyện"
               title="Xóa lịch sử trò chuyện"
-              className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text disabled:opacity-40"
+              className="cm-hit grid size-8 cursor-pointer place-items-center rounded-lg text-ink-3 hover:bg-danger/10 hover:text-danger-text disabled:opacity-40"
             >
               {isClearingHistory ? (
-                <Icons.Refresh size={16} className="animate-spin" />
+                <Icons.Refresh size={15} className="animate-spin" />
               ) : (
-                <Icons.Trash size={16} />
+                <Icons.Trash size={15} />
               )}
             </button>
           )}
@@ -89,21 +91,21 @@ const DocumentAIChatContent: React.FC<{
             type="button"
             onClick={onClose}
             aria-label="Đóng trợ lý AI"
-            title="Đóng"
-            className="lg-toolbar__btn lg-hit"
+            title="Đóng (Esc)"
+            className="cm-hit grid size-8 cursor-pointer place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink"
           >
             <Icons.X size={18} />
           </button>
         </div>
       </div>
 
-      <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-5">
+      <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto bg-canvas/40 px-4 py-5">
         {isHistoryLoading && (
           <div
             role="status"
-            className="flex items-center justify-center gap-2 py-1 text-ui-caption text-ink-2"
+            className="flex items-center justify-center gap-2 py-1 text-xs text-ink-3"
           >
-            <Icons.Refresh size={14} className="animate-spin" />
+            <Icons.Refresh size={13} className="animate-spin" />
             <span>Đang tải lịch sử trò chuyện…</span>
           </div>
         )}
@@ -118,11 +120,11 @@ const DocumentAIChatContent: React.FC<{
 
         {isLoading && (
           <div role="status" aria-live="polite" className="flex items-center gap-3">
-            <div className="grid size-8 shrink-0 place-items-center rounded-pill bg-ink text-canvas">
+            <div className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-fill text-accent-ink">
               <Icons.Assistant size={15} />
             </div>
-            <div className="flex items-center gap-2 text-ui-callout text-ink-2">
-              <Icons.Refresh size={14} className="animate-spin" />
+            <div className="flex items-center gap-2 text-xs text-ink-2">
+              <Icons.Refresh size={13} className="animate-spin" />
               <span>Đang suy nghĩ…</span>
             </div>
           </div>
@@ -168,8 +170,6 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
   file,
   classId,
 }) => {
-  const reduce = usePrefersReducedMotion();
-
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -179,42 +179,28 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-overlay bg-scrim xl:hidden"
-            onClick={onClose}
-            aria-hidden="true"
-          />
+  if (typeof document === "undefined" || !isOpen) return null;
 
-          <motion.aside
-            aria-label="Trợ lý AI"
-            initial={reduce ? { opacity: 0 } : { x: "105%" }}
-            animate={reduce ? { opacity: 1 } : { x: 0 }}
-            exit={reduce ? { opacity: 0 } : { x: "105%" }}
-            transition={{ type: "spring", duration: 0.45, bounce: 0.08 }}
-            className="fixed inset-y-app-inset right-app-inset z-modal flex w-96 max-w-full flex-col"
-          >
-            <Glass
-              variant="thick"
-              shape="card"
-              className="flex h-full flex-col overflow-hidden rounded-ui-panel"
-            >
-              <DocumentAIChatContent
-                key={`${file?.id ?? "none"}-${classId ?? "global"}`}
-                file={file}
-                classId={classId}
-                onClose={onClose}
-              />
-            </Glass>
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>
+  return createPortal(
+    <div className="fixed inset-0 z-modal flex justify-end">
+      <div
+        className="absolute inset-0 bg-scrim"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <aside
+        aria-label="Trợ lý AI"
+        className="relative flex h-dvh w-full max-w-md flex-col border-l border-hairline bg-surface shadow-elev-3"
+      >
+        <DocumentAIChatContent
+          key={`${file?.id ?? "none"}-${classId ?? "global"}`}
+          file={file}
+          classId={classId}
+          onClose={onClose}
+        />
+      </aside>
+    </div>,
+    document.body,
   );
 };

@@ -1,6 +1,6 @@
 import React from "react";
-import { Icons } from "@/components/lg";
-import { Avatar, Badge } from "@shared/components/ui";
+import * as Icons from "@/components/lg/icons";
+import { Avatar, Badge, Button } from "@shared/components/ui";
 import type { ID } from "@shared/utils/common";
 import type { FundPaymentResponseDto, FundResponseDto } from "../types";
 
@@ -52,11 +52,11 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
 
   return (
     <tr>
-      <td className="py-3">
+      <td>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="max-w-xs truncate text-ui-headline text-ink"
+              className="max-w-xs truncate text-sm font-medium text-ink"
               title={fund.title}
             >
               {fund.title}
@@ -67,7 +67,7 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
               </Badge>
             )}
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-ui-caption text-ink-2">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-3">
             <span className="tabular-nums">{formattedDate}</span>
             {fund.description && (
               <span className="max-w-xs truncate" title={fund.description}>
@@ -78,9 +78,9 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
         </div>
       </td>
 
-      <td data-align="end">
+      <td data-align="end" className="whitespace-nowrap">
         <span
-          className={`tabular-nums text-ui-headline ${
+          className={`text-sm font-semibold tabular-nums ${
             fund.type === "INCOME" ? "text-success-text" : "text-ink"
           }`}
         >
@@ -90,35 +90,34 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
       </td>
 
       <td className="hidden md:table-cell">
-        <div className="flex min-w-0 items-center gap-2 text-ui-callout text-ink-2">
+        <div className="flex min-w-0 items-center gap-2 text-xs text-ink-2">
           <Avatar name={creatorName} size="xs" />
           <span className="max-w-36 truncate">{creatorName}</span>
         </div>
       </td>
 
-      <td data-align="end">
-        <div className="inline-flex items-center justify-end gap-1">
+      <td data-align="end" className="whitespace-nowrap">
+        <div className="inline-flex items-center justify-end gap-1.5">
           {fund.type === "INCOME" &&
             (isAdminOrOwner ? (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="xs"
                 onClick={() => onViewPayments(fund)}
-                aria-label={`Xem và duyệt minh chứng cho ${fund.title}`}
-                title="Xem và duyệt minh chứng"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
+                leftIcon={<Icons.Shield size={13} />}
               >
-                <Icons.Shield size={16} />
-              </button>
+                Duyệt minh chứng
+              </Button>
             ) : (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="xs"
+                  disabled={isPaymentLocked}
                   onClick={() => {
                     if (isPaymentLocked) return;
                     onSubmitPayment(fund);
                   }}
-                  disabled={isPaymentLocked}
-                  aria-label={`Nộp minh chứng thanh toán cho ${fund.title}`}
                   title={
                     latestPayment?.status === "PENDING"
                       ? "Đang chờ duyệt minh chứng"
@@ -126,19 +125,16 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
                         ? "Đã nộp và phê duyệt thành công"
                         : "Nộp minh chứng thanh toán"
                   }
-                  className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink disabled:opacity-40"
                 >
-                  <Icons.QrCode size={16} />
-                </button>
-                <button
-                  type="button"
+                  Nộp quỹ
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={() => onViewPayments(fund)}
-                  aria-label={`Xem minh chứng đã nộp cho ${fund.title}`}
-                  title="Xem minh chứng đã nộp"
-                  className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
                 >
-                  <Icons.Shield size={16} />
-                </button>
+                  Minh chứng
+                </Button>
               </>
             ))}
 
@@ -148,9 +144,9 @@ const FundTransactionRowBase: React.FC<FundTransactionRowProps> = ({
               onClick={() => onDelete(fund.id)}
               aria-label={`Xóa giao dịch ${fund.title}`}
               title="Xóa giao dịch"
-              className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text"
+              className="cm-hit grid size-7 cursor-pointer place-items-center rounded-md text-ink-3 hover:bg-danger/10 hover:text-danger-text"
             >
-              <Icons.Trash size={16} />
+              <Icons.Trash size={15} />
             </button>
           )}
         </div>

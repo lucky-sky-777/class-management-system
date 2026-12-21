@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import {
   Avatar,
   Badge,
   Button,
+  Drawer,
   EmptyState,
   LoadingState,
-  Modal,
 } from "@shared/components/ui";
 import type { ID } from "@shared/utils/common";
 import { useFundPayment } from "../hooks/useFund";
@@ -121,21 +121,19 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      size="md"
-      mobileSheet
+      width="md"
       title="Danh sách nộp minh chứng"
+      subtitle={fundTitle}
     >
-      <div className="space-y-4">
-        <div className="space-y-1 rounded-ui-card bg-surface-2 p-3.5">
-          <p className="text-ui-caption text-ink-2">Khoản thu</p>
-          <p className="text-ui-headline text-ink">{fundTitle}</p>
-          {fundDescription && (
-            <p className="pt-1 text-ui-caption text-ink-2">{fundDescription}</p>
-          )}
-        </div>
+      <div className="space-y-4 p-5">
+        {fundDescription && (
+          <div className="rounded-lg border border-hairline bg-surface-2/60 p-3 text-xs text-ink-2">
+            {fundDescription}
+          </div>
+        )}
 
         {isLoading && fundPayments.length === 0 ? (
           <LoadingState size="sm" label="Đang tải minh chứng…" />
@@ -158,7 +156,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
               return (
                 <div
                   key={payment.id}
-                  className="space-y-3 rounded-ui-card bg-surface p-4 shadow-hairline"
+                  className="space-y-3 rounded-[10px] border border-hairline bg-surface p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -168,14 +166,14 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                         size="md"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-ui-headline text-ink">
+                        <p className="truncate text-sm font-semibold text-ink">
                           {payment.creator_display_name}
                         </p>
-                        <p className="text-ui-caption tabular-nums text-ink-2">
+                        <p className="text-xs tabular-nums text-ink-3">
                           {formattedTime}
                         </p>
                         {payment.actor_display_name && (
-                          <p className="mt-0.5 text-ui-caption text-ink-2">
+                          <p className="mt-0.5 text-xs text-ink-3">
                             Xử lý bởi {payment.actor_display_name}
                           </p>
                         )}
@@ -184,15 +182,13 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                     {renderStatus(payment.status)}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-ui-control bg-surface-2 px-3 py-2">
-                    <span className="text-ui-caption text-ink-2">
-                      Ảnh minh chứng
-                    </span>
-                    <a // lg-audit-ignore: external payment proof image URL
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2">
+                    <span className="text-xs text-ink-2">Ảnh minh chứng</span>
+                    <a
                       href={payment.proof_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-ui-caption font-medium text-accent-strong hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
                     >
                       <Icons.ArrowUpRight size={14} />
                       <span>Mở ảnh</span>
@@ -204,8 +200,8 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                       {isAdminOrOwner ? (
                         <>
                           <Button
-                            variant="danger"
-                            size="sm"
+                            variant="outline"
+                            size="xs"
                             disabled={processingId !== null}
                             isLoading={
                               processingId === payment.id &&
@@ -222,7 +218,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                           </Button>
                           <Button
                             variant="primary"
-                            size="sm"
+                            size="xs"
                             disabled={processingId !== null}
                             isLoading={
                               processingId === payment.id &&
@@ -241,7 +237,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                       ) : (
                         <Button
                           variant="outline"
-                          size="sm"
+                          size="xs"
                           disabled={processingId !== null}
                           isLoading={
                             processingId === payment.id &&
@@ -265,6 +261,6 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
           </div>
         )}
       </div>
-    </Modal>
+    </Drawer>
   );
 };

@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { Icons, usePrefersReducedMotion } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { cn } from "@/lib/cn";
 
 let lockCount = 0;
@@ -28,8 +27,8 @@ export type ModalSize = "sm" | "md" | "lg" | "xl";
 const SIZE_CLASSES: Record<ModalSize, string> = {
   sm: "max-w-md",
   md: "max-w-lg",
-  lg: "max-w-text",
-  xl: "max-w-content",
+  lg: "max-w-2xl",
+  xl: "max-w-4xl",
 };
 
 export interface ModalProps {
@@ -64,7 +63,6 @@ export const Modal: React.FC<ModalProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
-  const reduce = usePrefersReducedMotion();
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -78,7 +76,10 @@ export const Modal: React.FC<ModalProps> = ({
     lockBodyScroll();
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && modalStack[modalStack.length - 1] === instanceId) {
+      if (
+        event.key === "Escape" &&
+        modalStack[modalStack.length - 1] === instanceId
+      ) {
         event.stopPropagation();
         onCloseRef.current();
       }
@@ -87,7 +88,10 @@ export const Modal: React.FC<ModalProps> = ({
     window.addEventListener("keydown", handleKeyDown);
 
     requestAnimationFrame(() => {
-      if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) {
+      if (
+        dialogRef.current &&
+        !dialogRef.current.contains(document.activeElement)
+      ) {
         const autoFocusTarget = dialogRef.current.querySelector<HTMLElement>(
           "[data-autofocus], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])",
         );
@@ -100,92 +104,86 @@ export const Modal: React.FC<ModalProps> = ({
       const idx = modalStack.lastIndexOf(instanceId);
       if (idx !== -1) modalStack.splice(idx, 1);
       unlockBodyScroll();
-      if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
+      if (
+        previousFocusRef.current &&
+        typeof previousFocusRef.current.focus === "function"
+      ) {
         previousFocusRef.current.focus({ preventScroll: true });
       }
     };
   }, [isOpen, instanceId]);
 
-  if (typeof document === "undefined") return null;
+  if (typeof document === "undefined" || !isOpen) return null;
 
   return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          data-density="product"
-          className={cn(
-            "lg-root fixed inset-0 flex justify-center",
-            mobileSheet
-              ? "items-end sm:items-center sm:p-6"
-              : "items-center p-4 sm:p-6",
-            zIndexClass,
-          )}
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-scrim"
-            onClick={closeOnBackdrop ? onClose : undefined}
-            aria-hidden="true"
-          />
-
-          <motion.div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={title ? titleId : undefined}
-            tabIndex={-1}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-            transition={{ type: "spring", duration: 0.4, bounce: 0.16 }}
-            className={cn(
-              "relative flex w-full flex-col overflow-hidden bg-surface shadow-elev-3 outline-none",
-              SIZE_CLASSES[size],
-              mobileSheet
-                ? "max-h-dvh rounded-t-ui-window sm:max-h-[90dvh] sm:rounded-ui-window"
-                : "max-h-[90dvh] rounded-ui-window",
-            )}
-          >
-            {(title || showCloseButton) && (
-              <div className="flex shrink-0 items-start justify-between gap-3 px-6 pt-5 pb-3">
-                <div className="min-w-0 flex-1">
-                  {title && (
-                    <h2 id={titleId} className="break-words text-ui-title-2 text-ink">
-                      {title}
-                    </h2>
-                  )}
-                  {subtitle && (
-                    <p className="mt-1 text-ui-callout text-ink-2">{subtitle}</p>
-                  )}
-                </div>
-                {showCloseButton && (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="lg-toolbar__btn lg-hit lg-press -mr-1.5 -mt-1 shrink-0"
-                    aria-label="Đóng"
-                  >
-                    <Icons.X size={18} />
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-2">
-              {children}
-            </div>
-
-            {footer && (
-              <div className="pb-safe shrink-0 px-6 pt-4 pb-5 sm:pb-5">
-                {footer}
-              </div>
-            )}
-          </motion.div>
-        </div>
+    <div
+      className={cn(
+        "fixed inset-0 flex justify-center",
+        mobileSheet
+          ? "items-end sm:items-center sm:p-6"
+          : "items-center p-4 sm:p-6",
+        zIndexClass,
       )}
-    </AnimatePresence>,
+    >
+      <div
+        className="absolute inset-0 bg-scrim"
+        onClick={closeOnBackdrop ? onClose : undefined}
+        aria-hidden="true"
+      />
+
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
+        className={cn(
+          "relative flex w-full flex-col overflow-hidden border border-hairline bg-surface shadow-elev-3 outline-none",
+          SIZE_CLASSES[size],
+          mobileSheet
+            ? "max-h-[92dvh] rounded-t-xl sm:max-h-[88dvh] sm:rounded-xl"
+            : "max-h-[88dvh] rounded-xl",
+        )}
+      >
+        {(title || showCloseButton) && (
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-5 py-4">
+            <div className="min-w-0 flex-1">
+              {title && (
+                <h2
+                  id={titleId}
+                  className="break-words text-base font-semibold text-ink"
+                >
+                  {title}
+                </h2>
+              )}
+              {subtitle && (
+                <p className="mt-1 text-xs text-ink-2">{subtitle}</p>
+              )}
+            </div>
+            {showCloseButton && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="cm-hit -mr-1 -mt-0.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-3 transition-colors duration-fast hover:bg-surface-2 hover:text-ink"
+                aria-label="Đóng"
+              >
+                <Icons.X size={18} />
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {children}
+        </div>
+
+        {footer && (
+          <div className="pb-safe shrink-0 border-t border-hairline bg-surface-2/60 px-5 py-3.5 sm:py-3.5">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>,
     document.body,
   );
 };

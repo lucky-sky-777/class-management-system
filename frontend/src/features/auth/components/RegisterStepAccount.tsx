@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { Button, FormField, Input } from "@shared/components/ui";
 import type { RegisterFormData } from "../utils/registerValidation";
 
@@ -19,7 +19,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
+    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-7 sm:px-8">
       <FormField label="Họ và tên" required>
         {(fieldProps) => (
           <Input
@@ -33,7 +33,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               onChange((prev) => ({ ...prev, displayName: e.target.value }))
             }
             required
-            leftIcon={<Icons.User size={16} />}
+            leftIcon={<Icons.User size={15} />}
           />
         )}
       </FormField>
@@ -52,7 +52,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               onChange((prev) => ({ ...prev, username: e.target.value }))
             }
             required
-            leftIcon={<Icons.User size={16} />}
+            leftIcon={<Icons.User size={15} />}
           />
         )}
       </FormField>
@@ -70,15 +70,15 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               onChange((prev) => ({ ...prev, password: e.target.value }))
             }
             required
-            leftIcon={<Icons.Lock size={16} />}
+            leftIcon={<Icons.Lock size={15} />}
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
+                className="cm-hit -mr-1 grid place-items-center rounded p-1 text-ink-3 hover:text-ink"
               >
-                {showPassword ? <Icons.EyeOff size={16} /> : <Icons.Eye size={16} />}
+                {showPassword ? <Icons.EyeOff size={15} /> : <Icons.Eye size={15} />}
               </button>
             }
           />
@@ -101,7 +101,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
               }))
             }
             required
-            leftIcon={<Icons.Lock size={16} />}
+            leftIcon={<Icons.Lock size={15} />}
             rightElement={
               <button
                 type="button"
@@ -111,12 +111,12 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
                     ? "Ẩn mật khẩu xác nhận"
                     : "Hiện mật khẩu xác nhận"
                 }
-                className="lg-hit -mr-1 grid place-items-center rounded-ui-control p-1 text-ink-2 hover:text-ink"
+                className="cm-hit -mr-1 grid place-items-center rounded p-1 text-ink-3 hover:text-ink"
               >
                 {showConfirmPassword ? (
-                  <Icons.EyeOff size={16} />
+                  <Icons.EyeOff size={15} />
                 ) : (
-                  <Icons.Eye size={16} />
+                  <Icons.Eye size={15} />
                 )}
               </button>
             }
@@ -129,7 +129,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
       </Button>
 
       <div className="border-t border-hairline pt-4 text-center">
-        <p className="text-ui-callout text-ink-2">
+        <p className="text-sm text-ink-2">
           Đã có tài khoản?{" "}
           <Link
             to="/login"

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Icons, UICard, UISectionHeader } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { ClassPrivacy } from "@shared/domain/enums";
-import { Badge, Button, LoadingState } from "@shared/components/ui";
+import { Badge, Button, Card, LoadingState } from "@shared/components/ui";
 import type { ClassItems } from "@features/home/types";
 
 interface SuggestedGroupsProps {
@@ -29,51 +29,56 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
   if (!isLoading && suggestions.length === 0) return null;
 
   return (
-    <section>
-      <UISectionHeader
-        title="Khám phá cộng đồng"
-        action={
-          !isLoading ? (
-            <span className="shrink-0 text-ui-subhead tabular-nums text-ink-2">
-              {suggestions.length} đề xuất
-            </span>
-          ) : undefined
-        }
-      />
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-ink">
+            Khám phá nhóm học gợi ý
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-3">
+            Các lớp phù hợp với chuyên ngành và chủ đề quan tâm của bạn.
+          </p>
+        </div>
+        {!isLoading && (
+          <span className="shrink-0 text-xs tabular-nums text-ink-3">
+            {suggestions.length} đề xuất
+          </span>
+        )}
+      </div>
 
       {isLoading ? (
-        <UICard>
+        <Card>
           <LoadingState size="sm" label="Đang tải nhóm gợi ý…" />
-        </UICard>
+        </Card>
       ) : (
-        <UICard padded={false} className="divide-y divide-hairline overflow-hidden">
+        <Card className="divide-y divide-hairline">
           {suggestions.map((item) => {
             const isPublic = item.privacy === ClassPrivacy.PUBLIC;
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-4 px-card-ui py-3.5 transition-colors duration-fast hover:bg-ink/[0.025] sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-2/50 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-ui-headline text-ink">
+                    <h3 className="truncate text-sm font-semibold text-ink">
                       {item.name}
                     </h3>
-                    <span className="rounded-ui-control bg-surface-2 px-1.5 py-0.5 font-mono text-ui-caption tabular-nums text-ink-2">
+                    <span className="rounded-md border border-hairline bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2">
                       #{item.code}
                     </span>
                     <Badge variant={isPublic ? "success" : "warning"}>
                       {isPublic ? "Công khai" : "Riêng tư"}
                     </Badge>
                   </div>
-                  <p className="line-clamp-1 text-ui-callout text-ink-2">
+                  <p className="line-clamp-1 text-xs text-ink-2">
                     {item.description ||
                       "Nhóm học tập mở dành cho sinh viên cùng chuyên ngành."}
                   </p>
                 </div>
 
                 <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ui-caption tabular-nums text-ink-2">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-3">
                     <Icons.Users size={14} />
                     {item.member_count || 0} thành viên
                   </span>
@@ -92,7 +97,7 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
               </div>
             );
           })}
-        </UICard>
+        </Card>
       )}
     </section>
   );

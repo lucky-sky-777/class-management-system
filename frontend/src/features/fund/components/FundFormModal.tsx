@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { SegmentedControl } from "@/components/lg";
-import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
+import { Button, FormField, Input, Modal, Tabs, Textarea } from "@shared/components/ui";
 import type { CreateFundRequestDto } from "../types";
 
 interface FundFormModalProps {
@@ -99,15 +98,15 @@ const FundFormModalContent: React.FC<FundFormModalProps> = ({
       }
     >
       <form id="fund-form" onSubmit={handleSubmit} className="space-y-4">
-        <SegmentedControl
-          aria-label="Loại giao dịch"
-          size="sm"
-          block
+        <Tabs
+          variant="segmented"
+          ariaLabel="Loại giao dịch"
           value={type}
           onChange={setType}
-          options={[
-            { value: "INCOME", label: "Khoản thu" },
-            { value: "EXPENSE", label: "Khoản chi" },
+          className="grid w-full grid-cols-2"
+          items={[
+            { id: "INCOME", label: "Khoản thu" },
+            { id: "EXPENSE", label: "Khoản chi" },
           ]}
         />
 

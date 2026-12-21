@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Badge, Icons, UICard } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { cn } from "@/lib/cn";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
-import { ConfirmModal } from "@shared/components/ui";
+import { Badge, ConfirmModal } from "@shared/components/ui";
 import { classDocumentsAPI } from "@/features/document/api";
 import type { FileItem } from "@/features/document/types";
 
@@ -128,9 +128,9 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
           onClick={handleStartEdit}
           aria-label={`Đổi tên ${fileName}`}
           title="Đổi tên"
-          className="lg-toolbar__btn lg-hit text-ink-2 opacity-100 hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+          className="cm-hit grid size-7 cursor-pointer place-items-center rounded-md text-ink-3 opacity-100 hover:bg-surface-2 hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
         >
-          <Icons.Edit size={16} />
+          <Icons.Edit size={15} />
         </button>
       )}
 
@@ -143,9 +143,9 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
           }}
           aria-label={`Xóa ${fileName}`}
           title="Xóa tệp"
-          className="lg-toolbar__btn lg-hit text-ink-2 opacity-100 hover:text-danger-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+          className="cm-hit grid size-7 cursor-pointer place-items-center rounded-md text-ink-3 opacity-100 hover:bg-danger/10 hover:text-danger-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
         >
-          <Icons.Trash size={16} />
+          <Icons.Trash size={15} />
         </button>
       )}
 
@@ -157,13 +157,13 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
         aria-label={isLiked ? `Bỏ yêu thích ${fileName}` : `Yêu thích ${fileName}`}
         title={isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
         className={cn(
-          "lg-toolbar__btn lg-hit",
+          "cm-hit grid size-7 cursor-pointer place-items-center rounded-md",
           isLiked
-            ? "text-danger-text opacity-100"
-            : "text-ink-2 opacity-100 hover:text-danger-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100",
+            ? "text-danger-text opacity-100 hover:bg-danger/10"
+            : "text-ink-3 opacity-100 hover:bg-surface-2 hover:text-danger-text lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100",
         )}
       >
-        {isLiked ? <Icons.HeartFilled size={16} /> : <Icons.Heart size={16} />}
+        {isLiked ? <Icons.HeartFilled size={15} /> : <Icons.Heart size={15} />}
       </button>
     </div>
   );
@@ -181,7 +181,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
       description={
         <>
           Bạn có chắc chắn muốn xóa{" "}
-          <strong className="break-all font-medium text-ink">“{fileName}”</strong>{" "}
+          <strong className="break-all font-semibold text-ink">“{fileName}”</strong>{" "}
           không? Hành động này không thể hoàn tác.
         </>
       }
@@ -192,19 +192,17 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   if (isList) {
     return (
       <>
-        <UICard
-          as="article"
-          padded={false}
+        <div
           className={cn(
-            "group relative flex w-full items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-fast hover:bg-ink/[0.025]",
-            isEditing && "ring-1 ring-accent-strong",
+            "group relative grid w-full grid-cols-1 items-center gap-2 px-4 py-3 transition-colors duration-fast hover:bg-surface-2/60 md:grid-cols-12 md:gap-4",
+            isEditing && "bg-accent/5",
           )}
         >
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="grid size-9 shrink-0 place-items-center rounded-ui-control bg-surface-2">
+          <div className="flex min-w-0 items-center gap-3 md:col-span-6">
+            <div className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-2">
               <DocumentIcon
                 extension={file.fileExtension || fileFields.fileType || ""}
-                size={20}
+                size={18}
               />
             </div>
 
@@ -217,36 +215,41 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
                 onBlur={handleSave}
                 onKeyDown={handleKeyDown}
                 onClick={(e) => e.stopPropagation()}
-                className="lg-ui-input relative z-raised max-w-md"
+                className="relative z-raised h-8 w-full max-w-md rounded-md border border-accent-strong bg-surface px-2.5 text-sm text-ink outline-none"
               />
             ) : (
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onClick}
-                  title={fileName}
-                  className="truncate text-left text-ui-headline text-ink after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
-                >
-                  {fileName}
-                </button>
-                {rawExt && (
-                  <span className="hidden shrink-0 md:inline-flex">
-                    <Badge dot={false}>{rawExt}</Badge>
-                  </span>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={onClick}
+                title={fileName}
+                className="min-w-0 cursor-pointer truncate text-left text-sm font-medium text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-strong"
+              >
+                {fileName}
+              </button>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="hidden items-center gap-2 text-ui-caption text-ink-2 sm:flex">
-              {uploader && <span className="max-w-36 truncate">{uploader}</span>}
-              {uploadDate && uploader && <span aria-hidden="true">·</span>}
-              {uploadDate && <span className="shrink-0 tabular-nums">{uploadDate}</span>}
+          <div className="hidden md:col-span-2 md:flex">
+            {rawExt ? <Badge variant="neutral">{rawExt}</Badge> : "—"}
+          </div>
+
+          <div className="hidden min-w-0 text-xs text-ink-2 md:col-span-2 md:block">
+            <span className="block truncate">{uploader || "Thành viên"}</span>
+            {uploadDate && (
+              <span className="block text-[11px] tabular-nums text-ink-3">
+                {uploadDate}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between md:col-span-2 md:justify-end">
+            <div className="flex items-center gap-2 text-xs text-ink-3 md:hidden">
+              {rawExt && <Badge variant="neutral">{rawExt}</Badge>}
+              {uploader && <span className="max-w-28 truncate">{uploader}</span>}
             </div>
             {actions}
           </div>
-        </UICard>
+        </div>
         {deleteModal}
       </>
     );
@@ -254,28 +257,29 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
 
   return (
     <>
-      <UICard
-        as="article"
+      <article
         className={cn(
-          "group relative flex w-full flex-col justify-between gap-4 transition-shadow duration-fast hover:shadow-elev-2",
-          isEditing && "ring-1 ring-accent-strong",
+          "group relative flex w-full flex-col justify-between gap-4 rounded-[10px] border bg-surface p-4 shadow-elev-1 transition-colors duration-fast",
+          isEditing
+            ? "border-accent-strong ring-2 ring-accent/15"
+            : "border-hairline hover:border-hairline-strong hover:shadow-elev-2",
         )}
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="grid size-10 shrink-0 place-items-center rounded-ui-control bg-surface-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-2">
               <DocumentIcon
                 extension={file.fileExtension || fileFields.fileType || ""}
-                size={22}
+                size={20}
               />
             </div>
-            {rawExt && <Badge dot={false}>{rawExt}</Badge>}
+            {rawExt && <Badge variant="neutral">{rawExt}</Badge>}
           </div>
 
           {actions}
         </div>
 
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 space-y-2.5">
           {isEditing ? (
             <input
               ref={inputRef}
@@ -285,29 +289,29 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
               onBlur={handleSave}
               onKeyDown={handleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className="lg-ui-input relative z-raised"
+              className="relative z-raised h-8 w-full rounded-md border border-accent-strong bg-surface px-2.5 text-sm text-ink outline-none"
             />
           ) : (
-            <h3 className="line-clamp-1 text-ui-headline text-ink">
+            <h3 className="line-clamp-1 text-sm font-semibold text-ink">
               <button
                 type="button"
                 onClick={onClick}
                 title={fileName}
-                className="w-full truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+                className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-[10px] after:content-[''] group-hover:text-accent-strong"
               >
                 {fileName}
               </button>
             </h3>
           )}
 
-          <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2 text-ui-caption text-ink-2">
+          <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2.5 text-xs text-ink-3">
             <span className="truncate">{uploader || "Thành viên"}</span>
             {uploadDate && (
               <span className="shrink-0 tabular-nums">{uploadDate}</span>
             )}
           </div>
         </div>
-      </UICard>
+      </article>
       {deleteModal}
     </>
   );

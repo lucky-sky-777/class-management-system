@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Icons, SmartLink, UICard } from "@/components/lg";
+import { Link } from "react-router-dom";
+import * as Icons from "@/components/lg/icons";
 import { cn } from "@/lib/cn";
-import { Button, ConfirmModal } from "@shared/components/ui";
+import { Button, Card, ConfirmModal } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface UnseatedMembersPanelProps {
@@ -47,24 +48,24 @@ export const UnseatedMembersPanel = ({
   };
 
   return (
-    <UICard as="div" className="space-y-3">
+    <Card className="space-y-3 p-4">
       <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <h2 className="text-ui-headline text-ink">Danh sách xếp chỗ</h2>
-          <p className="mt-0.5 text-ui-caption text-ink-2">
+          <h2 className="text-sm font-semibold text-ink">Danh sách xếp chỗ</h2>
+          <p className="mt-0.5 text-xs text-ink-2">
             Cần phân tổ trước khi xếp chỗ.{" "}
-            <SmartLink
-              href={`/class/${classId}/emulation`}
+            <Link
+              to={`/class/${classId}/emulation`}
               className="font-medium text-accent-strong hover:underline"
             >
               Phân tổ tại đây
-            </SmartLink>
+            </Link>
           </p>
         </div>
 
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           onClick={() => setConfirmShuffleOpen(true)}
           leftIcon={<Icons.ArrowsUpDown size={14} />}
           className="self-start sm:self-auto"
@@ -74,11 +75,11 @@ export const UnseatedMembersPanel = ({
       </div>
 
       {unseatedMembers.length === 0 ? (
-        <p className="py-1 text-ui-caption text-ink-2">
+        <p className="py-1 text-xs text-ink-3">
           Tất cả thành viên đã được xếp chỗ.
         </p>
       ) : (
-        <div className="custom-scrollbar flex max-h-28 flex-wrap gap-2 overflow-y-auto pr-1">
+        <div className="custom-scrollbar flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
           {unseatedMembers.map((m) => {
             const isAssigned = assignedIds.has(m.id);
             const isSelected = selectedStudentId === m.id;
@@ -89,12 +90,12 @@ export const UnseatedMembersPanel = ({
                 aria-pressed={isSelected}
                 onClick={() => onSelectStudent(m.id)}
                 className={cn(
-                  "lg-press h-control-xs rounded-pill px-3 text-ui-caption font-medium transition-colors duration-fast",
+                  "h-7 cursor-pointer rounded-md border px-2.5 text-xs font-medium transition-colors duration-fast",
                   isSelected
-                    ? "bg-accent-fill text-accent-ink"
+                    ? "border-accent-strong bg-accent-fill text-accent-ink"
                     : isAssigned
-                      ? "bg-surface-2 text-ink-3"
-                      : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                      ? "border-hairline bg-surface-2 text-ink-3"
+                      : "border-hairline-strong bg-surface text-ink hover:bg-surface-2",
                 )}
               >
                 {m.name} {isAssigned ? "✓" : ""}
@@ -114,6 +115,6 @@ export const UnseatedMembersPanel = ({
         description="Vị trí ngồi hiện tại của cả lớp sẽ được sắp xếp lại ngẫu nhiên theo tổ."
         confirmText="Xếp tự động"
       />
-    </UICard>
+    </Card>
   );
 };

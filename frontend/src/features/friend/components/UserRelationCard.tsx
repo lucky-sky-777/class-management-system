@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Icons, UICard } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { Avatar } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
 import type { FriendshipStatusType, SocialUserDto } from "../types";
@@ -34,58 +34,54 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
   };
 
   return (
-    <UICard
-      as="article"
-      className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center"
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+    <div className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-2/50 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar
           src={user.avatar_url ?? undefined}
           name={displayName}
-          size="lg"
+          size="md"
           onClick={handleOpenProfile}
         />
 
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <button
-            type="button"
-            onClick={handleOpenProfile}
-            className="block max-w-full truncate text-left text-ui-title-3 text-ink hover:text-accent-strong"
-          >
-            {displayName}
-          </button>
-          <p className="truncate text-ui-caption text-ink-2">@{user.username}</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <button
+              type="button"
+              onClick={handleOpenProfile}
+              className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink hover:text-accent-strong"
+            >
+              {displayName}
+            </button>
+            <span className="truncate text-xs text-ink-3">@{user.username}</span>
+          </div>
 
-          {(user.major || user.school) && (
-            <p className="flex min-w-0 items-center gap-1.5 pt-0.5 text-ui-caption text-ink-2">
-              <Icons.AcademicCap size={14} className="shrink-0 text-ink-2" />
-              <span className="truncate">
-                {[user.major, user.school].filter(Boolean).join(" · ")}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-2">
+            {(user.major || user.school) && (
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <Icons.AcademicCap size={13} className="shrink-0 text-ink-3" />
+                <span className="truncate">
+                  {[user.major, user.school].filter(Boolean).join(" · ")}
+                </span>
               </span>
-            </p>
-          )}
+            )}
 
-          {(mutualCount > 0 || subLabel) && (
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              {mutualCount > 0 && onOpenMutualFriends && (
-                <button
-                  type="button"
-                  onClick={() => onOpenMutualFriends(user.id, displayName)}
-                  className="inline-flex items-center gap-1 text-ui-caption text-ink-2 hover:text-accent-strong"
-                >
-                  <Icons.Users size={14} />
-                  <span className="tabular-nums">{mutualCount} bạn chung</span>
-                </button>
-              )}
-              {subLabel && (
-                <span className="text-ui-caption text-ink-2">{subLabel}</span>
-              )}
-            </div>
-          )}
+            {mutualCount > 0 && onOpenMutualFriends && (
+              <button
+                type="button"
+                onClick={() => onOpenMutualFriends(user.id, displayName)}
+                className="inline-flex cursor-pointer items-center gap-1 text-ink-2 hover:text-accent-strong"
+              >
+                <Icons.Users size={13} />
+                <span className="tabular-nums">{mutualCount} bạn chung</span>
+              </button>
+            )}
+
+            {subLabel && <span className="text-ink-3">{subLabel}</span>}
+          </div>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-hairline pt-2 sm:border-t-0 sm:pt-0">
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         <FriendshipButton
           targetUserId={user.id}
           targetName={displayName}
@@ -100,12 +96,12 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
             disabled={isRemovingFollower}
             aria-label={`Gỡ người theo dõi ${displayName}`}
             title="Gỡ người theo dõi này"
-            className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text disabled:opacity-40"
+            className="cm-hit grid size-7 cursor-pointer place-items-center rounded-md text-ink-3 hover:bg-danger/10 hover:text-danger-text disabled:opacity-40"
           >
-            <Icons.Trash size={16} />
+            <Icons.Trash size={15} />
           </button>
         )}
       </div>
-    </UICard>
+    </div>
   );
 };

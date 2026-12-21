@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import {
   Avatar,
   Badge,
+  Button,
+  Drawer,
   EmptyState,
   ErrorState,
   LoadingState,
-  Modal,
 } from "@shared/components/ui";
 import { useRegistrations } from "@features/activity/hooks/useRegistrations";
 import { ActivityRegistrationStatus } from "@features/activity/types";
@@ -93,11 +94,10 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
   }, [registrations]);
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      size="md"
-      mobileSheet
+      width="md"
       title={
         <span className="inline-flex flex-wrap items-center gap-2">
           <span>Danh sách đăng ký</span>
@@ -111,17 +111,17 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
       subtitle={activity?.name}
       footer={
         !isLoading && registrations.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-3 divide-x divide-hairline rounded-lg border border-hairline bg-surface text-center">
             {[
               { label: "Đã duyệt", count: counts.approved, cls: "text-success-text" },
               { label: "Chờ duyệt", count: counts.pending, cls: "text-warning-text" },
               { label: "Từ chối", count: counts.rejected, cls: "text-danger-text" },
             ].map((s) => (
-              <div key={s.label} className="rounded-ui-control bg-surface-2 py-2">
-                <p className={`text-ui-title-2 tabular-nums ${s.cls}`}>
+              <div key={s.label} className="py-2">
+                <p className={`text-base font-semibold tabular-nums ${s.cls}`}>
                   {s.count}
                 </p>
-                <p className="text-ui-caption text-ink-2">{s.label}</p>
+                <p className="text-[11px] text-ink-3">{s.label}</p>
               </div>
             ))}
           </div>
@@ -131,13 +131,15 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
       {isLoading ? (
         <LoadingState size="sm" label="Đang tải danh sách đăng ký…" />
       ) : error ? (
-        <ErrorState message={error} />
+        <div className="p-5">
+          <ErrorState message={error} />
+        </div>
       ) : registrations.length === 0 ? (
         <EmptyState
           icon={<Icons.Users size={20} />}
           title="Chưa có ai đăng ký"
           description="Danh sách đăng ký hiện đang trống."
-          className="py-10"
+          className="py-12"
         />
       ) : (
         <div className="divide-y divide-hairline">
@@ -152,7 +154,7 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
             return (
               <div
                 key={reg.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap"
+                className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar
@@ -161,59 +163,51 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
                     size="md"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-ui-headline text-ink">
+                    <p className="truncate text-sm font-medium text-ink">
                       {reg.creatorDisplayName}
                     </p>
-                    <p className="text-ui-caption tabular-nums text-ink-2">
-                      {formattedDate}
-                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+                      <span className="tabular-nums">{formattedDate}</span>
+                      {reg.proofUrl && (
+                        <a
+                          href={reg.proofUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 font-medium text-accent-strong hover:underline"
+                        >
+                          <span>Minh chứng</span>
+                          <Icons.ArrowUpRight size={12} />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1">
-                  {reg.proofUrl && (
-                    <a // lg-audit-ignore: external proof URL
-                      href={reg.proofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Xem minh chứng của ${reg.creatorDisplayName}`}
-                      title="Xem minh chứng"
-                      className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
-                    >
-                      <Icons.ArrowUpRight size={16} />
-                    </a>
-                  )}
-
+                <div className="flex shrink-0 items-center justify-end gap-1.5">
                   {reg.status === ActivityRegistrationStatus.PENDING ? (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => handleAction(reg.id as ID, "approve")}
-                        aria-label={`Duyệt ${reg.creatorDisplayName}`}
-                        title="Duyệt"
+                      <Button
+                        variant="outline"
+                        size="xs"
                         disabled={processingId !== null}
-                        className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
-                      >
-                        {processingId === reg.id && processingAction === "approve" ? (
-                          <Icons.Refresh size={16} className="animate-spin" />
-                        ) : (
-                          <Icons.Success size={18} />
-                        )}
-                      </button>
-                      <button
-                        type="button"
+                        isLoading={
+                          processingId === reg.id && processingAction === "reject"
+                        }
                         onClick={() => handleAction(reg.id as ID, "reject")}
-                        aria-label={`Từ chối ${reg.creatorDisplayName}`}
-                        title="Từ chối"
-                        disabled={processingId !== null}
-                        className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
                       >
-                        {processingId === reg.id && processingAction === "reject" ? (
-                          <Icons.Refresh size={16} className="animate-spin" />
-                        ) : (
-                          <Icons.Error size={18} />
-                        )}
-                      </button>
+                        Từ chối
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="xs"
+                        disabled={processingId !== null}
+                        isLoading={
+                          processingId === reg.id && processingAction === "approve"
+                        }
+                        onClick={() => handleAction(reg.id as ID, "approve")}
+                      >
+                        Duyệt
+                      </Button>
                     </>
                   ) : (
                     <StatusPill status={reg.status} />
@@ -224,6 +218,6 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
           })}
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 };

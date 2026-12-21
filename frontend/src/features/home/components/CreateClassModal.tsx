@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { cn } from "@/lib/cn";
 import { useHome } from "@features/home/hooks/useHome";
 import { useToastStore } from "@app/store";
@@ -60,13 +60,14 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
       subtitle="Khởi tạo không gian lưu trữ tài liệu và trao đổi nhóm."
       footer={
         <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" onClick={handleClose} disabled={isCreating}>
+          <Button variant="outline" size="sm" onClick={handleClose} disabled={isCreating}>
             Hủy
           </Button>
           <Button
             type="submit"
             form="create-class-form"
             variant="primary"
+            size="sm"
             isLoading={isCreating}
             loadingText="Đang tạo…"
             disabled={!className.trim()}
@@ -103,38 +104,61 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
           )}
         </FormField>
 
-        <fieldset className="space-y-1.5">
-          <legend className="mb-1 text-ui-subhead text-ink-2">
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-medium text-ink-2">
             Chế độ hiển thị
           </legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               type="button"
               aria-pressed={status === "PUBLIC"}
               onClick={() => setStatus("PUBLIC")}
               className={cn(
-                "lg-press flex h-control-md items-center justify-center gap-2 rounded-pill px-3 text-ui-callout font-medium transition-colors duration-fast",
+                "flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition-colors duration-fast",
                 status === "PUBLIC"
-                  ? "bg-ink text-canvas"
-                  : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                  ? "border-accent-strong bg-accent/5"
+                  : "border-hairline-strong bg-surface hover:bg-surface-2/60",
               )}
             >
-              <Icons.Globe size={16} />
-              <span>Cộng đồng</span>
+              <Icons.Globe
+                size={17}
+                className={cn(
+                  "mt-0.5 shrink-0",
+                  status === "PUBLIC" ? "text-accent-strong" : "text-ink-3",
+                )}
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink">Công khai</p>
+                <p className="mt-0.5 text-xs text-ink-2">
+                  Ai có mã lớp đều có thể tham gia ngay.
+                </p>
+              </div>
             </button>
+
             <button
               type="button"
               aria-pressed={status === "PRIVATE"}
               onClick={() => setStatus("PRIVATE")}
               className={cn(
-                "lg-press flex h-control-md items-center justify-center gap-2 rounded-pill px-3 text-ui-callout font-medium transition-colors duration-fast",
+                "flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition-colors duration-fast",
                 status === "PRIVATE"
-                  ? "bg-ink text-canvas"
-                  : "border border-hairline-strong bg-surface text-ink hover:bg-ink/5",
+                  ? "border-accent-strong bg-accent/5"
+                  : "border-hairline-strong bg-surface hover:bg-surface-2/60",
               )}
             >
-              <Icons.Lock size={16} />
-              <span>Nhóm kín</span>
+              <Icons.Lock
+                size={17}
+                className={cn(
+                  "mt-0.5 shrink-0",
+                  status === "PRIVATE" ? "text-accent-strong" : "text-ink-3",
+                )}
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink">Riêng tư</p>
+                <p className="mt-0.5 text-xs text-ink-2">
+                  Cần chủ lớp duyệt yêu cầu tham gia.
+                </p>
+              </div>
             </button>
           </div>
         </fieldset>

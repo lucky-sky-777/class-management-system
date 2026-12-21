@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 
 interface CurrentUserInitializerProps {
@@ -20,13 +20,14 @@ export const CurrentUserInitializer = ({
       <div
         role="status"
         aria-live="polite"
-        data-density="product"
-        className="lg-root fixed inset-0 z-modal flex flex-col items-center justify-center bg-canvas-subtle px-6"
+        className="fixed inset-0 z-modal flex flex-col items-center justify-center bg-canvas px-6"
       >
         <div className="flex flex-col items-center gap-3 text-center">
-          <Icons.AcademicCap size={28} className="text-ink" />
-          <p className="text-ui-headline text-ink">Class Management</p>
-          <div className="flex items-center gap-2 text-ui-caption text-ink-2">
+          <span className="grid size-10 place-items-center rounded-lg bg-accent-fill text-accent-ink">
+            <Icons.AcademicCap size={22} />
+          </span>
+          <p className="text-sm font-semibold text-ink">Class Management</p>
+          <div className="flex items-center gap-2 text-xs text-ink-2">
             <Icons.Refresh size={14} className="animate-spin" />
             <span>Đang khởi tạo hệ thống…</span>
           </div>

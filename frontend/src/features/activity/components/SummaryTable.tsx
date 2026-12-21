@@ -1,5 +1,5 @@
 import React from "react";
-import { Icons } from "@/components/lg";
+import * as Icons from "@/components/lg/icons";
 import { Avatar, EmptyState, Skeleton } from "@shared/components/ui";
 import type { ActivitySummary } from "@features/activity/types";
 import Rank1 from "@assets/rank1.png";
@@ -37,8 +37,8 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({
   }
 
   return (
-    <div className="lg-table__scroll">
-      <table className="lg-table">
+    <div className="cm-table-scroll">
+      <table className="cm-table">
         <thead>
           <tr>
             <th scope="col" className="w-20">

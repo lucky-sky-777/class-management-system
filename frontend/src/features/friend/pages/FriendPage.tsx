@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Icons, SearchField, UICard } from "@/components/lg";
-import { cn } from "@/lib/cn";
+import * as Icons from "@/components/lg/icons";
 import { useFriendAction } from "../hooks/useFriendAction";
 import { useFriendSuggestions } from "../hooks/useFriendSuggestions";
 import { useFriendsDashboard, type FriendTabType } from "../hooks/useFriendsDashboard";
@@ -10,8 +9,11 @@ import { MutualFriendsModal } from "../components/MutualFriendsModal";
 import { FriendshipStatus, type FriendshipStatusType } from "../types";
 import {
   Button,
+  Card,
   ConfirmModal,
   EmptyState,
+  PageHeader,
+  SearchInput,
   Skeleton,
   Tabs,
   type TabItem,
@@ -81,92 +83,65 @@ export const FriendPage = () => {
     { id: "search", label: "Tìm kiếm" },
   ];
 
-  const statItems: Array<{
-    id: FriendTabType;
-    label: string;
-    value: number;
-  }> = [
-    { id: "friends", label: "Bạn bè", value: summary.friend_count },
-    { id: "followers", label: "Theo dõi bạn", value: summary.follower_count },
-    { id: "followings", label: "Đang theo dõi", value: summary.following_count },
-  ];
+  const fmt = new Intl.NumberFormat("vi-VN");
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-3 gap-app-gap">
-        {statItems.map((stat) => {
-          const isSelected = activeTab === stat.id;
-          return (
-            <button
-              key={stat.id}
-              type="button"
-              onClick={() => setActiveTab(stat.id)}
-              className={cn(
-                "lg-ui-card lg-ui-card--pad lg-press min-w-0 text-left transition-shadow duration-fast",
-                isSelected && "ring-1 ring-accent-strong",
-              )}
-            >
-              <span className="block truncate text-ui-callout text-ink-2">
-                {stat.label}
-              </span>
-              <span className="mt-1 block text-ui-metric tabular-nums text-ink">
-                {new Intl.NumberFormat("vi-VN").format(stat.value)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1 sm:max-w-lg">
-            <SearchField
-              value={searchQuery}
-              onChange={handleSearchInputChange}
-              placeholder="Tìm theo tên, @username, trường hoặc ngành…"
-            />
-          </div>
-
-          {activeTab === "suggestions" && (
+    <div className="space-y-5">
+      <PageHeader
+        title="Mạng lưới bạn bè"
+        description={`${fmt.format(summary.friend_count)} bạn bè · ${fmt.format(summary.follower_count)} người theo dõi · ${fmt.format(summary.following_count)} đang theo dõi.`}
+        actions={
+          activeTab === "suggestions" ? (
             <Button
-              variant="secondary"
-              size="md"
+              variant="outline"
+              size="sm"
               onClick={refreshSuggestions}
               disabled={isSuggestionsLoading}
               leftIcon={
                 <Icons.Refresh
-                  size={16}
+                  size={15}
                   className={isSuggestionsLoading ? "animate-spin" : ""}
                 />
               }
             >
               Làm mới gợi ý
             </Button>
-          )}
-        </div>
+          ) : undefined
+        }
+      />
 
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs
           items={tabs}
           value={activeTab}
           onChange={setActiveTab}
           ariaLabel="Danh mục bạn bè"
+          className="flex-1"
         />
+
+        <div className="w-full lg:w-72 lg:shrink-0">
+          <SearchInput
+            value={searchQuery}
+            onChange={handleSearchInputChange}
+            placeholder="Tìm tên, @username, trường…"
+          />
+        </div>
       </div>
 
       <div role="tabpanel">
         {activeTab === "suggestions" &&
           (isSuggestionsLoading ? (
-            <LoadingGrid cols={3} />
+            <LoadingGrid />
           ) : suggestions.length === 0 ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.Users size={22} />}
+                icon={<Icons.Users size={20} />}
                 title="Chưa có gợi ý mới lúc này"
                 description="Cập nhật trường, ngành và sở thích trong Hồ sơ cá nhân hoặc dùng thanh tìm kiếm để kết nối."
               />
-            </UICard>
+            </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {suggestions.map((item) => (
                 <FriendSuggestionCard
                   key={item.user.id}
@@ -181,17 +156,17 @@ export const FriendPage = () => {
 
         {activeTab === "friends" &&
           (isTabLoading ? (
-            <LoadingGrid cols={2} />
+            <LoadingList />
           ) : friends.length === 0 ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.Users size={22} />}
+                icon={<Icons.Users size={20} />}
                 title="Bạn chưa có bạn bè nào"
                 description="Khi hai người cùng theo dõi lẫn nhau, hệ thống tự động xác lập quan hệ bạn bè."
               />
-            </UICard>
+            </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2">
+            <Card className="divide-y divide-hairline">
               {friends.map((item) => (
                 <UserRelationCard
                   key={item.id}
@@ -202,22 +177,22 @@ export const FriendPage = () => {
                   onOpenMutualFriends={handleOpenMutual}
                 />
               ))}
-            </div>
+            </Card>
           ))}
 
         {activeTab === "followers" &&
           (isTabLoading ? (
-            <LoadingGrid cols={2} />
+            <LoadingList />
           ) : followers.length === 0 ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.UserPlus size={22} />}
+                icon={<Icons.UserPlus size={20} />}
                 title="Chưa có người theo dõi"
                 description="Những người theo dõi bạn sẽ xuất hiện tại đây để bạn có thể theo dõi lại."
               />
-            </UICard>
+            </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2">
+            <Card className="divide-y divide-hairline">
               {followers.map((item) => {
                 const name = item.requester.display_name || item.requester.username;
                 return (
@@ -235,22 +210,22 @@ export const FriendPage = () => {
                   />
                 );
               })}
-            </div>
+            </Card>
           ))}
 
         {activeTab === "followings" &&
           (isTabLoading ? (
-            <LoadingGrid cols={2} />
+            <LoadingList />
           ) : followings.length === 0 ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.Check size={22} />}
+                icon={<Icons.Check size={20} />}
                 title="Bạn chưa theo dõi ai"
                 description="Khám phá mục Gợi ý hoặc tìm kiếm để bắt đầu theo dõi bạn học."
               />
-            </UICard>
+            </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2">
+            <Card className="divide-y divide-hairline">
               {followings.map((item) => (
                 <UserRelationCard
                   key={item.id}
@@ -261,30 +236,30 @@ export const FriendPage = () => {
                   onOpenMutualFriends={handleOpenMutual}
                 />
               ))}
-            </div>
+            </Card>
           ))}
 
         {activeTab === "search" &&
           (!searchQuery.trim() ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.Search size={22} />}
+                icon={<Icons.Search size={20} />}
                 title="Nhập từ khóa để tìm kiếm mọi người"
                 description="Tìm theo họ tên, @username, trường học hoặc chuyên ngành đào tạo."
               />
-            </UICard>
+            </Card>
           ) : isTabLoading ? (
-            <LoadingGrid cols={2} />
+            <LoadingList />
           ) : searchResults.length === 0 ? (
-            <UICard>
+            <Card>
               <EmptyState
-                icon={<Icons.Search size={22} />}
+                icon={<Icons.Search size={20} />}
                 title="Không tìm thấy người dùng phù hợp"
                 description={`Không có kết quả nào khớp với “${searchQuery.trim()}”.`}
               />
-            </UICard>
+            </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap md:grid-cols-2">
+            <Card className="divide-y divide-hairline">
               {searchResults.map((item) => (
                 <UserRelationCard
                   key={item.user.id}
@@ -295,7 +270,7 @@ export const FriendPage = () => {
                   onOpenMutualFriends={handleOpenMutual}
                 />
               ))}
-            </div>
+            </Card>
           ))}
       </div>
 
@@ -320,7 +295,7 @@ export const FriendPage = () => {
         description={
           <>
             Bạn có chắc chắn muốn gỡ{" "}
-            <strong className="font-medium text-ink">
+            <strong className="font-semibold text-ink">
               {confirmRemoveFollower.name}
             </strong>{" "}
             khỏi danh sách theo dõi bạn không?
@@ -332,24 +307,38 @@ export const FriendPage = () => {
   );
 };
 
-const LoadingGrid = ({ cols }: { cols: 2 | 3 }) => (
+const LoadingGrid = () => (
   <div
     role="status"
-    aria-label="Đang tải danh sách…"
-    className={
-      cols === 3
-        ? "grid grid-cols-1 gap-app-gap md:grid-cols-2 xl:grid-cols-3"
-        : "grid grid-cols-1 gap-app-gap md:grid-cols-2"
-    }
+    aria-label="Đang tải danh sách gợi ý…"
+    className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
   >
-    {Array.from({ length: cols === 3 ? 6 : 4 }).map((_, idx) => (
-      <UICard key={idx} className="flex items-center gap-3.5">
-        <Skeleton className="size-12 shrink-0 rounded-pill" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-3 w-1/3" />
+    {Array.from({ length: 6 }).map((_, idx) => (
+      <Card key={idx} className="space-y-3 p-4">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-12 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
         </div>
-      </UICard>
+        <Skeleton className="h-5 w-2/3" />
+      </Card>
     ))}
   </div>
+);
+
+const LoadingList = () => (
+  <Card className="divide-y divide-hairline">
+    {Array.from({ length: 5 }).map((_, idx) => (
+      <div key={idx} className="flex items-center gap-3 px-4 py-3.5">
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-3 w-64" />
+        </div>
+        <Skeleton className="h-7 w-24 rounded-lg" />
+      </div>
+    ))}
+  </Card>
 );

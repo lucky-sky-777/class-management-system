@@ -1,7 +1,7 @@
 // src/features/document/components/DocumentContentViewer.tsx
 import React, { useEffect, useState, useRef } from "react";
-import { Icons, UICard } from "@/components/lg";
-import { Button } from "@shared/components/ui";
+import * as Icons from "@/components/lg/icons";
+import { Button, Card } from "@shared/components/ui";
 import { classDocumentsAPI } from "@/features/document/api";
 import {
   buildOfficeExternalUrl,
@@ -293,9 +293,9 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
   if (error) {
     return (
       <div role="alert" className="flex size-full items-center justify-center p-6">
-        <UICard as="div" className="max-w-md text-center">
+        <Card className="max-w-md p-6 text-center">
           <Icons.AlertCircle size={28} className="mx-auto mb-3 text-danger-text" />
-          <p className="mb-4 text-ui-callout text-danger-text">{error}</p>
+          <p className="mb-4 text-sm text-danger-text">{error}</p>
           <div className="flex items-center justify-center gap-2">
             <Button
               variant="outline"
@@ -316,7 +316,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
               </Button>
             )}
           </div>
-        </UICard>
+        </Card>
       </div>
     );
   }
