@@ -2,7 +2,7 @@ package com.mezon.classmanagement.backend.domain.auth.oauth2.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.env.MezonEnv;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.activity.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.request.CreateAndUpdateActivityRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.response.ActivityIdResponseDto;

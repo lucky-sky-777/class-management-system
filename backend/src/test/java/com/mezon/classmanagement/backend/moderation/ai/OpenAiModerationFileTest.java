@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.moderation.ai;
 
-import com.mezon.classmanagement.backend.domain_document.main.moderation.ai.OpenAiModerationService;
+import com.mezon.classmanagement.backend.domain.moderation.ai.OpenAiModerationService;
 //import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;

@@ -1,6 +1,6 @@
-// src/features/favorite/pages/FavoritePage.tsx
-import { useState } from "react";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Icons } from "@shared/components/icons";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
 import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
@@ -10,97 +10,110 @@ import { DocumentViewerModal } from "@/features/document/components/DocumentView
 import { classDocumentsAPI } from "@/features/document/api";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  SearchInput,
+  Tabs,
+} from "@shared/components/ui";
+
+const EXT_FILTERS = [
+  { id: "all", label: "Tất cả" },
+  { id: "pdf", label: "PDF" },
+  { id: "doc", label: "Word" },
+  { id: "ppt", label: "Slide" },
+  { id: "xls", label: "Excel" },
+];
 
 export const FavoritePage = () => {
+  const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
-  // Lấy danh sách tổng
-  const { favorites, isLoading: isListLoading } = useFavorites();
+  const { favorites, isLoading: isListLoading, error, refresh } = useFavorites();
 
-  // Quản lý trạng thái đang xem file nào
-  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
-    null,
-  );
+  const [selectedFileId, setSelectedFileId] = useState<string | number | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedExt, setSelectedExt] = useState("all");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  // Hook lấy chi tiết file được chọn
   const {
     fileDetail,
     isLoading: isDetailLoading,
     handleToggleLike,
   } = useDocumentDetail(selectedFileId);
 
+  const filteredFavorites = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return favorites.filter((file) => {
+      const ext = (file.fileExtension || "").toLowerCase();
+      if (selectedExt !== "all" && !ext.startsWith(selectedExt)) return false;
+      if (!q) return true;
+      return (
+        file.name.toLowerCase().includes(q) ||
+        Boolean(file.uploader?.toLowerCase().includes(q))
+      );
+    });
+  }, [favorites, searchQuery, selectedExt]);
+
+  const handleBackToList = () => {
+    setSelectedFileId(null);
+    refresh();
+  };
+
   const handleDownload = async () => {
     if (!fileDetail) return;
-
     try {
       const blob = await classDocumentsAPI.downloadFile(fileDetail.id);
-
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-
       a.href = url;
       a.download = fileDetail.name;
-
       document.body.appendChild(a);
       a.click();
       a.remove();
-
       URL.revokeObjectURL(url);
-
-      showToast("Đã bắt đầu tải xuống tài liệu!", ToastType.SUCCESS);
-    } catch (error) {
-      console.error("Lỗi tải xuống tài liệu:", error);
-
-      showToast("Không thể tải tài liệu về máy!", ToastType.ERROR);
+      showToast("Đã bắt đầu tải xuống tài liệu.", ToastType.SUCCESS);
+    } catch (err) {
+      console.error("Lỗi tải xuống tài liệu:", err);
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
     }
   };
 
-  // Màn hình loading ban đầu
-  if (isListLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-[var(--ink-2)] text-sm font-medium">
-            Đang tải hồ sơ...
-          </p>
-        </div>
-      </div>
-    );
+  if (isListLoading && !selectedFileId) {
+    return <LoadingState size="lg" label="Đang tải tài liệu đã lưu…" />;
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 h-full flex flex-col">
-      {/* TRẠNG THÁI 1: HIỂN THỊ CHI TIẾT FILE (SPLIT-PANE) */}
-      {selectedFileId && fileDetail ? (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Thanh Toolbar phụ để quay lại */}
-          <div className="flex items-center gap-4 mb-6">
-            <button
-              onClick={() => setSelectedFileId(null)}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] rounded-lg transition-colors"
+    <div className="space-y-6">
+      {selectedFileId !== null ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-3 text-sm">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleBackToList}
+              leftIcon={<Icons.ArrowLeft size={15} />}
             >
-              <ArrowLeft size={18} /> Quay lại danh sách
-            </button>
-            <div className="h-4 w-px bg-[var(--rule)]"></div>
-            <h1 className="text-lg font-bold text-[var(--ink-1)] flex items-center gap-2">
-              Chi tiết tài liệu
-            </h1>
+              Đã lưu
+            </Button>
+            <Icons.ChevronRight size={14} className="text-ink-3" />
+            <span className="truncate font-semibold text-ink">
+              {fileDetail?.name || "Chi tiết tài liệu"}
+            </span>
           </div>
 
-          {/* Dùng chung Layout chia đôi y hệt trang DocumentPage */}
-          {isDetailLoading ? (
-            <div className="flex justify-center py-20">
-              <Loader2
-                className="animate-spin text-[var(--primary)]"
-                size={40}
-              />
-            </div>
+          {isDetailLoading || !fileDetail ? (
+            <LoadingState size="lg" label="Đang tải nội dung tài liệu…" />
           ) : (
-            <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+            <div className="flex flex-col gap-6 lg:flex-row">
               <DocumentPreview
                 file={fileDetail}
                 onOpenFullScreen={() => setIsViewerOpen(true)}
+                onToggleLike={handleToggleLike}
               />
               <DocumentSidebar
                 file={fileDetail}
@@ -111,34 +124,111 @@ export const FavoritePage = () => {
           )}
         </div>
       ) : (
-        /* TRẠNG THÁI 2: HIỂN THỊ DANH SÁCH LƯỚI CARD */
-        <div className="animate-in fade-in duration-300">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-[var(--ink-1)] flex items-center gap-2">
-              Tài liệu đã thích
-            </h1>
-          </div>
+        <div className="space-y-6">
+          <PageHeader
+            title="Tài liệu đã lưu"
+            description="Các tài liệu bạn đã đánh dấu để truy cập lại nhanh chóng."
+            actions={
+              favorites.length > 0 ? (
+                <span className="text-ui-subhead tabular-nums text-ink-2">
+                  {favorites.length} tài liệu đã lưu
+                </span>
+              ) : undefined
+            }
+          />
 
-          {favorites.length === 0 ? (
-            <div className="text-center py-20 text-[var(--ink-3)] bg-[var(--bg-surface)] rounded-2xl border border-[var(--rule)]">
-              Bạn chưa thả tim tài liệu nào.
+          {favorites.length > 0 && (
+            <div className="flex flex-col gap-3 rounded-ui-card border border-hairline bg-surface p-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 flex-1 lg:max-w-md">
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Tìm trong tài liệu đã lưu…"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Tabs
+                  items={EXT_FILTERS}
+                  value={selectedExt}
+                  onChange={setSelectedExt}
+                  variant="segmented"
+                  ariaLabel="Lọc định dạng tài liệu đã lưu"
+                />
+                <Tabs
+                  variant="segmented"
+                  ariaLabel="Chế độ hiển thị"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  items={[
+                    { id: "grid", label: "", icon: <Icons.Grid size={15} />, ariaLabel: "Chế độ lưới" },
+                    { id: "list", label: "", icon: <Icons.List size={15} />, ariaLabel: "Chế độ danh sách" },
+                  ]}
+                />
+              </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-              {favorites.map((file) => (
+          )}
+
+          {error ? (
+            <ErrorState message={error} onRetry={refresh} />
+          ) : favorites.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<Icons.Bookmark size={20} />}
+                title="Chưa có tài liệu đã lưu"
+                description="Nhấn biểu tượng lưu trên bất kỳ tài liệu nào để truy cập lại nhanh tại đây."
+                action={
+                  <Button variant="primary" size="sm" onClick={() => navigate("/")}>
+                    Khám phá học liệu
+                  </Button>
+                }
+              />
+            </Card>
+          ) : filteredFavorites.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<Icons.Search size={20} />}
+                title="Không tìm thấy tài liệu phù hợp"
+                description="Thử xóa từ khóa hoặc chuyển bộ lọc định dạng về Tất cả."
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedExt("all");
+                    }}
+                  >
+                    Đặt lại bộ lọc
+                  </Button>
+                }
+              />
+            </Card>
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredFavorites.map((file) => (
                 <FilePreviewCard
                   key={file.id}
                   file={file}
+                  viewMode="grid"
                   onClick={() => setSelectedFileId(file.id)}
-                  // Cố tình không truyền onEdit và onDelete để cấm sửa/xóa ở màn Yêu thích
                 />
               ))}
             </div>
+          ) : (
+            <Card className="divide-y divide-hairline overflow-hidden">
+              {filteredFavorites.map((file) => (
+                <FilePreviewCard
+                  key={file.id}
+                  file={file}
+                  viewMode="list"
+                  onClick={() => setSelectedFileId(file.id)}
+                />
+              ))}
+            </Card>
           )}
         </div>
       )}
 
-      {/* MODAL VIEW TOÀN MÀN HÌNH (Gắn ở cuối trang) */}
       {fileDetail && (
         <DocumentViewerModal
           isOpen={isViewerOpen}

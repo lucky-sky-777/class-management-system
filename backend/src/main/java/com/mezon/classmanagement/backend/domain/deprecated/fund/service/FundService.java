@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.domain.deprecated.fund.service;
 
-import com.mezon.classmanagement.backend.domain_public.bank.util.BankQrCodeUrlGenerator;
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.domain.bank.util.BankQrCodeUrlGenerator;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;

@@ -9,9 +9,9 @@ import com.mezon.classmanagement.backend.domain.clazz.suggestion.dto.ClassSugges
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.projection.ClassSuggestionSignalProjection;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.repository.ClassSuggestionRepository;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.ClassSuggestionService;
-import com.mezon.classmanagement.backend.domain_document.component.user_vector.UserVectorService;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
+import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
+import com.mezon.classmanagement.backend.domain.recommendation.calculator.PreferenceCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,14 +1,24 @@
-// src/features/classDocuments/components/UploadDocumentModal.tsx
-import React, { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
-import {
-  X,
-  CloudUpload,
-  Trash2,
-  File as FileIcon,
-  Loader2,
-} from "lucide-react";
+import React, { useState, useRef } from "react";
+import { Icons } from "@shared/components/icons";
+import { cn } from "@/lib/cn";
+import { Button, FormField, Modal, Select } from "@shared/components/ui";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
 import type { FolderItem } from "@features/document/types";
+
+const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
+const MAX_TOTAL_SIZE_BYTES = 500 * 1024 * 1024;
+const ACCEPTED_EXTENSIONS = new Set([
+  "doc",
+  "docx",
+  "pdf",
+  "pptx",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "txt",
+]);
 
 interface UploadDocumentModalProps {
   isOpen: boolean;
@@ -22,6 +32,10 @@ interface UploadDocumentModalProps {
   ) => Promise<void>;
 }
 
+function getFileKey(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
 export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
   isOpen,
   onClose,
@@ -29,32 +43,83 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
   defaultFolderId,
   onUpload,
 }) => {
+  if (!isOpen) return null;
+  return (
+    <UploadDocumentModalContent
+      key={String(defaultFolderId ?? "root")}
+      isOpen={isOpen}
+      onClose={onClose}
+      folders={folders}
+      defaultFolderId={defaultFolderId}
+      onUpload={onUpload}
+    />
+  );
+};
+
+const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
+  isOpen,
+  onClose,
+  folders = [],
+  defaultFolderId,
+  onUpload,
+}) => {
+  const showToast = useToastStore((state) => state.showToast);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string>(
     defaultFolderId ? String(defaultFolderId) : "",
   );
-  const [description, setDescription] = useState("");
-  const [tags, setTags] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setSelectedFolder(defaultFolderId ? String(defaultFolderId) : "");
-  }, [defaultFolderId, isOpen]);
+  const appendFiles = (incoming: File[]) => {
+    if (incoming.length === 0) return;
 
-  if (!isOpen) return null;
+    const valid: File[] = [];
+    let currentTotal = selectedFiles.reduce((sum, f) => sum + f.size, 0);
+    const existingKeys = new Set(selectedFiles.map(getFileKey));
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const filesArray = Array.from(e.target.files);
-      setSelectedFiles((prev) => [...prev, ...filesArray]);
+    for (const file of incoming) {
+      const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (!ACCEPTED_EXTENSIONS.has(ext)) {
+        showToast(`Định dạng tệp “${file.name}” không được hỗ trợ.`, ToastType.WARNING);
+        continue;
+      }
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        showToast(`Tệp “${file.name}” vượt quá giới hạn 100 MB.`, ToastType.WARNING);
+        continue;
+      }
+      if (existingKeys.has(getFileKey(file))) continue;
+      if (currentTotal + file.size > MAX_TOTAL_SIZE_BYTES) {
+        showToast("Tổng dung lượng vượt quá giới hạn 500 MB.", ToastType.WARNING);
+        break;
+      }
+      existingKeys.add(getFileKey(file));
+      currentTotal += file.size;
+      valid.push(file);
+    }
+
+    if (valid.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...valid]);
     }
   };
 
-  const removeFile = (indexToRemove: number) => {
-    setSelectedFiles((prev) =>
-      prev.filter((_, index) => index !== indexToRemove),
-    );
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      appendFiles(Array.from(e.target.files));
+      e.target.value = "";
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isSubmitting) return;
+    appendFiles(Array.from(e.dataTransfer.files));
+  };
+
+  const removeFile = (fileKey: string) => {
+    setSelectedFiles((prev) => prev.filter((f) => getFileKey(f) !== fileKey));
   };
 
   const totalSizeMB =
@@ -62,216 +127,158 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
 
   const handleSubmit = async () => {
     if (selectedFiles.length === 0) {
-      alert("Vui lòng chọn ít nhất một tệp để tải lên.");
+      showToast("Vui lòng chọn ít nhất một tệp để tải lên.", ToastType.WARNING);
       return;
     }
     if (!selectedFolder) {
-      alert("Vui lòng chọn thư mục chứa tài liệu.");
+      showToast("Vui lòng chọn thư mục chứa tài liệu.", ToastType.WARNING);
       return;
     }
 
     try {
       setIsSubmitting(true);
-      if (onUpload) {
-        await onUpload(selectedFolder, selectedFiles, description);
-      }
+      await onUpload?.(selectedFolder, selectedFiles, "");
+      showToast(
+        `Đã tải lên ${selectedFiles.length} tài liệu thành công.`,
+        ToastType.SUCCESS,
+      );
       setSelectedFiles([]);
-      setDescription("");
-      setTags("");
       onClose();
     } catch {
-      alert("Có lỗi xảy ra khi tải lên tài liệu. Vui lòng thử lại.");
+      showToast("Có lỗi xảy ra khi tải lên tài liệu. Vui lòng thử lại.", ToastType.ERROR);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm transition-opacity"
-      onClick={() => !isSubmitting && onClose()}
-    >
-      <div
-        className="bg-[var(--bg-surface)] w-full sm:max-w-[560px] rounded-t-3xl sm:rounded-3xl border border-[var(--ink-1)]/20 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col max-h-[95dvh] sm:max-h-[90vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Thanh kéo trên mobile */}
-        <div className="w-full flex justify-center pt-3 pb-1 sm:hidden">
-          <div className="w-10 h-1 bg-[var(--ink-1)]/20 rounded-full" />
-        </div>
-
-        {/* Header có dải gradient nhẹ & icon viền đen mảnh */}
-        <div className="px-6 pt-4 sm:pt-6 pb-4 bg-gradient-to-b from-[var(--primary)]/10 via-[var(--primary)]/3 to-transparent flex items-center justify-between gap-3.5">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--ink-1)]/15 flex items-center justify-center shrink-0">
-              <CloudUpload size={20} />
-            </div>
-            <div>
-              <h2 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
-                Tải lên tài liệu
-              </h2>
-              <p className="text-xs text-[var(--ink-2)] mt-0.5">
-                Hỗ trợ doc, docx, pdf, pptx, txt, png, jpg, webp
-              </p>
-            </div>
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={isSubmitting ? () => {} : onClose}
+      closeOnBackdrop={!isSubmitting}
+      size="md"
+      mobileSheet
+      title="Tải lên tài liệu"
+      subtitle="Hỗ trợ doc, docx, pdf, pptx, txt, png, jpg, webp."
+      footer={
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <p className="text-xs tabular-nums text-ink-2">
+            Tổng dung lượng:{" "}
+            <strong className="font-semibold text-ink">
+              {totalSizeMB.toFixed(2)} MB
+            </strong>{" "}
+            / 500 MB
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+              Hủy
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleSubmit}
+              isLoading={isSubmitting}
+              loadingText="Đang tải lên…"
+              disabled={selectedFiles.length === 0 || !selectedFolder}
+            >
+              Tải lên
+            </Button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="p-2 rounded-xl text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors disabled:opacity-50"
-          >
-            <X size={18} />
-          </button>
         </div>
-
-        {/* Body */}
-        <div className="px-6 py-4 overflow-y-auto flex flex-col gap-4 custom-scrollbar">
-          {/* Vùng kéo thả / chọn tệp */}
-          <div
-            className="border-2 border-dashed border-[var(--primary)]/40 bg-[var(--primary)]/5 hover:bg-[var(--primary)]/10 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.99]"
+      }
+    >
+      <div className="space-y-4">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={cn(
+            "flex flex-col items-center justify-center rounded-ui-card border border-dashed p-6 text-center transition-colors",
+            isDragging
+              ? "border-accent-strong bg-accent/[0.1]"
+              : "border-hairline-strong bg-canvas-subtle",
+          )}
+        >
+          <div className="mb-3 grid size-11 place-items-center rounded-ui-card border border-hairline bg-surface text-ink-2">
+            <Icons.Upload size={20} />
+          </div>
+          <p className="text-sm font-semibold text-ink">Kéo thả tệp vào đây</p>
+          <p className="mt-1 mb-3 text-xs text-ink-2">
+            Tối đa 100 MB/tệp, tổng cộng 500 MB
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isSubmitting}
             onClick={() => fileInputRef.current?.click()}
           >
-            <div className="w-11 h-11 rounded-2xl bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--ink-1)]/15 flex items-center justify-center mb-2.5">
-              <CloudUpload size={22} />
-            </div>
-            <p className="text-sm text-[var(--ink-1)] font-bold">
-              Chạm để chọn tệp{" "}
-              <span className="hidden sm:inline font-medium text-[var(--ink-2)]">
-                hoặc kéo thả vào đây
-              </span>
-            </p>
-            <p className="text-xs text-[var(--ink-3)] mt-1">
-              Tối đa 100MB/tệp, tổng dung lượng 500MB
-            </p>
-            <input
-              type="file"
-              multiple
-              className="hidden"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept=".doc,.docx,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt"
-            />
-          </div>
+            Chọn tệp từ thiết bị
+          </Button>
+          <input
+            type="file"
+            multiple
+            className="hidden"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            accept=".doc,.docx,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt"
+          />
+        </div>
 
-          {/* Danh sách tệp đã chọn */}
-          {selectedFiles.length > 0 && (
-            <div className="flex flex-col gap-2">
-              {selectedFiles.map((file, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-2.5 px-3 border border-[var(--ink-1)]/15 rounded-xl bg-[var(--bg-surface-2)]/70"
+        {selectedFiles.length > 0 && (
+          <ul className="custom-scrollbar max-h-48 space-y-1.5 overflow-y-auto">
+            {selectedFiles.map((file) => {
+              const key = getFileKey(file);
+              return (
+                <li
+                  key={key}
+                  className="flex items-center justify-between gap-3 rounded-ui-control border border-hairline bg-canvas-subtle px-3 py-2"
                 >
-                  <div className="flex items-center gap-3 overflow-hidden">
-                    <div className="bg-[var(--bg-surface)] border border-[var(--ink-1)]/15 p-2 rounded-lg text-[var(--primary)] shrink-0">
-                      <FileIcon size={16} />
-                    </div>
-                    <div className="flex flex-col overflow-hidden">
-                      <span className="text-xs font-bold text-[var(--ink-1)] truncate">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <Icons.Document size={16} className="shrink-0 text-ink-3" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-ink">
                         {file.name}
-                      </span>
-                      <span className="text-[11px] text-[var(--ink-3)]">
+                      </p>
+                      <p className="text-[11px] tabular-nums text-ink-2">
                         {(file.size / (1024 * 1024)).toFixed(2)} MB
-                      </span>
+                      </p>
                     </div>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => removeFile(index)}
+                    onClick={() => removeFile(key)}
                     disabled={isSubmitting}
-                    className="text-[var(--ink-3)] hover:text-[var(--red-text)] transition-colors p-2 rounded-lg hover:bg-[var(--red-fill)] shrink-0"
+                    aria-label={`Xóa tệp ${file.name}`}
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:bg-danger/[0.12] hover:text-danger-text disabled:opacity-40"
                   >
-                    <Trash2 size={16} />
+                    <Icons.Trash size={15} />
                   </button>
-                </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <FormField label="Thư mục lưu trữ" required>
+          {(fieldProps) => (
+            <Select
+              {...fieldProps}
+              value={selectedFolder}
+              onChange={(e) => setSelectedFolder(e.target.value)}
+            >
+              <option value="">— Chọn thư mục —</option>
+              {folders.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
               ))}
-            </div>
+            </Select>
           )}
-
-          {/* Form nhập liệu */}
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
-                Chọn thư mục *
-              </label>
-              <select
-                value={selectedFolder}
-                onChange={(e) => setSelectedFolder(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
-              >
-                <option value="">-- Chọn thư mục --</option>
-                {folders?.map((folder) => (
-                  <option key={folder.id} value={folder.id}>
-                    {folder.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
-                Từ khóa (Tags)
-              </label>
-              <input
-                type="text"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                placeholder="VD: NCKH, QNU, KTPM..."
-                className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all [color-scheme:light_dark]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[var(--ink-1)] mb-1.5">
-                Mô tả ngắn
-              </label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Nhập mô tả cho tài liệu..."
-                className="w-full px-3.5 py-2.5 text-sm !bg-[var(--bg-surface-2)] focus:!bg-[var(--bg-surface)] !text-[var(--ink-1)] placeholder:text-[var(--ink-3)] border border-[var(--ink-1)]/20 focus:border-[var(--primary)] rounded-xl outline-none transition-all resize-none [color-scheme:light_dark]"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 pb-6 pt-3 border-t border-[var(--ink-1)]/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs w-full sm:w-auto flex justify-between sm:block">
-            <span className="text-[var(--ink-2)]">Tổng dung lượng: </span>
-            <span className="font-bold text-[var(--primary)]">
-              {totalSizeMB.toFixed(2)} MB
-            </span>
-            <span className="text-[var(--ink-3)]"> / 500MB</span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:flex gap-2.5 w-full sm:w-auto shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2.5 text-xs font-bold text-[var(--ink-1)] bg-[var(--bg-surface-2)] hover:opacity-80 border border-[var(--ink-1)]/15 rounded-xl transition-all disabled:opacity-50"
-            >
-              Hủy bỏ
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={
-                isSubmitting || selectedFiles.length === 0 || !selectedFolder
-              }
-              className="flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] border border-[var(--ink-1)]/20 rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting && <Loader2 size={14} className="animate-spin" />}
-              <span>{isSubmitting ? "Đang tải lên..." : "Tải lên"}</span>
-            </button>
-          </div>
-        </div>
+        </FormField>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 };

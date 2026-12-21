@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.common.validator;
 
-import com.mezon.classmanagement.backend.common.constant.FileTypeUtils;
+import com.mezon.classmanagement.backend.common.util.FileTypeUtils;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import org.springframework.web.multipart.MultipartFile;
 

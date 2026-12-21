@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.config;
 
-import com.mezon.classmanagement.backend.common.exeption.custom.CustomAccessDeniedHandler;
-import com.mezon.classmanagement.backend.common.exeption.custom.CustomAuthenticationEntryPoint;
+import com.mezon.classmanagement.backend.common.exception.custom.CustomAccessDeniedHandler;
+import com.mezon.classmanagement.backend.common.exception.custom.CustomAuthenticationEntryPoint;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

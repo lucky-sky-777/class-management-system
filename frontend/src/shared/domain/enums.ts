@@ -3,7 +3,7 @@
 // Rule: feature chỉ import enum từ đây, không tự định nghĩa lại
 // ============================================================
 
-import type { ValueOf } from "@shared/utils";
+import type { ValueOf } from "@shared/types";
 
 // --- Auth ---
 export const UserType = {   // đây chỉ là obj js tĩnh mô phỏng emun, chưa có thể dùng làm type bởi ts

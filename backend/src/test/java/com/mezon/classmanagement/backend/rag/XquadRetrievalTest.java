@@ -2,11 +2,11 @@ package com.mezon.classmanagement.backend.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.repository.DocumentChunkRepository;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.main.rag.service.HydeService;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.repository.DocumentChunkRepository;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.domain.rag.service.HydeService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

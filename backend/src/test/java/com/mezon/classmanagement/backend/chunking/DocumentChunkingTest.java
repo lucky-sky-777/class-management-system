@@ -1,10 +1,10 @@
 package com.mezon.classmanagement.backend.chunking;
 
-import com.mezon.classmanagement.backend.domain_document.component.chunk.service.ChunkService;
-import com.mezon.classmanagement.backend.domain_document.component.parser.CustomDocumentParser;
-import com.mezon.classmanagement.backend.domain_document.component.parser.impl.TikaV4XDocumentParser;
-import com.mezon.classmanagement.backend.domain_document.component.split.strategy.impl.paragraph.SplitByParagraphStrategy;
-import com.mezon.classmanagement.backend.domain_document.component.split.strategy.impl.paragraph.SplitByParagraphWithoutOverlapStrategy;
+import com.mezon.classmanagement.backend.infrastructure.chunk.service.ChunkService;
+import com.mezon.classmanagement.backend.infrastructure.parser.CustomDocumentParser;
+import com.mezon.classmanagement.backend.infrastructure.parser.impl.TikaV4XDocumentParser;
+import com.mezon.classmanagement.backend.infrastructure.split.strategy.impl.paragraph.SplitByParagraphStrategy;
+import com.mezon.classmanagement.backend.infrastructure.split.strategy.impl.paragraph.SplitByParagraphWithoutOverlapStrategy;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

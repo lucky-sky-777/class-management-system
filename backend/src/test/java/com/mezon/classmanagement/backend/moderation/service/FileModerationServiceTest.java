@@ -1,10 +1,10 @@
 package com.mezon.classmanagement.backend.moderation.service;
 
 
-import com.mezon.classmanagement.backend.domain_document.component.chunk.service.ChunkService;
-import com.mezon.classmanagement.backend.domain_document.component.split.strategy.impl.paragraph.SplitByParagraphWithoutOverlapStrategy;
-import com.mezon.classmanagement.backend.domain_document.main.moderation.keyword.KeywordModerationService;
-import com.mezon.classmanagement.backend.domain_document.main.moderation.service.FileModerationService;
+import com.mezon.classmanagement.backend.infrastructure.chunk.service.ChunkService;
+import com.mezon.classmanagement.backend.infrastructure.split.strategy.impl.paragraph.SplitByParagraphWithoutOverlapStrategy;
+import com.mezon.classmanagement.backend.domain.moderation.keyword.KeywordModerationService;
+import com.mezon.classmanagement.backend.domain.moderation.service.FileModerationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

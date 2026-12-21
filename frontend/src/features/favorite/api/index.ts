@@ -1,6 +1,6 @@
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
-import type { DocumentResponseDto } from "@features/homePageNew/types";
+import type { DocumentResponseDto } from "@features/home-search/types";
 import type { FileItem } from "@/features/document/types";
 
 interface BookmarkItem {

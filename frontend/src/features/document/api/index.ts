@@ -154,7 +154,7 @@ export const classDocumentsAPI = {
     classId: string | number,
     directoryId: string | number,
     files: File[],
-  ): Promise<ResponseDTO<any>> => {
+  ): Promise<ResponseDTO<unknown>> => {
     const formData = new FormData();
     files.forEach((file) => {
       formData.append("files", file);
@@ -241,20 +241,32 @@ export const classDocumentsAPI = {
     ]);
 
     // Lấy dữ liệu từ GET /documents/{documentId} (các field trả về dạng snake_case theo @JsonProperty)
-    const detailData: any =
-      detailRes.status === "fulfilled" ? detailRes.value?.data : null;
+    const detailData =
+      detailRes.status === "fulfilled"
+        ? (detailRes.value?.data as Partial<DocumentResponseDto> | null)
+        : null;
 
-    const metaPayload: any =
-      metaRes.status === "fulfilled" ? metaRes.value?.data : null;
+    const metaPayload =
+      metaRes.status === "fulfilled"
+        ? (metaRes.value?.data as {
+            metadata?: { file_name?: string; file_size?: number; mime_type?: string };
+            file_name?: string;
+            file_size?: number;
+            mime_type?: string;
+          } | null)
+        : null;
     const metadataObj = metaPayload?.metadata || metaPayload;
 
-    const tagPayload: any =
+    const tagPayload =
       tagRes.status === "fulfilled" ? tagRes.value?.data : null;
     const rawTags = Array.isArray(tagPayload)
       ? tagPayload
-      : tagPayload?.data || [];
+      : (tagPayload as { data?: Array<string | { name: string }> } | null)
+          ?.data || [];
     const tagList = Array.isArray(rawTags)
-      ? rawTags.map((t: any) => (typeof t === "string" ? t : t.name))
+      ? rawTags.map((t: string | { name: string }) =>
+          typeof t === "string" ? t : t.name,
+        )
       : [];
 
     const resolvedName =

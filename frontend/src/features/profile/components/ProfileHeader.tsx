@@ -1,134 +1,136 @@
-// src/features/profile/components/ProfileHeader.tsx
-import React, { useState } from "react";
-import {
-  Camera,
-  Link as LinkIcon,
-  Check,
-  FileText,
-  Download,
-  Users,
-} from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Icons } from "@shared/components/icons";
+import { Avatar, Button, Card } from "@shared/components/ui";
+import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
 import type { UserProfile } from "@/features/profile/types";
 
 interface ProfileHeaderProps {
   profile: UserProfile;
   isOwnProfile?: boolean;
-  onRelationshipChange?: (status: any) => void;
+  onEditClick?: () => void;
+  onRelationshipChange?: (status: FriendshipStatusType) => void;
 }
 
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   profile,
   isOwnProfile = true,
+  onEditClick,
+  onRelationshipChange,
 }) => {
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // clipboard denied silently
+    }
   };
 
   const subtitle =
-    [profile.major, profile.school].filter(Boolean).join(" • ") ||
+    [profile.major, profile.school].filter(Boolean).join(" · ") ||
     profile.title ||
     "Thành viên cộng đồng học tập";
 
+  const stats = [
+    { label: "Tài liệu", value: profile.stats?.documents ?? 0 },
+    { label: "Lượt tải", value: profile.stats?.downloads ?? 0 },
+    { label: "Nhóm học", value: profile.stats?.groups ?? 0 },
+  ];
+
+  const relationshipStatus = profile.relationshipStatus;
+  const fmt = new Intl.NumberFormat("vi-VN");
+
   return (
-    <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--ink-1)]/15 overflow-hidden mb-6">
-      {/* Cover Bìa */}
-      <div className="h-44 sm:h-52 bg-gradient-to-r from-[var(--primary)] via-[#4F46E5] to-[#0EA5E9] relative group overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-15"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 2px 2px, white 1px, transparent 0)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-        {isOwnProfile && (
-          <button
-            type="button"
-            className="absolute top-4 right-4 inline-flex items-center gap-2 px-3 py-1.5 bg-black/30 hover:bg-black/50 text-white text-xs font-bold rounded-xl backdrop-blur-md border border-white/20 transition-all opacity-0 group-hover:opacity-100"
-          >
-            <Camera size={15} />
-            <span>Đổi ảnh bìa</span>
-          </button>
-        )}
-      </div>
+    <Card as="section" padded>
+      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+          <Avatar
+            src={profile.avatarUrl ?? undefined}
+            name={profile.name}
+            size="2xl"
+          />
 
-      <div className="px-6 pb-6 relative">
-        <div className="flex flex-col lg:flex-row justify-between items-center lg:items-end gap-6">
-          {/* Avatar & Tên */}
-          <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-16 sm:-mt-14 relative z-10 text-center sm:text-left">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 border-[var(--bg-surface)] bg-[var(--bg-surface-2)] overflow-hidden flex items-center justify-center shrink-0 ring-1 ring-[var(--ink-1)]/15">
-              {profile.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={profile.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-3xl font-extrabold text-[var(--primary)]">
-                  {profile.name?.charAt(0)?.toUpperCase() || "U"}
-                </span>
-              )}
-            </div>
-
-            <div className="pb-1">
-              <h1 className="text-2xl font-extrabold text-[var(--ink-1)] tracking-tight">
-                {profile.name}
-              </h1>
-              <p className="text-[var(--ink-2)] text-sm font-medium mt-0.5">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-
-          {/* Thống kê & Nút Chia sẻ */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto justify-center lg:justify-end">
-            <div className="grid grid-cols-3 gap-2.5 w-full sm:w-auto">
-              <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 text-center">
-                <div className="flex items-center justify-center gap-1 text-[var(--ink-1)] font-extrabold text-lg">
-                  <FileText size={15} className="text-[var(--primary)]" />
-                  <span>{profile.stats?.documents ?? 0}</span>
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">
+              {profile.name}
+            </h1>
+            <p className="mt-0.5 text-sm text-ink-2">
+              {profile.username ? `@${profile.username} · ` : ""}
+              {subtitle}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-5 sm:justify-start">
+              {stats.map((stat) => (
+                <div key={stat.label} className="flex items-baseline gap-1.5">
+                  <span className="text-base font-semibold tabular-nums text-ink">
+                    {fmt.format(stat.value)}
+                  </span>
+                  <span className="text-xs text-ink-2">{stat.label}</span>
                 </div>
-                <p className="text-[10px] font-bold text-[var(--ink-3)] uppercase tracking-wider mt-0.5">
-                  Tài liệu
-                </p>
-              </div>
-
-              <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 text-center">
-                <div className="flex items-center justify-center gap-1 text-[var(--primary)] font-extrabold text-lg">
-                  <Download size={15} />
-                  <span>{profile.stats?.downloads ?? 0}</span>
-                </div>
-                <p className="text-[10px] font-bold text-[var(--ink-3)] uppercase tracking-wider mt-0.5">
-                  Lượt tải
-                </p>
-              </div>
-
-              <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--ink-1)]/10 text-center">
-                <div className="flex items-center justify-center gap-1 text-[var(--ink-1)] font-extrabold text-lg">
-                  <Users size={15} className="text-emerald-500" />
-                  <span>{profile.stats?.groups ?? 0}</span>
-                </div>
-                <p className="text-[10px] font-bold text-[var(--ink-3)] uppercase tracking-wider mt-0.5">
-                  Nhóm học
-                </p>
-              </div>
+              ))}
             </div>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              className="flex items-center justify-center gap-2 px-5 py-3 bg-[var(--ink-1)] text-[var(--bg-surface)] hover:bg-[var(--primary)] hover:text-white text-xs font-bold rounded-xl border border-[var(--ink-1)]/20 transition-all active:scale-95 w-full sm:w-auto shrink-0"
-            >
-              {copied ? <Check size={15} /> : <LinkIcon size={15} />}
-              <span>{copied ? "Đã sao chép link" : "Chia sẻ hồ sơ"}</span>
-            </button>
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+          {!isOwnProfile && relationshipStatus && (
+            <FriendshipButton
+              targetUserId={Number(profile.id)}
+              targetName={profile.name}
+              status={relationshipStatus}
+              onStatusChange={onRelationshipChange}
+              size="md"
+            />
+          )}
+
+          {isOwnProfile && onEditClick && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onEditClick}
+              leftIcon={<Icons.Edit size={15} />}
+            >
+              Chỉnh sửa hồ sơ
+            </Button>
+          )}
+
+          {isOwnProfile && (
+            <Link
+              to="/change-password"
+              className="inline-flex h-8 items-center gap-1.5 rounded-ui-control border border-hairline bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-canvas-subtle"
+            >
+              <Icons.Key size={15} className="text-ink-3" />
+              <span>Đổi mật khẩu</span>
+            </Link>
+          )}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            leftIcon={
+              copied ? (
+                <Icons.Check size={15} className="text-success-text" />
+              ) : (
+                <Icons.Link size={15} />
+              )
+            }
+          >
+            {copied ? "Đã sao chép" : "Chia sẻ"}
+          </Button>
+        </div>
       </div>
-    </div>
+    </Card>
   );
 };
