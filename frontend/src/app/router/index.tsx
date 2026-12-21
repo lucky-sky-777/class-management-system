@@ -13,25 +13,6 @@ import { ClassLayout } from "@shared/components/layout/ClassLayout";
 import { ProtectedRoute } from "./ProtectedRoute";
 // import { ActivityPage } from "@features/activity";
 import { MemberPage } from "@features/member/pages/MemberPage";
-=======
-import {
-  LoginPage,
-  RegisterPage,
-  OAuth2RedirectHandler,
-  ChangePasswordPage,
-} from "@features/auth";
-import App from "@/App";
-import { HomePage } from "@features/home";
-import { ClassDiagram } from "@features/class-diagram";
-import { LeavePage } from "@features/leave";
-import { NotFoundPage } from "@features/error";
-import { ClassLayout } from "@shared/components/layout/ClassLayout";
-import { Emulation } from "@features/emulation";
-import { FundPage } from "@features/fund";
-import { ProtectedRoute } from "./ProtectedRoute";
-import { ActivityPage } from "@features/activity";
-import { MemberPage } from "@features/member";
->>>>>>> f2fd29590a99e9400a92cc440bf56e3b73547ff4
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
 import { HomePageNew } from "@features/home-search";
 import { DocumentPage, DocumentViewerRoute } from "@features/document";
