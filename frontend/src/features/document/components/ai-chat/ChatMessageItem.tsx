@@ -1,5 +1,5 @@
 import React from "react";
-import { ExternalLink, Sparkles, User } from "lucide-react";
+import { ExternalLink, MessageSquareText, User } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Message } from "@/features/document/types";
@@ -26,25 +26,25 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
     >
       {/* Avatar */}
       <div
-        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)] ${
+        className={`w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0 border ${
           msg.sender === "user"
-            ? "bg-[var(--bg-surface-2)]"
-            : "bg-gradient-to-tr from-[var(--primary)] to-[var(--violet)]"
+            ? "bg-[var(--bg-surface-2)] border-[var(--rule)] text-[var(--ink-2)]"
+            : "bg-[var(--ink-1)] border-transparent text-[var(--bg-surface)]"
         }`}
       >
         {msg.sender === "user" ? (
-          <User size={18} className="text-[var(--ink-2)]" />
+          <User size={15} strokeWidth={1.75} aria-hidden="true" />
         ) : (
-          <Sparkles size={18} className="text-white" />
+          <MessageSquareText size={15} strokeWidth={1.75} aria-hidden="true" />
         )}
       </div>
 
       {/* Message body */}
       <div
-        className={`max-w-[90%] px-1 py-1.5 text-[15px] leading-relaxed ${
+        className={`max-w-[88%] text-[14px] leading-relaxed ${
           msg.sender === "user"
-            ? "bg-[var(--bg-surface-2)] text-[var(--ink-1)] rounded-[24px] rounded-tr-[4px] px-5 py-3.5 whitespace-pre-wrap shadow-[var(--shadow-xs)]"
-            : "bg-transparent text-[var(--ink-1)]"
+            ? "bg-[var(--bg-surface-2)] border border-[var(--rule)] text-[var(--ink-1)] rounded-[12px] px-3.5 py-2.5 whitespace-pre-wrap"
+            : "bg-transparent text-[var(--ink-1)] py-0.5"
         }`}
       >
         {msg.sender === "user" ? (

@@ -141,11 +141,16 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.title AS title,
         d.description AS description,
         d.fileName AS fileName,
-        COUNT(DISTINCT dv.id) AS viewCount,
-        COUNT(DISTINCT dl.id) AS downloadCount,
-        COUNT(DISTINCT db2.id) AS bookmarkCount,
+        (SELECT COUNT(dv.id) FROM DocumentView dv WHERE dv.document.id = d.id) AS viewCount,
+        (SELECT COUNT(dl.id) FROM DocumentDownload dl WHERE dl.document.id = d.id) AS downloadCount,
+        (SELECT COUNT(db2.id) FROM DocumentBookmark db2 WHERE db2.document.id = d.id) AS bookmarkCount,
         CASE
-            WHEN db.id IS NOT NULL THEN true
+            WHEN EXISTS (
+                SELECT 1
+                FROM DocumentBookmark db
+                WHERE db.document.id = d.id
+                    AND db.creator.id = :clientUserId
+            ) THEN true
             ELSE false
         END AS isBookmarked,
         d.creator.id AS creatorUserId,
@@ -154,32 +159,12 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.createdAt AS createdAt,
         d.status AS status
     FROM Document d
-    LEFT JOIN DocumentBookmark db
-        ON db.document.id = d.id
-        AND db.creator.id = :clientUserId
-    LEFT JOIN DocumentView dv
-        ON dv.document.id = d.id
-    LEFT JOIN DocumentDownload dl
-        ON dl.document.id = d.id
-    LEFT JOIN DocumentBookmark db2
-        ON db2.document.id = d.id
     WHERE EXISTS (
         SELECT dd.id
         FROM DirectoryDocument dd
         WHERE dd.document.id = d.id
             AND dd.directory.id = :directoryId
     )
-    GROUP BY
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        db.id,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
     ORDER BY d.createdAt DESC
     """)
 	List<DocumentDetailProjection> findByDirectoryId(
@@ -193,11 +178,16 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.title AS title,
         d.description AS description,
         d.fileName AS fileName,
-        COUNT(DISTINCT dv.id) AS viewCount,
-        COUNT(DISTINCT dl.id) AS downloadCount,
-        COUNT(DISTINCT db2.id) AS bookmarkCount,
+        (SELECT COUNT(dv.id) FROM DocumentView dv WHERE dv.document.id = d.id) AS viewCount,
+        (SELECT COUNT(dl.id) FROM DocumentDownload dl WHERE dl.document.id = d.id) AS downloadCount,
+        (SELECT COUNT(db2.id) FROM DocumentBookmark db2 WHERE db2.document.id = d.id) AS bookmarkCount,
         CASE
-            WHEN db.id IS NOT NULL THEN true
+            WHEN EXISTS (
+                SELECT 1
+                FROM DocumentBookmark db
+                WHERE db.document.id = d.id
+                    AND db.creator.id = :clientUserId
+            ) THEN true
             ELSE false
         END AS isBookmarked,
         d.creator.id AS creatorUserId,
@@ -206,27 +196,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.createdAt AS createdAt,
         d.status AS status
     FROM Document d
-    LEFT JOIN DocumentBookmark db
-        ON db.document.id = d.id
-        AND db.creator.id = :clientUserId
-    LEFT JOIN DocumentView dv
-        ON dv.document.id = d.id
-    LEFT JOIN DocumentDownload dl
-        ON dl.document.id = d.id
-    LEFT JOIN DocumentBookmark db2
-        ON db2.document.id = d.id
     WHERE d.id = :documentId
-    GROUP BY
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        db.id,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
     """)
 	Optional<DocumentDetailProjection> getById(
 			@Param("documentId") Long documentId,
@@ -477,11 +447,16 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.title AS title,
         d.description AS description,
         d.fileName AS fileName,
-        COUNT(DISTINCT dv.id) AS viewCount,
-        COUNT(DISTINCT dl.id) AS downloadCount,
-        COUNT(DISTINCT db2.id) AS bookmarkCount,
+        (SELECT COUNT(dv.id) FROM DocumentView dv WHERE dv.document.id = d.id) AS viewCount,
+        (SELECT COUNT(dl.id) FROM DocumentDownload dl WHERE dl.document.id = d.id) AS downloadCount,
+        (SELECT COUNT(db2.id) FROM DocumentBookmark db2 WHERE db2.document.id = d.id) AS bookmarkCount,
         CASE
-            WHEN db.id IS NOT NULL THEN true
+            WHEN EXISTS (
+                SELECT 1
+                FROM DocumentBookmark db
+                WHERE db.document.id = d.id
+                    AND db.creator.id = :clientUserId
+            ) THEN true
             ELSE false
         END AS isBookmarked,
         d.creator.id AS creatorUserId,
@@ -490,15 +465,6 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         d.createdAt AS createdAt,
         d.status AS status
     FROM Document d
-    LEFT JOIN DocumentBookmark db
-        ON db.document.id = d.id
-        AND db.creator.id = :clientUserId
-    LEFT JOIN DocumentView dv
-        ON dv.document.id = d.id
-    LEFT JOIN DocumentDownload dl
-        ON dl.document.id = d.id
-    LEFT JOIN DocumentBookmark db2
-        ON db2.document.id = d.id
     WHERE d.creator.id = :creatorUserId
         AND d.status = 'UPLOADED'
         AND (
@@ -519,20 +485,38 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
                     )
             )
         )
-    GROUP BY
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        db.id,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
     ORDER BY d.createdAt DESC
     """)
 	List<DocumentDetailProjection> findVisibleDocumentsByCreator(
+			@Param("creatorUserId") Long creatorUserId,
+			@Param("clientUserId") Long clientUserId
+	);
+
+	@Query("""
+    SELECT COUNT(d.id)
+    FROM Document d
+    WHERE d.creator.id = :creatorUserId
+        AND d.status = 'UPLOADED'
+        AND (
+            :creatorUserId = :clientUserId
+            OR EXISTS (
+                SELECT dd.id
+                FROM DirectoryDocument dd
+                JOIN dd.directory dir
+                WHERE dd.document.id = d.id
+                    AND (
+                        dir.clazz.privacy = 'PUBLIC'
+                        OR EXISTS (
+                            SELECT cu.id
+                            FROM ClassUser cu
+                            WHERE cu.clazz.id = dir.clazz.id
+                                AND cu.user.id = :clientUserId
+                        )
+                    )
+            )
+        )
+    """)
+	long countVisibleDocumentsByCreator(
 			@Param("creatorUserId") Long creatorUserId,
 			@Param("clientUserId") Long clientUserId
 	);

@@ -1,6 +1,5 @@
-// src/features/homePageNew/components/HeroSearch.tsx
 import React, { useState } from "react";
-import { Search, X, Sparkles, Compass } from "lucide-react";
+import { Search, X, MessageSquareText } from "lucide-react";
 import type { SearchHistoryItem } from "@features/home-search/types";
 
 interface HeroSearchProps {
@@ -40,7 +39,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     setPrevQuery(currentQuery);
   }
 
-  const handleSearchSubmit = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     onSearch(inputValue.trim());
   };
 
@@ -50,129 +50,139 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   };
 
   return (
-    <div className="sticky top-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--rule)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
-        {/* Hàng 1: Thương hiệu + Thanh Search trung tâm + Nút AI */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Logo / Tên không gian */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[var(--ink-1)] text-[var(--bg-surface)] flex items-center justify-center">
-              <Compass size={19} />
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-[var(--ink-1)] leading-none">
-                Học Liệu Mở
-              </h1>
-              <p className="text-[11px] text-[var(--ink-3)] mt-1">
-                Thư viện tri thức sinh viên
-              </p>
-            </div>
-          </div>
-
-          {/* Thanh tìm kiếm dạng viên thuốc lớn */}
-          <div className="flex-1 max-w-xl">
-            <div className="relative flex items-center bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface)] focus-within:bg-[var(--bg-surface)] border border-[var(--rule)] focus-within:border-[var(--primary)] focus-within:ring-4 focus-within:ring-[var(--primary)]/10 rounded-full px-4 py-2 transition-all">
-              <Search size={16} className="text-[var(--ink-3)] shrink-0" />
-              <input
-                type="text"
-                value={inputValue}
-                className="w-full px-3 bg-transparent text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-4)] focus:outline-none"
-                placeholder="Tìm giáo trình, đề thi, tên môn học..."
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSearchSubmit();
-                }}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setInputValue(val);
-                  if (val === "") onSearch("");
-                }}
-              />
-              {inputValue && (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="p-1 text-[var(--ink-3)] hover:text-[var(--ink-1)] rounded-full"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Nút Trợ lý AI tách biệt hoàn toàn màu sắc */}
-          <button
-            type="button"
-            onClick={onOpenAI}
-            className="self-end md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-sm hover:shadow-md transition-all shrink-0"
-          >
-            <Sparkles size={14} />
-            <span>Trợ lý AI</span>
-          </button>
+    <section className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] font-semibold text-[var(--ink-1)] tracking-[-0.025em] leading-tight">
+            Khám phá học liệu
+          </h1>
+          <p className="text-[13.5px] text-[var(--ink-2)] mt-1">
+            Tìm kiếm giáo trình, slide bài giảng và đề thi từ các nhóm học của bạn.
+          </p>
         </div>
 
-        {/* Hàng 2: Bộ lọc định dạng + Từ khóa tìm kiếm gần đây */}
-        <div className="flex items-center justify-between gap-4 overflow-x-auto no-scrollbar pt-0.5">
-          {/* Bộ lọc viên thuốc */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {FILE_FILTERS.map((item) => {
-              const active = selectedExt === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onSelectExt(item.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                    active
-                      ? "bg-[var(--ink-1)] text-[var(--bg-surface)]"
-                      : "text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+        <button
+          type="button"
+          onClick={onOpenAI}
+          className="btn-ui btn-ui-secondary self-start sm:self-auto"
+        >
+          <MessageSquareText size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>Hỏi trợ lý AI</span>
+        </button>
+      </div>
 
-          {/* Từ khóa gần đây nằm gọn bên phải */}
-          {recentSearches.length > 0 && (
-            <div className="hidden sm:flex items-center gap-2 text-xs shrink-0">
-              <span className="text-[var(--ink-4)]">Gần đây:</span>
-              {recentSearches.map((item) => (
-                <div
+      {/* Unified search input */}
+      <form onSubmit={handleSubmit} role="search" className="relative">
+        <Search
+          size={17}
+          strokeWidth={1.75}
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-3)] pointer-events-none"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          name="q"
+          aria-label="Tìm kiếm tài liệu"
+          autoComplete="off"
+          value={inputValue}
+          onChange={(e) => {
+            const val = e.target.value;
+            setInputValue(val);
+            if (val === "") onSearch("");
+          }}
+          placeholder="Tìm theo tên tài liệu, môn học…"
+          className="w-full h-11 pl-10 pr-24 rounded-[12px] bg-[var(--bg-surface)] border border-[var(--rule-md)] text-[14px] text-[var(--ink-1)] placeholder:text-[var(--ink-4)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-subtle)] transition-[border-color,box-shadow] duration-150"
+        />
+        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+          {inputValue ? (
+            <button
+              type="button"
+              onClick={handleClear}
+              aria-label="Xóa từ khóa"
+              className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
+            >
+              <X size={15} />
+            </button>
+          ) : null}
+          <button type="submit" className="btn-ui btn-ui-dark btn-ui-sm h-8 px-3">
+            Tìm
+          </button>
+        </div>
+      </form>
+
+      {/* Filter segmented row + recent history */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label="Lọc theo định dạng tài liệu"
+          className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[var(--bg-surface-2)] border border-[var(--rule)] overflow-x-auto no-scrollbar self-start max-w-full"
+        >
+          {FILE_FILTERS.map((item) => {
+            const active = selectedExt === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectExt(item.id)}
+                className={`h-7 px-3 rounded-[7px] text-[12.5px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ${
+                  active
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {recentSearches.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+            <span className="text-[var(--ink-3)] shrink-0">Gần đây:</span>
+            {recentSearches.slice(0, 4).map((item) => {
+              const label =
+                item.search_query ||
+                (item as unknown as { query?: string }).query ||
+                "";
+              if (!label) return null;
+              return (
+                <span
                   key={item.id}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[var(--rule)] text-[var(--ink-2)] hover:border-[var(--primary)] transition-colors"
+                  className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-[var(--bg-surface)] border border-[var(--rule)] text-[var(--ink-2)] shrink-0"
                 >
                   <button
                     type="button"
-                    onClick={() => onSearch(item.search_query)}
-                    className="hover:text-[var(--primary)]"
+                    onClick={() => onSearch(label)}
+                    className="hover:text-[var(--ink-1)] transition-colors truncate max-w-[140px]"
                   >
-                    {item.search_query}
+                    {label}
                   </button>
-                  {onDeleteHistory && (
+                  {onDeleteHistory ? (
                     <button
                       type="button"
                       onClick={() => onDeleteHistory(item.id)}
-                      className="text-[var(--ink-4)] hover:text-rose-500 ml-0.5"
-                      title="Xóa"
+                      aria-label={`Xóa lịch sử ${label}`}
+                      className="w-5 h-5 rounded-full flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors"
                     >
-                      <X size={12} />
+                      <X size={11} />
                     </button>
-                  )}
-                </div>
-              ))}
-              {onClearHistory && (
-                <button
-                  type="button"
-                  onClick={onClearHistory}
-                  className="text-[var(--ink-4)] hover:text-rose-500 underline ml-1"
-                >
-                  Xóa hết
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+                  ) : null}
+                </span>
+              );
+            })}
+            {onClearHistory ? (
+              <button
+                type="button"
+                onClick={onClearHistory}
+                className="text-[var(--ink-3)] hover:text-[var(--red-text)] px-1.5 shrink-0 transition-colors"
+              >
+                Xóa hết
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-    </div>
+    </section>
   );
 };

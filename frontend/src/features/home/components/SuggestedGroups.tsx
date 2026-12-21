@@ -1,13 +1,14 @@
 import React, { useState } from "react";
-import { Loader2, Users, Plus, Globe, Lock, Compass } from "lucide-react";
+import { Loader2, Users, Plus, Globe, Lock } from "lucide-react";
 import { ClassPrivacy } from "@shared/domain/enums";
 import type { ClassItems } from "@features/home/types";
+import { Skeleton } from "@shared/components/ui/Skeleton";
 
 interface SuggestedGroupsProps {
-    suggestions: ClassItems[];
-    isLoading: boolean;
-    onJoin: (id: number, code: string) => Promise<void>;
-    onRefresh?: () => void;
+  suggestions: ClassItems[];
+  isLoading: boolean;
+  onJoin: (id: number, code: string) => Promise<void>;
+  onRefresh?: () => void;
 }
 
 export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
@@ -15,90 +16,99 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
   isLoading,
   onJoin,
 }) => {
-    const [joiningId, setJoiningId] = useState<number | null>(null);
+  const [joiningId, setJoiningId] = useState<number | null>(null);
 
-    const handleJoinClick = async (id: number, code: string) => {
-        try {
-            setJoiningId(id);
-            await onJoin(id, code);
-        } finally {
-            setJoiningId(null);
-        }
-    };
+  const handleJoinClick = async (id: number, code: string) => {
+    try {
+      setJoiningId(id);
+      await onJoin(id, code);
+    } finally {
+      setJoiningId(null);
+    }
+  };
 
   if (!isLoading && suggestions.length === 0) return null;
 
   return (
-    <section>
-      <div className="flex items-end justify-between border-b-2 border-[var(--ink-1)] pb-3 mb-5">
-        <div className="flex items-center gap-2.5">
-          <Compass size={20} className="text-[var(--primary)]" />
-          <h2 className="text-lg font-extrabold text-[var(--ink-1)] tracking-tight">
-            Khám phá cộng đồng
-          </h2>
-        </div>
-        <span className="font-mono text-xs font-bold text-[var(--ink-3)]">
-          {String(suggestions.length).padStart(2, "0")} đề xuất
-        </span>
+    <section className="space-y-3.5">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[16px] font-semibold text-[var(--ink-1)] tracking-[-0.015em]">
+          Gợi ý tham gia
+        </h2>
+        {!isLoading ? (
+          <span className="text-[12px] text-[var(--ink-3)] tabular-nums">
+            {suggestions.length} nhóm
+          </span>
+        ) : null}
       </div>
 
       {isLoading ? (
-        <div className="py-10 flex justify-center">
-          <Loader2 className="animate-spin text-[var(--ink-2)]" size={24} />
+        <div className="surface-card divide-y divide-[var(--rule)] p-2">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="p-3.5 flex items-center justify-between gap-4">
+              <div className="space-y-2 flex-1">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-3 w-72 max-w-full" />
+              </div>
+              <Skeleton className="h-8 w-24" />
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-1)]/15 rounded-2xl divide-y-2 divide-[var(--ink-1)]/10 overflow-hidden">
-          {suggestions.map((item, idx) => {
+        <div className="surface-card divide-y divide-[var(--rule)] overflow-hidden">
+          {suggestions.map((item) => {
             const isPublic = item.privacy === ClassPrivacy.PUBLIC;
+            const memberCount = item.member_count;
             return (
               <div
                 key={item.id}
-                className="group p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface-2)]/70 transition-colors"
+                className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-surface-2)]/60 transition-colors"
               >
-                {/* Cột trái */}
-                <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
-                  <span className="font-mono text-sm font-extrabold text-[var(--ink-3)] group-hover:text-[var(--primary)] transition-colors pt-0.5 sm:pt-0">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <h4 className="font-extrabold text-base text-[var(--ink-1)] truncate">
-                        {item.name}
-                      </h4>
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--bg-surface-2)] border border-[var(--rule-md)] text-[var(--ink-2)]">
-                        #{item.code}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--ink-2)] line-clamp-1 mt-1">
-                      {item.description || "Nhóm học tập mở dành cho sinh viên cùng chuyên ngành."}
-                    </p>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-[14.5px] font-semibold text-[var(--ink-1)] truncate">
+                      {item.name}
+                    </h3>
+                    <span className="font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-[5px] bg-[var(--bg-surface-2)] border border-[var(--rule)] text-[var(--ink-2)]">
+                      {item.code}
+                    </span>
                   </div>
+                  <p className="text-[13px] text-[var(--ink-2)] line-clamp-1">
+                    {item.description ||
+                      "Nhóm học tập mở dành cho sinh viên cùng chuyên ngành."}
+                  </p>
                 </div>
 
-                {/* Cột phải */}
-                <div className="flex items-center justify-between sm:justify-end gap-4 pl-8 sm:pl-0 shrink-0">
-                  <div className="flex items-center gap-3 text-xs font-medium text-[var(--ink-2)]">
+                <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                  <div className="flex items-center gap-3 text-[12px] text-[var(--ink-3)]">
+                    {typeof memberCount === "number" && memberCount > 0 ? (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Users size={13} aria-hidden="true" />
+                        {memberCount}
+                      </span>
+                    ) : null}
                     <span className="inline-flex items-center gap-1">
-                      <Users size={13} />
-                      {item.member_count || 0} thành viên
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      {isPublic ? <Globe size={13} /> : <Lock size={13} />}
+                      {isPublic ? (
+                        <Globe size={13} aria-hidden="true" />
+                      ) : (
+                        <Lock size={13} aria-hidden="true" />
+                      )}
                       {isPublic ? "Công khai" : "Riêng tư"}
                     </span>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => handleJoinClick(item.id, item.code)}
                     disabled={joiningId === item.id}
-                    className="inline-flex items-center justify-center gap-1.5 min-w-[115px] px-4 py-2 rounded-xl border-2 border-[var(--ink-1)] bg-[var(--bg-surface)] hover:bg-[var(--ink-1)] text-[var(--ink-1)] hover:text-[var(--bg-surface)] text-xs font-bold transition-all active:translate-y-0.5 disabled:opacity-50"
+                    className="btn-ui btn-ui-secondary btn-ui-sm min-w-[100px]"
                   >
                     {joiningId === item.id ? (
                       <Loader2 size={14} className="animate-spin" />
                     ) : (
                       <>
-                        <Plus size={14} /> Tham gia
+                        <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Tham gia</span>
                       </>
                     )}
                   </button>

@@ -10,6 +10,7 @@ import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService;
 import com.mezon.classmanagement.backend.infrastructure.validator.ValidFile;
 import com.mezon.classmanagement.backend.domain.document.dto.request.DeleteDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentDetailBundleDto;
 import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain.document.dto.request.UpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
@@ -17,6 +18,11 @@ import com.mezon.classmanagement.backend.domain.document.projection.DocumentStor
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
+import com.mezon.classmanagement.backend.infrastructure.document_metadata.projection.DocumentMetadataProjection;
+import com.mezon.classmanagement.backend.infrastructure.document_metadata.service.DocumentMetadataService;
+import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.projection.TagProjection;
+import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
+import org.springframework.web.bind.annotation.RequestParam;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -56,6 +62,8 @@ public class DocumentController {
 	DocumentService documentService;
 	DocumentViewService documentViewService;
 	DocumentDownloadService documentDownloadService;
+	DocumentMetadataService documentMetadataService;
+	TagService tagService;
 	IngestService ingestService;
 
 	private void ensureFileCountPerRequest(List<MultipartFile> multipartFileList) {
@@ -73,7 +81,7 @@ public class DocumentController {
 		for (MultipartFile multipartFile : multipartFileList) {
 			totalFileSize += multipartFile.getSize();
 		}
-		if (totalFileSize > 500 * 1014 * 1024) {
+		if (totalFileSize > 500L * 1024 * 1024) {
 			throw new GlobalException(
 					GlobalException.Type.INVALID_REQUEST,
 					"Chỉ nhận tối đa 500 MB mỗi yêu cầu"
@@ -237,18 +245,47 @@ public class DocumentController {
 	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}")
 	public ResponseDTO<DocumentDetailProjection> get(
-			@PathVariable Long documentId
+			@PathVariable Long documentId,
+			@RequestParam(defaultValue = "true") boolean trackView
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
 		DocumentDetailProjection response = documentService.get(clientUserId, documentId);
 
-		documentViewService.create(clientUserId, documentId);
+		if (trackView) {
+			documentViewService.create(clientUserId, documentId);
+		}
 
 		return ResponseDTO.ok(
 				"Get document successful",
 				response
+		);
+	}
+
+	/**
+	 * Composite endpoint returning document summary, metadata, and tags in one request
+	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
+	@GetMapping("/documents/{documentId}/detail")
+	public ResponseDTO<DocumentDetailBundleDto> getDetailBundle(
+			@PathVariable Long documentId,
+			@RequestParam(defaultValue = "false") boolean trackView
+	) {
+		Authentication authentication = authService.getAuthentication();
+		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		DocumentDetailProjection document = documentService.get(clientUserId, documentId);
+		DocumentMetadataProjection metadata = documentMetadataService.getMetadata(documentId).orElse(null);
+		List<TagProjection> tags = tagService.getTagsOfDocument(documentId);
+
+		if (trackView) {
+			documentViewService.create(clientUserId, documentId);
+		}
+
+		return ResponseDTO.ok(
+				"Get document detail successful",
+				new DocumentDetailBundleDto(document, metadata, tags)
 		);
 	}
 
@@ -333,6 +370,7 @@ public class DocumentController {
 	 * @param documentId ID tài liệu muốn xem trước
 	 * @return {@code DocumentPreviewUrlResponseDto}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}/preview-url")
 	public ResponseDTO<DocumentPreviewUrlResponseDto> getPreviewUrl(
 			@PathVariable Long documentId

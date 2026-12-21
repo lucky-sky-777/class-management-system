@@ -26,54 +26,58 @@ export const InterestSelector = ({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="input-label">LĨNH VỰC QUAN TÂM (chọn nhiều)</label>
+      <span className="label-ui mb-0">Lĩnh vực quan tâm (chọn nhiều)</span>
 
       {isLoading ? (
-        <p className="text-xs text-ink-3">Đang tải lĩnh vực...</p>
+        <p className="text-[12px] text-[var(--ink-3)]">Đang tải lĩnh vực...</p>
       ) : error ? (
-        <p className="text-xs text-red-500">{error}</p>
+        <p className="text-[12px] text-[var(--red-text)]">{error}</p>
       ) : topics.length === 0 ? (
-        <p className="text-xs text-ink-3">Chưa có lĩnh vực quan tâm.</p>
+        <p className="text-[12px] text-[var(--ink-3)]">Chưa có lĩnh vực quan tâm.</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {displayedTopics.map((topic) => (
-              <button
-                key={topic.id}
-                type="button"
-                onClick={() => toggleInterest(topic.name)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                  selected.includes(topic.name)
-                    ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                    : "border-rule bg-white dark:bg-surface-dark-2 text-ink-2 hover:bg-surface-2"
-                }`}
-              >
-                {topic.name}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {displayedTopics.map((topic) => {
+              const isSelected = selected.includes(topic.name);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => toggleInterest(topic.name)}
+                  className={`px-3 py-1.5 rounded-[8px] text-[12px] font-medium border transition-colors ${
+                    isSelected
+                      ? "border-transparent bg-[var(--accent-fill)] text-white"
+                      : "border-[var(--rule-md)] bg-[var(--bg-surface)] text-[var(--ink-2)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-1)]"
+                  }`}
+                >
+                  {topic.name}
+                </button>
+              );
+            })}
           </div>
 
-          {topics.length > 8 && (
+          {topics.length > 8 ? (
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="text-xs text-[#00a8e8] hover:underline font-medium inline-flex items-center gap-1"
+                className="text-[12px] text-[var(--accent-text)] hover:underline font-medium inline-flex items-center gap-1"
               >
                 {showAll ? (
                   <>
-                    <Minus size={12} />
-                    Thu gọn
+                    <Minus size={12} aria-hidden="true" />
+                    <span>Thu gọn</span>
                   </>
                 ) : (
                   <>
-                    <Plus size={12} />
-                    Xem thêm
+                    <Plus size={12} aria-hidden="true" />
+                    <span>Xem thêm</span>
                   </>
                 )}
               </button>
             </div>
-          )}
+          ) : null}
         </>
       )}
     </div>

@@ -56,7 +56,7 @@ export const useFundInternal = (classId: ID) => {
             } else {
                 setError(summaryRes.message || fundsRes.message || "Lỗi khi lấy dữ liệu quỹ lớp");
             }
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi tải dữ liệu quỹ lớp");
         } finally {
             setIsLoading(false);
@@ -69,13 +69,13 @@ export const useFundInternal = (classId: ID) => {
             const response = await fundAPI.createFund(classId, data);
             if (response.success) {
                 await fetchData(); // Refresh to get updated list and summary
+                toast.success("Tạo giao dịch thành công");
                 return true;
             } else {
                 setError(response.message);
                 return false;
             }
-            toast.success("Tạo giao dịch thành công");
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi tạo giao dịch");
             return false;
         } finally {
@@ -89,13 +89,13 @@ export const useFundInternal = (classId: ID) => {
             const response = await fundAPI.deleteFund(classId, fundId);
             if (response.success) {
                 await fetchData(); // Refresh list and summary
+                toast.success("Xóa giao dịch thành công");
                 return true;
             } else {
                 setError(response.message);
                 return false;
             }
-            toast.success("Xóa giao dịch thành công");
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi xóa giao dịch");
             return false;
         } finally {

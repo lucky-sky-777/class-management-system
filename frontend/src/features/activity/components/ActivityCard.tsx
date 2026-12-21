@@ -125,7 +125,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                                     href={myReg.proofUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-2xs text-[var(--warm-text)] hover:underline font-semibold flex items-center gap-0.5 mt-0.5"
+                                    className="text-[12px] text-[var(--accent-text)] hover:underline font-medium flex items-center gap-0.5 mt-0.5"
                                 >
                                     Xem minh chứng
                                     <ArrowUpRight className="w-3 h-3" />
@@ -145,7 +145,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                                     href={myReg.proofUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-2xs text-[var(--warm-text)] hover:underline font-semibold flex items-center gap-0.5 mt-0.5"
+                                    className="text-[12px] text-[var(--accent-text)] hover:underline font-medium flex items-center gap-0.5 mt-0.5"
                                 >
                                     Xem minh chứng
                                     <ArrowUpRight className="w-3 h-3" />
@@ -177,13 +177,13 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                                 <button
                                     onClick={handleCancel}
                                     disabled={isActionLoading}
-                                    className="text-2xs text-[#991B1B] hover:underline flex items-center gap-0.5 ml-1 disabled:opacity-50 font-medium"
+                                    className="text-[12px] text-[var(--red-text)] hover:underline flex items-center gap-0.5 ml-1 disabled:opacity-50 font-medium"
                                 >
                                     <LogOut className="w-3 h-3" />
                                     Hủy đăng ký
                                 </button>
                             </div>
-                            <div className="text-2xs flex items-center gap-2 mt-0.5">
+                            <div className="text-[12px] flex items-center gap-2 mt-0.5">
                                 {myReg.proofUrl ? (
                                     <>
                                         <a
@@ -265,19 +265,22 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                             )}
                         </div>
                     </div>
-                    {/* Admin actions */}
                     {isAdminOrOwner && (
-                        <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex gap-1 shrink-0">
                             <button
+                                type="button"
                                 onClick={() => onEdit(activity)}
-                                className="p-2 rounded-lg text-ink-3 hover:text-ink-blue-text hover:bg-ink-blue-fill transition-colors"
+                                aria-label={`Chỉnh sửa ${activity.name}`}
+                                className="p-2 rounded-[8px] text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                                 title="Chỉnh sửa"
                             >
                                 <Pencil className="w-4 h-4" />
                             </button>
                             <button
+                                type="button"
                                 onClick={() => onDelete(activity.id as number)}
-                                className="p-2 rounded-lg text-ink-3 hover:text-ink-red-text hover:bg-ink-red-fill transition-colors"
+                                aria-label={`Xóa ${activity.name}`}
+                                className="p-2 rounded-[8px] text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors"
                                 title="Xóa hoạt động"
                             >
                                 <Trash2 className="w-4 h-4" />
@@ -348,11 +351,11 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                 {showProofInput && (
                     <div className="mt-2 pt-3 border-t border-dashed border-rule animate-fade-in flex flex-col gap-2 w-full">
                         <div className="flex items-center justify-between">
-                            <label className="text-2xs font-semibold uppercase tracking-label text-ink-3">
+                            <label className="text-[12px] font-medium text-[var(--ink-2)]">
                                 Link minh chứng tham gia hoạt động
                             </label>
-                            <span className="text-[10px] text-ink-3">
-                                VD: Drive, ảnh upload, v.v.
+                            <span className="text-[11px] text-[var(--ink-3)]">
+                                Drive, ảnh tải lên...
                             </span>
                         </div>
                         <div className="flex gap-2">

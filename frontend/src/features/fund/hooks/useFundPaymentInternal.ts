@@ -20,7 +20,7 @@ export const useFundPaymentInternal = (classId: ID) => {
             } else {
                 setError(res.message);
             }
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi tải danh sách minh chứng");
         } finally {
             setIsLoading(false);
@@ -39,7 +39,7 @@ export const useFundPaymentInternal = (classId: ID) => {
                 setError(res.message);
                 return false;
             }
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi nộp minh chứng");
             return false;
         } finally {
@@ -58,7 +58,7 @@ export const useFundPaymentInternal = (classId: ID) => {
                 setError(res.message);
                 return false;
             }
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi duyệt minh chứng");
             return false;
         } finally {
@@ -78,7 +78,7 @@ export const useFundPaymentInternal = (classId: ID) => {
                 setError(res.message);
                 return false;
             }
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi từ chối minh chứng");
             return false;
         } finally {
@@ -98,7 +98,7 @@ export const useFundPaymentInternal = (classId: ID) => {
                 setError(res.message);
                 return false;
             }
-        } catch (err) {
+        } catch {
             setError("Lỗi kết nối khi hủy minh chứng");
             return false;
         } finally {

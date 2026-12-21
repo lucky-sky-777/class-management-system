@@ -1,57 +1,47 @@
 import { NavLink, Outlet, useParams } from "react-router-dom";
 
+const CLASS_TABS = [
+  { path: "document", label: "Tài liệu" },
+  { path: "members", label: "Thành viên" },
+];
+
 export const ClassLayout = () => {
   const { classId } = useParams<{ classId: string }>();
 
-  const menuItems = [
-    // { path: "diagram", label: "Sơ đồ lớp" },
-    // { path: "fund", label: "Quỹ lớp" },
-    // { path: "emulation", label: "Thi đua" },
-    // { path: "absent", label: "Nghỉ phép" },
-    // { path: "activity", label: "Hoạt động" },
-    { path: "document", label: "Tài liệu" },
-    { path: "members", label: "Thành viên" },
-  ];
-
   return (
-    <div className="flex flex-col h-full bg-[var(--bg-surface)] font-sans transition-colors duration-300">
-      {/* THANH MENU CON */}
-      <div className="flex items-stretch border-b border-[var(--rule)] px-4 bg-[var(--bg-surface)] sticky top-0 z-20 flex-nowrap overflow-x-auto no-scrollbar shadow-[var(--shadow-sm)] min-h-[56px] transition-colors duration-300">
-        {menuItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={
-              item.path === ""
-                ? `/class/${classId}`
-                : `/class/${classId}/${item.path}`
-            }
-            end={item.path === ""}
-            className={({ isActive }) =>
-              `px-5 flex items-center justify-center text-[13px] md:text-sm font-bold transition-all whitespace-nowrap shrink-0 relative ${
-                isActive
-                  ? "text-[var(--primary-text)] bg-[var(--primary-fill)]"
-                  : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className="relative z-10">{item.label}</span>
-                {isActive && (
-                  // Gạch chân active dùng màu Primary (Blue)
-                  <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--primary)] z-20" />
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+    <div className="flex flex-col min-h-full">
+      <div className="sticky top-[var(--topbar-h)] z-sticky bg-[var(--bg-paper)]/90 backdrop-blur-md border-b border-[var(--rule)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center gap-6 overflow-x-auto no-scrollbar">
+          {CLASS_TABS.map((item) => (
+            <NavLink
+              key={item.path}
+              to={`/class/${classId}/${item.path}`}
+              className={({ isActive }) =>
+                `relative py-3 text-[13.5px] font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "text-[var(--ink-1)]"
+                    : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span>{item.label}</span>
+                  {isActive ? (
+                    <span
+                      className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-[var(--accent)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
       </div>
 
-      {/* Nội dung trang con */}
-      <div className="p-4 md:p-6 overflow-y-auto">
-        <div className="max-w-7xl mx-auto">
-          <Outlet />
-        </div>
+      <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+        <Outlet />
       </div>
     </div>
   );

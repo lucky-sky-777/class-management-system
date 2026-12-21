@@ -29,7 +29,7 @@ export const useAuthStore = create<AuthState>()(
                         if (decoded.exp && decoded.exp < currentTime) {
                             state.logout();
                         }
-                    } catch (error) {
+                    } catch {
                         state.logout();
                     }
                 }

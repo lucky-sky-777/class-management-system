@@ -14,6 +14,8 @@ import { storage } from "@shared/storages";
 import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
 import { UserType } from "@shared/domain/enums";
 import { ApiError } from "@services/api-client";
+import { clearQueryCache } from "@services/query-cache";
+import { useClassStore } from "@app/store/useUIStore";
 
 /**
  * useAuthInternal: Chỉ dùng nội bộ trong feature auth (LoginPage, RegisterPage)
@@ -33,11 +35,11 @@ export const useAuthInternal = () => {
       try {
         const response = await authApi.signIn(data);
         if (response.success && response.data) {
-          console.log("Dữ liệu thật từ Backend trả về:", response.data);
+          clearQueryCache();
+          useClassStore.getState().clearClasses();
 
           const token = response.data;
 
-          //  luu token vào localStorage thông qua storage abstraction
           storage.set(AUTH_STORAGE_KEY.TOKEN, token.access_token);
           storage.set(AUTH_STORAGE_KEY.REFRESH, token.refresh_token);
           return true;
@@ -62,7 +64,7 @@ export const useAuthInternal = () => {
         setIsLoading(false);
       }
     },
-    [setUser],
+    [],
   );
 
     // đăng kí (tạo tài khoản -> tự động đăng nhập -> cập nhật hồ sơ -> đồng bộ user)
@@ -208,14 +210,19 @@ export const useAuthInternal = () => {
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
-      
       const accessToken = storage.get<string>(AUTH_STORAGE_KEY.TOKEN) || "";
       const refreshToken = storage.get<string>(AUTH_STORAGE_KEY.REFRESH) || "";
-      await authApi.signOut(accessToken, refreshToken);
+      if (accessToken) {
+        await authApi.signOut(accessToken, refreshToken);
+      }
     } catch (err) {
       console.error("Lỗi đăng xuất:", err);
       setError("Lỗi đăng xuất, vui lòng thử lại");
     } finally {
+      storage.remove(AUTH_STORAGE_KEY.TOKEN);
+      storage.remove(AUTH_STORAGE_KEY.REFRESH);
+      clearQueryCache();
+      useClassStore.getState().clearClasses();
       storeLogout();
       setIsLoading(false);
     }

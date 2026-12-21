@@ -62,16 +62,16 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({ isOpen, onClose,
         >
             <form onSubmit={handleFormSubmit} className="space-y-6">
                 {submitError && (
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex gap-3 animate-fade-in">
-                        <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-                        <p className="text-sm text-red-800 leading-relaxed font-medium">
+                    <div className="bg-[var(--red-fill)] border border-[var(--red-border)] rounded-[var(--r-control)] p-3.5 flex gap-2.5 animate-fade-in">
+                        <AlertCircle className="w-4 h-4 text-[var(--red-text)] shrink-0 mt-0.5" aria-hidden="true" />
+                        <p className="text-[13px] text-[var(--red-text)] leading-relaxed font-medium">
                             {submitError}
                         </p>
                     </div>
                 )}
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
-                    <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-                    <p className="text-xs text-amber-800 leading-relaxed">
+                <div className="bg-[var(--amber-fill)] border border-[var(--amber-border)] rounded-[var(--r-control)] p-3.5 flex gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-[var(--amber-text)] shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-[12px] text-[var(--amber-text)] leading-relaxed">
                         Đơn xin nghỉ phép sau khi được phê duyệt sẽ tự động cập nhật vào hệ thống điểm danh của lớp. Vui lòng cung cấp lý do chính xác.
                     </p>
                 </div>
@@ -143,8 +143,8 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({ isOpen, onClose,
                                 disabled={isSubmitting}
                             />
                         </div>
-                        <p className="text-[10px] text-ink-3 mt-1.5 italic px-1">
-                            * Ví dụ: Link ảnh giấy khám bệnh, giấy mời, hoặc minh chứng liên quan.
+                        <p className="text-[12px] text-[var(--ink-3)] mt-1.5">
+                            Ví dụ: liên kết ảnh giấy khám bệnh, giấy mời hoặc minh chứng liên quan.
                         </p>
                     </div>
                 </div>
@@ -161,7 +161,7 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({ isOpen, onClose,
                     <button
                         type="submit"
                         disabled={isSubmitting || !reason || !fromDate || !toDate}
-                        className="btn btn-primary flex-1 shadow-lg shadow-warm-400/20"
+                        className="btn-ui btn-ui-primary flex-1"
                     >
                         {isSubmitting ? (
                             <div className="flex items-center gap-2">

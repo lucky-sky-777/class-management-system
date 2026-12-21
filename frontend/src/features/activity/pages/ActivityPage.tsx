@@ -78,28 +78,42 @@ export const ActivityPage: React.FC = () => {
 
     return (
         <div className="space-y-6 animate-fade-in relative pb-24">
-            {/* Tabs */}
-            <div className="flex items-center gap-6 border-b border-rule pb-2">
-                <button
-                    onClick={() => setActiveTab("ACTIVITIES")}
-                    className={`pb-3 text-sm font-bold border-b-2 transition-all px-2 ${
-                        activeTab === "ACTIVITIES"
-                            ? "border-warm-400 text-warm-600"
-                            : "border-transparent text-ink-3 hover:text-ink-1"
-                    }`}
-                >
-                    Danh sách hoạt động
-                </button>
-                <button
-                    onClick={() => setActiveTab("SUMMARY")}
-                    className={`pb-3 text-sm font-bold border-b-2 transition-all px-2 ${
-                        activeTab === "SUMMARY"
-                            ? "border-warm-400 text-warm-600"
-                            : "border-transparent text-ink-3 hover:text-ink-1"
-                    }`}
-                >
-                    Thống kê rèn luyện
-                </button>
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--rule)]">
+                <div className="flex items-center gap-5">
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab("ACTIVITIES")}
+                        className={`pb-3 text-[14px] font-medium border-b-2 transition-colors ${
+                            activeTab === "ACTIVITIES"
+                                ? "border-[var(--accent)] text-[var(--ink-1)]"
+                                : "border-transparent text-[var(--ink-3)] hover:text-[var(--ink-1)]"
+                        }`}
+                    >
+                        Danh sách hoạt động
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab("SUMMARY")}
+                        className={`pb-3 text-[14px] font-medium border-b-2 transition-colors ${
+                            activeTab === "SUMMARY"
+                                ? "border-[var(--accent)] text-[var(--ink-1)]"
+                                : "border-transparent text-[var(--ink-3)] hover:text-[var(--ink-1)]"
+                        }`}
+                    >
+                        Thống kê rèn luyện
+                    </button>
+                </div>
+
+                {activeTab === "ACTIVITIES" && isAdminOrOwner ? (
+                    <button
+                        type="button"
+                        onClick={handleOpenCreate}
+                        className="btn-ui btn-ui-primary btn-ui-sm mb-2"
+                    >
+                        <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Tạo hoạt động</span>
+                    </button>
+                ) : null}
             </div>
 
             {/* Error alerts */}
@@ -158,18 +172,7 @@ export const ActivityPage: React.FC = () => {
                 </div>
             )}
 
-            {/* Floating Action Button (for ACTIVITIES tab) */}
-            {activeTab === "ACTIVITIES" && isAdminOrOwner && (
-                <div className="fixed bottom-8 right-6 md:right-10 z-raised">
-                    <button
-                        onClick={handleOpenCreate}
-                        className="btn btn-warm h-14 px-6 rounded-full shadow-2xl shadow-warm-400/30 flex items-center gap-2 group hover:scale-105 transition-transform"
-                    >
-                        <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
-                        <span className="font-bold">Tạo hoạt động</span>
-                    </button>
-                </div>
-            )}
+            {/* Create action moved into tab bar above for cleaner product layout */}
 
             {/* Modals */}
             <ActivityFormModal

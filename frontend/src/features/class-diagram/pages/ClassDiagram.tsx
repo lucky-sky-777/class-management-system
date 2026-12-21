@@ -65,13 +65,11 @@ export const ClassDiagram = () => {
 
   if (isLoading || !data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">
-            Đang tải sơ đồ lớp học...
-          </p>
-        </div>
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <div className="animate-spin rounded-full h-7 w-7 border-2 border-[var(--rule-md)] border-t-[var(--accent)]" />
+        <p className="text-[var(--ink-2)] text-[13px] font-medium">
+          Đang tải sơ đồ lớp học...
+        </p>
       </div>
     );
   }
@@ -134,7 +132,7 @@ export const ClassDiagram = () => {
 
   return (
     <div
-      className="space-y-6 select-none max-w-7xl mx-auto p-2 md:p-4 bg-[var(--bg-paper)] min-h-screen overflow-hidden"
+      className="space-y-4 select-none max-w-7xl mx-auto p-2 md:p-4 overflow-hidden"
       onClick={() => setSelectedStudentId(null)}
     >
       {/* 1. THANH CÔNG CỤ */}
@@ -160,17 +158,16 @@ export const ClassDiagram = () => {
           onClick={(e) => e.stopPropagation()}
         >
           <button
+            type="button"
             onClick={() => setPerspective(isTeacherView ? "student" : "teacher")}
-            className="group flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[11px] md:text-xs font-bold bg-[var(--bg-surface)] text-[var(--warm-600)] border-2 border-[var(--warm-border)] hover:bg-[var(--warm-fill)] transition-all shadow-[var(--shadow-sm)] w-full sm:w-auto"
+            className="btn-ui btn-ui-secondary w-full sm:w-auto"
           >
-            <div className="text-[var(--warm-600)] transition-transform duration-300 group-hover:scale-110">
-              {isTeacherView ? (
-                <Presentation size={15} strokeWidth={2.5} />
-              ) : (
-                <GraduationCap size={16} strokeWidth={2.5} />
-              )}
-            </div>
-            <span className="uppercase tracking-wider">
+            {isTeacherView ? (
+              <Presentation size={15} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <GraduationCap size={15} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>
               Góc nhìn: {isTeacherView ? "Giáo viên" : "Học sinh"}
             </span>
           </button>
@@ -180,7 +177,7 @@ export const ClassDiagram = () => {
       {/* 3. CONTAINER SƠ ĐỒ LỚP HỌC */}
       <div
         ref={wrapperRef}
-        className="w-full h-[75vh] min-h-[500px] relative overflow-hidden bg-gray-50/30 rounded-xl border-4 border-[var(--rule-md)] shadow-sm"
+        className="w-full h-[75dvh] min-h-[480px] relative overflow-hidden bg-[var(--bg-surface-2)] rounded-[var(--r-card)] border border-[var(--rule-md)]"
         onClick={(e) => e.stopPropagation()}
       >
         <TransformWrapper
@@ -208,37 +205,43 @@ export const ClassDiagram = () => {
             return (
               <div className="w-full h-full relative">
                 {/* THANH CÔNG CỤ ZOOM */}
-                <div className="absolute top-4 left-4 z-10 flex flex-col gap-2 bg-[var(--bg-surface)]/90 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-[var(--rule-md)]">
+                <div className="absolute top-3 left-3 z-raised flex flex-col gap-0.5 lg-glass-thick p-1 rounded-[var(--r-control)] shadow-[var(--shadow-sm)] border border-[var(--rule)]">
                   <button
+                    type="button"
                     onClick={() => zoomIn()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    aria-label="Phóng to"
+                    className="w-8 h-8 rounded-[7px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                     title="Phóng to"
                   >
-                    <ZoomIn size={18} />
+                    <ZoomIn size={16} strokeWidth={1.75} />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => zoomOut()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    aria-label="Thu nhỏ"
+                    className="w-8 h-8 rounded-[7px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                     title="Thu nhỏ"
                   >
-                    <ZoomOut size={18} />
+                    <ZoomOut size={16} strokeWidth={1.75} />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => resetTransform()}
-                    className="p-2 text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    aria-label="Căn giữa"
+                    className="w-8 h-8 rounded-[7px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
                     title="Căn giữa"
                   >
-                    <Maximize size={18} />
+                    <Maximize size={16} strokeWidth={1.75} />
                   </button>
-                  <div className="w-full h-px bg-[var(--rule-md)]" />
                   <button
+                    type="button"
                     onClick={() => setShowMinimap(!showMinimap)}
-                    className={`p-2 transition-colors ${showMinimap ? "text-[var(--warm-600)]" : "text-[var(--ink-2)]"}`}
-                    title="Bật/Tắt sơ đồ thu nhỏ"
+                    aria-label="Bật/tắt sơ đồ thu nhỏ"
+                    aria-pressed={showMinimap}
+                    className={`w-8 h-8 rounded-[7px] flex items-center justify-center transition-colors ${showMinimap ? "text-[var(--accent-text)] bg-[var(--accent-subtle)]" : "text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)]"}`}
+                    title="Bật/tắt sơ đồ thu nhỏ"
                   >
-                    <MapIcon size={18} />
+                    <MapIcon size={16} strokeWidth={1.75} />
                   </button>
                 </div>
 

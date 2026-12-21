@@ -17,6 +17,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -39,10 +41,11 @@ public class UserController {
     AuthService authService;
     JwtService jwtService;
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @PatchMapping("/{userId}")
     public ResponseDTO<UserResponseDto> update(
             @PathVariable Long userId,
-            @RequestBody UpdateUserRequestDto request
+            @Valid @RequestBody UpdateUserRequestDto request
     ) {
         Long clientUserId = getClientUserId();
         if (!clientUserId.equals(userId)) {
@@ -60,6 +63,7 @@ public class UserController {
         );
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/search")
     public ResponseDTO<Page<UserSearchItemResponseDto>> searchUsers(
             @RequestParam(value = "q", required = false, defaultValue = "") String q,
@@ -71,6 +75,7 @@ public class UserController {
         return ResponseDTO.ok("Search users successful", response);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/{userId}/profile")
     public ResponseDTO<UserProfileResponseDto> getUserProfile(
             @PathVariable Long userId
@@ -81,6 +86,7 @@ public class UserController {
         return ResponseDTO.ok("Get user profile successful", response);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @GetMapping("/{userId}/documents")
     public ResponseDTO<List<DocumentDetailProjection>> getUserDocuments(
             @PathVariable Long userId

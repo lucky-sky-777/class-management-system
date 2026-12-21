@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { friendAPI } from "../api";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 import {
     extractPageMeta,
     FriendshipStatus,
@@ -45,9 +46,12 @@ export const useFriendsDashboard = () => {
 
     const [isTabLoading, setIsTabLoading] = useState(false);
 
-    const refreshSummary = useCallback(async () => {
+    const refreshSummary = useCallback(async (force = false) => {
         try {
-            const res = await friendAPI.getMySummary();
+            const res = await fetchQuery("friends:summary", () => friendAPI.getMySummary(), {
+                staleTime: 20_000,
+                force,
+            });
             if (res.data) {
                 setSummary(res.data);
             }
@@ -141,7 +145,8 @@ export const useFriendsDashboard = () => {
 
     const syncAfterRelationChange = useCallback(
         (targetUserId: number, newStatus: FriendshipStatusType) => {
-            refreshSummary();
+            invalidateQueries("friends:summary");
+            refreshSummary(true);
 
             setFriends((prev) =>
                 newStatus === FriendshipStatus.FRIEND
@@ -179,7 +184,8 @@ export const useFriendsDashboard = () => {
         (followerUserId: number) => {
             setFollowers((prev) => prev.filter((item) => item.requester.id !== followerUserId));
             setFollowersTotal((prev) => Math.max(0, prev - 1));
-            refreshSummary();
+            invalidateQueries("friends:summary");
+            refreshSummary(true);
         },
         [refreshSummary]
     );

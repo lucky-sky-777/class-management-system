@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { profileAPI } from "../api";
 import type { ProfileDocument, UserProfile } from "../types";
 import type { FriendshipStatusType } from "@features/friend";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 
 export const useProfile = (targetUserId?: number) => {
     const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -9,7 +10,7 @@ export const useProfile = (targetUserId?: number) => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (force = false) => {
         if (!targetUserId || Number.isNaN(targetUserId)) {
             setIsLoading(false);
             return;
@@ -18,8 +19,14 @@ export const useProfile = (targetUserId?: number) => {
         setError(null);
         try {
             const [profileData, docsData] = await Promise.all([
-                profileAPI.getProfile(targetUserId),
-                profileAPI.getUserDocuments(targetUserId),
+                fetchQuery(`profile:${targetUserId}`, () => profileAPI.getProfile(targetUserId), {
+                    staleTime: 30_000,
+                    force,
+                }),
+                fetchQuery(`profile-docs:${targetUserId}`, () => profileAPI.getUserDocuments(targetUserId), {
+                    staleTime: 30_000,
+                    force,
+                }),
             ]);
             setProfile(profileData);
             setDocuments(docsData);
@@ -32,8 +39,15 @@ export const useProfile = (targetUserId?: number) => {
     }, [targetUserId]);
 
     useEffect(() => {
-        fetchData();
+        fetchData(false);
     }, [fetchData]);
+
+    const refreshProfile = useCallback(async () => {
+        if (targetUserId) {
+            invalidateQueries([`profile:${targetUserId}`, `profile-docs:${targetUserId}`]);
+        }
+        await fetchData(true);
+    }, [targetUserId, fetchData]);
 
     const updateRelationshipStatusLocal = useCallback((newStatus: FriendshipStatusType) => {
         setProfile((prev) => {
@@ -63,7 +77,7 @@ export const useProfile = (targetUserId?: number) => {
         documents,
         isLoading,
         error,
-        refreshProfile: fetchData,
+        refreshProfile,
         updateRelationshipStatusLocal,
     };
 };

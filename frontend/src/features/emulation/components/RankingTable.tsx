@@ -27,18 +27,13 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* TIÊU ĐỀ BIỂU ĐỒ */}
-      <div className="flex items-center gap-2 px-1">
-        <div className="w-1 h-4 bg-[var(--warm-400)] rounded-full" />
-        <h3 className="text-xs md:text-sm font-black uppercase tracking-widest text-[var(--ink-1)]">
+      <div className="flex items-center gap-2 px-0.5">
+        <h3 className="text-[15px] font-semibold text-[var(--ink-1)]">
           {title}
         </h3>
       </div>
 
-      {/* 1. KHU VỰC BỤC VINH QUANG (PODIUM BOX) */}
-      <div className="flex items-end justify-center gap-3 md:gap-6 pt-16 pb-12 px-4 bg-surface rounded-2xl border border-[var(--rule)] shadow-xs relative overflow-hidden">
-        {/* Đường line viền mờ trang trí phía trên bục */}
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[var(--warm-400)] to-transparent opacity-20" />
+      <div className="flex items-end justify-center gap-3 md:gap-5 pt-10 pb-8 px-4 surface-card relative overflow-hidden">
 
         {podiumOrder.map((team) => {
           if (!team) return null;
@@ -65,25 +60,22 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
                 />
               </div>
 
-              {/* Thân Cột bục: Hạng 1 phủ màu Xanh Thương hiệu nổi bật, Hạng 2 & 3 phủ màu xám nền nhạt */}
               <div
-                className={`w-full rounded-t-2xl flex flex-col items-center justify-end pb-4 transition-all duration-500 shadow-xs ${podiumHeight} ${
+                className={`w-full rounded-t-[12px] flex flex-col items-center justify-end pb-3.5 transition-colors ${podiumHeight} ${
                   isTop1
-                    ? "bg-gradient-to-b from-[var(--warm-400)] to-[var(--warm-600)]"
-                    : "bg-[var(--bg-surface-2)] dark:bg-[var(--bg-surface-3)] border-t border-x border-[var(--rule)]"
+                    ? "bg-[var(--accent-fill)]"
+                    : "bg-[var(--bg-surface-2)] border-t border-x border-[var(--rule)]"
                 }`}
               >
                 <span
-                  className={`text-[9px] font-bold uppercase tracking-wider mb-0.5 ${
-                    isTop1
-                      ? "text-[var(--warm-fill)] opacity-80"
-                      : "text-[var(--ink-3)]"
+                  className={`text-[11px] font-medium mb-0.5 ${
+                    isTop1 ? "text-white/80" : "text-[var(--ink-3)]"
                   }`}
                 >
-                  Pts
+                  Điểm
                 </span>
                 <span
-                  className={`text-xl md:text-2xl font-mono font-black [font-variant-numeric:lining-nums] ${
+                  className={`text-[20px] md:text-[22px] font-mono font-semibold tabular-nums ${
                     isTop1 ? "text-white" : "text-[var(--ink-1)]"
                   }`}
                 >
@@ -91,9 +83,8 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
                 </span>
               </div>
 
-              {/* TÊN TỔ (Đặt dưới chân cột) */}
-              <div className="mt-3 text-center">
-                <span className="text-xs font-bold text-[var(--ink-1)] uppercase tracking-tight">
+              <div className="mt-2.5 text-center">
+                <span className="text-[12px] font-semibold text-[var(--ink-1)]">
                   Tổ {team.teamId}
                 </span>
               </div>
@@ -119,12 +110,11 @@ export const RankingTable = ({ title, rows }: RankingTableProps) => {
               </span>
             </div>
             <div className="text-right">
-              {/* Điểm số ăn theo font-mono sọc hiện đại, không sợ trồi sụt số */}
-              <span className="text-sm font-mono font-black [font-variant-numeric:lining-nums] text-[var(--warm-400)]">
+              <span className="text-[14px] font-mono font-semibold tabular-nums text-[var(--ink-1)]">
                 {team.points}
               </span>
-              <span className="text-[9px] block font-bold text-[var(--ink-3)] uppercase tracking-wider">
-                Điểm
+              <span className="text-[11px] block text-[var(--ink-3)]">
+                điểm
               </span>
             </div>
           </div>

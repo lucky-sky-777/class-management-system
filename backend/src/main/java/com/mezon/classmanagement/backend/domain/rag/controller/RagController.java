@@ -55,15 +55,10 @@ public class RagController {
 	@PostMapping("/global")
 	public ResponseEntity<RagAnswerResponseDto> askGlobal(
 			@Valid @RequestBody RagAskRequestDto request
-	) {
-		try {
-			Long userId = getCurrentUserId();
-			RagAnswerResponseDto response = ragService.askGlobal(userId, request.getQuestion(), request.isUseHyde());
-			return ResponseEntity.ok(response);
-		} catch (Exception e) {
-			log.error("Error in askGlobal", e);
-			return ResponseEntity.internalServerError().build();
-		}
+	) throws Exception {
+		Long userId = getCurrentUserId();
+		RagAnswerResponseDto response = ragService.askGlobal(userId, request.getQuestion(), request.isUseHyde());
+		return ResponseEntity.ok(response);
 	}
 
 	/**
@@ -75,15 +70,10 @@ public class RagController {
 	public ResponseEntity<RagAnswerResponseDto> askInClass(
 			@PathVariable Long classId,
 			@Valid @RequestBody RagAskRequestDto request
-	) {
-		try {
-			Long userId = getCurrentUserId();
-			RagAnswerResponseDto response = ragService.askInClass(userId, classId, request.getQuestion(), request.isUseHyde());
-			return ResponseEntity.ok(response);
-		} catch (Exception e) {
-			log.error("Error in askInClass classId={}", classId, e);
-			return ResponseEntity.internalServerError().build();
-		}
+	) throws Exception {
+		Long userId = getCurrentUserId();
+		RagAnswerResponseDto response = ragService.askInClass(userId, classId, request.getQuestion(), request.isUseHyde());
+		return ResponseEntity.ok(response);
 	}
 
 	/**
@@ -96,20 +86,16 @@ public class RagController {
 			@PathVariable Long classId,
 			@PathVariable Long documentId,
 			@Valid @RequestBody RagAskRequestDto request
-	) {
-		try {
-			Long userId = getCurrentUserId();
-			RagAnswerResponseDto response = ragService.askInDocument(userId, classId, documentId, request.getQuestion(), request.isUseHyde());
-			return ResponseEntity.ok(response);
-		} catch (Exception e) {
-			log.error("Error in askInDocument classId={}, documentId={}", classId, documentId, e);
-			return ResponseEntity.internalServerError().build();
-		}
+	) throws Exception {
+		Long userId = getCurrentUserId();
+		RagAnswerResponseDto response = ragService.askInDocument(userId, classId, documentId, request.getQuestion(), request.isUseHyde());
+		return ResponseEntity.ok(response);
 	}
 
 	/**
 	 * Lấy lịch sử chat AI phạm vi Global
 	 */
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@GetMapping("/global/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getGlobalHistory(
 			@RequestParam(defaultValue = "30") int limit
@@ -124,6 +110,7 @@ public class RagController {
 	/**
 	 * Xóa lịch sử chat AI phạm vi Global
 	 */
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@DeleteMapping("/global/history")
 	public ResponseDTO<Void> clearGlobalHistory() {
 		Long userId = getCurrentUserId();
@@ -134,6 +121,7 @@ public class RagController {
 	/**
 	 * Lấy lịch sử chat AI phạm vi Lớp học
 	 */
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/classes/{classId}/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getClassHistory(
 			@PathVariable Long classId,
@@ -149,6 +137,7 @@ public class RagController {
 	/**
 	 * Xóa lịch sử chat AI phạm vi Lớp học
 	 */
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@DeleteMapping("/classes/{classId}/history")
 	public ResponseDTO<Void> clearClassHistory(
 			@PathVariable Long classId
@@ -161,6 +150,7 @@ public class RagController {
 	/**
 	 * Lấy lịch sử chat AI phạm vi Tài liệu
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/classes/{classId}/documents/{documentId}/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getDocumentHistory(
 			@PathVariable Long classId,
@@ -177,6 +167,7 @@ public class RagController {
 	/**
 	 * Xóa lịch sử chat AI phạm vi Tài liệu
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@DeleteMapping("/classes/{classId}/documents/{documentId}/history")
 	public ResponseDTO<Void> clearDocumentHistory(
 			@PathVariable Long classId,

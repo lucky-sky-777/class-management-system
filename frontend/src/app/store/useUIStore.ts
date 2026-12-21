@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { ClassItems } from "@features/home/types";
 import { homeAPI } from "@features/home/api";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 
 interface UIState {
   isSidebarOpen: boolean;
@@ -11,7 +12,6 @@ interface UIState {
 }
 
 export const useUIStore = create<UIState>((set) => ({
-  // Mặc định: màn hình desktop thì mở, mobile thì đóng
   isSidebarOpen: window.innerWidth >= 768,
   theme: (localStorage.getItem("theme") as "light" | "dark") || "light",
 
@@ -24,16 +24,19 @@ export const useUIStore = create<UIState>((set) => ({
     set((state) => {
       const newTheme = state.theme === "light" ? "dark" : "light";
       localStorage.setItem("theme", newTheme);
-      if (newTheme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
+      document.documentElement.classList.toggle("dark", newTheme === "dark");
+      document.documentElement.setAttribute("data-theme", newTheme);
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute(
+          "content",
+          newTheme === "dark" ? "#0C0C0F" : "#F5F5F7",
+        );
       }
       return { theme: newTheme };
     }),
 }));
 
-// ĐỊNH NGHĨA INTERFACE CHO CLASS STORE
 interface ClassStoreState {
   classes: ClassItems[];
   isLoading: boolean;
@@ -50,22 +53,22 @@ interface ClassStoreState {
   ) => Promise<void>;
 }
 
-// KHỞI TẠO CLASS STORE DÙNG CHUNG TOÀN CỤC
 export const useClassStore = create<ClassStoreState>((set, get) => ({
   classes: [],
   isLoading: false,
   error: null,
   fetchTracker: null,
 
-  // Luồng tự động chạy từ Hook: Bảo đảm 3 thằng gọi cùng lúc chỉ nổ đúng 1 API
   fetchClasses: async (userId, isAuthenticated) => {
     if (!isAuthenticated || !userId) return;
-
+    const key = `classes:${userId}`;
     if (get().fetchTracker === String(userId) || get().isLoading) return;
 
     try {
       set({ isLoading: true, error: null, fetchTracker: String(userId) });
-      const data = await homeAPI.getClasses();
+      const data = await fetchQuery(key, () => homeAPI.getClasses(), {
+        staleTime: 60_000,
+      });
       set({ classes: data });
     } catch {
       set({ error: "Không thể tải danh sách lớp học", fetchTracker: null });
@@ -74,13 +77,17 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
     }
   },
 
-  // Luồng ép đồng bộ thủ công khi nhấn Refresh hoặc sau khi Thêm/Sửa/Xóa/Rời lớp
   forceRefresh: async (isAuthenticated, userId) => {
     if (!isAuthenticated || !userId) return;
+    const key = `classes:${userId}`;
+    invalidateQueries("classes");
     try {
       set({ isLoading: true, error: null });
-      const data = await homeAPI.getClasses();
-      set({ classes: data });
+      const data = await fetchQuery(key, () => homeAPI.getClasses(), {
+        staleTime: 60_000,
+        force: true,
+      });
+      set({ classes: data, fetchTracker: String(userId) });
     } catch {
       set({ error: "Không thể tải danh sách lớp học" });
     } finally {
@@ -88,6 +95,8 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
     }
   },
 
-  // Dọn dẹp sạch sẽ dữ liệu cũ khi Logout tài khoản
-  clearClasses: () => set({ classes: [], fetchTracker: null, error: null }),
+  clearClasses: () => {
+    invalidateQueries("classes");
+    set({ classes: [], fetchTracker: null, error: null });
+  },
 }));

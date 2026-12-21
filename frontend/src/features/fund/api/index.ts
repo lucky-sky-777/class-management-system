@@ -55,7 +55,7 @@ export const fundAPI = {
     },
 
     getQrCodeUrl: async (data: GetQrCodeRequestDto): Promise<ApiResponse<BankQrCodeUrlResponseDto>> => {
-        return await apiClient.post('/public/qrcode-url', data);
+        return await apiClient.post('/public/banks/qrcode-url', data);
     },
 
     updatePaymentAccount: async (classId: ID, data: CreateOrUpdatePaymentAccountRequest): Promise<ApiResponse<PaymentAccountResponse>> => {

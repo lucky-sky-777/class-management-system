@@ -66,14 +66,13 @@ const LeaveItem: React.FC<{
                             <span className="pill-dot" />
                             {STATUS_LABELS[leave.status]}
                         </span>
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-3">
-                            <Clock className="w-3 h-3" />
+                        <div className="flex items-center gap-1.5 text-[12px] font-mono text-[var(--ink-3)] tabular-nums">
+                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                             {leave.created_at}
-                            
                         </div>
                     </div>
 
-                    <h4 className="text-lg font-sans font-bold text-ink-1 leading-snug group-hover:text-warm-600 transition-colors">
+                    <h4 className="text-[15px] font-semibold text-[var(--ink-1)] leading-snug">
                         {leave.reason}
                     </h4>
 
@@ -180,53 +179,52 @@ export const LeavePage: React.FC = () => {
     }, [leaves, activeTab, searchTerm]);
 
     return (
-        <div className="space-y-8 animate-fade-in max-w-5xl mx-auto pb-20 px-4">
+        <div className="space-y-6 animate-fade-in max-w-5xl mx-auto pb-12">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-serif font-semibold text-ink-1">Nghỉ phép</h1>
-                    <p className="text-ink-3 mt-1">Quản lý và theo dõi các đơn xin nghỉ phép trong lớp</p>
+                    <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-1)]">Nghỉ phép</h1>
+                    <p className="text-[13px] text-[var(--ink-2)] mt-0.5">Quản lý và theo dõi các đơn xin nghỉ phép trong lớp.</p>
                 </div>
                 <button
+                    type="button"
                     onClick={() => setIsModalOpen(true)}
-                    className="btn btn-primary shadow-lg shadow-warm-400/20 px-6 py-3"
+                    className="btn-ui btn-ui-primary"
                 >
-                    <FileText className="w-4 h-4 mr-2" />
+                    <FileText size={15} strokeWidth={1.75} aria-hidden="true" />
                     <span>Tạo đơn xin nghỉ</span>
                 </button>
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="card shadow-sm border-rule">
-                <div className="p-4 space-y-4">
-                    <div className="flex flex-col sm:flex-col gap-4">
-                        {/* nav bar */}
-                        <div className="flex overflow-x-auto no-scrollbar gap-1 p-1 bg-surface-2 rounded-xl shrink-0">
-                            {(Object.keys(STATUS_LABELS) as Array<LeaveStatus | "ALL">).map((tab) => (
-                                <button
-                                    key={tab}
-                                    onClick={() => setActiveTab(tab)}
-                                    className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
-                                        activeTab === tab
-                                            ? "bg-white text-warm-600 shadow-sm"
-                                            : "text-ink-3 hover:text-ink-1"
-                                    }`}
-                                >
-                                    {STATUS_LABELS[tab]}
-                                </button>
-                            ))}
-                        </div>
-                        {/* search bar */}
-                        <div className="input-field justify-center align-middle w-full">
-                            <Search className=" w-4 h-4 text-ink-3" />
-                            <input 
-                                type="text"
-                                placeholder="Tìm theo lý do hoặc tên học sinh..."
-                                className="w-full pl-10"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
+            <div className="card">
+                <div className="p-4 border-b border-[var(--rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex overflow-x-auto no-scrollbar gap-1 p-1 bg-[var(--bg-surface-2)] rounded-[var(--r-control)] shrink-0">
+                        {(Object.keys(STATUS_LABELS) as Array<LeaveStatus | "ALL">).map((tab) => (
+                            <button
+                                key={tab}
+                                type="button"
+                                onClick={() => setActiveTab(tab)}
+                                className={`px-3 py-1.5 text-[12px] font-medium rounded-[7px] transition-colors whitespace-nowrap ${
+                                    activeTab === tab
+                                        ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
+                                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                                }`}
+                            >
+                                {STATUS_LABELS[tab]}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="input-field w-full sm:w-64 h-9">
+                        <Search size={15} strokeWidth={1.75} className="text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+                        <input
+                            type="text"
+                            placeholder="Tìm theo lý do hoặc tên..."
+                            aria-label="Tìm đơn xin nghỉ phép"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
                     </div>
                 </div>
 
@@ -269,10 +267,10 @@ export const LeavePage: React.FC = () => {
 
             {/* Error Message */}
             {error && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 bg-red-600 text-white rounded-full shadow-2xl flex items-center gap-3 animate-fade-up z-toast">
-                    <XCircle className="w-5 h-5" />
-                    <span className="text-sm font-medium">{error}</span>
-                    <button onClick={() => fetchLeaves()} className="ml-2 hover:underline text-xs opacity-80">Thử lại</button>
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 bg-[var(--red-fill)] text-[var(--red-text)] border border-[var(--red-border)] rounded-[var(--r-control)] shadow-[var(--shadow-md)] flex items-center gap-2.5 animate-toast-in z-toast">
+                    <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="text-[13px] font-medium">{error}</span>
+                    <button type="button" onClick={() => fetchLeaves()} className="ml-1 underline text-[12px] font-medium">Thử lại</button>
                 </div>
             )}
 

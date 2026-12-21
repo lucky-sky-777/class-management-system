@@ -1,4 +1,3 @@
-// src/features/document/hooks/useClassDocuments.ts
 import { useState, useEffect, useCallback, useRef } from "react";
 import { classDocumentsAPI } from "@/features/document/api";
 import type {
@@ -6,11 +5,9 @@ import type {
   FileItem,
   DocumentResponseDto,
 } from "@/features/document/types";
-import {
-  fetchUserBookmarkedIds,
-  mapDtoToFileItem,
-} from "@/features/document/utils/documentMappers";
+import { mapDtoToFileItem } from "@/features/document/utils/documentMappers";
 import { useDocumentSearchState } from "./useDocumentSearchState";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 
 export const useClassDocuments = (classId: string | number | undefined) => {
   const [folders, setFolders] = useState<FolderItem[]>([]);
@@ -64,56 +61,55 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     setRecentFiles([]);
 
     try {
-      const [foldersRes, filesRes, fetchedBookmarks] = await Promise.all([
-        classDocumentsAPI.getFolders(classId),
-        classDocumentsAPI.getRecentFiles(),
-        fetchUserBookmarkedIds(),
-      ]);
-
-      bookmarkedIdsRef.current = fetchedBookmarks;
-      setBookmarkedIds(fetchedBookmarks);
-      setFolders(foldersRes.data || []);
-
-      const rawRecent = Array.isArray(filesRes)
-        ? filesRes
-        : (filesRes as { data?: DocumentResponseDto[] })?.data || [];
-      setRecentFiles(
-        rawRecent.map((f) => mapDto(f, undefined, fetchedBookmarks)),
+      const foldersRes = await fetchQuery(
+        `directories:${classId}`,
+        () => classDocumentsAPI.getFolders(classId),
+        { staleTime: 30_000 },
       );
 
+      setFolders(foldersRes.data || []);
       lastClassIdRef.current = classId;
     } catch (error) {
       console.error("Lỗi khi tải dữ liệu trang gốc:", error);
     } finally {
       setIsLoading(false);
     }
-  }, [classId, mapDto]);
+  }, [classId]);
 
   useEffect(() => {
     fetchRootData();
   }, [fetchRootData]);
 
-  const handleOpenFolder = async (folder: FolderItem) => {
-    if (!classId || !folder?.id) return;
-    resetSearch();
+  const handleOpenFolder = useCallback(
+    async (folder: FolderItem) => {
+      if (!classId || !folder?.id) return;
+      resetSearch();
 
-    setCurrentFolder(folder);
-    setIsFolderLoading(true);
+      setCurrentFolder(folder);
+      setIsFolderLoading(true);
 
-    try {
-      const res = await classDocumentsAPI.getDocumentsByDirectory(
-        classId,
-        folder.id,
-      );
-      const documents = (res.data || []).map((doc) => mapDto(doc, folder.id));
-      setFolderFiles(documents);
-    } catch (error) {
-      console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error);
-      setFolderFiles([]);
-    } finally {
-      setIsFolderLoading(false);
-    }
-  };
+      try {
+        const res = await fetchQuery(
+          `directory-docs:${classId}:${folder.id}`,
+          () => classDocumentsAPI.getDocumentsByDirectory(classId, folder.id),
+          { staleTime: 20_000 },
+        );
+        const documents = (res.data || []).map((doc) => mapDto(doc, folder.id));
+        const nextBookmarked = new Set(
+          documents.filter((d) => d.isLiked).map((d) => String(d.id)),
+        );
+        bookmarkedIdsRef.current = nextBookmarked;
+        setBookmarkedIds(nextBookmarked);
+        setFolderFiles(documents);
+      } catch (error) {
+        console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error);
+        setFolderFiles([]);
+      } finally {
+        setIsFolderLoading(false);
+      }
+    },
+    [classId, mapDto, resetSearch],
+  );
 
   const handleToggleFileLike = async (
     id: string | number,
@@ -146,6 +142,11 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     if (explicitNextState === undefined) {
       try {
         await classDocumentsAPI.toggleBookmark(id);
+        invalidateQueries([
+          `document:${id}`,
+          "favorites",
+          `directory-docs:${classId}`,
+        ]);
       } catch (error) {
         const revertSet = new Set(bookmarkedIdsRef.current);
         if (!nextLiked) revertSet.add(strId);
@@ -179,6 +180,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
         itemCount: 0,
       };
       setFolders((prev) => [...(prev || []), newFolder]);
+      invalidateQueries(`directories:${classId}`);
     } catch (error) {
       console.error("Lỗi khi tạo thư mục:", error);
     }
@@ -194,6 +196,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       if (currentFolder?.id === id) {
         setCurrentFolder((prev) => (prev ? { ...prev, name: newName } : null));
       }
+      invalidateQueries(`directories:${classId}`);
     } catch (error) {
       console.error("Lỗi khi sửa tên thư mục:", error);
     }
@@ -207,6 +210,10 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       if (currentFolder?.id === id) {
         handleGoToRoot();
       }
+      invalidateQueries([
+        `directories:${classId}`,
+        `directory-docs:${classId}:${id}`,
+      ]);
     } catch (error) {
       console.error("Lỗi khi xóa thư mục:", error);
     }
@@ -221,6 +228,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     try {
       setIsLoading(true);
       await classDocumentsAPI.uploadDocuments(classId, folderId, files);
+      invalidateQueries(`directory-docs:${classId}:${folderId}`);
 
       const res = await classDocumentsAPI.getDocumentsByDirectory(
         classId,
@@ -247,6 +255,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       setRecentFiles(updateFiles);
       setFolderFiles(updateFiles);
       setSearchResults(updateFiles);
+      invalidateQueries([`document:${id}`, `directory-docs:${classId}`, "favorites"]);
     } catch (error) {
       console.error("Lỗi khi đổi tên file:", error);
     }
@@ -261,6 +270,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       setRecentFiles(filterFiles);
       setFolderFiles(filterFiles);
       setSearchResults(filterFiles);
+      invalidateQueries([`document:${id}`, `directory-docs:${classId}`, "favorites"]);
       return true;
     } catch (error) {
       console.error("Lỗi khi xóa file:", error);

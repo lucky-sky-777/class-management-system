@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,8 +46,7 @@ public class BankController {
 	@Deprecated
 	RestTemplate restTemplate;
 
-	@Deprecated
-	@GetMapping("/qrcode-url")
+	@PostMapping("/qrcode-url")
 	public ResponseDTO<BankQrCodeUrlResponseDto> getQrCodeUrl(
 			@RequestBody GetBankQrCodeRequestDto request
 	) {

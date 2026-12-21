@@ -156,25 +156,29 @@ export const GroupSidebar = ({
 
   return (
     <div className="space-y-4">
-      {/* HEADER DANH SÁCH TỔ */}
-      <div className="flex items-center justify-between px-2">
-        <label className="text-[10px] font-black text-[var(--ink-3)] uppercase tracking-[0.2em]">
-          Lựa chọn tổ
-        </label>
+      <div className="flex items-center justify-between px-1">
+        <span className="text-[12px] font-semibold text-[var(--ink-3)]">
+          Danh sách tổ
+        </span>
 
-        <div className="flex gap-1 bg-[var(--bg-surface-2)] p-1 rounded-lg border border-[var(--rule)]">
+        <div className="flex gap-0.5 bg-[var(--bg-surface-2)] p-0.5 rounded-[8px] border border-[var(--rule)]">
           <button
+            type="button"
             onClick={() => setShowDeleteModal(true)}
-            className="p-1 hover:text-[var(--red-text)] transition-colors"
+            aria-label="Xóa tổ"
+            title="Xóa tổ"
+            className="w-6 h-6 rounded-[6px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--red-text)] hover:bg-[var(--bg-surface)] transition-colors"
           >
-            <Minus size={12} />
+            <Minus size={13} strokeWidth={1.75} />
           </button>
-          <div className="w-[1px] bg-[var(--rule)] mx-0.5" />
           <button
+            type="button"
             onClick={addGroup}
-            className="p-1 hover:text-[var(--green-text)] transition-colors"
+            aria-label="Thêm tổ mới"
+            title="Thêm tổ mới"
+            className="w-6 h-6 rounded-[6px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--green-text)] hover:bg-[var(--bg-surface)] transition-colors"
           >
-            <Plus size={12} />
+            <Plus size={13} strokeWidth={1.75} />
           </button>
         </div>
       </div>
@@ -239,30 +243,33 @@ export const GroupSidebar = ({
               )}
             </div>
 
-            {/* Điều khiển tác vụ */}
             {editingGroupId !== group.id && (
-              <div className="flex items-center gap-1 ml-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
+              <div className="flex items-center gap-0.5 ml-2">
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleOpenMembers(group);
                   }}
-                  className="p-1.5 text-[var(--ink-3)] hover:text-[var(--warm-600)] bg-[var(--bg-surface)] md:bg-transparent rounded-md border md:border-0 shadow-sm md:shadow-none"
+                  aria-label={`Thành viên ${group.name}`}
+                  className="p-1.5 text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] rounded-[7px] transition-colors"
                   title="Thành viên tổ"
                 >
-                  <Users size={14} />
+                  <Users size={14} strokeWidth={1.75} />
                 </button>
 
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setEditingGroupId(group.id);
                     setEditGroupName(group.name);
                   }}
-                  className="p-1.5 text-[var(--ink-3)] hover:text-[var(--warm-600)] bg-[var(--bg-surface)] md:bg-transparent rounded-md border md:border-0 shadow-sm md:shadow-none"
+                  aria-label={`Đổi tên ${group.name}`}
+                  className="p-1.5 text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] rounded-[7px] transition-colors"
                   title="Đổi tên tổ"
                 >
-                  <Pencil size={14} />
+                  <Pencil size={14} strokeWidth={1.75} />
                 </button>
               </div>
             )}
@@ -294,11 +301,13 @@ export const GroupSidebar = ({
               ))}
             </select>
             <button
+              type="button"
               disabled={!newUserId}
               onClick={handleAddMember}
-              className="w-full xs:w-auto h-10 px-6 bg-[var(--warm-600)] text-white rounded-lg text-xs font-black shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-transform"
+              className="btn-ui btn-ui-primary w-full xs:w-auto h-10 px-4"
             >
-              <Plus size={16} /> THÊM
+              <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Thêm</span>
             </button>
           </div>
 
@@ -350,11 +359,11 @@ export const GroupSidebar = ({
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[11px] md:text-xs font-bold text-[var(--ink-1)] truncate uppercase tracking-tight">
+                        <p className="text-[13px] font-medium text-[var(--ink-1)] truncate">
                           {studentName || "Học sinh"}
                         </p>
-                        <p className="text-[9px] text-[var(--ink-3)] font-medium">
-                          Tham gia vào: {m.joined_at?.split(",")[1] || "..."}
+                        <p className="text-[11px] text-[var(--ink-3)]">
+                          Tham gia: {m.joined_at?.split(",")[1] || "..."}
                         </p>
                       </div>
                     </div>

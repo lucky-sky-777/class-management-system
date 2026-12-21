@@ -1,167 +1,162 @@
 import React, { useState } from "react";
 import { Modal } from "@shared/components/ui/Modal";
-import { 
-    Tag,
-    CircleDollarSign, 
-    AlignLeft, 
-    ArrowUpCircle, 
-    ArrowDownCircle 
-} from "lucide-react";
+import { ArrowUpCircle, ArrowDownCircle } from "lucide-react";
 import type { CreateFundRequestDto } from "../types";
 
 interface FundFormModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onSubmit: (data: CreateFundRequestDto) => Promise<boolean>;
-    defaultType?: "INCOME" | "EXPENSE";
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (data: CreateFundRequestDto) => Promise<boolean>;
+  defaultType?: "INCOME" | "EXPENSE";
 }
 
-export const FundFormModal: React.FC<FundFormModalProps> = ({ isOpen, onClose, onSubmit, defaultType = "INCOME" }) => {
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
-    const [amount, setAmount] = useState<number | "">("");
-    const [type, setType] = useState<"INCOME" | "EXPENSE">(defaultType);
+const FundFormContent: React.FC<{
+  defaultType: "INCOME" | "EXPENSE";
+  onClose: () => void;
+  onSubmit: (data: CreateFundRequestDto) => Promise<boolean>;
+}> = ({ defaultType, onClose, onSubmit }) => {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState<number | "">("");
+  const [type, setType] = useState<"INCOME" | "EXPENSE">(defaultType);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    React.useEffect(() => {
-        if (isOpen) {
-            setType(defaultType);
-        }
-    }, [isOpen, defaultType]);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title || !amount) return;
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!title || !amount) return;
+    setIsSubmitting(true);
+    const success = await onSubmit({
+      title,
+      description,
+      amount: Number(amount),
+      type,
+    });
+    setIsSubmitting(false);
 
-        setIsSubmitting(true);
-        const success = await onSubmit({
-            title,
-            description,
-            amount: Number(amount),
-            type
-        });
-        setIsSubmitting(false);
+    if (success) {
+      onClose();
+    }
+  };
 
-        if (success) {
-            setTitle("");
-            setDescription("");
-            setAmount("");
-            setType(defaultType);
-            onClose();
-        }
-    };
-
-    return (
-        <Modal 
-            isOpen={isOpen} 
-            onClose={onClose} 
-            title={
-                <div className="flex items-center gap-2">
-                    <CircleDollarSign className="w-5 h-5 text-warm-400" />
-                    <span>Thêm Giao Dịch Mới</span>
-                </div>
-            }
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-1 p-1 bg-[var(--bg-surface-2)] rounded-[var(--r-control)] border border-[var(--rule)]">
+        <button
+          type="button"
+          onClick={() => setType("INCOME")}
+          aria-pressed={type === "INCOME"}
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-[7px] text-[13px] font-medium transition-colors ${
+            type === "INCOME"
+              ? "bg-[var(--bg-surface)] text-[var(--green-text)] shadow-[var(--shadow-xs)]"
+              : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+          }`}
         >
-            <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 p-1 bg-surface-2 rounded-xl">
-                    <button
-                        type="button"
-                        onClick={() => setType("INCOME")}
-                        className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-                            type === "INCOME" 
-                                ? "bg-white text-ink-green-text shadow-sm" 
-                                : "text-ink-3 hover:text-ink-2"
-                        }`}
-                    >
-                        <ArrowDownCircle className="w-4 h-4" />
-                        Khoản Thu
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setType("EXPENSE")}
-                        className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-                            type === "EXPENSE" 
-                                ? "bg-white text-warm-text shadow-sm" 
-                                : "text-ink-3 hover:text-ink-2"
-                        }`}
-                    >
-                        <ArrowUpCircle className="w-4 h-4" />
-                        Khoản Chi
-                    </button>
-                </div>
+          <ArrowDownCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>Khoản thu</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setType("EXPENSE")}
+          aria-pressed={type === "EXPENSE"}
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-[7px] text-[13px] font-medium transition-colors ${
+            type === "EXPENSE"
+              ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
+              : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+          }`}
+        >
+          <ArrowUpCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>Khoản chi</span>
+        </button>
+      </div>
 
-                <div className="space-y-4">
-                    <div>
-                        <label className="input-label mb-1.5 flex items-center gap-1.5">
-                            <Tag className="w-3 h-3" />
-                            Tiêu đề giao dịch *
-                        </label>
-                        <div className="input-field">
-                            <input 
-                                type="text" 
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Ví dụ: Thu quỹ tháng 5, Mua phấn viết..."
-                                required
-                                disabled={isSubmitting}
-                            />
-                        </div>
-                    </div>
+      <div className="space-y-3">
+        <div>
+          <label htmlFor="fund-title" className="label-ui">
+            Tiêu đề giao dịch <span className="text-[var(--red-text)]">*</span>
+          </label>
+          <input
+            id="fund-title"
+            type="text"
+            className="input-ui"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ví dụ: Thu quỹ tháng 5, mua phấn viết..."
+            required
+            disabled={isSubmitting}
+          />
+        </div>
 
-                    <div>
-                        <label className="input-label mb-1.5 flex items-center gap-1.5">
-                            <CircleDollarSign className="w-3 h-3" />
-                            Số tiền (VNĐ) *
-                        </label>
-                        <div className="input-field">
-                            <input 
-                                type="number" 
-                                value={amount}
-                                onChange={(e) => setAmount(e.target.value ? Number(e.target.value) : "")}
-                                placeholder="Nhập số tiền..."
-                                min="1000"
-                                required
-                                disabled={isSubmitting}
-                            />
-                        </div>
-                        <p className="text-[10px] text-ink-3 mt-1 ml-1 italic">Tối thiểu 1.000đ</p>
-                    </div>
+        <div>
+          <label htmlFor="fund-amount" className="label-ui">
+            Số tiền (VNĐ) <span className="text-[var(--red-text)]">*</span>
+          </label>
+          <input
+            id="fund-amount"
+            type="number"
+            className="input-ui tabular-nums"
+            value={amount}
+            onChange={(e) =>
+              setAmount(e.target.value ? Number(e.target.value) : "")
+            }
+            placeholder="Nhập số tiền..."
+            min="1000"
+            required
+            disabled={isSubmitting}
+          />
+          <p className="text-[11px] text-[var(--ink-3)] mt-1">Tối thiểu 1.000 đ</p>
+        </div>
 
-                    <div>
-                        <label className="input-label mb-1.5 flex items-center gap-1.5">
-                            <AlignLeft className="w-3 h-3" />
-                            Mô tả chi tiết
-                        </label>
-                        <div className="input-field items-start py-2">
-                            <textarea 
-                                className="min-h-[80px] resize-none"
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Ghi chú thêm về khoản thu/chi này (không bắt buộc)..."
-                                disabled={isSubmitting}
-                            />
-                        </div>
-                    </div>
-                </div>
+        <div>
+          <label htmlFor="fund-description" className="label-ui">
+            Mô tả chi tiết
+          </label>
+          <textarea
+            id="fund-description"
+            className="input-ui py-2.5 h-auto min-h-[80px] resize-none"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Ghi chú thêm về khoản thu/chi..."
+            disabled={isSubmitting}
+          />
+        </div>
+      </div>
 
-                <div className="flex gap-3 pt-2">
-                    <button 
-                        type="button" 
-                        onClick={onClose}
-                        className="btn btn-secondary flex-1"
-                        disabled={isSubmitting}
-                    >
-                        Hủy bỏ
-                    </button>
-                    <button 
-                        type="submit" 
-                        className={`btn flex-1 ${type === "INCOME" ? "btn-primary" : "bg-warm-400 hover:bg-warm-600 text-white border-warm-400"}`}
-                        disabled={isSubmitting || !title || !amount}
-                    >
-                        {isSubmitting ? "Đang xử lý..." : "Lưu Giao Dịch"}
-                    </button>
-                </div>
-            </form>
-        </Modal>
-    );
+      <div className="flex justify-end gap-2 pt-3 border-t border-[var(--rule)]">
+        <button
+          type="button"
+          onClick={onClose}
+          className="btn-ui btn-ui-secondary"
+          disabled={isSubmitting}
+        >
+          Hủy
+        </button>
+        <button
+          type="submit"
+          className="btn-ui btn-ui-primary"
+          disabled={isSubmitting || !title || !amount}
+        >
+          {isSubmitting ? "Đang lưu..." : "Lưu giao dịch"}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+export const FundFormModal: React.FC<FundFormModalProps> = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  defaultType = "INCOME",
+}) => {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Thêm giao dịch mới">
+      <FundFormContent
+        key={`${isOpen ? "open" : "closed"}-${defaultType}`}
+        defaultType={defaultType}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />
+    </Modal>
+  );
 };

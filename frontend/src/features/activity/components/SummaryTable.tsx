@@ -33,16 +33,16 @@ export const SummaryTable: React.FC<SummaryTableProps> = ({summaries, isLoading}
 
     return (
         <div className="overflow-x-auto">
-            <table className="data-table">
+            <table className="w-full text-left border-collapse">
                 <thead>
-                <tr>
-                    <th className="w-20 text-center">Hạng</th>
-                    <th>Thành viên</th>
-                    <th className="text-center w-24">Điểm tích lũy</th>
+                <tr className="border-b border-[var(--rule)] text-[12px] font-medium text-[var(--ink-3)] bg-[var(--bg-surface-2)]">
+                    <th className="w-20 px-4 py-3 text-center">Hạng</th>
+                    <th className="px-4 py-3">Thành viên</th>
+                    <th className="px-4 py-3 text-center w-32">Điểm tích lũy</th>
                 </tr>
                 </thead>
 
-                <tbody>
+                <tbody className="divide-y divide-[var(--rule)]">
                 {summaries.map((summary) => (
                     <tr key={summary.userId}>
                         <td className="text-center font-mono text-ink-3">

@@ -50,18 +50,18 @@ export const FundTransactionRow: React.FC<FundTransactionRowProps> = ({
             )}
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-ink-1 text-sm truncate group-hover:text-[var(--warm-600)] transition-colors flex items-center">
-              {fund.title}
-              {latestPayment && (
+            <div className="font-medium text-[var(--ink-1)] text-[14px] truncate flex items-center gap-2">
+              <span className="truncate">{fund.title}</span>
+              {latestPayment ? (
                 <span
-                  className={`ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
                     latestPayment.status === "APPROVED"
-                      ? "bg-ink-green-fill text-ink-green-text"
+                      ? "bg-[var(--green-fill)] text-[var(--green-text)]"
                       : latestPayment.status === "PENDING"
-                        ? "bg-warm-fill text-warm-text animate-pulse"
+                        ? "bg-[var(--amber-fill)] text-[var(--amber-text)]"
                         : latestPayment.status === "REJECTED"
-                          ? "bg-ink-red-fill text-ink-red-text"
-                          : "bg-surface-2 text-ink-3"
+                          ? "bg-[var(--red-fill)] text-[var(--red-text)]"
+                          : "bg-[var(--bg-surface-2)] text-[var(--ink-3)]"
                   }`}
                 >
                   {latestPayment.status === "APPROVED"
@@ -72,7 +72,7 @@ export const FundTransactionRow: React.FC<FundTransactionRowProps> = ({
                         ? "Bị từ chối"
                         : "Đã hủy"}
                 </span>
-              )}
+              ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
               <div className="flex items-center gap-1 text-[11px] text-ink-3 font-medium">
@@ -97,27 +97,24 @@ export const FundTransactionRow: React.FC<FundTransactionRowProps> = ({
           </div>
         </div>
       </td>
-      <td className="px-6 py-4 text-right">
+      <td className="px-5 py-3.5 text-right">
         <div
-          className={`text-base font-serif font-bold [font-variant-numeric:lining-nums] ${
-            fund.type === "INCOME" ? "text-[var(--green-text)]" : "text-ink-1"
+          className={`text-[14px] font-semibold font-mono tabular-nums ${
+            fund.type === "INCOME" ? "text-[var(--green-text)]" : "text-[var(--ink-1)]"
           }`}
         >
           {fund.type === "INCOME" ? "+" : "-"}
           {fund.amount.toLocaleString("vi-VN")}
-          <span className="text-xs ml-0.5 font-sans font-bold">đ</span>
+          <span className="text-[12px] ml-0.5 font-sans font-medium">đ</span>
         </div>
       </td>
-      <td className="px-6 py-4 hidden md:table-cell">
-        <div className="flex items-center gap-2 text-xs text-ink-2 font-semibold">
-          <div className="w-6 h-6 rounded-full bg-[var(--bg-surface-3)] border border-[var(--rule)] flex items-center justify-center text-[10px] font-black text-ink-1 shadow-2xs">
-            {creatorName.charAt(0).toUpperCase()}
-          </div>
-          <span className="truncate max-w-[120px]">{creatorName}</span>
+      <td className="px-5 py-3.5 hidden md:table-cell">
+        <div className="flex items-center gap-2 text-[13px] text-[var(--ink-2)]">
+          <span className="truncate max-w-[140px]">{creatorName}</span>
         </div>
       </td>
-      <td className="px-6 py-4 text-right">
-        <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-150">
+      <td className="px-5 py-3.5 text-right">
+        <div className="flex items-center justify-end gap-1">
           {fund.type === "INCOME" &&
             (isAdminOrOwner ? (
               <button

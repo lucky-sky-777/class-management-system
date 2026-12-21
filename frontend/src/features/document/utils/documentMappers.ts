@@ -1,5 +1,4 @@
 import {
-  classDocumentsAPI,
   formatBytes,
   getExtension,
 } from "@/features/document/api";
@@ -93,28 +92,6 @@ export const mapDtoToFileItem = (
   };
 };
 
-type BookmarkListFn = () => Promise<
-  FlexibleDocumentDto[] | { data?: FlexibleDocumentDto[] }
->;
-
 export const fetchUserBookmarkedIds = async (): Promise<Set<string>> => {
-  try {
-    const apiRecord = classDocumentsAPI as unknown as Record<string, unknown>;
-    const fetchFn = (apiRecord.getBookmarkedDocuments ||
-      apiRecord.getBookmarks ||
-      apiRecord.getFavorites ||
-      apiRecord.getMyBookmarks) as BookmarkListFn | undefined;
-
-    if (typeof fetchFn !== "function") return new Set();
-
-    const res = await fetchFn();
-    const list = Array.isArray(res) ? res : res?.data || [];
-    return new Set(
-      list
-        .map((item) => String(item.id ?? item.document_id ?? item.documentId))
-        .filter(Boolean),
-    );
-  } catch {
-    return new Set();
-  }
+  return new Set();
 };

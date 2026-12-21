@@ -1,6 +1,5 @@
-// src/features/document/components/DocumentAIChatSidebar.tsx
 import React from "react";
-import { Loader2, Sparkles, Trash2, X } from "lucide-react";
+import { Loader2, MessageSquareText, Trash2, X } from "lucide-react";
 import { useAIChat } from "@/features/document/hooks/useAIChat";
 import type { FileItem } from "@/features/document/types";
 import { ChatMessageItem } from "./ai-chat/ChatMessageItem";
@@ -21,7 +20,7 @@ const DocumentAIChatContent: React.FC<{
   const chatContext = file
     ? { type: "document" as const, file, classId }
     : classId
-      ? { type: "classroom" as const, classId, className: "Lớp học" }
+      ? { type: "classroom" as const, classId, className: "Nhóm học" }
       : { type: "global" as const };
 
   const {
@@ -45,58 +44,60 @@ const DocumentAIChatContent: React.FC<{
 
   return (
     <>
-      {/* Header */}
-      <div className="h-[64px] shrink-0 flex items-center justify-between px-6 bg-[var(--bg-surface)] border-b border-[var(--rule)]">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-[var(--primary-fill)] flex items-center justify-center shrink-0">
-            <Sparkles size={18} className="text-[var(--primary)]" />
+      <div className="h-[56px] shrink-0 flex items-center justify-between px-4 bg-[var(--bg-surface)] border-b border-[var(--rule)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-[8px] bg-[var(--bg-surface-2)] border border-[var(--rule)] flex items-center justify-center shrink-0 text-[var(--ink-1)]">
+            <MessageSquareText size={16} strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-[15px] font-medium text-[var(--ink-1)] tracking-tight">
-              Trợ lý AI
+            <span className="text-[14px] font-semibold text-[var(--ink-1)] tracking-[-0.01em]">
+              Trợ lý tài liệu
             </span>
-            <span className="text-[12px] text-[var(--ink-2)] truncate max-w-[250px]">
+            <span className="text-[12px] text-[var(--ink-3)] truncate max-w-[240px]">
               {(file as (FileItem & { title?: string }) | null)?.title ||
                 file?.name ||
                 "Hỗ trợ nhóm học"}
             </span>
           </div>
         </div>
+
         <div className="flex items-center gap-1 shrink-0">
-          {messages.length > 1 && (
+          {messages.length > 1 ? (
             <button
               type="button"
               onClick={handleClearHistory}
               disabled={isClearingHistory || isLoading}
-              className="text-[var(--ink-3)] hover:text-rose-500 p-2 rounded-full hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+              aria-label="Xóa lịch sử trò chuyện"
               title="Xóa lịch sử trò chuyện"
+              className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors disabled:opacity-50"
             >
               {isClearingHistory ? (
-                <Loader2 size={18} className="animate-spin" />
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
               ) : (
-                <Trash2 size={18} />
+                <Trash2 size={15} strokeWidth={1.75} />
               )}
             </button>
-          )}
+          ) : null}
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--ink-3)] hover:text-[var(--ink-1)] p-2 rounded-full hover:bg-[var(--bg-surface-2)] transition-colors"
+            aria-label="Đóng trợ lý"
             title="Đóng"
+            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
           >
-            <X size={20} />
+            <X size={17} strokeWidth={1.75} />
           </button>
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-8 bg-[var(--bg-surface)] no-scrollbar">
-        {isHistoryLoading && (
-          <div className="flex items-center justify-center gap-2 text-xs text-[var(--ink-3)] py-1">
-            <Loader2 size={14} className="animate-spin text-[var(--primary)]" />
+      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6 bg-[var(--bg-surface)] overscroll-contain">
+        {isHistoryLoading ? (
+          <div className="flex items-center justify-center gap-2 text-[12px] text-[var(--ink-3)] py-1">
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
             <span>Đang tải lịch sử trò chuyện...</span>
           </div>
-        )}
+        ) : null}
+
         {messages.map((msg) => (
           <ChatMessageItem
             key={msg.id}
@@ -105,23 +106,16 @@ const DocumentAIChatContent: React.FC<{
           />
         ))}
 
-        {isLoading && (
-          <div className="flex gap-4 items-center animate-in fade-in duration-300">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[var(--primary)] to-[var(--violet)] flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
-              <Sparkles size={18} className="text-white animate-pulse" />
+        {isLoading ? (
+          <div className="flex gap-3 items-center animate-fade-in">
+            <div className="w-8 h-8 rounded-[8px] bg-[var(--bg-surface-2)] border border-[var(--rule)] flex items-center justify-center shrink-0 text-[var(--ink-2)]">
+              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
             </div>
-            <div className="flex items-center gap-3 bg-transparent text-[var(--ink-2)] px-1 py-2">
-              <span className="text-[14px] italic tracking-wide animate-pulse">
-                Đang suy nghĩ
-              </span>
-              <span className="flex space-x-1 items-center h-4 translate-y-[2px]">
-                <span className="h-1.5 w-1.5 bg-[var(--primary)] rounded-full animate-bounce [animation-delay:-0.3s]"></span>
-                <span className="h-1.5 w-1.5 bg-[var(--violet)] rounded-full animate-bounce [animation-delay:-0.15s]"></span>
-                <span className="h-1.5 w-1.5 bg-[var(--primary)] rounded-full animate-bounce"></span>
-              </span>
-            </div>
+            <span className="text-[13px] text-[var(--ink-3)]">
+              Đang tìm thông tin trong tài liệu...
+            </span>
           </div>
-        )}
+        ) : null}
         <div ref={messagesEndRef} />
       </div>
 
@@ -129,8 +123,8 @@ const DocumentAIChatContent: React.FC<{
         input={input}
         placeholder={
           file?.name
-            ? "Hỏi điều gì đó về tài liệu này..."
-            : "Đặt câu hỏi cho AI..."
+            ? "Đặt câu hỏi về tài liệu này..."
+            : "Đặt câu hỏi cho trợ lý..."
         }
         isLoading={isLoading}
         retrievalMode={retrievalMode}
@@ -151,27 +145,32 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
 }) => {
   return (
     <>
-      {isOpen && (
+      {isOpen ? (
         <div
-          className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-sm z-[101] lg:hidden transition-opacity"
+          className="fixed inset-0 bg-[var(--scrim)] backdrop-blur-[2px] z-overlay lg:hidden animate-fade-in"
           onClick={onClose}
+          aria-hidden="true"
         />
-      )}
+      ) : null}
 
-      <div
-        className={`fixed top-[60px] right-0 bottom-0 w-[100%] lg:w-[480px] bg-[var(--bg-surface)] border-l border-[var(--rule)] z-[102] flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] shadow-[var(--shadow-lg)] ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+      <aside
+        className={`fixed top-[56px] right-0 bottom-0 w-full max-w-[440px] lg:static lg:h-full bg-[var(--bg-surface)] border-l border-[var(--rule)] z-modal lg:z-auto flex flex-col shrink-0 transition-[transform,width] duration-200 ease-drawer ${
+          isOpen
+            ? "translate-x-0 lg:w-[420px] xl:w-[440px]"
+            : "translate-x-full lg:hidden"
         }`}
+        aria-label="Trợ lý hỏi đáp tài liệu"
+        aria-hidden={!isOpen}
       >
-        {isOpen && (
+        {isOpen ? (
           <DocumentAIChatContent
             key={`${file?.id ?? "none"}-${classId ?? "global"}`}
             file={file}
             classId={classId}
             onClose={onClose}
           />
-        )}
-      </div>
+        ) : null}
+      </aside>
     </>
   );
 };

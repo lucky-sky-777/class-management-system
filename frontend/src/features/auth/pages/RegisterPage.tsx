@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, GraduationCap } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { RegisterStepIndicator } from "../components/RegisterStepIndicator";
 import { RegisterStepAccount } from "../components/RegisterStepAccount";
 import { RegisterStepPersonal } from "../components/RegisterStepPersonal";
 import { RegisterStepAcademic } from "../components/RegisterStepAcademic";
+import { BrandMark } from "@shared/components/ui/BrandMark";
 import {
   normalizePhoneNumber,
   validateRegisterStep1,
@@ -16,15 +17,15 @@ import {
 const STEP_HEADERS: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   1: {
     title: "Tạo tài khoản",
-    subtitle: "Bắt đầu hành trình cùng StudySpace",
+    subtitle: "Bắt đầu không gian học tập cùng StudySpace.",
   },
   2: {
     title: "Thông tin cơ bản",
-    subtitle: "Giúp StudySpace hiểu hơn về bạn",
+    subtitle: "Giúp thành viên khác dễ dàng nhận ra bạn.",
   },
   3: {
-    title: "Hồ sơ cá nhân hóa",
-    subtitle: "Dùng để gợi ý tài liệu và các nhóm học phù hợp",
+    title: "Cá nhân hóa gợi ý",
+    subtitle: "Chọn trường, ngành học và chủ đề bạn quan tâm.",
   },
 };
 
@@ -97,7 +98,7 @@ export const RegisterPage: React.FC = () => {
       navigate("/");
     } else {
       setLocalError(
-        result.error || "Đăng ký không thành công, vui lòng thử lại",
+        result.error || "Đăng ký không thành công, vui lòng thử lại.",
       );
     }
   };
@@ -105,70 +106,84 @@ export const RegisterPage: React.FC = () => {
   const { title, subtitle } = STEP_HEADERS[step];
 
   return (
-    <div className="min-h-screen bg-[#f3f4f6] dark:bg-paper-dark flex flex-col items-center justify-center p-4 sm:p-6">
-      <RegisterStepIndicator step={step} />
-
-      <div className="card w-full max-w-[460px] bg-white dark:bg-surface-dark-1 shadow-sm border border-gray-200 dark:border-rule-dark rounded-2xl animate-fade-up relative overflow-hidden">
-        <div className="card-header flex-col items-center pt-8 pb-4 px-8 border-none relative">
-          {step > 1 && (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => {
-                setLocalError(null);
-                clearError();
-                setStep((prev) => (prev - 1) as 1 | 2);
-              }}
-              className="absolute left-6 top-7 text-ink-3 hover:text-ink-1 transition-colors p-1 rounded-lg hover:bg-surface-2 dark:hover:bg-surface-dark-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Quay lại"
-            >
-              <ArrowLeft size={22} />
-            </button>
-          )}
-
-          <div className="w-12 h-12 rounded-xl border-2 border-[#00a8e8] flex items-center justify-center text-[#00a8e8] mb-3.5">
-            <GraduationCap size={28} />
-          </div>
-
-          <h1 className="text-2xl font-bold text-ink-1 tracking-tight">
-            {title}
-          </h1>
-          <p className="text-xs text-ink-3 mt-1.5 text-center">{subtitle}</p>
+    <div className="min-h-[100dvh] bg-[var(--bg-paper)] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-[448px]">
+        <div className="flex justify-center mb-4">
+          <RegisterStepIndicator step={step} />
         </div>
 
-        {(error || localError) && (
-          <div className="px-8 pb-2">
-            <div className="p-3 bg-ink-red-fill border border-ink-red-border rounded-lg text-ink-red-text text-xs font-medium animate-pulse-dot">
-              {error || localError}
-            </div>
+        <div className="surface-card shadow-[var(--shadow-sm)] overflow-hidden animate-fade-up">
+          <div className="relative pt-7 pb-4 px-7 flex flex-col items-center text-center">
+            {step > 1 ? (
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => {
+                  setLocalError(null);
+                  clearError();
+                  setStep((prev) => (prev - 1) as 1 | 2);
+                }}
+                aria-label="Quay lại bước trước"
+                className="absolute left-5 top-6 w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors disabled:opacity-50"
+              >
+                <ArrowLeft size={18} strokeWidth={1.75} />
+              </button>
+            ) : null}
+
+            <BrandMark size={36} className="mb-3.5" />
+            <h1 className="text-[21px] font-semibold text-[var(--ink-1)] tracking-[-0.02em]">
+              {title}
+            </h1>
+            <p className="text-[13px] text-[var(--ink-2)] mt-1">{subtitle}</p>
           </div>
-        )}
 
-        {step === 1 && (
-          <RegisterStepAccount
-            formData={formData}
-            onChange={setFormData}
-            onSubmit={handleNextFromStep1}
-          />
-        )}
+          {error || localError ? (
+            <div className="px-7 pb-2">
+              <div
+                role="alert"
+                className="px-3.5 py-2.5 rounded-[var(--r-control)] bg-[var(--red-fill)] border border-[var(--red-border)] text-[var(--red-text)] text-[13px] font-medium"
+              >
+                {error || localError}
+              </div>
+            </div>
+          ) : null}
 
-        {step === 2 && (
-          <RegisterStepPersonal
-            formData={formData}
-            maxBirthDate={maxBirthDate}
-            onChange={setFormData}
-            onSubmit={handleNextFromStep2}
-          />
-        )}
+          {step === 1 ? (
+            <RegisterStepAccount
+              formData={formData}
+              onChange={setFormData}
+              onSubmit={handleNextFromStep1}
+            />
+          ) : null}
 
-        {step === 3 && (
-          <RegisterStepAcademic
-            formData={formData}
-            isLoading={isLoading}
-            onChange={setFormData}
-            onSubmit={handleCompleteStep3}
-          />
-        )}
+          {step === 2 ? (
+            <RegisterStepPersonal
+              formData={formData}
+              maxBirthDate={maxBirthDate}
+              onChange={setFormData}
+              onSubmit={handleNextFromStep2}
+            />
+          ) : null}
+
+          {step === 3 ? (
+            <RegisterStepAcademic
+              formData={formData}
+              isLoading={isLoading}
+              onChange={setFormData}
+              onSubmit={handleCompleteStep3}
+            />
+          ) : null}
+        </div>
+
+        <p className="text-center text-[13px] text-[var(--ink-2)] mt-5">
+          Đã có tài khoản?{" "}
+          <Link
+            to="/login"
+            className="font-medium text-[var(--accent-text)] hover:underline"
+          >
+            Đăng nhập
+          </Link>
+        </p>
       </div>
     </div>
   );

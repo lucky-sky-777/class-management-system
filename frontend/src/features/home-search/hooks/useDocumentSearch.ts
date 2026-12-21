@@ -1,62 +1,89 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { searchDocumentAPI } from "@features/home-search/api";
 import type { SearchDocument, SearchHistoryItem } from "@features/home-search/types";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 
 export const useDocumentSearch = () => {
-  // State dữ liệu khởi tạo
   const [recentSearches, setRecentSearches] = useState<SearchHistoryItem[]>([]);
   const [recommendedDocs, setRecommendedDocs] = useState<SearchDocument[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
-  // State tìm kiếm
   const [isSearching, setIsSearching] = useState(false);
   const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchDocument[]>([]);
+  const searchAbortRef = useRef<AbortController | null>(null);
 
-  // Tải dữ liệu ban đầu (Gợi ý & Lịch sử)
   useEffect(() => {
+    let active = true;
     const fetchInitialData = async () => {
       try {
         const [searches, docs] = await Promise.all([
-          searchDocumentAPI.getRecentSearches(),
-          searchDocumentAPI.getRecommendedDocs(),
+          fetchQuery("search:history", () => searchDocumentAPI.getRecentSearches(), {
+            staleTime: 30_000,
+          }),
+          fetchQuery("recommendations", () => searchDocumentAPI.getRecommendedDocs(), {
+            staleTime: 60_000,
+          }),
         ]);
-        setRecentSearches(searches);
-        setRecommendedDocs(docs);
+        if (active) {
+          setRecentSearches(searches);
+          setRecommendedDocs(docs);
+        }
       } catch (error) {
         console.error("Lỗi lấy dữ liệu ban đầu:", error);
       } finally {
-        setIsInitialLoading(false);
+        if (active) setIsInitialLoading(false);
       }
     };
-    queueMicrotask(() => {
-      fetchInitialData();
-    });
+    fetchInitialData();
+    return () => {
+      active = false;
+      searchAbortRef.current?.abort();
+    };
   }, []);
 
-  // Hàm xử lý tìm kiếm
   const handleSearch = useCallback(async (term: string) => {
+    searchAbortRef.current?.abort();
     const trimmedTerm = term.trim();
     if (!trimmedTerm) {
       setIsSearching(false);
       setSearchQuery("");
       setSearchResults([]);
+      setIsSearchLoading(false);
       return;
     }
+
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
 
     setSearchQuery(trimmedTerm);
     setIsSearching(true);
     setIsSearchLoading(true);
 
     try {
-      const results = await searchDocumentAPI.searchDocuments(trimmedTerm);
+      const results = await searchDocumentAPI.searchDocuments(
+        trimmedTerm,
+        undefined,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
       setSearchResults(results);
-      const latestHistory = await searchDocumentAPI.getRecentSearches();
-      setRecentSearches(latestHistory);
+      setIsSearchLoading(false);
+
+      // Refresh history asynchronously without blocking search results display
+      invalidateQueries("search:history");
+      searchDocumentAPI
+        .getRecentSearches()
+        .then((latestHistory) => {
+          if (!controller.signal.aborted) {
+            setRecentSearches(latestHistory);
+          }
+        })
+        .catch(() => {});
     } catch (error) {
+      if (controller.signal.aborted) return;
       console.error("Lỗi tìm kiếm:", error);
-    } finally {
       setIsSearchLoading(false);
     }
   }, []);
@@ -65,6 +92,7 @@ export const useDocumentSearch = () => {
     try {
       await searchDocumentAPI.deleteSearchHistory(historyId);
       setRecentSearches((prev) => prev.filter((item) => item.id !== historyId));
+      invalidateQueries("search:history");
     } catch (error) {
       console.error("Lỗi xóa lịch sử:", error);
     }
@@ -74,6 +102,7 @@ export const useDocumentSearch = () => {
     try {
       await searchDocumentAPI.clearSearchHistory();
       setRecentSearches([]);
+      invalidateQueries("search:history");
     } catch (error) {
       console.error("Lỗi xóa toàn bộ lịch sử:", error);
     }

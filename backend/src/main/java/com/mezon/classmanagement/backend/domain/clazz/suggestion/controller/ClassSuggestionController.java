@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.ClassSu
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
+@PreAuthorize("@TokenSecurity.isValid()")
 @RequestMapping("/api/classes/suggestions")
 @RestController
 public class ClassSuggestionController {

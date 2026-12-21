@@ -1,28 +1,26 @@
-// src/features/favorite/pages/FavoritePage.tsx
 import { useState } from "react";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Heart, Download, FileText } from "lucide-react";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
-import { FilePreviewCard } from "@/features/document/components/FilePreviewCard";
 import { DocumentPreview } from "@/features/document/components/DocumentPreview";
 import { DocumentSidebar } from "@/features/document/components/DocumentSidebar";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { classDocumentsAPI } from "@/features/document/api";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+import { EmptyState } from "@shared/components/ui/EmptyState";
+import { LoadingView } from "@shared/components/ui/Skeleton";
+import { formatDate, formatNumber, getExtLabel } from "@shared/utils/format";
 
 export const FavoritePage = () => {
   const showToast = useToastStore((state) => state.showToast);
-  // Lấy danh sách tổng
   const { favorites, isLoading: isListLoading } = useFavorites();
 
-  // Quản lý trạng thái đang xem file nào
   const [selectedFileId, setSelectedFileId] = useState<string | number | null>(
     null,
   );
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
-  // Hook lấy chi tiết file được chọn
   const {
     fileDetail,
     isLoading: isDetailLoading,
@@ -31,73 +29,49 @@ export const FavoritePage = () => {
 
   const handleDownload = async () => {
     if (!fileDetail) return;
-
     try {
       const blob = await classDocumentsAPI.downloadFile(fileDetail.id);
-
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-
       a.href = url;
       a.download = fileDetail.name;
-
       document.body.appendChild(a);
       a.click();
       a.remove();
-
       URL.revokeObjectURL(url);
-
-      showToast("Đã bắt đầu tải xuống tài liệu!", ToastType.SUCCESS);
-    } catch (error) {
-      console.error("Lỗi tải xuống tài liệu:", error);
-
-      showToast("Không thể tải tài liệu về máy!", ToastType.ERROR);
+      showToast("Đã bắt đầu tải xuống tài liệu.", ToastType.SUCCESS);
+    } catch {
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
     }
   };
 
-  // Màn hình loading ban đầu
   if (isListLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-[var(--ink-2)] text-sm font-medium">
-            Đang tải hồ sơ...
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingView label="Đang tải tài liệu đã lưu…" />;
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 h-full flex flex-col">
-      {/* TRẠNG THÁI 1: HIỂN THỊ CHI TIẾT FILE (SPLIT-PANE) */}
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 animate-fade-in">
       {selectedFileId && fileDetail ? (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Thanh Toolbar phụ để quay lại */}
-          <div className="flex items-center gap-4 mb-6">
+        <div className="space-y-5">
+          <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => setSelectedFileId(null)}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] rounded-lg transition-colors"
+              className="btn-ui btn-ui-ghost btn-ui-sm -ml-2"
             >
-              <ArrowLeft size={18} /> Quay lại danh sách
+              <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Quay lại</span>
             </button>
-            <div className="h-4 w-px bg-[var(--rule)]"></div>
-            <h1 className="text-lg font-bold text-[var(--ink-1)] flex items-center gap-2">
-              Chi tiết tài liệu
+            <span className="h-4 w-px bg-[var(--rule)]" aria-hidden="true" />
+            <h1 className="text-[16px] font-semibold text-[var(--ink-1)] truncate">
+              {fileDetail.name}
             </h1>
           </div>
 
-          {/* Dùng chung Layout chia đôi y hệt trang DocumentPage */}
           {isDetailLoading ? (
-            <div className="flex justify-center py-20">
-              <Loader2
-                className="animate-spin text-[var(--primary)]"
-                size={40}
-              />
-            </div>
+            <LoadingView label="Đang tải chi tiết tài liệu…" />
           ) : (
-            <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+            <div className="flex flex-col lg:flex-row gap-6">
               <DocumentPreview
                 file={fileDetail}
                 onOpenFullScreen={() => setIsViewerOpen(true)}
@@ -111,42 +85,90 @@ export const FavoritePage = () => {
           )}
         </div>
       ) : (
-        /* TRẠNG THÁI 2: HIỂN THỊ DANH SÁCH LƯỚI CARD */
-        <div className="animate-in fade-in duration-300">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-[var(--ink-1)] flex items-center gap-2">
-              Tài liệu đã thích
-            </h1>
+        <div className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <div>
+              <h1 className="text-[24px] font-semibold text-[var(--ink-1)] tracking-[-0.025em]">
+                Tài liệu đã lưu
+              </h1>
+              <p className="text-[13.5px] text-[var(--ink-2)] mt-1">
+                Các tài liệu bạn đã đánh dấu để truy cập nhanh.
+              </p>
+            </div>
+            {favorites.length > 0 ? (
+              <span className="text-[12.5px] text-[var(--ink-3)] tabular-nums shrink-0">
+                {favorites.length} tài liệu
+              </span>
+            ) : null}
           </div>
 
           {favorites.length === 0 ? (
-            <div className="text-center py-20 text-[var(--ink-3)] bg-[var(--bg-surface)] rounded-2xl border border-[var(--rule)]">
-              Bạn chưa thả tim tài liệu nào.
-            </div>
+            <EmptyState
+              icon={<Heart size={20} strokeWidth={1.75} />}
+              title="Chưa có tài liệu nào được lưu"
+              description="Đánh dấu yêu thích các giáo trình hoặc đề thi quan trọng để xem lại tại đây."
+            />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="surface-card divide-y divide-[var(--rule)] overflow-hidden">
               {favorites.map((file) => (
-                <FilePreviewCard
+                <button
                   key={file.id}
-                  file={file}
+                  type="button"
                   onClick={() => setSelectedFileId(file.id)}
-                  // Cố tình không truyền onEdit và onDelete để cấm sửa/xóa ở màn Yêu thích
-                />
+                  className="group w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[var(--bg-surface-2)]/70 transition-colors"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                    <span
+                      aria-hidden="true"
+                      className="w-9 h-9 rounded-[9px] bg-[var(--bg-surface-2)] border border-[var(--rule)] text-[var(--ink-2)] flex items-center justify-center shrink-0"
+                    >
+                      <FileText size={16} strokeWidth={1.7} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-[14px] font-medium text-[var(--ink-1)] group-hover:text-[var(--accent-text)] truncate transition-colors">
+                        {file.name}
+                      </h2>
+                      <div className="flex items-center gap-2 text-[12px] text-[var(--ink-3)] mt-0.5 truncate">
+                        <span className="truncate text-[var(--ink-2)]">
+                          {file.uploader}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="shrink-0 tabular-nums">
+                          {formatDate(file.uploadDate)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4 shrink-0">
+                    <span className="hidden sm:inline-flex items-center h-5 px-2 rounded-[6px] bg-[var(--bg-surface-2)] border border-[var(--rule)] font-mono text-[11px] font-medium text-[var(--ink-2)]">
+                      {getExtLabel(file.fileExtension)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[12.5px] text-[var(--ink-2)] tabular-nums w-12 justify-end">
+                      <Download size={13} className="text-[var(--ink-3)]" aria-hidden="true" />
+                      {formatNumber(file.downloads)}
+                    </span>
+                    <Heart
+                      size={15}
+                      className="text-[var(--red-text)] fill-current shrink-0"
+                      aria-label="Đã lưu"
+                    />
+                  </div>
+                </button>
               ))}
             </div>
           )}
         </div>
       )}
 
-      {/* MODAL VIEW TOÀN MÀN HÌNH (Gắn ở cuối trang) */}
-      {fileDetail && (
+      {fileDetail ? (
         <DocumentViewerModal
           isOpen={isViewerOpen}
           onClose={() => setIsViewerOpen(false)}
           documentId={fileDetail.id}
           initialFile={fileDetail}
         />
-      )}
+      ) : null}
     </div>
   );
 };

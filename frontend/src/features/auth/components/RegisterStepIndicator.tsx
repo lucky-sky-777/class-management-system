@@ -4,49 +4,46 @@ interface RegisterStepIndicatorProps {
   step: 1 | 2 | 3;
 }
 
+const LABELS: Record<1 | 2 | 3, string> = {
+  1: "Tài khoản",
+  2: "Cá nhân",
+  3: "Học tập",
+};
+
 export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
   step,
-}) => {
-  return (
-    <div className="w-full max-w-[460px] mb-6 sm:mb-8">
-      <div className="flex items-center justify-between relative px-6 sm:px-8">
-        {/* Connecting Line 1 -> 2 */}
-        <div
-          className={`absolute top-4 left-[20%] right-[50%] h-[2px] -translate-y-1/2 transition-colors duration-300 ${
-            step >= 2 ? "bg-[#00a8e8]" : "bg-gray-300 dark:bg-slate-600"
-          }`}
-        />
-        {/* Connecting Line 2 -> 3 */}
-        <div
-          className={`absolute top-4 left-[50%] right-[20%] h-[2px] -translate-y-1/2 transition-colors duration-300 ${
-            step >= 3 ? "bg-[#00a8e8]" : "bg-gray-300 dark:bg-slate-600"
-          }`}
-        />
-
-        {([1, 2, 3] as const).map((stepNumber) => (
-          <div
-            key={stepNumber}
-            className="flex flex-col items-center relative z-10"
+}) => (
+  <ol
+    aria-label="Tiến trình đăng ký"
+    className="flex items-center gap-2 text-[12px] font-medium"
+  >
+    {([1, 2, 3] as const).map((n) => {
+      const done = step > n;
+      const active = step === n;
+      return (
+        <li key={n} className="flex items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border transition-colors ${
+              active
+                ? "bg-[var(--ink-1)] text-[var(--bg-surface)] border-[var(--ink-1)]"
+                : done
+                  ? "bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--primary-border)]"
+                  : "bg-[var(--bg-surface)] text-[var(--ink-3)] border-[var(--rule)]"
+            }`}
           >
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 bg-white dark:bg-slate-800 ${
-                step >= stepNumber
-                  ? "border-2 border-[#00a8e8] text-[#00a8e8]"
-                  : "border-2 border-gray-300 dark:border-slate-600 text-gray-400"
-              }`}
-            >
-              {stepNumber}
-            </div>
+            <span className="tabular-nums">{n}</span>
+            <span>{LABELS[n]}</span>
+          </span>
+          {n < 3 ? (
             <span
-              className={`text-xs mt-1.5 font-medium ${
-                step >= stepNumber ? "text-[#00a8e8]" : "text-gray-400"
+              aria-hidden="true"
+              className={`w-4 h-px ${
+                step > n ? "bg-[var(--accent)]" : "bg-[var(--rule-md)]"
               }`}
-            >
-              Bước {stepNumber}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+            />
+          ) : null}
+        </li>
+      );
+    })}
+  </ol>
+);

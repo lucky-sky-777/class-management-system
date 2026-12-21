@@ -1,0 +1,569 @@
+openapi: 3.1.0
+info:
+  title: StudySpace / Class Management System API
+  version: 1.0.0
+  description: >
+    Authoritative REST API contract for the Class Management & Study Group Knowledge Platform.
+    Active routes are covered below. Deprecated school-management routes remain in the codebase
+    for backwards compatibility (see README/report for status).
+servers:
+  - url: http://localhost:8080/api
+    description: Local development server
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshTokenHeader:
+      type: apiKey
+      in: header
+      name: X-Refresh-Token
+  schemas:
+    ResponseEnvelope:
+      type: object
+      required: [success, code, message, time]
+      properties:
+        success: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        time: { type: string, format: date-time }
+    ErrorResponse:
+      allOf:
+        - $ref: "#/components/schemas/ResponseEnvelope"
+        - type: object
+          properties:
+            success: { type: boolean, const: false }
+    ClassPrivacy:
+      type: string
+      enum: [PUBLIC, PRIVATE]
+    ClassRole:
+      type: string
+      enum: [CLASS_ADMIN, CLASS_MEMBER]
+    ClassPermission:
+      type: string
+      enum: [MANAGE_MEMBER, MANAGE_DIRECTORY, MANAGE_DOCUMENT]
+    ClassMembershipStatus:
+      type: string
+      enum: [JOINED, PENDING_REQUEST]
+    DocumentStatus:
+      type: string
+      enum: [UPLOADING, UPLOADED, ERROR]
+    FriendshipStatus:
+      type: string
+      enum: [NONE, SELF, FRIEND, FOLLOWER, FOLLOWING]
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+    UserSummary:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        display_name: { type: [string, "null"] }
+        avatar_url: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        school: { type: [string, "null"] }
+        major: { type: [string, "null"] }
+        joined_at: { type: [string, "null"], format: date-time }
+    UserProfileStats:
+      type: object
+      required:
+        [friend_count, follower_count, following_count, mutual_friend_count, document_count, download_count, class_count]
+      properties:
+        friend_count: { type: integer, format: int64 }
+        follower_count: { type: integer, format: int64 }
+        following_count: { type: integer, format: int64 }
+        mutual_friend_count: { type: integer, format: int64 }
+        document_count: { type: integer, format: int64 }
+        download_count: { type: integer, format: int64 }
+        class_count: { type: integer, format: int64 }
+    Topic:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: string }
+    Tag:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: string }
+    UserProfileResponse:
+      type: object
+      required: [user, relationship_status, stats]
+      properties:
+        user: { $ref: "#/components/schemas/UserSummary" }
+        relationship_status: { $ref: "#/components/schemas/FriendshipStatus" }
+        stats: { $ref: "#/components/schemas/UserProfileStats" }
+        topics:
+          type: array
+          items: { $ref: "#/components/schemas/Topic" }
+    ClassDetail:
+      type: object
+      required: [id, name, privacy]
+      properties:
+        id: { type: integer, format: int64 }
+        owner_user_id: { type: integer, format: int64 }
+        owner_display_name: { type: [string, "null"] }
+        owner_avatar_url: { type: [string, "null"] }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        code: { type: [string, "null"] }
+        avatar_url: { type: [string, "null"] }
+        privacy: { $ref: "#/components/schemas/ClassPrivacy" }
+        status: { $ref: "#/components/schemas/ClassMembershipStatus" }
+        created_at: { type: [string, "null"], format: date-time }
+    DocumentDetail:
+      type: object
+      required: [id, title, file_name, view_count, download_count, bookmark_count, is_bookmarked, status]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        file_name: { type: string }
+        view_count: { type: integer, format: int64 }
+        download_count: { type: integer, format: int64 }
+        bookmark_count: { type: integer, format: int64 }
+        is_bookmarked: { type: boolean }
+        creator_user_id: { type: integer, format: int64 }
+        creator_display_name: { type: [string, "null"] }
+        creator_avatar_url: { type: [string, "null"] }
+        created_at: { type: [string, "null"], format: date-time }
+        status: { $ref: "#/components/schemas/DocumentStatus" }
+    DocumentMetadata:
+      type: object
+      required: [document_id, metadata]
+      properties:
+        document_id: { type: integer, format: int64 }
+        metadata:
+          type: object
+          additionalProperties: true
+    DocumentDetailBundle:
+      type: object
+      required: [document, tags]
+      properties:
+        document: { $ref: "#/components/schemas/DocumentDetail" }
+        metadata:
+          oneOf:
+            - $ref: "#/components/schemas/DocumentMetadata"
+            - type: "null"
+        tags:
+          type: array
+          items: { $ref: "#/components/schemas/Tag" }
+    DocumentPreviewUrl:
+      type: object
+      required: [url, expires_in_seconds, file_name, file_extension]
+      properties:
+        url: { type: string, format: uri }
+        expires_in_seconds: { type: integer, format: int64 }
+        file_name: { type: string }
+        file_extension: { type: string }
+    RagAskRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string }
+        useHyde: { type: boolean, default: false }
+    RagAnswerResponse:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string }
+        sources:
+          type: array
+          items: { type: object, additionalProperties: true }
+paths:
+  /auth/signin:
+    post:
+      summary: Sign in with username/password
+      security: []
+      responses:
+        "200": { description: TokenPair envelope }
+        "401": { description: Invalid credentials }
+  /auth/signup:
+    post:
+      summary: Register a new user account
+      security: []
+      responses:
+        "200": { description: Registered user envelope }
+        "409": { description: Username already exists }
+  /auth/refresh:
+    post:
+      summary: Rotate access and refresh tokens
+      security: [{ refreshTokenHeader: [] }]
+      responses:
+        "200": { description: New TokenPair envelope }
+        "401": { description: Invalid or expired refresh token }
+  /auth/signout:
+    post:
+      summary: Invalidate current access and refresh tokens
+      responses:
+        "200": { description: Signed out }
+  /auth/user:
+    get:
+      summary: Get current authenticated user profile
+      responses:
+        "200": { description: UserSummary envelope }
+        "401": { description: Unauthorized }
+  /auth/password:
+    patch:
+      summary: Change current user password
+      responses:
+        "200": { description: Password updated }
+  /auth/forgot-password:
+    post:
+      summary: Request password reset OTP email
+      security: []
+      responses:
+        "200": { description: OTP sent }
+  /auth/reset-password:
+    post:
+      summary: Reset password with OTP
+      security: []
+      responses:
+        "200": { description: Password reset }
+  /users/{userId}:
+    patch:
+      summary: Update authenticated user's own profile
+      responses:
+        "200": { description: Updated UserSummary }
+        "403": { description: Cannot edit another user }
+  /users/search:
+    get:
+      summary: Search active users with pagination
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200": { description: Page of UserSearchItem }
+  /users/{userId}/profile:
+    get:
+      summary: Get user profile, relationship status, aggregate stats, and topics
+      responses:
+        "200": { description: UserProfileResponse envelope }
+  /users/{userId}/documents:
+    get:
+      summary: Get visible uploaded documents created by user
+      responses:
+        "200": { description: List of DocumentDetail }
+  /classes:
+    get:
+      summary: List joined and pending classes for current user
+      responses:
+        "200": { description: List of ClassDetail }
+    post:
+      summary: Create a new class
+      responses:
+        "200": { description: Created ClassDetail }
+  /classes/suggestions:
+    get:
+      summary: Get suggested public classes
+      responses:
+        "200": { description: List of ClassSuggestion }
+  /classes/join:
+    post:
+      summary: Join or request to join a class by code
+      responses:
+        "200": { description: Join result (JOINED or REQUESTED) }
+  /classes/{classId}/data:
+    get:
+      summary: Get class base details (members only)
+      responses:
+        "200": { description: ClassBase envelope }
+  /classes/{classId}:
+    patch:
+      summary: Update class (admin only)
+      responses:
+        "200": { description: Updated ClassDetail }
+    delete:
+      summary: Delete class (admin only)
+      responses:
+        "200": { description: Deleted class id }
+  /classes/{classId}/leave:
+    delete:
+      summary: Leave class (non-admin members)
+      responses:
+        "200": { description: Left class id }
+  /classes/{classId}/members:
+    get:
+      summary: List class members
+      responses:
+        "200": { description: List of ClassUserDetail }
+  /classes/{classId}/members/{userId}:
+    delete:
+      summary: Remove member from class (MANAGE_MEMBER)
+      responses:
+        "200": { description: Removed user id }
+  /classes/{classId}/authorities:
+    get:
+      summary: List assignable class roles and permissions
+      responses:
+        "200": { description: Roles and permissions envelope }
+  /classes/{classId}/authorities/members/{userId}:
+    put:
+      summary: Set member role and permissions (admin only)
+      responses:
+        "200": { description: Updated member authorities }
+  /join-class-requests/{classId}:
+    get:
+      summary: List join requests for class (MANAGE_MEMBER)
+      responses:
+        "200": { description: List of join requests }
+  /join-class-requests/classes/{classId}/requests/{requestId}/approve:
+    patch:
+      summary: Approve join request (MANAGE_MEMBER)
+      responses:
+        "200": { description: Approved request id }
+  /join-class-requests/classes/{classId}/requests/{requestId}/reject:
+    patch:
+      summary: Reject join request (MANAGE_MEMBER)
+      responses:
+        "200": { description: Rejected request id }
+  /classes/{classId}/directories:
+    get:
+      summary: List directories in a class
+      responses:
+        "200": { description: List of directories }
+    post:
+      summary: Create directory (MANAGE_DIRECTORY)
+      responses:
+        "200": { description: Created directory }
+  /classes/{classId}/directories/{directoryId}:
+    get:
+      summary: List documents in directory
+      responses:
+        "200": { description: List of DocumentDetail }
+    patch:
+      summary: Rename directory (creator or MANAGE_DIRECTORY)
+      responses:
+        "200": { description: Updated }
+    delete:
+      summary: Delete directory (creator or MANAGE_DIRECTORY)
+      responses:
+        "200": { description: Deleted }
+  /classes/{classId}/directories/{directoryId}/documents:
+    post:
+      summary: Upload one or more documents to directory (multipart)
+      responses:
+        "200": { description: Upload accepted for async ingestion }
+    delete:
+      summary: Bulk delete documents
+      responses:
+        "200": { description: Deleted }
+  /documents/{documentId}:
+    get:
+      summary: Get single document detail
+      parameters:
+        - name: trackView
+          in: query
+          schema: { type: boolean, default: true }
+      responses:
+        "200": { description: DocumentDetail envelope }
+    patch:
+      summary: Update document title and/or description (creator or MANAGE_DOCUMENT)
+      responses:
+        "200": { description: Updated DocumentDetail }
+    delete:
+      summary: Delete document (creator or MANAGE_DOCUMENT)
+      responses:
+        "200": { description: Deleted }
+  /documents/{documentId}/detail:
+    get:
+      summary: Composite bundle returning document detail, metadata, and tags in a single call
+      parameters:
+        - name: trackView
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: DocumentDetailBundle envelope
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResponseEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/DocumentDetailBundle" }
+  /documents/{documentId}/metadata:
+    get:
+      summary: Get document technical metadata
+      responses:
+        "200": { description: DocumentMetadata envelope }
+    patch:
+      summary: Patch editable document metadata
+      responses:
+        "200": { description: Updated }
+  /documents/{documentId}/file:
+    get:
+      summary: Stream inline document bytes
+      responses:
+        "200": { description: Binary file stream }
+  /documents/{documentId}/download:
+    get:
+      summary: Download document attachment stream and log download event
+      responses:
+        "200": { description: Binary attachment stream }
+  /documents/{documentId}/preview-url:
+    get:
+      summary: Get time-limited presigned preview URL (authorized viewers only)
+      responses:
+        "200": { description: DocumentPreviewUrl envelope }
+  /document-tags/{documentId}/tags:
+    get:
+      summary: Get document tags
+      responses:
+        "200": { description: List of Tag }
+    patch:
+      summary: Replace document tags
+      responses:
+        "200": { description: Updated }
+  /document-bookmarks/documents/{documentId}:
+    post:
+      summary: Toggle bookmark on a document for current user
+      responses:
+        "200": { description: Toggled }
+    get:
+      summary: List bookmarks for a document (authorized viewers)
+      responses:
+        "200": { description: List of DocumentActionProjection }
+  /document-bookmarks/users/current:
+    get:
+      summary: List bookmark references for current user
+      responses:
+        "200": { description: List of DocumentActionProjection }
+  /document-bookmarks/users/current/documents:
+    get:
+      summary: List full visible bookmarked documents for current user in a single query
+      responses:
+        "200": { description: List of DocumentDetail }
+  /search:
+    get:
+      summary: Hybrid/semantic search across accessible documents
+      responses:
+        "200": { description: List of SearchResult }
+  /search/history:
+    get:
+      summary: List recent search history
+      responses:
+        "200": { description: List of SearchHistoryItem }
+    delete:
+      summary: Clear all search history
+      responses:
+        "200": { description: Cleared }
+  /search/history/{historyId}:
+    delete:
+      summary: Delete a search history entry
+      responses:
+        "200": { description: Deleted }
+  /recommendations:
+    get:
+      summary: Get personalized document recommendations
+      responses:
+        "200": { description: List of DocumentRecommendation }
+  /rag/global:
+    post:
+      summary: Ask AI across all accessible documents
+      responses:
+        "200": { description: RagAnswerResponse }
+  /rag/global/history:
+    get: { summary: Get global AI chat history, responses: { "200": { description: History list } } }
+    delete: { summary: Clear global AI chat history, responses: { "200": { description: Cleared } } }
+  /rag/classes/{classId}:
+    post:
+      summary: Ask AI scoped to a class
+      responses:
+        "200": { description: RagAnswerResponse }
+  /rag/classes/{classId}/history:
+    get: { summary: Get class AI chat history, responses: { "200": { description: History list } } }
+    delete: { summary: Clear class AI chat history, responses: { "200": { description: Cleared } } }
+  /rag/classes/{classId}/documents/{documentId}:
+    post:
+      summary: Ask AI scoped to a document
+      responses:
+        "200": { description: RagAnswerResponse }
+  /rag/classes/{classId}/documents/{documentId}/history:
+    get: { summary: Get document AI chat history, responses: { "200": { description: History list } } }
+    delete: { summary: Clear document AI chat history, responses: { "200": { description: Cleared } } }
+  /friends:
+    get: { summary: List current user's friends (paginated), responses: { "200": { description: Page of friends } } }
+  /friends/users/{userId}:
+    get: { summary: List another user's friends (paginated), responses: { "200": { description: Page of friends } } }
+  /friends/status/{targetUserId}:
+    get: { summary: Get friendship status, responses: { "200": { description: Status } } }
+  /friends/status/batch:
+    post: { summary: Batch get friendship statuses, responses: { "200": { description: Map of userId to FriendshipStatus } } }
+  /friends/summary:
+    get: { summary: Get current user friend/follower/following counts, responses: { "200": { description: FriendSummary } } }
+  /friends/summary/users/{userId}:
+    get: { summary: Get target user friend counts, responses: { "200": { description: FriendSummary } } }
+  /friends/mutual/{targetUserId}:
+    get: { summary: Get mutual friends, responses: { "200": { description: MutualFriends } } }
+  /friends/suggestions:
+    get: { summary: Get friend suggestions, responses: { "200": { description: Suggestions list } } }
+  /friends/{targetUserId}:
+    delete: { summary: Unfriend target user, responses: { "200": { description: Unfriended } } }
+  /followers:
+    get: { summary: List current user followers, responses: { "200": { description: Page } } }
+  /followers/{followerUserId}:
+    delete: { summary: Remove follower, responses: { "200": { description: Removed } } }
+  /followings:
+    get: { summary: List current user followings, responses: { "200": { description: Page } } }
+  /followings/{targetUserId}:
+    post: { summary: Follow user, responses: { "200": { description: Status } } }
+    delete: { summary: Unfollow user, responses: { "200": { description: Unfollowed } } }
+  /topics:
+    get:
+      summary: List all interest topics (public for registration)
+      security: []
+      responses:
+        "200": { description: List of Topic }
+    post:
+      summary: Create topic (authenticated)
+      responses:
+        "201": { description: Created Topic }
+  /interests/users/{userId}:
+    get: { summary: Get user interests, responses: { "200": { description: User interests } } }
+    put: { summary: Update authenticated user's own interests, responses: { "200": { description: Updated interests } } }
+  /public/universities:
+    get:
+      summary: Search public universities list (paginated)
+      security: []
+      responses:
+        "200": { description: Paginated universities }
+  /public/banks:
+    get:
+      summary: List VietQR banks
+      security: []
+      responses:
+        "200": { description: List of banks }
+  /public/banks/qrcode-url:
+    post:
+      summary: Generate VietQR payment URL from bank transfer payload
+      security: []
+      responses:
+        "200": { description: QR code URL }
+  /public/weeks:
+    get:
+      summary: List academic weeks for a year
+      security: []
+      responses:
+        "200": { description: List of weeks }

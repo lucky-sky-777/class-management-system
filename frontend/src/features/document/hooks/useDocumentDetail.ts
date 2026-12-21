@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { classDocumentsAPI } from "@/features/document/api";
 import type { FileItem } from "@/features/document/types";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 
 export const useDocumentDetail = (
   fileId: string | number | null,
@@ -11,6 +12,10 @@ export const useDocumentDetail = (
   );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isTogglingLike, setIsTogglingLike] = useState<boolean>(false);
+  const initialFileRef = useRef(initialFile);
+  useEffect(() => {
+    initialFileRef.current = initialFile;
+  }, [initialFile]);
 
   const [prevId, setPrevId] = useState(fileId);
   if (fileId !== prevId) {
@@ -22,13 +27,21 @@ export const useDocumentDetail = (
   useEffect(() => {
     if (!fileId) return;
 
+    const controller = new AbortController();
     let isMounted = true;
+    const key = `document:${fileId}`;
 
     const loadDetail = async () => {
       try {
-        const fullData = await classDocumentsAPI.getFileDetail(
-          fileId,
-          initialFile,
+        const fullData = await fetchQuery(
+          key,
+          () =>
+            classDocumentsAPI.getFileDetail(
+              fileId,
+              initialFileRef.current,
+              controller.signal,
+            ),
+          { staleTime: 30_000 },
         );
         if (isMounted) {
           setFileDetail((prev) => ({
@@ -45,6 +58,7 @@ export const useDocumentDetail = (
           }));
         }
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error("Lỗi khi tải chi tiết tài liệu:", err);
       } finally {
         if (isMounted) setIsLoading(false);
@@ -55,10 +69,10 @@ export const useDocumentDetail = (
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [fileId]);
 
-  // Toggle Bookmark / Like (Optimistic Update)
   const handleToggleLike = useCallback(
     async (targetId?: string | number) => {
       const activeId = targetId ?? fileDetail?.id ?? fileId;
@@ -66,8 +80,8 @@ export const useDocumentDetail = (
 
       const prevIsLiked = fileDetail.isLiked ?? false;
       const prevLikes = fileDetail.likes ?? 0;
-
       const nextIsLiked = !prevIsLiked;
+
       setFileDetail((prev) =>
         prev
           ? {
@@ -83,9 +97,9 @@ export const useDocumentDetail = (
       setIsTogglingLike(true);
       try {
         await classDocumentsAPI.toggleBookmark(activeId);
+        invalidateQueries([`document:${activeId}`, "favorites"]);
       } catch (err) {
         console.error("Lỗi khi gọi API bookmark/like:", err);
-        // Rollback state nếu gọi thất bại
         setFileDetail((prev) =>
           prev
             ? {

@@ -1,11 +1,15 @@
-// src/features/member/components/MemberItem.tsx
-import { CircleX, Check, X, Shield } from "lucide-react";
+import { useState } from "react";
+import { UserMinus, Check, X, Shield } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { memberAPI } from "@features/member/api";
 import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
+import { Avatar } from "@shared/components/ui/Avatar";
+import { Badge } from "@shared/components/ui/Badge";
+import { ConfirmDialog } from "@shared/components/ui/ConfirmDialog";
+import { formatDate } from "@shared/utils/format";
 
 interface MemberItemProps {
   member: Member & {
@@ -23,6 +27,12 @@ interface MemberItemProps {
   onFriendStatusChange?: (userId: number, status: FriendshipStatusType) => void;
 }
 
+const PERMISSION_LABELS: Record<string, string> = {
+  MANAGE_MEMBER: "Quản lý thành viên",
+  MANAGE_DIRECTORY: "Quản lý thư mục",
+  MANAGE_DOCUMENT: "Quản lý tài liệu",
+};
+
 export const MemberItem = ({
   member,
   myRole,
@@ -36,149 +46,156 @@ export const MemberItem = ({
   const { classId } = useParams<{ classId: string }>();
   const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
+  const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
 
   const name = member.displayName || member.user_display_name || "Thành viên";
-  const avatarSrc = member.user_avatar_url;
-  const joinedDate = member.joinedAt || member.joined_at;
-
-  const fallbackAvatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=e2e8f0&color=475569&bold=true`;
+  const avatarSrc = member.user_avatar_url || member.avatar_url || "";
+  const joinedDate = formatDate(member.joinedAt || member.joined_at);
 
   const handleApprove = async () => {
     if (!member.requestId) return;
     try {
       await memberAPI.approveRequest(classId!, member.requestId);
-      showToast("Đã duyệt thành viên!", ToastType.SUCCESS);
+      showToast(`Đã duyệt ${name} vào nhóm.`, ToastType.SUCCESS);
       onRefresh?.(true);
     } catch {
-      showToast("Lỗi duyệt thành viên.", ToastType.ERROR);
+      showToast("Không thể duyệt yêu cầu.", ToastType.ERROR);
     }
   };
 
   const handleReject = async () => {
     if (!member.requestId) return;
-    if (window.confirm(`Từ chối yêu cầu của ${name}?`)) {
-      try {
-        await memberAPI.rejectRequest(classId!, member.requestId);
-        showToast("Đã từ chối.", ToastType.INFO);
-        onRefresh?.(true);
-      } catch {
-        showToast("Có lỗi xảy ra.", ToastType.ERROR);
-      }
+    setConfirmRejectOpen(false);
+    try {
+      await memberAPI.rejectRequest(classId!, member.requestId);
+      showToast("Đã từ chối yêu cầu.", ToastType.INFO);
+      onRefresh?.(true);
+    } catch {
+      showToast("Không thể từ chối yêu cầu.", ToastType.ERROR);
     }
   };
 
-  // từ điển map từ PermissionCode sang Tiếng Việt
-  const PERMISSION_LABELS: Record<string, string> = {
-    MANAGE_MEMBER: "Quản lý thành viên",
-    MANAGE_DIRECTORY: "Quản lý thư mục",
-    MANAGE_DOCUMENT: "Quản lý tài liệu",
-  };
+  const canManage =
+    (myRole === "OWNER" || myRole === "CLASS_ADMIN") && member.role !== "OWNER";
 
   return (
-    <div className="group flex items-center justify-between py-3.5 px-3 hover:bg-[var(--bg-surface-2)] rounded-2xl transition-all duration-300 border-b border-[var(--rule)] last:border-0 mb-1">
-      <div className="flex items-center gap-4 min-w-0">
-        <button
-          type="button"
-          onClick={() => member.userId && navigate(`/profile/${member.userId}`)}
-          className="w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--bg-paper)] shadow-sm ring-1 ring-[var(--rule-md)] shrink-0 hover:ring-[var(--primary)] transition-all"
-        >
-          <img
-            src={avatarSrc || fallbackAvatarUrl}
-            alt={name}
-            className="w-full h-full object-cover"
-          />
-        </button>
-
-        <div className="min-w-0 flex-1 ml-4">
-          {/* Tên thành viên - luôn hiện đầy đủ */}
-          <button
-            type="button"
-            onClick={() => member.userId && navigate(`/profile/${member.userId}`)}
-            className="text-left text-sm font-black text-[var(--ink-1)] hover:text-[var(--primary)] leading-tight break-words transition-colors"
-          >
-            {name}
-          </button>
-
-          {/* Hàng chứa Ngày gia nhập + Các Tags (Vai trò + Quyền) */}
-          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-            <span className="text-[9px] text-[var(--ink-3)] font-medium whitespace-nowrap">
-              {isPending ? "Yêu cầu: " : "Tham gia: "} {joinedDate}
-            </span>
-
-            {/* Vai trò */}
-            {member.role !== "CLASS_MEMBER" && !isPending && (
-              <span className="px-1.5 py-0.5 bg-[var(--warm-fill)] text-[var(--warm-text)] rounded-full font-bold uppercase text-[8px] whitespace-nowrap">
-                {member.role === "OWNER" ? "Chủ lớp" : "Quản trị viên"}
-              </span>
-            )}
-
-            {/* Danh sách quyền */}
-            {Array.isArray(member.permissions) &&
-              member.permissions.map((perm) => (
-                <span
-                  key={perm}
-                  className="px-1.5 py-0.5 bg-[var(--sky-fill)] text-[var(--sky-text)] border border-[var(--sky-border)] rounded-full font-bold uppercase text-[8px] whitespace-nowrap"
-                  title={PERMISSION_LABELS[perm] || perm}
-                >
-                  {PERMISSION_LABELS[perm] || perm.replace("MANAGE_", "")}
-                </span>
-              ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        {!isPending && friendshipStatus && member.userId && (
-          <FriendshipButton
-            targetUserId={Number(member.userId)}
-            status={friendshipStatus}
-            onStatusChange={(nextStatus) =>
-              onFriendStatusChange?.(Number(member.userId), nextStatus)
+    <>
+      <div className="group px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-surface-2)]/60 transition-colors">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <Avatar
+            src={avatarSrc}
+            name={name}
+            size="md"
+            onClick={() =>
+              member.userId ? navigate(`/profile/${member.userId}`) : undefined
             }
-            size="sm"
           />
-        )}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
-        {isPending ? (
-          /* Nút Duyệt/Từ chối giữ nguyên */
-          <div className="flex gap-1">
-            <button
-              onClick={handleApprove}
-              className="p-2 bg-[var(--green-fill)] text-[var(--green-text)] rounded-xl"
-            >
-              <Check size={16} />
-            </button>
-            <button
-              onClick={handleReject}
-              className="p-2 bg-[var(--red-fill)] text-[var(--red-text)] rounded-xl"
-            >
-              <X size={16} />
-            </button>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() =>
+                  member.userId
+                    ? navigate(`/profile/${member.userId}`)
+                    : undefined
+                }
+                className="text-left text-[14px] font-semibold text-[var(--ink-1)] hover:text-[var(--accent-text)] transition-colors truncate"
+              >
+                {name}
+              </button>
+              {member.role !== "CLASS_MEMBER" && !isPending ? (
+                <Badge tone={member.role === "OWNER" ? "accent" : "neutral"}>
+                  {member.role === "OWNER" ? "Chủ nhóm" : "Quản trị viên"}
+                </Badge>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+              <span className="text-[12px] text-[var(--ink-3)] tabular-nums">
+                {isPending ? "Gửi yêu cầu" : "Tham gia"} {joinedDate}
+              </span>
+              {Array.isArray(member.permissions) && member.permissions.length > 0 ? (
+                <>
+                  <span className="text-[var(--ink-4)]" aria-hidden="true">·</span>
+                  {member.permissions.map((perm) => (
+                    <Badge key={perm} tone="neutral">
+                      {PERMISSION_LABELS[perm] || perm}
+                    </Badge>
+                  ))}
+                </>
+              ) : null}
+            </div>
           </div>
-        ) : (
-          /* Chỉ hiện nút Phân quyền và Kick nếu có quyền */
-          (myRole === "OWNER" || myRole === "CLASS_ADMIN") &&
-          member.role !== "OWNER" && (
-            <>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 pl-0">
+          {!isPending && friendshipStatus && member.userId ? (
+            <FriendshipButton
+              targetUserId={Number(member.userId)}
+              status={friendshipStatus}
+              onStatusChange={(nextStatus) =>
+                onFriendStatusChange?.(Number(member.userId), nextStatus)
+              }
+              size="sm"
+            />
+          ) : null}
+
+          {isPending ? (
+            <div className="flex items-center gap-1.5">
               <button
+                type="button"
+                onClick={handleApprove}
+                className="btn-ui btn-ui-primary btn-ui-sm"
+                aria-label={`Duyệt ${name}`}
+              >
+                <Check size={14} strokeWidth={2} aria-hidden="true" />
+                <span>Duyệt</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRejectOpen(true)}
+                className="btn-ui btn-ui-secondary btn-ui-sm"
+                aria-label={`Từ chối ${name}`}
+              >
+                <X size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>Từ chối</span>
+              </button>
+            </div>
+          ) : canManage ? (
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
                 onClick={() => onManagePermissions?.(member)}
-                title="Phân quyền chi tiết"
-                className="p-2 text-[var(--ink-3)] hover:text-[var(--warm-600)] hover:bg-[var(--warm-fill)] rounded-xl"
+                aria-label={`Phân quyền cho ${name}`}
+                title="Phân quyền"
+                className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
               >
-                <Shield size={18} />
+                <Shield size={15} strokeWidth={1.75} />
               </button>
               <button
+                type="button"
                 onClick={() => onKick?.(member.userId)}
-                title="Mời ra khỏi lớp"
-                className="p-2 text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] rounded-xl"
+                aria-label={`Xóa ${name} khỏi nhóm`}
+                title="Xóa khỏi nhóm"
+                className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--red-text)] hover:bg-[var(--red-fill)] transition-colors"
               >
-                <CircleX size={18} />
+                <UserMinus size={15} strokeWidth={1.75} />
               </button>
-            </>
-          )
-        )}
+            </div>
+          ) : null}
         </div>
       </div>
-    </div>
+
+      <ConfirmDialog
+        isOpen={confirmRejectOpen}
+        title="Từ chối yêu cầu tham gia?"
+        description={`Yêu cầu vào nhóm của ${name} sẽ bị từ chối.`}
+        confirmLabel="Từ chối"
+        tone="warning"
+        onConfirm={handleReject}
+        onClose={() => setConfirmRejectOpen(false)}
+      />
+    </>
   );
 };

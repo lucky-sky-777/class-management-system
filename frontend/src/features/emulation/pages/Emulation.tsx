@@ -48,11 +48,9 @@ export const Emulation = () => {
   // Early Return kiểm tra đang tải dữ liệu
   if (isLoading || !data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-in fade-in duration-300 flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-          <p className="text-ink-2 text-sm font-medium">Đang tải thi đua...</p>
-        </div>
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <div className="animate-spin rounded-full h-7 w-7 border-2 border-[var(--rule-md)] border-t-[var(--accent)]" />
+        <p className="text-[var(--ink-2)] text-[13px] font-medium">Đang tải thi đua...</p>
       </div>
     );
   }
@@ -99,14 +97,14 @@ export const Emulation = () => {
   return (
     <div className="space-y-6 animate-fade-in pb-10">
       {/* THANH BỘ LỌC VÀ TIỆN ÍCH */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center py-2 px-1 gap-4">
-        {/* Cụm chọn tuần học */}
-        <div className="flex items-center gap-3 bg-[var(--bg-surface)] p-2 px-4 rounded-xl border border-[var(--rule)] shadow-2xs">
-          <span className="text-[10px] text-[var(--ink-3)] font-black uppercase tracking-widest">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div className="flex items-center gap-2.5 bg-[var(--bg-surface)] px-3 py-2 rounded-[var(--r-control)] border border-[var(--rule)]">
+          <span className="text-[12px] text-[var(--ink-3)] font-medium">
             Tuần:
           </span>
           <select
-            className="text-xs font-bold bg-transparent text-[var(--ink-1)] border-none p-0 cursor-pointer outline-none focus:ring-0"
+            aria-label="Chọn tuần học"
+            className="text-[13px] font-medium bg-transparent text-[var(--ink-1)] border-none p-0 cursor-pointer outline-none"
             value={filters.startDate}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
               const selected = (weeks as WeekItem[]).find(
@@ -127,14 +125,16 @@ export const Emulation = () => {
                 className="bg-[var(--bg-surface)] text-[var(--ink-1)]"
               >
                 Tuần {w.week} ({w.formatted_start_at} - {w.formatted_end_at})
-                {w.is_current_week ? " • Hiện tại" : ""}
+                {w.is_current_week ? " · Hiện tại" : ""}
               </option>
             ))}
           </select>
         </div>
 
-        {/* NÚT NỘI QUY */}
-        <button className="bg-[var(--sage-fill)] text-[var(--sage-text)] border border-[var(--sage-border)] px-4 py-1.5 rounded-full font-bold text-[10px] uppercase tracking-wider hover:opacity-90 transition-all active:scale-95 shadow-2xs">
+        <button
+          type="button"
+          className="btn-ui btn-ui-secondary btn-ui-sm"
+        >
           Nội quy thi đua
         </button>
       </div>
@@ -183,14 +183,15 @@ export const Emulation = () => {
         }}
         title={`Ghi điểm Tổ ${selectedTeam}`}
       >
-        <div className="space-y-5 p-1">
+        <div className="space-y-4">
           <div>
-            <label className="text-[10px] font-black text-[var(--ink-3)] uppercase tracking-widest mb-1.5 block">
-              Nội dung vi phạm / Khen thưởng
+            <label htmlFor="point-content" className="label-ui">
+              Nội dung vi phạm / khen thưởng
             </label>
             <input
+              id="point-content"
               type="text"
-              className="w-full bg-[var(--bg-surface-2)] border border-[var(--rule-md)] rounded-lg p-3 text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-3)] focus:border-[var(--warm-400)] outline-none transition-all"
+              className="input-ui"
               placeholder="Ví dụ: Hăng hái xây dựng bài..."
               value={pointForm.content}
               onChange={(e) =>
@@ -200,14 +201,15 @@ export const Emulation = () => {
           </div>
 
           <div>
-            <label className="text-[10px] font-black text-[var(--ink-3)] uppercase tracking-widest mb-1.5 block">
+            <label htmlFor="point-value" className="label-ui">
               Số điểm (+ cộng, - trừ)
             </label>
             <div className="relative">
               <input
+                id="point-value"
                 type="text"
-                className="w-full bg-[var(--bg-surface-2)] border border-[var(--rule-md)] rounded-lg p-3 pl-4 text-sm font-bold text-[var(--ink-1)] placeholder:text-[var(--ink-3)] focus:border-[var(--warm-400)] outline-none transition-all"
-                placeholder="Nhập ví dụ: 10 hoặc -5"
+                className="input-ui pr-14 font-medium tabular-nums"
+                placeholder="Ví dụ: 10 hoặc -5"
                 value={pointForm.points === 0 ? "" : pointForm.points}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -217,29 +219,31 @@ export const Emulation = () => {
                 }}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmitPoint()}
               />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--ink-3)] uppercase">
-                Points
-              </div>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[var(--ink-3)]">
+                điểm
+              </span>
             </div>
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--rule)]">
             <button
+              type="button"
               disabled={isSubmitting}
               onClick={() => {
                 setShowPointModal(false);
                 setPointForm({ content: "", points: 0 });
               }}
-              className="flex-1 py-2.5 bg-[var(--bg-surface-3)] text-[var(--ink-2)] rounded-lg font-bold text-xs hover:bg-[var(--ink-4)] hover:text-[var(--ink-1)] transition-colors"
+              className="btn-ui btn-ui-secondary"
             >
-              HỦY BỎ
+              Hủy
             </button>
             <button
+              type="button"
               disabled={isSubmitting}
               onClick={handleSubmitPoint}
-              className="flex-1 py-2.5 bg-[var(--warm-400)] hover:bg-[var(--warm-600)] text-white rounded-lg font-bold text-xs shadow-xs transition-all active:scale-95"
+              className="btn-ui btn-ui-primary"
             >
-              XÁC NHẬN GHI
+              Xác nhận ghi
             </button>
           </div>
         </div>
@@ -292,19 +296,20 @@ export const Emulation = () => {
             })}
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--rule)]">
             <button
+              type="button"
               onClick={() => {
                 setShowDeleteModal(false);
                 setGroupToDelete(null);
               }}
-              className="flex-1 py-2.5 bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] rounded-xl font-bold text-xs hover:bg-[var(--bg-surface-3)] hover:text-[var(--ink-1)] transition-colors"
+              className="btn-ui btn-ui-secondary"
             >
-              HỦY BỎ
+              Hủy
             </button>
             <button
+              type="button"
               disabled={!groupToDelete}
-              // Trong Modal Xóa Tổ, tại nút "XÁC NHẬN XÓA":
               onClick={async () => {
                 if (!groupToDelete) return;
 
@@ -325,9 +330,9 @@ export const Emulation = () => {
                   );
                 }
               }}
-              className="flex-1 py-2.5 bg-[var(--red-text)] text-white rounded-xl font-bold text-xs shadow-xs hover:opacity-90 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn-ui btn-ui-danger"
             >
-              XÁC NHẬN XÓA
+              Xác nhận xóa
             </button>
           </div>
         </div>

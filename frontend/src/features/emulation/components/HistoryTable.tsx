@@ -15,31 +15,29 @@ export const HistoryTable = ({
   const filteredHistory = history.filter((h) => h.teamId === selectedTeam);
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-[var(--r-xl)] border border-[var(--rule-md)] shadow-[var(--shadow-sm)] overflow-hidden flex flex-col h-[450px] transition-all">
-      <div className="p-3.5 border-b border-[var(--rule)] bg-[var(--bg-paper)] flex justify-between items-center sticky top-0 z-10">
-        <div>
-          <h3 className="text-base font-semibold italic text-[var(--ink-1)] leading-none mb-1">
-            Lịch sử thi đua tổ {selectedTeam}
-          </h3>
-        </div>
+    <div className="surface-card overflow-hidden flex flex-col h-[450px]">
+      <div className="px-4 py-3 border-b border-[var(--rule)] flex justify-between items-center sticky top-0 z-raised bg-[var(--bg-surface)]">
+        <h3 className="text-[15px] font-semibold text-[var(--ink-1)]">
+          Lịch sử thi đua tổ {selectedTeam}
+        </h3>
 
         <button
+          type="button"
           onClick={onOpenPointModal}
-          className="flex items-center gap-1.5 bg-[var(--warm-400)] hover:bg-[var(--warm-600)] text-white px-3.5 py-1.5 rounded-[var(--r-md)] font-black text-[10px] uppercase tracking-tight shadow-[var(--shadow-sm)] transition-all active:scale-95"
+          className="btn-ui btn-ui-primary btn-ui-sm"
         >
-          <span>+ Ghi điểm</span>
+          Ghi điểm
         </button>
       </div>
 
-      {/* TABLE BODY: Tối ưu thanh cuộn và layout */}
-      <div className="flex-1 overflow-y-auto no-scrollbar md:block bg-[var(--bg-surface)]">
+      <div className="flex-1 overflow-y-auto md:block bg-[var(--bg-surface)]">
         <table className="w-full text-left border-collapse">
-          <thead className="hidden md:table-header-group sticky top-0 bg-[var(--bg-surface)] text-[var(--ink-3)] font-black uppercase text-[9px] tracking-widest border-b border-[var(--rule-md)] z-20">
+          <thead className="hidden md:table-header-group sticky top-0 bg-[var(--bg-surface-2)] text-[var(--ink-3)] font-medium text-[12px] border-b border-[var(--rule)] z-raised">
             <tr>
-              <th className="px-6 py-4 w-44">Thời gian</th>
-              <th className="px-6 py-4">Nội dung thay đổi</th>
-              <th className="px-6 py-4 text-center w-28">Biến động</th>
-              <th className="px-6 py-4 text-center w-40">Người phê duyệt</th>
+              <th className="px-5 py-3 w-44">Thời gian</th>
+              <th className="px-5 py-3">Nội dung thay đổi</th>
+              <th className="px-5 py-3 text-left w-28">Biến động</th>
+              <th className="px-5 py-3 text-left w-40">Người phê duyệt</th>
             </tr>
           </thead>
 
@@ -50,24 +48,21 @@ export const HistoryTable = ({
                   key={log.id}
                   className="hover:bg-[var(--bg-surface-2)] transition-colors group flex flex-col md:table-row p-3 md:p-0"
                 >
-                  {/* 1. Ngày tháng - Giảm padding py-3, text nhỏ xinh */}
-                  <td className="md:table-cell md:px-6 md:py-3.5">
-                    <span className="font-mono text-[10px] text-[var(--ink-2)] bg-[var(--bg-surface-3)] px-2 py-0.5 rounded-[var(--r-xs)]">
+                  <td className="md:table-cell md:px-5 md:py-3">
+                    <span className="font-mono text-[12px] text-[var(--ink-2)] tabular-nums">
                       {log.date}
                     </span>
                   </td>
 
-                  {/* 2. Nội dung - Giảm py-3, line-height gọn lại */}
-                  <td className="md:table-cell md:px-6 md:py-3.5">
+                  <td className="md:table-cell md:px-5 md:py-3">
                     <p className="text-[13px] text-[var(--ink-1)] font-medium leading-snug max-w-md">
                       {log.content}
                     </p>
                   </td>
 
-                  {/* 3. Điểm số - Đưa về lề trái cho đồng bộ tiêu đề mới */}
-                  <td className="md:table-cell md:px-6 md:py-3.5 text-left">
+                  <td className="md:table-cell md:px-5 md:py-3 text-left">
                     <span
-                      className={`text-[13px] font-black tracking-tight ${
+                      className={`text-[13px] font-semibold font-mono tabular-nums ${
                         log.points >= 0
                           ? "text-[var(--green-text)]"
                           : "text-[var(--red-text)]"
@@ -102,13 +97,10 @@ export const HistoryTable = ({
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="py-20 text-center">
-                  <div className="inline-flex flex-col items-center opacity-30">
-                    <div className="w-6 border-t border-[var(--ink-3)] mb-3" />
-                    <span className="text-[var(--ink-3)] text-[9px] font-black uppercase tracking-widest">
-                      Bản ghi trống
-                    </span>
-                  </div>
+                <td colSpan={4} className="py-16 text-center">
+                  <span className="text-[var(--ink-3)] text-[13px]">
+                    Chưa có bản ghi thi đua nào.
+                  </span>
                 </td>
               </tr>
             )}

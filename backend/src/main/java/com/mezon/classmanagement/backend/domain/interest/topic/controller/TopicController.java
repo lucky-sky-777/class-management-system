@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public class TopicController {
         return ResponseDTO.ok("Get topic list successful", response);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @PostMapping
     public ResponseEntity<TopicResponse> createTopic(
             @Valid @RequestBody CreateTopicRequest request
@@ -41,6 +43,7 @@ public class TopicController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @PatchMapping("/{id}")
     public ResponseEntity<TopicResponse> updateTopic(
             @PathVariable("id") Long id,
@@ -50,6 +53,7 @@ public class TopicController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("@TokenSecurity.isValid()")
     @DeleteMapping("/{id}")
     public ResponseEntity<TopicIdResponse> deleteTopic(
             @PathVariable("id") Long id

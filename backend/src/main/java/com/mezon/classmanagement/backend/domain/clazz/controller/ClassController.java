@@ -1,7 +1,6 @@
 package com.mezon.classmanagement.backend.domain.clazz.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.common.security.annotation.Public;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.classuser.dto.response.CreateClassUserResponseDto;
@@ -38,7 +37,7 @@ public class ClassController {
 	AuthService authService;
 	JwtService jwtService;
 
-	@Public
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping
 	public ResponseDTO<ClassResponseDto> createClass(
 			@RequestBody CreateAndUpdateClassRequestDto request
@@ -99,7 +98,7 @@ public class ClassController {
 //				.build();
 //	}
 
-	@Public
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping("/join")
 	public ResponseDTO<CreateClassUserResponseDto> joinClass(
 			@RequestBody JoinClassRequestDto request
@@ -133,7 +132,7 @@ public class ClassController {
 				.build();
 	}
 
-	@Public
+	@PreAuthorize("@TokenSecurity.isValid()")
 	@GetMapping
 	public ResponseDTO<List<ClassDetailProjection>> getJoinedClasses() {
 		Authentication authentication = authService.getAuthentication();
@@ -154,7 +153,6 @@ public class ClassController {
 			@PathVariable Long classId
 	) {
 		ClassBaseProjection response = classService.getClassData(classId);
-		System.out.println("get class data");
 
 		return ResponseDTO.<ClassBaseProjection>builder()
 				.success(true)

@@ -20,34 +20,31 @@ export const UnseatedMembersPanel = ({
   onShuffle,
 }: UnseatedMembersPanelProps) => {
   return (
-    <div className="bg-[var(--warm-fill)] p-3 rounded-xl border border-[var(--warm-border)] animate-in fade-in zoom-in-95 duration-300 flex flex-col gap-3">
-      <div className="flex justify-between items-start sm:items-center gap-2 mb-3">
+    <div className="bg-[var(--accent-subtle)] p-3.5 rounded-[var(--r-card)] border border-[var(--primary-border)] animate-fade-in flex flex-col gap-3">
+      <div className="flex justify-between items-start sm:items-center gap-2">
         <div className="flex-1 leading-snug">
-          <span className="text-[10px] md:text-xs font-bold text-[var(--warm-600)] uppercase tracking-wider">
+          <span className="text-[12px] font-semibold text-[var(--accent-text)]">
             Danh sách xếp chỗ
           </span>
-          <span className="text-[9px] md:text-[10px] text-[var(--ink-3)] font-medium ml-1.5 normal-case tracking-normal inline-block">
+          <span className="text-[12px] text-[var(--ink-2)] ml-1.5 inline-block">
             (Cần phân tổ trước khi xếp chỗ.{" "}
             <Link
               to={`/class/${classId}/emulation`}
-              className="font-bold text-[var(--warm-600)] underline hover:text-[var(--warm-800)] transition-colors"
+              className="font-medium text-[var(--accent-text)] underline hover:opacity-80 transition-opacity"
             >
-              Tại đây!
+              Đi đến thi đua
             </Link>
             )
           </span>
         </div>
 
         <button
+          type="button"
           onClick={onShuffle}
-          className="group flex items-center shrink-0 gap-1.5 px-3 py-1.5 bg-white border border-[var(--warm-border)] text-[var(--warm-600)] rounded-lg text-[10px] md:text-xs font-bold shadow-[var(--shadow-sm)] hover:bg-[var(--bg-surface-2)] transition-all active:scale-95"
+          className="btn-ui btn-ui-secondary btn-ui-sm shrink-0"
         >
-          <Shuffle
-            size={14}
-            strokeWidth={2.5}
-            className="transition-transform duration-300 group-hover:rotate-45"
-          />
-          <span className="tracking-wide">Xếp tự động</span>
+          <Shuffle size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span>Xếp tự động</span>
         </button>
       </div>
 
@@ -65,10 +62,11 @@ export const UnseatedMembersPanel = ({
           return (
             <button
               key={m.id}
+              type="button"
               onClick={() => onSelectStudent(m.id)}
-              className={`px-3 py-1.5 rounded-md text-[10px] md:text-xs font-bold border transition-all ${
+              className={`px-2.5 py-1.5 rounded-[7px] text-[12px] font-medium border transition-colors ${
                 selectedStudentId === m.id
-                  ? "bg-[var(--warm-600)] text-white border-[var(--warm-600)] shadow-[var(--shadow-sm)]"
+                  ? "bg-[var(--accent-fill)] text-white border-transparent"
                   : isAssigned
                     ? "bg-[var(--bg-surface-3)] text-[var(--ink-3)] border-[var(--rule)]"
                     : "bg-[var(--bg-surface)] text-[var(--ink-1)] border-[var(--rule-md)] hover:bg-[var(--bg-surface-2)]"

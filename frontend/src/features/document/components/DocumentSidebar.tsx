@@ -8,6 +8,7 @@ import {
   FileCode,
 } from "lucide-react";
 import type { FileItem } from "@/features/document/types";
+import { Badge } from "@shared/components/ui/Badge";
 
 interface DocumentSidebarProps {
   file: FileItem;
@@ -26,166 +27,141 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
   onDelete,
 }) => {
   return (
-    <div className="w-full lg:w-[320px] xl:w-[360px] shrink-0 flex flex-col gap-6">
-      {/* Card Thông tin chung */}
-      <div className="bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--rule)]">
-        <h3 className="font-bold text-[var(--ink-1)] mb-4 text-lg">
+    <aside className="w-full lg:w-[300px] xl:w-[340px] shrink-0 flex flex-col gap-4">
+      <div className="surface-card p-5">
+        <h3 className="text-[15px] font-semibold text-[var(--ink-1)] tracking-[-0.01em] mb-4">
           Chi tiết tài liệu
         </h3>
 
-        <div className="flex flex-col gap-3 text-sm">
-          {/* Dung lượng */}
+        <dl className="space-y-3 text-[13px] tabular-nums">
           <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2 text-[var(--ink-2)]">
-              <HardDrive size={18} /> <span>Dung lượng</span>
-            </div>
-            <span className="font-semibold text-[var(--ink-1)]">
-              {file.size || "--"}
-            </span>
+            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
+              <HardDrive size={15} strokeWidth={1.75} className="text-[var(--ink-3)]" aria-hidden="true" />
+              <span>Dung lượng</span>
+            </dt>
+            <dd className="font-medium text-[var(--ink-1)]">{file.size || "--"}</dd>
           </div>
 
-          {/* Định dạng MIME nếu có từ metadata */}
-          {file.rawMetadata?.mime_type && (
+          {file.rawMetadata?.mime_type ? (
             <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2 text-[var(--ink-2)]">
-                <FileCode size={18} /> <span>Định dạng</span>
-              </div>
-              <span className="font-semibold text-[var(--ink-1)] uppercase">
+              <dt className="flex items-center gap-2 text-[var(--ink-2)]">
+                <FileCode size={15} strokeWidth={1.75} className="text-[var(--ink-3)]" aria-hidden="true" />
+                <span>Định dạng</span>
+              </dt>
+              <dd className="font-mono text-[12px] font-medium text-[var(--ink-1)] uppercase">
                 {file.fileExtension}
-              </span>
+              </dd>
             </div>
-          )}
+          ) : null}
 
-          {/* Lượt tải xuống */}
           <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2 text-[var(--ink-2)]">
-              <Download size={18} /> <span>Lượt tải xuống</span>
-            </div>
-            <span className="font-semibold text-[var(--ink-1)]">
-              {file.downloads ?? 0}
-            </span>
+            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
+              <Download size={15} strokeWidth={1.75} className="text-[var(--ink-3)]" aria-hidden="true" />
+              <span>Lượt tải</span>
+            </dt>
+            <dd className="font-medium text-[var(--ink-1)]">{file.downloads ?? 0}</dd>
           </div>
 
-          {/* Yêu thích */}
           <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2 text-[var(--ink-2)]">
+            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
               <Heart
-                size={18}
-                className={file.isLiked ? "fill-red-500 text-red-500" : ""}
+                size={15}
+                strokeWidth={1.75}
+                className={
+                  file.isLiked
+                    ? "fill-[var(--red-text)] text-[var(--red-text)]"
+                    : "text-[var(--ink-3)]"
+                }
+                aria-hidden="true"
               />
               <span>Yêu thích</span>
-            </div>
-            <span className="font-semibold text-[var(--ink-1)]">
-              {file.likes ?? 0}
-            </span>
+            </dt>
+            <dd className="font-medium text-[var(--ink-1)]">{file.likes ?? 0}</dd>
           </div>
-        </div>
+        </dl>
 
-        {/* Khối Metadata chi tiết
-        {file.rawMetadata && (
-          <div className="mt-4 pt-3 border-t border-[var(--rule)]">
-            <h4 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-2">
-              Metadata hệ thống
-            </h4>
-            <div className="bg-[var(--bg-surface-2)] p-2.5 rounded-lg text-xs space-y-1.5 break-all">
-              <div>
-                <span className="text-[var(--ink-3)]">File gốc: </span>
-                <span className="font-medium text-[var(--ink-1)]">
-                  {file.rawMetadata.file_name}
-                </span>
-              </div>
-              {file.rawMetadata.mime_type && (
-                <div>
-                  <span className="text-[var(--ink-3)]">MIME: </span>
-                  <span className="font-mono text-[var(--ink-2)] text-[11px]">
-                    {file.rawMetadata.mime_type}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        )} */}
+        <hr className="my-4 border-[var(--rule)]" />
 
-        <hr className="my-5 border-[var(--rule)]" />
-
-        {/* Mô tả */}
         <div className="mb-4">
-          <h4 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-2">
+          <h4 className="text-[12px] font-medium text-[var(--ink-3)] mb-1.5">
             Mô tả
           </h4>
-          <p className="text-sm text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
+          <p className="text-[13px] text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
             {file.description?.trim() || "Chưa có mô tả cho tài liệu này."}
           </p>
         </div>
 
-        {/* Từ khóa (Tags từ backend) */}
         <div>
-          <h4 className="text-xs font-bold text-[var(--ink-3)] uppercase tracking-wider mb-2">
+          <h4 className="text-[12px] font-medium text-[var(--ink-3)] mb-2">
             Từ khóa
           </h4>
           {file.tags && file.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {file.tags.map((tag, index) => (
-                <span
-                  key={index}
-                  className="px-3 py-1 bg-[var(--primary-fill)] text-[var(--primary)] border border-[var(--primary-fill)] rounded-full text-xs font-semibold"
-                >
+                <Badge key={`${tag}-${index}`} tone="neutral">
                   {tag.startsWith("#") ? tag : `#${tag}`}
-                </span>
+                </Badge>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[var(--ink-3)] italic">
-              Không có từ khóa
-            </p>
+            <p className="text-[12px] text-[var(--ink-4)]">Chưa gắn từ khóa.</p>
           )}
         </div>
       </div>
 
-      {/* Cụm Nút Hành Động */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <button
           type="button"
           onClick={onDownload}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--primary)] text-white hover:brightness-95 rounded-xl font-bold transition-all shadow-sm active:scale-95"
+          className="btn-ui btn-ui-primary w-full h-10 text-[13px]"
         >
-          <Download size={18} /> TẢI XUỐNG TÀI LIỆU
+          <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>Tải xuống tài liệu</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleLike}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--bg-surface-2)] hover:bg-[var(--rule)] text-[var(--ink-1)] border border-[var(--rule)] rounded-xl font-semibold transition-all active:scale-95"
+          aria-pressed={Boolean(file.isLiked)}
+          className="btn-ui btn-ui-secondary w-full h-10 text-[13px]"
         >
           <Heart
-            size={18}
-            className={file.isLiked ? "fill-red-500 text-red-500" : ""}
+            size={15}
+            strokeWidth={1.75}
+            className={
+              file.isLiked ? "fill-[var(--red-text)] text-[var(--red-text)]" : ""
+            }
+            aria-hidden="true"
           />
-          {file.isLiked ? "Đã yêu thích" : "Lưu vào yêu thích"}
+          <span>{file.isLiked ? "Đã lưu yêu thích" : "Lưu vào yêu thích"}</span>
         </button>
 
-        <div className="flex gap-3">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-2)] text-[var(--ink-2)] border border-[var(--rule)] rounded-xl text-sm font-semibold transition-all active:scale-95"
-            >
-              <Edit2 size={16} /> Chỉnh sửa
-            </button>
-          )}
+        {onEdit || onDelete ? (
+          <div className="grid grid-cols-2 gap-2">
+            {onEdit ? (
+              <button
+                type="button"
+                onClick={onEdit}
+                className="btn-ui btn-ui-secondary w-full"
+              >
+                <Edit2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>Chỉnh sửa</span>
+              </button>
+            ) : null}
 
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--bg-surface)] hover:bg-red-50 text-red-500 border border-red-200 rounded-xl text-sm font-semibold transition-all active:scale-95"
-            >
-              <Trash2 size={16} /> Xóa
-            </button>
-          )}
-        </div>
+            {onDelete ? (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="btn-ui btn-ui-danger w-full"
+              >
+                <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>Xóa</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-    </div>
+    </aside>
   );
 };

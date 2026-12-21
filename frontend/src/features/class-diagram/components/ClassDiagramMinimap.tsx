@@ -24,7 +24,7 @@ export const ClassDiagramMinimap = ({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="absolute bottom-6 right-6 z-10 w-36 bg-[var(--bg-surface)] border-2 border-[var(--rule-md)] rounded-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 cursor-move select-none"
+      className="absolute bottom-4 right-4 z-raised w-36 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-[var(--r-control)] shadow-[var(--shadow-md)] overflow-hidden animate-fade-in cursor-move select-none"
       style={{ touchAction: "none" }}
     >
       <img

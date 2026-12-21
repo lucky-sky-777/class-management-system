@@ -70,7 +70,7 @@ public class UserProfileFacadeService {
                 ? 0L
                 : friendRepository.countMutualFriends(clientUserId, targetUserId);
 
-        List<DocumentDetailProjection> visibleDocs = documentRepository.findVisibleDocumentsByCreator(targetUserId, clientUserId);
+        long documentCount = documentRepository.countVisibleDocumentsByCreator(targetUserId, clientUserId);
         long downloadCount = documentRepository.countTotalDownloadsByCreator(targetUserId);
         long classCount = classUserRepository.countByUser_Id(targetUserId);
 
@@ -81,7 +81,7 @@ public class UserProfileFacadeService {
                 .followerCount(followerCount)
                 .followingCount(followingCount)
                 .mutualFriendCount(mutualCount)
-                .documentCount((long) visibleDocs.size())
+                .documentCount(documentCount)
                 .downloadCount(downloadCount)
                 .classCount(classCount)
                 .build();

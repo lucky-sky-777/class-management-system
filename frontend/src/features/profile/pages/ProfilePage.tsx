@@ -1,13 +1,14 @@
-// src/features/profile/pages/ProfilePage.tsx
 import { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { FolderKanban, ArrowUpDown, AlertTriangle } from "lucide-react";
+import { FileText, ArrowUpDown, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { ProfileHeader } from "@/features/profile/components/ProfileHeader";
 import { ProfileInfo } from "@/features/profile/components/ProfileInfo";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { ProfileDocumentCard } from "@/features/profile/components/ProfileDocumentCard";
+import { EmptyState } from "@shared/components/ui/EmptyState";
+import { LoadingView } from "@shared/components/ui/Skeleton";
 
 export const ProfilePage = () => {
   const { userId: routeUserId } = useParams<{ userId?: string }>();
@@ -35,62 +36,50 @@ export const ProfilePage = () => {
     null,
   );
 
-  // const {
-  //   fileDetail,
-  //   isLoading: isFileDetailLoading,
-  //   handleToggleLike,
-  //   handleDownload,
-  // } = useDocumentDetail(selectedFileId);
-
   const sortedDocuments = useMemo(() => {
     const list = [...(documents || [])];
     if (sortBy === "downloads") {
       return list.sort((a, b) => b.downloads - a.downloads);
     }
-    if (sortBy === "oldest") {
-      return list.sort((a, b) => Number(a.id) - Number(b.id));
-    }
-    return list.sort((a, b) => Number(b.id) - Number(a.id));
+    const getTime = (doc: { createdAt?: string | null; id: number }) => {
+      if (doc.createdAt) {
+        const ts = new Date(doc.createdAt).getTime();
+        if (!Number.isNaN(ts)) return ts;
+      }
+      return Number(doc.id);
+    };
+    return sortBy === "oldest"
+      ? list.sort((a, b) => getTime(a) - getTime(b))
+      : list.sort((a, b) => getTime(b) - getTime(a));
   }, [documents, sortBy]);
 
   if (isProfileLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]" />
-        <p className="text-[var(--ink-2)] text-sm font-medium">
-          Đang tải hồ sơ...
-        </p>
-      </div>
-    );
+    return <LoadingView label="Đang tải hồ sơ…" />;
   }
 
   if (error || !profile) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--ink-1)]/15 text-center space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-[var(--red-fill)] text-[var(--red-text)] border border-[var(--ink-1)]/15 flex items-center justify-center mx-auto">
-          <AlertTriangle size={22} />
-        </div>
-        <h3 className="text-base font-extrabold text-[var(--ink-1)]">
-          Không thể tải thông tin hồ sơ
-        </h3>
-        <p className="text-xs text-[var(--ink-2)]">
-          {error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
-        </p>
-        {refreshProfile && (
-          <button
-            type="button"
-            onClick={refreshProfile}
-            className="mt-2 px-4 py-2 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-xl transition-all"
-          >
-            Thử lại
-          </button>
-        )}
+      <div className="max-w-md mx-auto my-16 px-4">
+        <EmptyState
+          icon={<AlertTriangle size={20} strokeWidth={1.75} className="text-[var(--red-text)]" />}
+          title="Không thể tải thông tin hồ sơ"
+          description={error || "Hồ sơ người dùng không tồn tại hoặc đã bị ẩn."}
+          action={
+            <button
+              type="button"
+              onClick={refreshProfile}
+              className="btn-ui btn-ui-primary btn-ui-sm"
+            >
+              Thử lại
+            </button>
+          }
+        />
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8 relative">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 animate-fade-in">
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
@@ -106,37 +95,29 @@ export const ProfilePage = () => {
           />
         </div>
 
-        <div className="lg:col-span-2 bg-[var(--bg-surface)] rounded-3xl border border-[var(--ink-1)]/15 p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[var(--ink-1)]/10">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--ink-1)]/10 flex items-center justify-center">
-                <FolderKanban size={18} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-[var(--ink-1)] tracking-tight">
-                    Tài liệu đã đăng
-                  </h2>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[var(--ink-1)] text-[var(--bg-surface)]">
-                    {sortedDocuments.length}
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--ink-3)] mt-0.5">
-                  {isOwnProfile
-                    ? "Các tài liệu bạn đã chia sẻ trong nhóm học tập"
-                    : `Các tài liệu ${profile.name} đã chia sẻ`}
-                </p>
-              </div>
+        <section className="lg:col-span-2 surface-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[15px] font-semibold text-[var(--ink-1)] tracking-[-0.01em]">
+                Tài liệu đã đăng
+              </h2>
+              <span className="text-[12px] text-[var(--ink-3)] tabular-nums">
+                {sortedDocuments.length}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <ArrowUpDown size={14} className="text-[var(--ink-3)]" />
+            <div className="inline-flex items-center gap-2 self-start sm:self-auto">
+              <ArrowUpDown size={14} className="text-[var(--ink-3)]" aria-hidden="true" />
+              <label htmlFor="profile-doc-sort" className="sr-only">
+                Sắp xếp tài liệu
+              </label>
               <select
+                id="profile-doc-sort"
                 value={sortBy}
                 onChange={(e) =>
                   setSortBy(e.target.value as "newest" | "oldest" | "downloads")
                 }
-                className="!bg-[var(--bg-surface-2)] !text-[var(--ink-1)] border border-[var(--ink-1)]/15 focus:border-[var(--primary)] rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer transition-all [color-scheme:light_dark]"
+                className="h-8 px-2.5 rounded-[8px] border border-[var(--rule-md)] bg-[var(--bg-surface)] text-[12.5px] font-medium text-[var(--ink-1)] focus:outline-none focus:border-[var(--accent)]"
               >
                 <option value="newest">Mới nhất</option>
                 <option value="oldest">Cũ nhất</option>
@@ -146,7 +127,7 @@ export const ProfilePage = () => {
           </div>
 
           {sortedDocuments.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="divide-y divide-[var(--rule)]">
               {sortedDocuments.map((doc) => (
                 <ProfileDocumentCard
                   key={doc.id}
@@ -156,27 +137,29 @@ export const ProfilePage = () => {
               ))}
             </div>
           ) : (
-            <div className="py-14 px-6 rounded-2xl border-2 border-dashed border-[var(--ink-1)]/15 bg-[var(--bg-surface-2)]/40 text-center">
-              <p className="text-sm font-extrabold text-[var(--ink-1)]">
-                Chưa có tài liệu nào được đăng
-              </p>
-              <p className="text-xs text-[var(--ink-2)] mt-1">
-                {isOwnProfile
-                  ? "Hãy tải tài liệu lên các nhóm học tập để chia sẻ cùng mọi người."
-                  : "Người dùng này chưa chia sẻ tài liệu công khai nào."}
-              </p>
+            <div className="p-8">
+              <EmptyState
+                icon={<FileText size={20} strokeWidth={1.75} />}
+                title="Chưa có tài liệu nào"
+                description={
+                  isOwnProfile
+                    ? "Tải tài liệu lên các nhóm học tập để chia sẻ cùng bạn học."
+                    : "Người dùng này chưa chia sẻ tài liệu công khai nào."
+                }
+                className="border-none bg-transparent py-8"
+              />
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {selectedFileId !== null && (
+      {selectedFileId !== null ? (
         <DocumentViewerModal
           isOpen={true}
           onClose={() => setSelectedFileId(null)}
           documentId={selectedFileId}
         />
-      )}
+      ) : null}
     </div>
   );
 };

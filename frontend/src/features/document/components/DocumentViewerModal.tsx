@@ -1,4 +1,3 @@
-// src/features/document/components/DocumentViewerModal.tsx
 import React, { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -6,7 +5,7 @@ import {
   Share2,
   Check,
   Download,
-  Sparkles,
+  MessageSquareText,
   Loader2,
   ExternalLink,
   RefreshCw,
@@ -17,8 +16,10 @@ import { DocumentAIChatSidebar } from "@/features/document/components/DocumentAI
 import { classDocumentsAPI } from "@/features/document/api";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 import { DocumentContentViewer } from "@/features/document/components/DocumentContentViewer";
+import { Badge } from "@shared/components/ui/Badge";
+import { useToastStore } from "@app/store";
+import { ToastType } from "@shared/domain/enums";
 import {
-  getFileBadgeStyle,
   isOfficeExtension,
   normalizeExtension,
   type OfficeViewerEngine,
@@ -42,6 +43,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
   initialFile,
 }) => {
   const { classId } = useParams();
+  const showToast = useToastStore((state) => state.showToast);
 
   const modalKey = isOpen && documentId ? String(documentId) : "";
 
@@ -69,13 +71,10 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     initialFileRef.current = initialFile;
   }, [initialFile]);
 
-  // Đóng modal khi nhấn phím Escape giống Zalo Web
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -83,13 +82,10 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
 
   useEffect(() => {
     return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
-  // 1. Lấy metadata chính xác trước khi mount DocumentContentViewer
   useEffect(() => {
     if (!isOpen || !documentId || !modalKey) return;
 
@@ -108,7 +104,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         ? currentInitial!.name!
         : "Đang tải thông tin tài liệu...",
       size: currentInitial?.size || "--",
-      uploader: currentInitial?.uploader || "Thành viên hệ thống",
+      uploader: currentInitial?.uploader || "Thành viên",
       uploadDate: currentInitial?.uploadDate || "",
       fileExtension: currentInitial?.fileExtension || "",
       downloads: currentInitial?.downloads || 0,
@@ -119,12 +115,10 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     classDocumentsAPI
       .getFileDetail(documentId, baseData)
       .then((detail) => {
-        if (isCancelled) return;
-        setLoadedMeta({ key: modalKey, data: detail });
+        if (!isCancelled) setLoadedMeta({ key: modalKey, data: detail });
       })
       .catch(() => {
-        if (isCancelled) return;
-        setLoadedMeta({ key: modalKey, data: baseData });
+        if (!isCancelled) setLoadedMeta({ key: modalKey, data: baseData });
       });
 
     return () => {
@@ -142,7 +136,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     viewerReadyState.key === modalKey ? viewerReadyState.info : null;
   const copiedLink = Boolean(modalKey && copiedKey === modalKey);
 
-  // 2. Xử lý Tải xuống chỉ khi người dùng chủ động bấm nút
   const handleDownload = async () => {
     if (!documentId) return;
     const downloadName = fileData?.name || `document-${documentId}`;
@@ -156,13 +149,11 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error("Lỗi tải xuống tài liệu:", err);
-      alert("Không thể tải tài liệu về máy.");
+    } catch {
+      showToast("Không thể tải tài liệu về máy.", ToastType.ERROR);
     }
   };
 
-  // 3. Xử lý Yêu thích (Bookmark)
   const handleToggleLike = async () => {
     if (!documentId || !fileData) return;
     const prevLiked = fileData.isLiked;
@@ -174,13 +165,13 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
 
     try {
       await classDocumentsAPI.toggleBookmark(documentId);
-    } catch (err) {
+    } catch {
       setLoadedMeta((prev) =>
         prev && prev.key === modalKey
           ? { ...prev, data: { ...prev.data, isLiked: prevLiked } }
           : prev,
       );
-      console.error("Lỗi yêu thích tài liệu:", err);
+      showToast("Không thể cập nhật trạng thái yêu thích.", ToastType.ERROR);
     }
   };
 
@@ -190,8 +181,8 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       setCopiedKey(modalKey);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopiedKey(null), 2000);
-    } catch (err) {
-      console.error("Lỗi sao chép liên kết:", err);
+    } catch {
+      showToast("Không thể sao chép liên kết.", ToastType.ERROR);
     }
   };
 
@@ -211,169 +202,162 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
   const isOffice = isOfficeExtension(ext);
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[var(--bg-surface)] flex flex-col animate-in fade-in zoom-in-95 duration-200">
-      {/* HEADER */}
-      <header className="h-[60px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--rule)] flex items-center justify-between px-3 sm:px-5 gap-3 relative z-[103]">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+    <div
+      className="fixed inset-0 z-modal bg-[var(--bg-paper)] flex flex-col animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-label={displayTitle}
+    >
+      <header className="h-[56px] shrink-0 lg-glass-bar border-b border-[var(--rule)] flex items-center justify-between px-3 sm:px-4 gap-3 relative z-nav">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--ink-3)] hover:text-[var(--ink-1)] transition-colors p-1.5 rounded-full hover:bg-[var(--bg-surface-2)] shrink-0"
+            aria-label="Đóng trình xem tài liệu"
             title="Đóng (Esc)"
+            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors shrink-0"
           >
-            <ArrowLeft size={22} />
+            <ArrowLeft size={18} strokeWidth={1.75} />
           </button>
 
           <div className="hidden sm:flex shrink-0">
             <DocumentIcon
               extension={ext}
-              size={20}
-              className="p-1.5 rounded-lg border border-[var(--rule)]"
+              size={18}
+              className="p-1.5 rounded-[8px] border border-[var(--rule)] bg-[var(--bg-surface)]"
             />
           </div>
 
-          {ext && (
-            <div
-              className={`hidden md:block px-2 py-0.5 border rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${getFileBadgeStyle(ext)}`}
-            >
-              {ext}
+          {ext ? (
+            <div className="hidden md:block shrink-0">
+              <Badge tone="neutral">{ext.toUpperCase()}</Badge>
             </div>
-          )}
+          ) : null}
 
           <div className="flex flex-col min-w-0">
             <h2
-              className="text-[var(--ink-1)] text-sm sm:text-base font-semibold truncate max-w-[180px] sm:max-w-[320px] lg:max-w-[460px]"
+              className="text-[var(--ink-1)] text-[14px] font-semibold truncate max-w-[160px] sm:max-w-[280px] lg:max-w-[440px]"
               title={displayTitle}
             >
               {displayTitle}
             </h2>
-            <p className="text-[var(--ink-3)] text-[11px] sm:text-xs truncate mt-0.5">
-              Đăng bởi: {headerFile?.uploader || "--"}
-              {headerFile?.uploadDate && headerFile.uploadDate !== "--" && (
+            <p className="text-[var(--ink-3)] text-[11px] truncate tabular-nums">
+              {headerFile?.uploader || "--"}
+              {headerFile?.uploadDate && headerFile.uploadDate !== "--" ? (
                 <>
-                  <span className="mx-1.5 text-[var(--rule-lg)]">•</span>
+                  <span className="mx-1.5" aria-hidden="true">·</span>
                   <span>{headerFile.uploadDate}</span>
                 </>
-              )}
-              {headerFile?.size && headerFile.size !== "--" && (
+              ) : null}
+              {headerFile?.size && headerFile.size !== "--" ? (
                 <>
-                  <span className="mx-1.5 text-[var(--rule-lg)]">•</span>
+                  <span className="mx-1.5" aria-hidden="true">·</span>
                   <span>{headerFile.size}</span>
                 </>
-              )}
+              ) : null}
             </p>
           </div>
         </div>
 
-        {/* Header Right */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Office Online / Google Viewer Switcher (Zalo style) */}
-          {isOffice && isMetadataReady && (
-            <div className="hidden md:flex items-center gap-1.5 bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-xl p-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {isOffice && isMetadataReady ? (
+            <div className="hidden md:flex items-center gap-0.5 bg-[var(--bg-surface-2)] border border-[var(--rule)] rounded-[8px] p-0.5">
               <button
                 type="button"
-                onClick={() =>
-                  setEngineState({ key: modalKey, value: "office" })
-                }
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                onClick={() => setEngineState({ key: modalKey, value: "office" })}
+                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium transition-colors ${
                   officeEngine === "office"
-                    ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-sm"
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
                     : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
                 }`}
                 title="Trình xem Microsoft Office Online"
               >
-                Office Online
+                Office
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  setEngineState({ key: modalKey, value: "google" })
-                }
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                onClick={() => setEngineState({ key: modalKey, value: "google" })}
+                className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium transition-colors ${
                   officeEngine === "google"
-                    ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-sm"
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
                     : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
                 }`}
                 title="Trình xem Google Docs Viewer"
               >
-                Google Viewer
+                Google
               </button>
 
               <button
                 type="button"
                 onClick={() => setReloadToken((n) => n + 1)}
-                className="p-1.5 rounded-lg text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] transition-colors"
+                aria-label="Tải lại bản xem trước"
                 title="Tải lại bản xem trước"
+                className="w-7 h-7 rounded-[6px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] transition-colors"
               >
-                <RefreshCw size={14} />
+                <RefreshCw size={13} strokeWidth={1.75} />
               </button>
 
-              {viewerReadyInfo?.externalUrl && (
+              {viewerReadyInfo?.externalUrl ? (
                 <a
                   href={viewerReadyInfo.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 rounded-lg text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] transition-colors"
+                  aria-label="Mở trong tab mới"
                   title="Mở trong tab mới"
+                  className="w-7 h-7 rounded-[6px] flex items-center justify-center text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface)] transition-colors"
                 >
-                  <ExternalLink size={14} />
+                  <ExternalLink size={13} strokeWidth={1.75} />
                 </a>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
 
           <button
             type="button"
             onClick={handleToggleLike}
-            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors hover:bg-[var(--bg-surface-2)] ${
-              fileData?.isLiked
-                ? "text-[var(--red)]"
-                : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
-            }`}
+            aria-label={fileData?.isLiked ? "Bỏ yêu thích" : "Yêu thích"}
+            aria-pressed={Boolean(fileData?.isLiked)}
             title={fileData?.isLiked ? "Bỏ yêu thích" : "Yêu thích"}
+            className={`hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-[8px] transition-colors hover:bg-[var(--bg-surface-2)] ${
+              fileData?.isLiked
+                ? "text-[var(--red-text)]"
+                : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+            }`}
           >
             <Heart
-              size={17}
-              className={fileData?.isLiked ? "fill-[var(--red)]" : ""}
+              size={16}
+              strokeWidth={1.75}
+              className={fileData?.isLiked ? "fill-current" : ""}
             />
-            <span className="hidden xl:inline">Yêu thích</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopyLink}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-[var(--ink-3)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
+            aria-label="Sao chép liên kết"
             title="Sao chép liên kết"
+            className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-[8px] text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors"
           >
             {copiedLink ? (
-              <>
-                <Check size={17} className="text-emerald-500" />
-                <span className="hidden xl:inline text-emerald-600 font-medium">
-                  Đã sao chép
-                </span>
-              </>
+              <Check size={16} strokeWidth={2} className="text-[var(--green-text)]" />
             ) : (
-              <>
-                <Share2 size={17} />
-                <span className="hidden xl:inline">Chia sẻ</span>
-              </>
+              <Share2 size={16} strokeWidth={1.75} />
             )}
           </button>
 
-          <div className="w-px h-6 bg-[var(--rule-lg)] hidden sm:block" />
+          <div className="w-px h-5 bg-[var(--rule)] hidden sm:block mx-0.5" aria-hidden="true" />
 
           <button
             type="button"
             onClick={() => setIsAIOpen(!isAIOpen)}
-            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-[var(--r-md)] text-sm font-semibold transition-all active:scale-95 border ${
-              isAIOpen
-                ? "bg-[var(--violet-fill)] text-[var(--violet)] border-[var(--violet)] shadow-inner"
-                : "bg-gradient-to-r from-[var(--violet)] to-[var(--primary)] hover:opacity-90 text-white border-[var(--violet-border)] shadow-[var(--shadow-sm)]"
+            aria-pressed={isAIOpen}
+            className={`btn-ui btn-ui-sm ${
+              isAIOpen ? "btn-ui-dark" : "btn-ui-secondary"
             }`}
           >
-            <Sparkles size={16} />
+            <MessageSquareText size={14} strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden sm:inline">
-              {isAIOpen ? "Đóng AI" : "Hỏi đáp AI"}
+              {isAIOpen ? "Đóng trợ lý" : "Hỏi đáp AI"}
             </span>
             <span className="inline sm:hidden">AI</span>
           </button>
@@ -381,25 +365,22 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-[var(--r-md)] text-sm font-semibold transition-colors shadow-[var(--shadow-sm)] active:scale-95"
+            className="btn-ui btn-ui-primary btn-ui-sm"
+            aria-label="Tải xuống"
           >
-            <Download size={16} />
+            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden sm:inline">Tải xuống</span>
           </button>
         </div>
       </header>
 
-      {/* BODY - Edge-to-edge Zalo-style canvas */}
       <div className="flex-1 flex overflow-hidden bg-[var(--bg-surface-2)]">
-        <div className="flex-1 flex justify-center items-center overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] p-2 sm:p-3">
+        <div className="flex-1 flex justify-center items-center overflow-hidden p-2 sm:p-3">
           <div className="w-full h-full flex justify-center items-center relative">
             {!isMetadataReady ? (
-              <div className="flex flex-col items-center gap-3 text-[var(--ink-3)]">
-                <Loader2
-                  className="animate-spin text-[var(--primary)]"
-                  size={36}
-                />
-                <p className="text-sm font-medium">
+              <div className="flex flex-col items-center gap-2.5 text-[var(--ink-3)]">
+                <Loader2 className="animate-spin text-[var(--ink-3)]" size={26} aria-hidden="true" />
+                <p className="text-[13px] font-medium">
                   Đang tải thông tin tài liệu...
                 </p>
               </div>
@@ -423,23 +404,12 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           </div>
         </div>
 
-        {/* AI Sidebar */}
-        <div
-          className={`h-full bg-[var(--bg-surface)] border-l border-[var(--rule)] transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] shadow-[-8px_0_24px_rgba(0,0,0,0.05)] ${
-            isAIOpen
-              ? "w-[100%] lg:w-[480px] opacity-100"
-              : "w-0 opacity-0 overflow-hidden"
-          }`}
-        >
-          <div className="w-[100vw] lg:w-[480px] h-full flex flex-col relative">
-            <DocumentAIChatSidebar
-              isOpen={isAIOpen}
-              onClose={() => setIsAIOpen(false)}
-              file={fileData}
-              classId={classId}
-            />
-          </div>
-        </div>
+        <DocumentAIChatSidebar
+          isOpen={isAIOpen}
+          onClose={() => setIsAIOpen(false)}
+          file={fileData}
+          classId={classId}
+        />
       </div>
     </div>
   );

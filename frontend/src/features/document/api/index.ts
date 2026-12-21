@@ -11,6 +11,7 @@ import type {
 } from "@features/document/types";
 import { apiClient } from "@services/api-client";
 import type { ResponseDTO } from "@shared/types";
+import type { DocumentDetailBundleContractDto } from "@shared/types/api-contract";
 
 // Helper tính dung lượng từ byte
 export const formatBytes = (bytes?: number | string): string => {
@@ -229,45 +230,37 @@ export const classDocumentsAPI = {
     return apiClient.get(`/document-tags/${documentId}/tags`);
   },
 
-  // --- GỘP THÔNG TIN CẦN THIẾT CHO SIDEBAR/PREVIEW ---
+  /**
+   * Single composite request returning document summary, metadata, and tags
+   * (replaces 3 separate requests on every document open/preview).
+   */
+  getDocumentDetailBundle: async (
+    documentId: string | number,
+    trackView: boolean = false,
+    signal?: AbortSignal,
+  ): Promise<ResponseDTO<DocumentDetailBundleContractDto>> => {
+    return apiClient.get(`/documents/${documentId}/detail`, {
+      params: { trackView },
+      signal,
+    });
+  },
+
+  // --- GỘP THÔNG TIN CẦN THIẾT CHO SIDEBAR/PREVIEW (1 HTTP call) ---
   getFileDetail: async (
     fileId: string | number,
     baseFile?: Partial<FileItem> | null,
+    signal?: AbortSignal,
   ): Promise<FileItem> => {
-    const [detailRes, metaRes, tagRes] = await Promise.allSettled([
-      classDocumentsAPI.getDocumentDetail(fileId),
-      classDocumentsAPI.getDocumentMetadata(fileId),
-      classDocumentsAPI.getDocumentTags(fileId),
-    ]);
-
-    // Lấy dữ liệu từ GET /documents/{documentId} (các field trả về dạng snake_case theo @JsonProperty)
-    const detailData =
-      detailRes.status === "fulfilled"
-        ? (detailRes.value?.data as Partial<DocumentResponseDto> | null)
-        : null;
-
-    const metaPayload =
-      metaRes.status === "fulfilled"
-        ? (metaRes.value?.data as {
-            metadata?: { file_name?: string; file_size?: number; mime_type?: string };
-            file_name?: string;
-            file_size?: number;
-            mime_type?: string;
-          } | null)
-        : null;
-    const metadataObj = metaPayload?.metadata || metaPayload;
-
-    const tagPayload =
-      tagRes.status === "fulfilled" ? tagRes.value?.data : null;
-    const rawTags = Array.isArray(tagPayload)
-      ? tagPayload
-      : (tagPayload as { data?: Array<string | { name: string }> } | null)
-          ?.data || [];
-    const tagList = Array.isArray(rawTags)
-      ? rawTags.map((t: string | { name: string }) =>
-          typeof t === "string" ? t : t.name,
-        )
-      : [];
+    const bundleRes = await classDocumentsAPI.getDocumentDetailBundle(
+      fileId,
+      false,
+      signal,
+    );
+    const detailData = bundleRes?.data?.document ?? null;
+    const metadataObj = bundleRes?.data?.metadata?.metadata as
+      | { file_name?: string; file_size?: number; mime_type?: string }
+      | undefined;
+    const tagList = (bundleRes?.data?.tags || []).map((t) => t.name);
 
     const resolvedName =
       detailData?.title ||
@@ -306,9 +299,14 @@ export const classDocumentsAPI = {
     };
   },
 
-  // Giữ nguyên mock do Backend DocumentController chưa có endpoint đổi tên document
-  renameFile: async (_id: string | number, _newName: string): Promise<void> => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
+  renameFile: async (
+    documentId: string | number,
+    newTitle: string,
+  ): Promise<ResponseDTO<DocumentResponseDto>> => {
+    return apiClient.patch<ResponseDTO<DocumentResponseDto>>(
+      `/documents/${documentId}`,
+      { title: newTitle.trim() },
+    );
   },
 
   getRecentFiles: async (): Promise<FileItem[]> => {
@@ -358,7 +356,7 @@ export const classDocumentsAPI = {
     documentId: string | number,
   ): Promise<ResponseDTO<void>> => {
     return apiClient.post<ResponseDTO<void>>(
-      `document-bookmarks/documents/${documentId}`,
+      `/document-bookmarks/documents/${documentId}`,
       {},
     );
   },

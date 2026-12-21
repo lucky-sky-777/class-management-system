@@ -13,35 +13,24 @@ export const ClassDiagramToolbar = ({
 }: ClassDiagramToolbarProps) => {
   return (
     <div
-      className="flex flex-col gap-4 bg-[var(--bg-surface)] p-3 rounded-xl border border-[var(--rule-md)] shadow-[var(--shadow-sm)] relative z-10"
+      className="surface-card p-3 relative z-raised"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full">
-        <div className="flex bg-[var(--bg-surface-2)] p-1 rounded-lg w-full sm:w-auto border border-[var(--rule)]">
+        <div className="flex bg-[var(--bg-surface-2)] p-1 rounded-[var(--r-control)] w-full sm:w-auto border border-[var(--rule)]">
           {(["view", "attendance", "setup"] as const).map((m) => (
             <button
               key={m}
+              type="button"
               onClick={() => onModeChange(m)}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-md text-[11px] md:text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+              aria-pressed={mode === m}
+              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-[7px] text-[12px] font-medium transition-colors flex items-center justify-center ${
                 mode === m
-                  ? "bg-[var(--bg-surface)] text-[var(--warm-600)] shadow-[var(--shadow-xs)]"
+                  ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
                   : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
             >
-              <span className="hidden xs:inline">
-                {m === "view"
-                  ? "Xem"
-                  : m === "attendance"
-                    ? "Điểm danh"
-                    : "Xếp chỗ"}
-              </span>
-              <span className="xs:hidden">
-                {m === "view"
-                  ? "Xem"
-                  : m === "attendance"
-                    ? "Điểm danh"
-                    : "Xếp"}
-              </span>
+              {m === "view" ? "Xem" : m === "attendance" ? "Điểm danh" : "Xếp chỗ"}
             </button>
           ))}
         </div>
@@ -79,10 +68,10 @@ const Badge = ({
 
   return (
     <div
-      className={`px-2 py-1.5 rounded-lg text-[10px] md:text-[11px] font-bold shadow-sm border flex items-center gap-1.5 whitespace-nowrap ${themeClasses[theme]}`}
+      className={`px-2.5 py-1 rounded-[8px] text-[12px] font-medium border flex items-center gap-1.5 whitespace-nowrap tabular-nums ${themeClasses[theme]}`}
     >
-      <span className="opacity-70">{label}:</span>
-      <span className="font-black text-[var(--ink-1)]">{val}</span>
+      <span className="opacity-80">{label}:</span>
+      <span className="font-semibold text-[var(--ink-1)]">{val}</span>
     </div>
   );
 };

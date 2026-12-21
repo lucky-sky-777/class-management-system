@@ -83,9 +83,9 @@ export const FundPage: React.FC = () => {
 
   if (isLoading && !summary && funds.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--warm-400)]"></div>
-        <p className="text-ink-2 text-sm italic font-medium">
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <div className="animate-spin rounded-full h-7 w-7 border-2 border-[var(--rule-md)] border-t-[var(--accent)]" />
+        <p className="text-[var(--ink-2)] text-[13px] font-medium">
           Đang tải thông tin quỹ...
         </p>
       </div>
@@ -104,37 +104,38 @@ export const FundPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12 px-4 md:px-6">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-[var(--rule)] pb-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[var(--rule)] pb-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-serif font-black text-ink-1 tracking-tight">
-            Quỹ Lớp
+          <h1 className="text-[22px] font-semibold text-[var(--ink-1)] tracking-[-0.02em]">
+            Quỹ lớp
           </h1>
-          <p className="text-sm text-ink-2 mt-1">
-            Quản lý thu chi và minh bạch tài chính trong lớp học
+          <p className="text-[13px] text-[var(--ink-2)] mt-0.5">
+            Quản lý thu chi và minh bạch tài chính trong lớp học.
           </p>
         </div>
 
-        <div className="bg-[var(--bg-surface-2)] p-1 rounded-xl flex w-full md:w-auto shadow-inner border border-[var(--rule)]">
+        <div className="bg-[var(--bg-surface-2)] p-1 rounded-[var(--r-control)] flex w-full sm:w-auto border border-[var(--rule)]">
           <button
+            type="button"
             onClick={() => setActiveTab("INCOME")}
-            className={`flex-1 md:flex-none px-5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all active:scale-95 ${
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-[12px] font-medium rounded-[7px] transition-colors ${
               activeTab === "INCOME"
-                ? "bg-surface text-[var(--green-text)] shadow-sm font-black border border-[var(--rule)]"
-                : "text-ink-2 hover:text-ink-1"
+                ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
+                : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
             }`}
           >
-            Khoản Thu
+            Khoản thu
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("EXPENSE")}
-            className={`flex-1 md:flex-none px-5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all active:scale-95 ${
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-[12px] font-medium rounded-[7px] transition-colors ${
               activeTab === "EXPENSE"
-                ? "bg-surface text-[var(--warm-text)] shadow-sm font-black border border-[var(--rule)]"
-                : "text-ink-2 hover:text-ink-1"
+                ? "bg-[var(--bg-surface)] text-[var(--ink-1)] shadow-[var(--shadow-xs)]"
+                : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
             }`}
           >
-            Khoản Chi
+            Khoản chi
           </button>
         </div>
       </div>
@@ -172,16 +173,13 @@ export const FundPage: React.FC = () => {
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => setIsFormOpen(true)}
-                className={`flex items-center justify-center p-2.5 sm:px-5 sm:py-2 text-xs font-black text-white rounded-xl transition-all active:scale-95 shadow-sm ${
-                  activeTab === "INCOME"
-                    ? "bg-[var(--green-text)] hover:opacity-90 shadow-[var(--green-border)]"
-                    : "bg-[var(--warm-600)] hover:opacity-90 shadow-[var(--warm-border)]"
-                }`}
+                className="btn-ui btn-ui-primary"
               >
-                <Plus className="w-4 h-4 sm:mr-1.5" />
+                <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  {activeTab === "INCOME" ? "TẠO KHOẢN THU" : "TẠO KHOẢN CHI"}
+                  {activeTab === "INCOME" ? "Tạo khoản thu" : "Tạo khoản chi"}
                 </span>
               </button>
             </div>
@@ -205,13 +203,13 @@ export const FundPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[var(--bg-surface-2)]/60 text-ink-3 text-[10px] uppercase tracking-wider font-extrabold border-b border-[var(--rule)]">
-                    <th className="px-6 py-3.5">Giao dịch / Nội dung</th>
-                    <th className="px-6 py-3.5 text-right">Số tiền</th>
-                    <th className="px-6 py-3.5 hidden md:table-cell">
+                  <tr className="bg-[var(--bg-surface-2)] text-[var(--ink-3)] text-[12px] font-medium border-b border-[var(--rule)]">
+                    <th className="px-5 py-3">Giao dịch / Nội dung</th>
+                    <th className="px-5 py-3 text-right">Số tiền</th>
+                    <th className="px-5 py-3 hidden md:table-cell">
                       Người tạo
                     </th>
-                    <th className="px-6 py-3.5 text-right"></th>
+                    <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -261,10 +259,8 @@ export const FundPage: React.FC = () => {
         </div>
 
         {filteredFunds.length > 0 && (
-          <div className="flex justify-between items-center px-4 py-2 bg-[var(--bg-surface-2)]/40 border border-[var(--rule)] rounded-xl">
-            <div className="text-[11px] font-bold text-ink-3 uppercase tracking-wider">
-              Hiển thị <strong>{filteredFunds.length}</strong> giao dịch
-            </div>
+          <div className="px-1 text-[12px] text-[var(--ink-3)] tabular-nums">
+            Hiển thị <strong className="font-medium text-[var(--ink-1)]">{filteredFunds.length}</strong> giao dịch
           </div>
         )}
       </div>

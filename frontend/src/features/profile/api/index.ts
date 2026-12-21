@@ -1,4 +1,5 @@
 import { apiClient } from "@services/api-client";
+import { fetchQuery, invalidateQueries } from "@services/query-cache";
 import type { ResponseDTO } from "@shared/types";
 import type { FriendshipStatusType } from "@features/friend";
 import type {
@@ -105,19 +106,29 @@ export const profileAPI = {
     }));
   },
 
-  updateUser: async (userId: number, payload: UpdateProfilePayload) => {
-    return apiClient.patch<ResponseDTO<BackendUserProfileDto["user"]>>(
+  updateUser: async (userId: number | string, payload: UpdateProfilePayload) => {
+    const res = await apiClient.patch<ResponseDTO<BackendUserProfileDto["user"]>>(
       `/users/${userId}`,
       payload,
     );
+    invalidateQueries([`profile:${userId}`, "auth:me"]);
+    return res;
   },
 
   getAllTopics: async (): Promise<TopicItem[]> => {
-    const res = await apiClient.get<ResponseDTO<TopicItem[]>>("/topics");
-    return res.data || [];
+    return fetchQuery(
+      "topics",
+      async () => {
+        const res = await apiClient.get<ResponseDTO<TopicItem[]>>("/topics");
+        return res.data || [];
+      },
+      { staleTime: 5 * 60_000 },
+    );
   },
 
   updateUserInterests: async (userId: number, topicIds: number[]) => {
-    return apiClient.put(`/interests/users/${userId}`, { topicIds });
+    const res = await apiClient.put(`/interests/users/${userId}`, { topicIds });
+    invalidateQueries([`profile:${userId}`, "recommendations"]);
+    return res;
   },
 };

@@ -66,7 +66,6 @@ public class AuthController {
 	public ResponseDTO<SignOutResponseDto> signOut(
 			@RequestHeader(value = "X-Refresh-Token", required = false) String refreshToken
 	) {
-		System.out.println(refreshToken);
 		Authentication authentication = authService.getAuthentication();
 		SignOutResponseDto signOutResponseDto = authService.signOut(authentication, refreshToken);
 
@@ -113,8 +112,9 @@ public class AuthController {
 	}
 
 	@PreAuthorize("@TokenSecurity.isValid()")
-	@PatchMapping("password")
+	@PatchMapping("/password")
 	public ResponseDTO<Void> changePassword(
+			@Valid
 			@RequestBody
 			ChangePasswordRequestDto request
 	) {

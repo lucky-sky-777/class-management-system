@@ -65,6 +65,7 @@ export const searchDocumentAPI = {
   searchDocuments: async (
     term: string,
     options?: Omit<SearchParams, "q">,
+    signal?: AbortSignal,
   ): Promise<SearchDocument[]> => {
     const res = await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
       "/search",
@@ -73,6 +74,7 @@ export const searchDocumentAPI = {
           q: term.trim(),
           ...options,
         },
+        signal,
       },
     );
 

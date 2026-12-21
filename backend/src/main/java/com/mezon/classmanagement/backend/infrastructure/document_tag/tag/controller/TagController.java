@@ -8,10 +8,12 @@ import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
+@PreAuthorize("@TokenSecurity.isValid()")
 @RequestMapping("/api/tags")
 @RestController
 public class TagController {
