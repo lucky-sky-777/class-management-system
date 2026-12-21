@@ -1,27 +1,40 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
-import { LoginPage, RegisterPage, OAuth2RedirectHandler } from "@features/auth";
-import App from "@/App";
-import { HomePage } from "@features/home/pages/HomePage";
+import {
+  LoginPage,
+  RegisterPage,
+  OAuth2RedirectHandler,
+  ChangePasswordPage,
+} from "@features/auth";
+import { HomePage } from "@features/home";
 // Deprecated features (backend/domain/deprecated)
-// import { ClassDiagram } from "@features/classDiagram/pages/ClassDiagram";
-// import { LeavePage } from "@features/leave/pages/LeavePage";
+// import { ClassDiagram } from "@features/class-diagram";
+// import { LeavePage } from "@features/leave";
 import { NotFoundPage } from "@features/error";
 import { ClassLayout } from "@shared/components/layout/ClassLayout";
-// import { Emulation } from "@features/emulation/pages/Emulation";
+// import { Emulation } from "@features/emulation";
 // import { FundPage } from "@features/fund";
 import { ProtectedRoute } from "./ProtectedRoute";
 // import { ActivityPage } from "@features/activity";
-import { MemberPage } from "@features/member/pages/MemberPage";
+import { MemberPage } from "@features/member";
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
 import { HomePageNew } from "@features/home-search";
 import { DocumentPage, DocumentViewerRoute } from "@features/document";
 import { ProfilePage } from "@features/profile";
 import { FavoritePage } from "@features/favorite";
 import { FriendPage } from "@features/friend";
+import { LandingPage } from "@features/landing";
+import { RootGate } from "./RootGate";
 /**
  * Global application router configuration using React Router
  */
 export const router = createBrowserRouter([
+  {
+    path: "/landing",
+    element: <LandingPage />,
+    handle: {
+      title: "Giới thiệu",
+    },
+  },
   {
     path: "/login",
     element: (
@@ -70,11 +83,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/",
-    element: (
-      <ProtectedRoute>
-        <App />
-      </ProtectedRoute>
-    ),
+    element: <RootGate />,
     handle: {
       title: "Trang chủ",
     },

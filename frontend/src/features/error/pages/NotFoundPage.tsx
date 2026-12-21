@@ -27,7 +27,7 @@ export const NotFoundPage: React.FC = () => {
             Trang này không tồn tại
           </h1>
           <p className="text-ui-callout text-ink-2">
-            Đường dẫn bạn đang truy cập có thể đã thay đổi hoặc không còn tồn tại trong hệ thống Class Management.
+            Đường dẫn bạn đang truy cập có thể đã thay đổi hoặc không còn tồn tại trong hệ thống iClass.
           </p>
         </div>
 

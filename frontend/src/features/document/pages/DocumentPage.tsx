@@ -178,7 +178,7 @@ export const DocumentPage = () => {
   };
 
   if (isPageLoading) {
-    return <LoadingState size="lg" label="Đang tải tài liệu lớp học…" />;
+    return <LoadingState size="lg" label="Đang tải tài liệu nhóm học…" />;
   }
 
   const gridClass =
@@ -328,7 +328,7 @@ export const DocumentPage = () => {
             <EmptyState
               icon={<Icons.FolderOpen size={20} />}
               title="Chưa có thư mục nào"
-              description="Nhấn “Thư mục mới” trên thanh công cụ để bắt đầu phân loại tài liệu của lớp."
+              description="Nhấn “Thư mục mới” trên thanh công cụ để bắt đầu phân loại tài liệu của nhóm."
             />
           </Card>
         )

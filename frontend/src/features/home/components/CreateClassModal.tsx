@@ -38,14 +38,14 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
         description: description.trim(),
         status,
       });
-      showToast(`Đã tạo lớp “${trimmedName}” thành công.`, ToastType.SUCCESS);
+      showToast(`Đã tạo nhóm “${trimmedName}” thành công.`, ToastType.SUCCESS);
       setClassName("");
       setDescription("");
       setStatus("PUBLIC");
       onClose();
     } catch (error) {
-      showToast("Có lỗi xảy ra khi tạo lớp. Vui lòng thử lại.", ToastType.ERROR);
-      console.error("Lỗi khi tạo lớp:", error);
+      showToast("Có lỗi xảy ra khi tạo nhóm. Vui lòng thử lại.", ToastType.ERROR);
+      console.error("Lỗi khi tạo nhóm:", error);
     }
   };
 
@@ -56,7 +56,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
       closeOnBackdrop={!isCreating}
       size="md"
       mobileSheet
-      title="Tạo lớp học mới"
+      title="Tạo nhóm học mới"
       subtitle="Khởi tạo không gian lưu trữ tài liệu và trao đổi nhóm."
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -71,13 +71,13 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
             loadingText="Đang tạo…"
             disabled={!className.trim()}
           >
-            Tạo lớp
+            Tạo nhóm
           </Button>
         </div>
       }
     >
       <form id="create-class-form" onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Tên lớp học" required>
+        <FormField label="Tên nhóm học" required>
           {(fieldProps) => (
             <Input
               {...fieldProps}
@@ -96,7 +96,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
             <Textarea
               {...fieldProps}
               rows={3}
-              placeholder="Mô tả mục đích hoặc môn học của lớp…"
+              placeholder="Mô tả mục đích hoặc chủ đề của nhóm…"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -122,7 +122,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
               <Icons.Globe size={17} className="shrink-0" />
               <div className="min-w-0">
                 <p className="text-sm font-medium leading-tight">Cộng đồng</p>
-                <p className="text-[11px] opacity-80">Vào lớp trực tiếp</p>
+                <p className="text-[11px] opacity-80">Vào nhóm trực tiếp</p>
               </div>
             </button>
             <button

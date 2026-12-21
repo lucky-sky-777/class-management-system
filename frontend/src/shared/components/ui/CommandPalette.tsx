@@ -143,7 +143,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Tìm trang, lớp học hoặc thao tác nhanh…"
+                placeholder="Tìm trang, nhóm học hoặc thao tác nhanh…"
                 aria-label="Tìm kiếm nhanh"
                 className="w-full bg-transparent text-ui-body text-ink outline-none placeholder:text-ink-3"
               />

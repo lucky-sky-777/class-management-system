@@ -25,7 +25,7 @@ const DocumentAIChatContent: React.FC<{
       file
         ? { type: "document" as const, file, classId }
         : classId
-          ? { type: "classroom" as const, classId, className: "Lớp học" }
+          ? { type: "classroom" as const, classId, className: "Nhóm học" }
           : { type: "global" as const },
     [file, classId],
   );
@@ -52,7 +52,7 @@ const DocumentAIChatContent: React.FC<{
   const subtitle =
     (file as (FileItem & { title?: string }) | null)?.title ||
     file?.name ||
-    (classId ? "Tài liệu trong lớp học" : "Học liệu mở toàn hệ thống");
+    (classId ? "Tài liệu trong nhóm học" : "Học liệu mở toàn hệ thống");
 
   return (
     <>

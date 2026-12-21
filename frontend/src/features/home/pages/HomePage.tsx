@@ -176,7 +176,7 @@ export const HomePage = () => {
     e.preventDefault();
     if (!editModal.classId) return;
     if (!editModal.name.trim()) {
-      showToast("Tên lớp không được để trống.", ToastType.WARNING);
+      showToast("Tên nhóm không được để trống.", ToastType.WARNING);
       return;
     }
     setIsProcessing(true);
@@ -186,10 +186,10 @@ export const HomePage = () => {
         description: editModal.description.trim(),
       });
       setEditModal({ isOpen: false, classId: null, name: "", description: "" });
-      showToast("Cập nhật thông tin lớp thành công.", ToastType.SUCCESS);
+      showToast("Cập nhật thông tin nhóm thành công.", ToastType.SUCCESS);
     } catch (err: unknown) {
       showToast(
-        extractErrorMessage(err, "Không thể cập nhật thông tin lớp."),
+        extractErrorMessage(err, "Không thể cập nhật thông tin nhóm."),
         ToastType.ERROR,
       );
     } finally {
@@ -203,10 +203,10 @@ export const HomePage = () => {
     try {
       if (confirmModal.type === "delete") {
         await deleteClassMutation(confirmModal.classId);
-        showToast("Đã xóa lớp học.", ToastType.SUCCESS);
+        showToast("Đã xóa nhóm học.", ToastType.SUCCESS);
       } else {
         await leaveClassMutation(confirmModal.classId);
-        showToast("Đã rời khỏi lớp học.", ToastType.SUCCESS);
+        showToast("Đã rời khỏi nhóm học.", ToastType.SUCCESS);
       }
       setConfirmModal({ isOpen: false, type: null, classId: null, className: "" });
     } catch (err: unknown) {
@@ -234,8 +234,8 @@ export const HomePage = () => {
     <div className="space-y-8">
       {/* Page header */}
       <PageHeader
-        title="Nhóm học & Lớp học"
-        description="Quản lý không gian lớp học, tài liệu, điểm danh, quỹ lớp và hoạt động."
+        title="Nhóm học"
+        description="Quản lý các nhóm học của bạn, chia sẻ tài liệu và kết nối cùng thành viên."
         actions={
           <div className="flex w-full shrink-0 items-center gap-2 sm:hidden">
             <Button
@@ -254,7 +254,7 @@ export const HomePage = () => {
               leftIcon={<Icons.Plus size={15} />}
               className="flex-1"
             >
-              Tạo lớp
+              Tạo nhóm
             </Button>
           </div>
         }
@@ -270,7 +270,7 @@ export const HomePage = () => {
               setFilterTab(next);
               setShowAll(false);
             }}
-            ariaLabel="Lọc danh sách lớp học"
+            ariaLabel="Lọc danh sách nhóm học"
           />
 
           <div className="flex items-center gap-2">
@@ -278,13 +278,13 @@ export const HomePage = () => {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Tìm tên hoặc mã lớp…"
+                placeholder="Tìm tên hoặc mã nhóm…"
               />
             </div>
 
             <Tabs
               variant="segmented"
-              ariaLabel="Chế độ hiển thị lớp học"
+              ariaLabel="Chế độ hiển thị nhóm học"
               value={viewMode}
               onChange={setViewMode}
               items={[
@@ -316,7 +316,7 @@ export const HomePage = () => {
 
         {!isLoading && error && (
           <ErrorState
-            title="Không thể tải danh sách lớp học"
+            title="Không thể tải danh sách nhóm học"
             message={error}
             onRetry={refresh}
           />
@@ -414,11 +414,11 @@ export const HomePage = () => {
               title={
                 myClasses.length === 0
                   ? "Bạn chưa tham gia nhóm học nào"
-                  : "Không có lớp học nào khớp bộ lọc"
+                  : "Không có nhóm học nào khớp bộ lọc"
               }
               description={
                 myClasses.length === 0
-                  ? "Tạo lớp học mới, nhập mã tham gia hoặc chọn một nhóm gợi ý bên dưới."
+                  ? "Tạo nhóm học mới, nhập mã tham gia hoặc chọn một nhóm gợi ý bên dưới."
                   : "Thử xóa từ khóa tìm kiếm hoặc chuyển sang tab Tất cả."
               }
               action={
@@ -436,7 +436,7 @@ export const HomePage = () => {
                       size="sm"
                       onClick={() => setIsCreateOpen(true)}
                     >
-                      Tạo lớp mới
+                      Tạo nhóm mới
                     </Button>
                   </div>
                 ) : (
@@ -483,23 +483,23 @@ export const HomePage = () => {
         onConfirm={handleConfirmAction}
         isLoading={isProcessing}
         variant={confirmModal.type === "delete" ? "danger" : "warning"}
-        title={confirmModal.type === "delete" ? "Xóa lớp học?" : "Rời khỏi lớp học?"}
+        title={confirmModal.type === "delete" ? "Xóa nhóm học?" : "Rời khỏi nhóm học?"}
         description={
           confirmModal.type === "delete" ? (
             <>
-              Bạn có chắc chắn muốn xóa lớp{" "}
+              Bạn có chắc chắn muốn xóa nhóm{" "}
               <strong className="font-semibold text-ink">{confirmModal.className}</strong>{" "}
               không? Toàn bộ dữ liệu liên quan sẽ bị xóa vĩnh viễn.
             </>
           ) : (
             <>
-              Bạn có chắc chắn muốn rời khỏi lớp{" "}
+              Bạn có chắc chắn muốn rời khỏi nhóm{" "}
               <strong className="font-semibold text-ink">{confirmModal.className}</strong>{" "}
               không?
             </>
           )
         }
-        confirmText={confirmModal.type === "delete" ? "Xóa lớp" : "Rời lớp"}
+        confirmText={confirmModal.type === "delete" ? "Xóa nhóm" : "Rời nhóm"}
       />
 
       <Modal
@@ -512,7 +512,7 @@ export const HomePage = () => {
         closeOnBackdrop={!isProcessing}
         size="md"
         title="Chỉnh sửa thông tin nhóm"
-        subtitle="Cập nhật tên và mô tả hiển thị của lớp học."
+        subtitle="Cập nhật tên và mô tả hiển thị của nhóm học."
         footer={
           <div className="flex items-center justify-end gap-2">
             <Button

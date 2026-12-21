@@ -79,7 +79,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
         setStep("PENDING");
       } else if (isAlreadyJoined) {
         setStep("SUCCESS");
-        showToast("Bạn đã là thành viên của lớp học này.", ToastType.INFO);
+        showToast("Bạn đã là thành viên của nhóm học này.", ToastType.INFO);
         closeTimerRef.current = setTimeout(() => {
           onSuccess();
           onClose();
@@ -87,7 +87,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
         }, 1000);
       } else {
         setStep("SUCCESS");
-        showToast("Đã tham gia lớp học thành công.", ToastType.SUCCESS);
+        showToast("Đã tham gia nhóm học thành công.", ToastType.SUCCESS);
         closeTimerRef.current = setTimeout(() => {
           onSuccess();
           onClose();
@@ -108,13 +108,13 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
       let message = "Có lỗi xảy ra, vui lòng thử lại.";
       if (lowerMsg.includes("not found") || lowerMsg.includes("404")) {
-        message = "Mã lớp học không tồn tại.";
+        message = "Mã nhóm học không tồn tại.";
       } else if (
         lowerMsg.includes("already") ||
         lowerMsg.includes("joined") ||
         lowerMsg.includes("user exists")
       ) {
-        message = "Bạn đã là thành viên của lớp học này.";
+        message = "Bạn đã là thành viên của nhóm học này.";
       } else if (
         status === 409 ||
         lowerMsg.includes("request exists") ||
@@ -122,7 +122,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
       ) {
         setStep("PENDING");
         showToast(
-          "Bạn đã gửi yêu cầu tham gia lớp này trước đó.",
+          "Bạn đã gửi yêu cầu tham gia nhóm này trước đó.",
           ToastType.INFO,
         );
         return;
@@ -144,13 +144,13 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
       mobileSheet
       title={
         step === "INPUT"
-          ? "Tham gia lớp học"
+          ? "Tham gia nhóm học"
           : step === "PENDING"
             ? "Đã gửi yêu cầu"
             : "Tham gia thành công"
       }
       subtitle={
-        step === "INPUT" ? "Nhập mã lớp do trưởng nhóm cung cấp." : undefined
+        step === "INPUT" ? "Nhập mã nhóm do trưởng nhóm cung cấp." : undefined
       }
       footer={
         step === "INPUT" ? (
@@ -178,7 +178,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
     >
       {step === "INPUT" && (
         <form id="join-class-form" onSubmit={handleJoin}>
-          <FormField label="Mã lớp học" required error={error || undefined}>
+          <FormField label="Mã nhóm học" required error={error || undefined}>
             {(fieldProps) => (
               <Input
                 {...fieldProps}
@@ -207,7 +207,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
             <Icons.Clock size={20} />
           </div>
           <p className="text-sm leading-relaxed text-ink-2">
-            Bạn đã gửi yêu cầu tham gia lớp{" "}
+            Bạn đã gửi yêu cầu tham gia nhóm{" "}
             <strong className="font-semibold text-ink">{foundClass?.name}</strong>.
             Vui lòng chờ trưởng nhóm phê duyệt.
           </p>
@@ -220,7 +220,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
             <Icons.Success size={20} />
           </div>
           <p className="text-sm leading-relaxed text-ink-2">
-            Chào mừng bạn đến với lớp{" "}
+            Chào mừng bạn đến với nhóm{" "}
             <strong className="font-semibold text-ink">{foundClass?.name}</strong>.
           </p>
         </div>

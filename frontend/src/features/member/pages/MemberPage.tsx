@@ -66,7 +66,7 @@ export const MemberPage = () => {
     setIsKicking(true);
     try {
       await memberAPI.kickMember(classId!, confirmDelete.userId);
-      showToast("Đã xóa thành viên khỏi lớp.", ToastType.SUCCESS);
+      showToast("Đã xóa thành viên khỏi nhóm.", ToastType.SUCCESS);
       refresh(true);
       setConfirmDelete({ isOpen: false, userId: null, name: "" });
     } catch {
@@ -177,7 +177,7 @@ export const MemberPage = () => {
     return (
       <div className="mx-auto max-w-md py-16">
         <ErrorState
-          title="Không tìm thấy thông tin lớp học"
+          title="Không tìm thấy thông tin nhóm học"
           message="Vui lòng thử tải lại trang hoặc kiểm tra quyền truy cập của bạn."
           onRetry={() => refresh(false)}
         />
@@ -197,10 +197,10 @@ export const MemberPage = () => {
   return (
     <div className="space-y-6">
       <SectionHeader
-        title="Thành viên lớp học"
+        title="Thành viên nhóm học"
         description={
           <>
-            Quản lý vai trò, quyền hạn và yêu cầu tham gia lớp{" "}
+            Quản lý vai trò, quyền hạn và yêu cầu tham gia nhóm{" "}
             <strong className="font-semibold text-ink">{classInfo.name}</strong>.
           </>
         }
@@ -306,12 +306,12 @@ export const MemberPage = () => {
         onConfirm={executeKick}
         isLoading={isKicking}
         variant="danger"
-        title="Xóa thành viên khỏi lớp?"
+        title="Xóa thành viên khỏi nhóm?"
         description={
           <>
             Bạn có chắc chắn muốn mời{" "}
             <strong className="font-semibold text-ink">{confirmDelete.name}</strong> ra
-            khỏi lớp học không? Hành động này không thể hoàn tác.
+            khỏi nhóm học không? Hành động này không thể hoàn tác.
           </>
         }
         confirmText="Xác nhận xóa"
