@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Icons, UICard, UICardHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { Avatar, Button } from "@shared/components/ui";
 import type { CompetitionHistory } from "@features/emulation/types";
 
@@ -24,27 +24,29 @@ export const HistoryTable = ({
   const label = selectedTeamName || `Tổ ${selectedTeam}`;
 
   return (
-    <UICard padded={false} className="overflow-hidden">
-      <div className="border-b border-hairline px-card-ui pt-4">
-        <UICardHeader
-          title={`Lịch sử thi đua — ${label}`}
-          caption={`${filteredHistory.length} ghi nhận`}
-          className="mb-3"
-          action={
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!selectedTeam}
-              onClick={onOpenPointModal}
-              leftIcon={<Icons.Plus size={15} />}
-            >
-              Ghi điểm
-            </Button>
-          }
-        />
+    <div className="overflow-hidden rounded-ui-card border border-hairline bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+        <div className="min-w-0">
+          <h3 className="text-ui-headline text-ink">
+            Lịch sử ghi điểm — {label}
+          </h3>
+          <p className="text-ui-caption tabular-nums text-ink-2">
+            {filteredHistory.length} ghi nhận trong tuần này
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={!selectedTeam}
+          onClick={onOpenPointModal}
+          leftIcon={<Icons.Plus size={14} />}
+        >
+          Ghi điểm
+        </Button>
       </div>
 
-      <div className="lg-table__scroll custom-scrollbar md:max-h-96 md:overflow-y-auto">
+      <div className="lg-table__scroll custom-scrollbar md:max-h-[28rem] md:overflow-y-auto">
         {filteredHistory.length === 0 ? (
           <div className="py-16 text-center text-ui-callout text-ink-2">
             Chưa có lịch sử ghi điểm nào cho {label}.
@@ -61,7 +63,7 @@ export const HistoryTable = ({
                   Biến động
                 </th>
                 <th scope="col" className="hidden w-44 md:table-cell">
-                  Người phê duyệt
+                  Người ghi
                 </th>
               </tr>
             </thead>
@@ -80,7 +82,7 @@ export const HistoryTable = ({
                       log.points >= 0 ? "text-success-text" : "text-danger-text"
                     }`}
                   >
-                    {log.points >= 0 ? `+${log.points}` : log.points} điểm
+                    {log.points >= 0 ? `+${log.points}` : log.points} đ
                   </td>
                   <td className="hidden md:table-cell">
                     <div className="flex min-w-0 items-center gap-2">
@@ -100,6 +102,6 @@ export const HistoryTable = ({
           </table>
         )}
       </div>
-    </UICard>
+    </div>
   );
 };

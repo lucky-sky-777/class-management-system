@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, FormField, Input, Modal } from "@shared/components/ui";
+import { Button, Drawer, FormField, Input } from "@shared/components/ui";
 import type { ID } from "@shared/utils/common";
 import { useFundPayment } from "../hooks/useFund";
 
@@ -43,13 +43,13 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={isLoading ? () => {} : onClose}
       closeOnBackdrop={!isLoading}
-      size="md"
-      mobileSheet
+      size="sm"
       title="Nộp minh chứng thanh toán"
+      subtitle={fundTitle}
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
@@ -69,25 +69,24 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
       }
     >
       <form id="submit-payment-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1 rounded-ui-card bg-surface-2 p-3.5">
-          <p className="text-ui-caption text-ink-2">Khoản thu</p>
-          <p className="text-ui-headline text-ink">{fundTitle}</p>
-          <p className="text-ui-title-2 tabular-nums text-ink">
+        <div className="space-y-1 rounded-ui-card border border-hairline bg-canvas-subtle p-4">
+          <p className="text-ui-caption text-ink-2">Số tiền cần đóng</p>
+          <p className="text-ui-metric tabular-nums text-ink">
             {new Intl.NumberFormat("vi-VN").format(fundAmount)} đ
           </p>
           {fundDescription && (
-            <p className="pt-1 text-ui-caption text-ink-2">{fundDescription}</p>
+            <p className="pt-1 text-ui-callout text-ink-2">{fundDescription}</p>
           )}
         </div>
 
         {qrCodeUrl && (
-          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-ui-card bg-surface-2 p-4">
-            <p className="text-ui-subhead text-ink-2">Quét mã để thanh toán</p>
+          <div className="flex flex-col items-center justify-center space-y-2.5 rounded-ui-card border border-hairline bg-canvas-subtle p-4">
+            <p className="text-ui-subhead font-medium text-ink">Quét mã để chuyển khoản</p>
             <div className="rounded-ui-control bg-white p-2.5 shadow-elev-1"> {/* lg-audit-ignore: QR code requires white quiet zone */}
               <img
                 src={qrCodeUrl}
                 alt="Mã QR thanh toán"
-                className="size-44 object-contain"
+                className="size-48 object-contain"
               />
             </div>
             <p className="max-w-60 text-center text-ui-caption text-ink-2">
@@ -107,6 +106,7 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
               type="url"
               inputMode="url"
               spellCheck={false}
+              data-autofocus
               value={proofUrl}
               onChange={(e) => setProofUrl(e.target.value)}
               placeholder="https://example.com/minh-chung.jpg"
@@ -116,6 +116,6 @@ export const SubmitPaymentModal: React.FC<SubmitPaymentModalProps> = ({
           )}
         </FormField>
       </form>
-    </Modal>
+    </Drawer>
   );
 };

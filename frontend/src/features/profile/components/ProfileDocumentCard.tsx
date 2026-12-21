@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, Icons, UICard, type Tone } from "@/components/lg";
+import { Badge, Icons, type Tone } from "@/components/lg";
 import type { ProfileDocument } from "../types";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 
@@ -29,10 +29,8 @@ export const ProfileDocumentCard: React.FC<{
   const fmt = new Intl.NumberFormat("vi-VN");
 
   return (
-    <UICard
-      as="article"
-      padded={false}
-      className="group relative flex flex-col overflow-hidden transition-shadow duration-fast hover:shadow-elev-2"
+    <article
+      className="group relative flex flex-col overflow-hidden rounded-ui-card border border-hairline bg-surface transition-colors duration-fast hover:border-hairline-strong"
     >
       <div className="relative flex h-24 w-full items-center justify-center border-b border-hairline bg-surface-2 p-4">
         <DocumentIcon extension={ext || "file"} size={28} />
@@ -89,6 +87,6 @@ export const ProfileDocumentCard: React.FC<{
           </span>
         </div>
       </div>
-    </UICard>
+    </article>
   );
 };

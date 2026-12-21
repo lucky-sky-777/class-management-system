@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Badge, Icons, UICard } from "@/components/lg";
+import { Badge, Icons } from "@/components/lg";
 import { cn } from "@/lib/cn";
 import { DocumentIcon } from "@/shared/components/icons/DocumentIcon";
 import { ConfirmModal } from "@shared/components/ui";
@@ -192,12 +192,10 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   if (isList) {
     return (
       <>
-        <UICard
-          as="article"
-          padded={false}
+        <article
           className={cn(
-            "group relative flex w-full items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-fast hover:bg-ink/[0.025]",
-            isEditing && "ring-1 ring-accent-strong",
+            "group relative flex w-full items-center justify-between gap-3 rounded-ui-card border border-hairline bg-surface px-4 py-2.5 transition-colors duration-fast hover:border-hairline-strong hover:bg-canvas-subtle",
+            isEditing && "border-accent-strong ring-1 ring-accent-strong",
           )}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -246,7 +244,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
             </div>
             {actions}
           </div>
-        </UICard>
+        </article>
         {deleteModal}
       </>
     );
@@ -254,11 +252,10 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
 
   return (
     <>
-      <UICard
-        as="article"
+      <article
         className={cn(
-          "group relative flex w-full flex-col justify-between gap-4 transition-shadow duration-fast hover:shadow-elev-2",
-          isEditing && "ring-1 ring-accent-strong",
+          "group relative flex w-full flex-col justify-between gap-4 rounded-ui-card border border-hairline bg-surface p-4 transition-colors duration-fast hover:border-hairline-strong",
+          isEditing && "border-accent-strong ring-1 ring-accent-strong",
         )}
       >
         <div className="flex items-start justify-between gap-2">
@@ -307,7 +304,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
             )}
           </div>
         </div>
-      </UICard>
+      </article>
       {deleteModal}
     </>
   );

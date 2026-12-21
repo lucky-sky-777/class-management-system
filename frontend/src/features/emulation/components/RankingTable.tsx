@@ -1,4 +1,4 @@
-import { Icons, UICard, UICardHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { EmptyState } from "@shared/components/ui";
 import type { TeamRanking } from "@features/emulation/types";
 import Rank1 from "@assets/rank1.png";
@@ -27,9 +27,9 @@ export const RankingTable = ({
     groupNameMap?.get(teamId) || `Tổ ${teamId}`;
 
   return (
-    <UICard padded={false} className="overflow-hidden">
-      <div className="border-b border-hairline px-card-ui pt-4">
-        <UICardHeader title={title} className="mb-3" />
+    <div className="overflow-hidden rounded-ui-card border border-hairline bg-surface">
+      <div className="border-b border-hairline px-4 py-3">
+        <h3 className="text-ui-headline text-ink">{title}</h3>
       </div>
 
       {rows.length === 0 ? (
@@ -37,7 +37,7 @@ export const RankingTable = ({
           icon={<Icons.Trophy size={20} />}
           title="Chưa có dữ liệu xếp hạng"
           description="Điểm thi đua sẽ được cập nhật khi các tổ có ghi nhận."
-          className="py-10"
+          className="py-12"
         />
       ) : (
         <div className="lg-table__scroll">
@@ -63,9 +63,9 @@ export const RankingTable = ({
                         <img
                           src={medal}
                           alt={`Hạng ${team.rank}`}
-                          width={24}
-                          height={24}
-                          className="size-6 object-contain"
+                          width={22}
+                          height={22}
+                          className="size-5.5 object-contain"
                         />
                       ) : (
                         <span className="text-ui-subhead text-ink-2">
@@ -80,7 +80,7 @@ export const RankingTable = ({
                       data-align="end"
                       className="tabular-nums text-ui-headline text-ink"
                     >
-                      {team.points} điểm
+                      {team.points} đ
                     </td>
                   </tr>
                 );
@@ -89,6 +89,6 @@ export const RankingTable = ({
           </table>
         </div>
       )}
-    </UICard>
+    </div>
   );
 };

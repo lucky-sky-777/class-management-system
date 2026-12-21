@@ -1,5 +1,5 @@
 import React from "react";
-import { DescriptionList, Icons, UICard, UICardHeader } from "@/components/lg";
+import { DescriptionList, Icons } from "@/components/lg";
 import { Badge, Button } from "@shared/components/ui";
 import type { FileItem } from "@/features/document/types";
 
@@ -41,8 +41,8 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
 
   return (
     <aside className="flex w-full shrink-0 flex-col gap-app-gap lg:w-80">
-      <UICard as="div">
-        <UICardHeader title="Chi tiết tài liệu" className="mb-2" />
+      <div className="rounded-ui-card border border-hairline bg-surface p-4">
+        <h3 className="mb-2 text-ui-title-3 text-ink">Chi tiết tài liệu</h3>
 
         <DescriptionList items={metaItems} />
 
@@ -67,7 +67,7 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
             <p className="text-ui-caption text-ink-2">Không có từ khóa</p>
           )}
         </div>
-      </UICard>
+      </div>
 
       <div className="flex flex-col gap-2">
         <Button

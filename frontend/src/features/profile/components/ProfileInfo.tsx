@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { DescriptionList, Icons, UICard, UICardHeader } from "@/components/lg";
+import { DescriptionList, Icons } from "@/components/lg";
 import { Badge, Button } from "@shared/components/ui";
 import type { UserProfile } from "@/features/profile/types";
 import { EditProfileModal } from "./EditProfileModal";
@@ -19,10 +19,6 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({
 
   const items = [
     {
-      label: "Tên người dùng",
-      value: profile.username ? `@${profile.username}` : "Chưa cập nhật",
-    },
-    {
       label: "Trường học",
       value: profile.school || "Chưa cập nhật",
     },
@@ -38,29 +34,27 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({
 
   return (
     <>
-      <UICard as="section">
-        <UICardHeader
-          title="Thông tin cá nhân"
-          caption="Hồ sơ học tập và liên hệ"
-          action={
-            isOwnProfile ? (
-              <Button
-                variant="secondary"
-                size="iconSm"
-                onClick={() => setIsEditOpen(true)}
-                aria-label="Chỉnh sửa hồ sơ"
-                title="Chỉnh sửa hồ sơ"
-              >
-                <Icons.Edit size={16} />
-              </Button>
-            ) : undefined
-          }
-        />
+      <section className="space-y-4 rounded-ui-card border border-hairline bg-surface p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-ui-title-3 text-ink">Thông tin cá nhân</h2>
+          {isOwnProfile && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => setIsEditOpen(true)}
+              leftIcon={<Icons.Edit size={13} />}
+            >
+              Chỉnh sửa
+            </Button>
+          )}
+        </div>
 
         <DescriptionList items={items} />
 
-        <div className="mt-4 space-y-2.5 border-t border-hairline pt-4">
-          <h3 className="text-ui-subhead text-ink-2">Chủ đề quan tâm</h3>
+        <div className="space-y-2 border-t border-hairline pt-4">
+          <h3 className="text-ui-subhead font-medium text-ink-2">
+            Chủ đề quan tâm
+          </h3>
 
           {profile.topics && profile.topics.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -82,7 +76,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({
             <p className="text-ui-caption text-ink-2">Chưa chọn chủ đề nào.</p>
           )}
         </div>
-      </UICard>
+      </section>
 
       {isOwnProfile && (
         <EditProfileModal

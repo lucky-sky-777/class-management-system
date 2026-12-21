@@ -5,7 +5,7 @@ import { memberAPI } from "@features/member/api";
 import type { Member, MemberRole } from "@features/member/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
-import { Avatar, Badge, ConfirmModal } from "@shared/components/ui";
+import { Avatar, Badge, Button, ConfirmModal } from "@shared/components/ui";
 import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
 
 const PERMISSION_LABELS: Record<string, string> = {
@@ -93,7 +93,7 @@ export const MemberItem = ({
 
   return (
     <>
-      <div className="flex flex-col justify-between gap-3 px-card-ui py-3 transition-colors duration-fast hover:bg-ink/[0.025] sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors duration-fast hover:bg-canvas-subtle sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar
             src={avatarSrc}
@@ -103,25 +103,27 @@ export const MemberItem = ({
           />
 
           <div className="min-w-0 flex-1 space-y-1">
-            <button
-              type="button"
-              onClick={handleOpenProfile}
-              className="block max-w-full truncate text-left text-ui-headline text-ink hover:text-accent-strong"
-            >
-              {name}
-            </button>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {joinedDate && (
-                <span className="text-ui-caption tabular-nums text-ink-2">
-                  {isPending ? "Yêu cầu:" : "Tham gia:"} {joinedDate}
-                </span>
-              )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleOpenProfile}
+                className="max-w-full truncate text-left text-ui-headline text-ink hover:text-accent-strong"
+              >
+                {name}
+              </button>
 
               {member.role !== "CLASS_MEMBER" && !isPending && (
                 <Badge variant={member.role === "OWNER" ? "danger" : "info"}>
                   {member.role === "OWNER" ? "Chủ lớp" : "Quản trị viên"}
                 </Badge>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {joinedDate && (
+                <span className="text-ui-caption tabular-nums text-ink-2">
+                  {isPending ? "Yêu cầu:" : "Tham gia:"} {joinedDate}
+                </span>
               )}
 
               {Array.isArray(member.permissions) &&
@@ -134,7 +136,7 @@ export const MemberItem = ({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
           {!isPending && friendshipStatus && member.userId && (
             <FriendshipButton
               targetUserId={Number(member.userId)}
@@ -148,36 +150,32 @@ export const MemberItem = ({
           )}
 
           {isPending ? (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={handleApprove}
-                aria-label={`Duyệt ${name}`}
-                title="Duyệt vào lớp"
-                className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
-              >
-                <Icons.Check size={18} />
-              </button>
-              <button
-                type="button"
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="xs"
                 disabled={isBusy}
                 onClick={() => setIsRejectOpen(true)}
-                aria-label={`Từ chối ${name}`}
-                title="Từ chối yêu cầu"
-                className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
               >
-                <Icons.X size={18} />
-              </button>
+                Từ chối
+              </Button>
+              <Button
+                variant="primary"
+                size="xs"
+                disabled={isBusy}
+                onClick={handleApprove}
+              >
+                Duyệt vào lớp
+              </Button>
             </div>
           ) : canManage ? (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => onManagePermissions?.(member)}
                 aria-label={`Phân quyền cho ${name}`}
                 title="Phân quyền chi tiết"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
+                className="ws-icon-btn lg-hit"
               >
                 <Icons.Shield size={16} />
               </button>
@@ -186,9 +184,9 @@ export const MemberItem = ({
                 onClick={() => onKick?.(member.userId)}
                 aria-label={`Xóa ${name} khỏi lớp`}
                 title="Mời ra khỏi lớp"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text"
+                className="ws-icon-btn lg-hit hover:text-danger-text"
               >
-                <Icons.Error size={16} />
+                <Icons.Trash size={16} />
               </button>
             </div>
           ) : null}

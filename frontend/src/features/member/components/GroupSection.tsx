@@ -1,5 +1,4 @@
 import { MemberItem } from "./MemberItem";
-import { UICard } from "@/components/lg";
 import type { Member, MemberRole } from "@features/member/types";
 import type { FriendshipStatusType } from "@features/friend";
 
@@ -29,15 +28,15 @@ export const GroupSection = ({
   friendStatusMap,
   onFriendStatusChange,
 }: GroupSectionProps) => (
-  <section className="space-y-2.5">
-    <div className="flex items-center justify-between gap-2 px-1">
-      <h2 className="text-ui-subhead text-ink-2">{title}</h2>
-      <span className="text-ui-caption tabular-nums text-ink-2">
+  <section className="space-y-2">
+    <div className="flex items-center justify-between gap-2 px-0.5">
+      <h3 className="text-ui-subhead font-medium text-ink-2">{title}</h3>
+      <span className="text-ui-caption tabular-nums text-ink-3">
         {data.length} người
       </span>
     </div>
 
-    <UICard padded={false} className="divide-y divide-hairline overflow-hidden">
+    <div className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline bg-surface">
       {data.length > 0 ? (
         data.map((m) => (
           <MemberItem
@@ -53,10 +52,10 @@ export const GroupSection = ({
           />
         ))
       ) : (
-        <p className="px-4 py-6 text-center text-ui-callout text-ink-2">
-          Danh sách trống
+        <p className="px-4 py-8 text-center text-ui-callout text-ink-2">
+          Không có thành viên nào trong nhóm này.
         </p>
       )}
-    </UICard>
+    </div>
   </section>
 );

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Glass, Icons } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { cn } from "@/lib/cn";
 import { useUniversities } from "@features/university/hooks/useUniversities";
 import { InterestSelector } from "@features/interest/components/InterestSelector";
@@ -53,7 +53,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
   }, []);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
+    <form onSubmit={onSubmit} className="space-y-4">
       <div className="relative" ref={schoolDropdownRef}>
         <FormField label="Trường học">
           {(fieldProps) => (
@@ -102,12 +102,10 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
         </FormField>
 
         {showSchoolDropdown && (
-          <Glass
-            variant="thick"
-            shape="card"
+          <div
             id={listboxId}
             role="listbox"
-            className="custom-scrollbar absolute top-full right-0 left-0 z-popover mt-1.5 max-h-52 overflow-y-auto rounded-ui-card p-1.5"
+            className="custom-scrollbar absolute top-full right-0 left-0 z-popover mt-1.5 max-h-52 overflow-y-auto rounded-ui-card border border-hairline-strong bg-surface p-1 shadow-elev-2"
           >
             {formData.school.trim().length < 3 ? (
               <div className="px-3 py-2 text-ui-caption text-ink-2">
@@ -148,7 +146,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
                 Không tìm thấy trường phù hợp. Bạn có thể giữ tên đã nhập.
               </div>
             )}
-          </Glass>
+          </div>
         )}
       </div>
 

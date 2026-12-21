@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Icons } from "@/components/lg";
-import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
+import { Button, Drawer, FormField, Input, Textarea } from "@shared/components/ui";
 
 interface LeaveFormModalProps {
   isOpen: boolean;
@@ -66,13 +66,13 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={handleClose}
       closeOnBackdrop={!isSubmitting}
-      size="md"
-      mobileSheet
+      size="sm"
       title="Tạo đơn xin nghỉ phép"
+      subtitle="Đơn được duyệt sẽ tự động cập nhật vào điểm danh lớp."
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
@@ -95,17 +95,17 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
         {submitError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+            className="flex items-start gap-2 rounded-ui-control border border-danger/25 bg-danger/8 px-3 py-2.5 text-ui-caption text-danger-text"
           >
             <Icons.AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{submitError}</span>
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-ui-control bg-warning/12 px-3 py-2.5 text-ui-caption text-warning-text">
+        <div className="flex items-start gap-2 rounded-ui-control border border-warning/25 bg-warning/8 px-3 py-2.5 text-ui-caption text-warning-text">
           <Icons.Warning size={16} className="mt-0.5 shrink-0" />
           <p>
-            Đơn sau khi được phê duyệt sẽ tự động cập nhật vào điểm danh của lớp. Vui lòng nêu rõ lý do.
+            Vui lòng nêu rõ lý do và kiểm tra khoảng thời gian nghỉ trước khi gửi.
           </p>
         </div>
 
@@ -113,8 +113,9 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
           {(fieldProps) => (
             <Textarea
               {...fieldProps}
-              rows={3}
+              rows={4}
               required
+              data-autofocus
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ví dụ: Bị ốm, việc gia đình…"
@@ -177,6 +178,6 @@ export const LeaveFormModal: React.FC<LeaveFormModalProps> = ({
           )}
         </FormField>
       </form>
-    </Modal>
+    </Drawer>
   );
 };

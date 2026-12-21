@@ -213,7 +213,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       data-density="product"
       className="lg-root fixed inset-0 z-modal flex flex-col bg-canvas-subtle"
     >
-      <header className="relative z-nav flex h-toolbar shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface px-3 sm:px-4">
+      <header className="relative z-nav flex h-13 shrink-0 items-center justify-between gap-2 border-b border-hairline bg-surface px-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"

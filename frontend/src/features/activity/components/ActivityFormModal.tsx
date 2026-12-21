@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Checkbox } from "@/components/lg";
-import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
+import { Button, Drawer, FormField, Input, Textarea } from "@shared/components/ui";
 import type { Activity, CreateActivityDTO } from "@features/activity/types";
 
 interface ActivityFormModalProps {
@@ -240,12 +240,11 @@ export const ActivityFormModal: React.FC<ActivityFormModalProps> = ({
   const isEditing = Boolean(editingActivity);
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={isSubmitting ? () => {} : onClose}
       closeOnBackdrop={!isSubmitting}
       size="md"
-      mobileSheet
       title={isEditing ? "Chỉnh sửa hoạt động" : "Tạo hoạt động mới"}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -272,6 +271,6 @@ export const ActivityFormModal: React.FC<ActivityFormModalProps> = ({
           editingActivity={editingActivity}
         />
       )}
-    </Modal>
+    </Drawer>
   );
 };

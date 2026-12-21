@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Icons, UISectionHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { useEmulation } from "@features/emulation/hooks/useEmulation";
 import { RankingTable } from "@features/emulation/components/RankingTable";
 import { HistoryTable } from "@features/emulation/components/HistoryTable";
@@ -11,11 +11,15 @@ import {
   Input,
   LoadingState,
   Modal,
+  PageHeader,
   Select,
+  Tabs,
 } from "@shared/components/ui";
 import type { WeekItem } from "@features/emulation/types";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
+
+type EmulationView = "MANAGE" | "RANKING";
 
 export const Emulation = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -38,6 +42,7 @@ export const Emulation = () => {
     removeMemberFromGroup,
   } = useEmulation(classId!);
 
+  const [view, setView] = useState<EmulationView>("MANAGE");
   const [selectedTeamState, setSelectedTeamState] = useState<number | null>(null);
   const [showPointModal, setShowPointModal] = useState(false);
   const [pointForm, setPointForm] = useState<{ content: string; points: string }>({
@@ -134,14 +139,15 @@ export const Emulation = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <UISectionHeader
-        title="Thi đua lớp học"
-        description="Theo dõi điểm cộng trừ theo tổ và bảng xếp hạng tuần, tháng."
-        action={
+    <div className="space-y-5">
+      <PageHeader
+        headingAs="h2"
+        title="Thi đua & Tổ"
+        description="Quản lý tổ, ghi nhận điểm cộng trừ theo tuần và theo dõi xếp hạng thi đua."
+        actions={
           <Select
             aria-label="Chọn tuần học"
-            wrapperClassName="w-full sm:w-72 shrink-0"
+            wrapperClassName="w-full sm:w-72"
             value={filters.startDate}
             onChange={(e) => {
               const selected = (weeks as WeekItem[]).find(
@@ -165,45 +171,57 @@ export const Emulation = () => {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-app-gap lg:grid-cols-4">
-        <div className="lg:col-span-1">
-          <GroupSidebar
-            classId={classId!}
-            groups={groups}
-            selectedTeam={selectedTeam}
-            setSelectedTeam={setSelectedTeamState}
-            addGroup={addGroup}
-            editGroup={editGroup}
-            setShowDeleteModal={setShowDeleteModal}
-            fetchGroupMembers={fetchGroupMembers}
-            fetchUngroupedMembers={fetchUngroupedMembers}
-            addMemberToGroup={addMemberToGroup}
-            removeMemberFromGroup={removeMemberFromGroup}
+      <Tabs<EmulationView>
+        items={[
+          { id: "MANAGE", label: "Ghi điểm & Quản lý tổ", count: groups.length },
+          { id: "RANKING", label: "Bảng xếp hạng" },
+        ]}
+        value={view}
+        onChange={setView}
+        ariaLabel="Chế độ xem thi đua"
+      />
+
+      {view === "MANAGE" ? (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-3">
+            <GroupSidebar
+              classId={classId!}
+              groups={groups}
+              selectedTeam={selectedTeam}
+              setSelectedTeam={setSelectedTeamState}
+              addGroup={addGroup}
+              editGroup={editGroup}
+              setShowDeleteModal={setShowDeleteModal}
+              fetchGroupMembers={fetchGroupMembers}
+              fetchUngroupedMembers={fetchUngroupedMembers}
+              addMemberToGroup={addMemberToGroup}
+              removeMemberFromGroup={removeMemberFromGroup}
+            />
+          </div>
+
+          <div className="lg:col-span-9">
+            <HistoryTable
+              selectedTeam={selectedTeam}
+              selectedTeamName={selectedTeamName}
+              history={data.history}
+              onOpenPointModal={() => setShowPointModal(true)}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <RankingTable
+            title="Xếp hạng tuần"
+            rows={data.weeklyRanking}
+            groupNameMap={groupNameMap}
+          />
+          <RankingTable
+            title="Xếp hạng tháng"
+            rows={data.monthlyRanking}
+            groupNameMap={groupNameMap}
           />
         </div>
-
-        <div className="lg:col-span-3">
-          <HistoryTable
-            selectedTeam={selectedTeam}
-            selectedTeamName={selectedTeamName}
-            history={data.history}
-            onOpenPointModal={() => setShowPointModal(true)}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-2">
-        <RankingTable
-          title="Xếp hạng tuần"
-          rows={data.weeklyRanking}
-          groupNameMap={groupNameMap}
-        />
-        <RankingTable
-          title="Xếp hạng tháng"
-          rows={data.monthlyRanking}
-          groupNameMap={groupNameMap}
-        />
-      </div>
+      )}
 
       <Modal
         isOpen={showPointModal}
@@ -328,24 +346,24 @@ export const Emulation = () => {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-2 rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text">
+          <div className="flex items-start gap-2 rounded-ui-control border border-danger/25 bg-danger/8 px-3 py-2.5 text-ui-caption text-danger-text">
             <Icons.Warning size={16} className="mt-0.5 shrink-0" />
             <span>
               Hành động này sẽ xóa toàn bộ điểm số của tổ đã chọn vĩnh viễn.
             </span>
           </div>
 
-          <fieldset className="custom-scrollbar max-h-60 space-y-2 overflow-y-auto">
+          <fieldset className="custom-scrollbar max-h-60 space-y-1.5 overflow-y-auto">
             <legend className="sr-only">Chọn tổ cần xóa</legend>
             {groups.map((group) => {
               const isSelected = groupToDelete === group.id;
               return (
                 <label
                   key={group.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-ui-control px-3 py-2.5 transition-colors duration-fast ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-ui-control border px-3 py-2.5 transition-colors duration-fast ${
                     isSelected
-                      ? "bg-danger/12 text-danger-text"
-                      : "bg-surface-2 text-ink hover:bg-surface-3"
+                      ? "border-danger bg-danger/8 text-danger-text"
+                      : "border-hairline bg-surface text-ink hover:bg-surface-2"
                   }`}
                 >
                   <input

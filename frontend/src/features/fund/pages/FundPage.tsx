@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import { Icons, SearchField, UICard, UISectionHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { useFund, useFundPayment } from "../hooks/useFund";
 import { FundFormModal } from "../components/FundFormModal";
 import { BankConfigModal } from "../components/BankConfigModal";
@@ -16,7 +16,9 @@ import {
   ConfirmModal,
   EmptyState,
   ErrorState,
+  Input,
   LoadingState,
+  PageHeader,
   Tabs,
   type TabItem,
 } from "@shared/components/ui";
@@ -117,6 +119,15 @@ export const FundPage: React.FC = () => {
     }
   };
 
+  const incomeCount = useMemo(
+    () => funds.filter((f) => f.type === "INCOME").length,
+    [funds],
+  );
+  const expenseCount = useMemo(
+    () => funds.filter((f) => f.type === "EXPENSE").length,
+    [funds],
+  );
+
   const filteredFunds = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return funds.filter((fund) => {
@@ -131,10 +142,10 @@ export const FundPage: React.FC = () => {
 
   const tabs: TabItem<"INCOME" | "EXPENSE">[] = useMemo(
     () => [
-      { id: "INCOME", label: "Khoản thu" },
-      { id: "EXPENSE", label: "Khoản chi" },
+      { id: "INCOME", label: "Khoản thu", count: incomeCount },
+      { id: "EXPENSE", label: "Khoản chi", count: expenseCount },
     ],
-    [],
+    [incomeCount, expenseCount],
   );
 
   if (isLoading && !summary && funds.length === 0) {
@@ -150,144 +161,145 @@ export const FundPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <UISectionHeader
+    <div className="space-y-5">
+      <PageHeader
+        headingAs="h2"
         title="Quỹ lớp"
-        description="Quản lý thu chi và minh bạch tài chính trong lớp học."
-        action={
-          <Tabs
-            items={tabs}
-            value={activeTab}
-            onChange={setActiveTab}
-            ariaLabel="Loại giao dịch quỹ"
-          />
-        }
-      />
-
-      <FundSummaryCards summary={summary} />
-
-      <div className="space-y-3">
-        <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1 sm:max-w-md">
-            <SearchField
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder={
-                activeTab === "INCOME"
-                  ? "Tìm kiếm khoản thu…"
-                  : "Tìm kiếm khoản chi…"
-              }
-            />
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {activeTab === "INCOME" && bankConfig && (
+        description="Quản lý thu chi, thanh toán qua mã QR và duyệt minh chứng minh bạch."
+        actions={
+          <>
+            {bankConfig && (
               <Button
                 variant="outline"
                 size="md"
                 onClick={() => setIsQrOpen(true)}
-                leftIcon={<Icons.QrCode size={16} />}
+                leftIcon={<Icons.QrCode size={15} />}
               >
-                Mã QR
+                Mã QR lớp
               </Button>
             )}
 
             {isAdminOrOwner && (
               <>
-                {activeTab === "INCOME" && (
-                  <Button
-                    variant="outline"
-                    size="md"
-                    onClick={() => setIsBankConfigOpen(true)}
-                    leftIcon={<Icons.Bank size={16} />}
-                  >
-                    <span className="hidden sm:inline">Cài đặt ngân hàng</span>
-                    <span className="sm:hidden">Ngân hàng</span>
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  size="md"
+                  onClick={() => setIsBankConfigOpen(true)}
+                  leftIcon={<Icons.Bank size={15} />}
+                >
+                  <span className="hidden sm:inline">Cài đặt ngân hàng</span>
+                  <span className="sm:hidden">Ngân hàng</span>
+                </Button>
                 <Button
                   variant="primary"
                   size="md"
                   onClick={() => setIsFormOpen(true)}
-                  leftIcon={<Icons.Plus size={16} />}
+                  leftIcon={<Icons.Plus size={15} />}
                 >
                   {activeTab === "INCOME" ? "Tạo khoản thu" : "Tạo khoản chi"}
                 </Button>
               </>
             )}
+          </>
+        }
+      />
+
+      <FundSummaryCards summary={summary} />
+
+      <div className="overflow-hidden rounded-ui-card border border-hairline bg-surface">
+        <div className="flex flex-col justify-between gap-3 border-b border-hairline px-4 pt-2 sm:flex-row sm:items-center sm:pt-0">
+          <Tabs
+            items={tabs}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Loại giao dịch quỹ"
+            className="border-b-0"
+          />
+
+          <div className="w-full pb-3 sm:w-64 sm:py-2">
+            <Input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={
+                activeTab === "INCOME"
+                  ? "Tìm kiếm khoản thu…"
+                  : "Tìm kiếm khoản chi…"
+              }
+              aria-label="Tìm kiếm giao dịch quỹ"
+              leftIcon={<Icons.Search size={15} />}
+            />
           </div>
         </div>
 
-        <UICard padded={false} className="overflow-hidden">
-          {filteredFunds.length === 0 ? (
-            <EmptyState
-              icon={<Icons.Inbox size={22} />}
-              title="Không tìm thấy giao dịch nào"
-              description={
-                searchTerm
-                  ? "Hãy thử thay đổi từ khóa tìm kiếm."
-                  : `Chưa có ${activeTab === "INCOME" ? "khoản thu" : "khoản chi"} nào được tạo.`
-              }
-            />
-          ) : (
-            <div className="lg-table__scroll">
-              <table className="lg-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Giao dịch</th>
-                    <th scope="col" data-align="end">
-                      Số tiền
-                    </th>
-                    <th scope="col" className="hidden md:table-cell">
-                      Người tạo
-                    </th>
-                    <th scope="col" data-align="end">
-                      <span className="sr-only">Thao tác</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredFunds.map((fund) => {
-                    const fundPayments = payments[fund.id] || [];
-                    const myPayments = fundPayments.filter(
-                      (p) => String(p.creator_user_id) === String(user?.id),
-                    );
-                    const latestPayment =
-                      myPayments.length > 0
-                        ? myPayments.reduce(
-                            (latest, current) =>
-                              Number(current.id) > Number(latest.id)
-                                ? current
-                                : latest,
-                            myPayments[0],
-                          )
-                        : undefined;
+        {filteredFunds.length === 0 ? (
+          <EmptyState
+            icon={<Icons.Inbox size={22} />}
+            title="Không tìm thấy giao dịch nào"
+            description={
+              searchTerm
+                ? "Hãy thử thay đổi từ khóa tìm kiếm."
+                : `Chưa có ${activeTab === "INCOME" ? "khoản thu" : "khoản chi"} nào được tạo.`
+            }
+          />
+        ) : (
+          <div className="lg-table__scroll">
+            <table className="lg-table">
+              <thead>
+                <tr>
+                  <th scope="col">Giao dịch</th>
+                  <th scope="col" data-align="end">
+                    Số tiền
+                  </th>
+                  <th scope="col" className="hidden md:table-cell">
+                    Người tạo
+                  </th>
+                  <th scope="col" data-align="end">
+                    <span className="sr-only">Thao tác</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredFunds.map((fund) => {
+                  const fundPayments = payments[fund.id] || [];
+                  const myPayments = fundPayments.filter(
+                    (p) => String(p.creator_user_id) === String(user?.id),
+                  );
+                  const latestPayment =
+                    myPayments.length > 0
+                      ? myPayments.reduce(
+                          (latest, current) =>
+                            Number(current.id) > Number(latest.id)
+                              ? current
+                              : latest,
+                          myPayments[0],
+                        )
+                      : undefined;
 
-                    return (
-                      <FundTransactionRow
-                        key={fund.id}
-                        fund={fund}
-                        latestPayment={latestPayment}
-                        creatorName={getUserName(fund.creator_user_id)}
-                        isAdminOrOwner={isAdminOrOwner}
-                        onViewPayments={handleViewPayments}
-                        onSubmitPayment={handleSubmitPayment}
-                        onDelete={handleRequestDelete}
-                      />
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </UICard>
-
-        {filteredFunds.length > 0 && (
-          <p className="px-1 text-ui-caption tabular-nums text-ink-2">
-            Hiển thị {filteredFunds.length} giao dịch
-          </p>
+                  return (
+                    <FundTransactionRow
+                      key={fund.id}
+                      fund={fund}
+                      latestPayment={latestPayment}
+                      creatorName={getUserName(fund.creator_user_id)}
+                      isAdminOrOwner={isAdminOrOwner}
+                      onViewPayments={handleViewPayments}
+                      onSubmitPayment={handleSubmitPayment}
+                      onDelete={handleRequestDelete}
+                    />
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
+
+      {filteredFunds.length > 0 && (
+        <p className="px-0.5 text-ui-caption tabular-nums text-ink-3">
+          Hiển thị {filteredFunds.length} giao dịch
+        </p>
+      )}
 
       <FundFormModal
         isOpen={isFormOpen}

@@ -1,5 +1,4 @@
-import { UICard } from "@/components/lg";
-import { Badge, Tabs, type BadgeVariant, type TabItem } from "@shared/components/ui";
+import { Tabs, type TabItem } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface ClassDiagramToolbarProps {
@@ -9,7 +8,7 @@ interface ClassDiagramToolbarProps {
 }
 
 const MODE_TABS: TabItem<"view" | "attendance" | "setup">[] = [
-  { id: "view", label: "Xem" },
+  { id: "view", label: "Xem sơ đồ" },
   { id: "attendance", label: "Điểm danh" },
   { id: "setup", label: "Xếp chỗ" },
 ];
@@ -21,39 +20,43 @@ export const ClassDiagramToolbar = ({
 }: ClassDiagramToolbarProps) => {
   const lateCount = (data as ClassDiagramData & { lateCount?: number }).lateCount;
 
-  const stats: Array<{ variant: BadgeVariant; label: string; val: number }> = [
-    { variant: "neutral", label: "Sĩ số", val: data.totalStudents },
-    { variant: "success", label: "Có mặt", val: data.presentCount },
-    { variant: "warning", label: "Vắng phép", val: data.excusedCount },
-    { variant: "danger", label: "Không phép", val: data.unexcusedCount },
+  const stats = [
+    { dot: "bg-ink-3", label: "Sĩ số", val: data.totalStudents, text: "text-ink" },
+    { dot: "bg-success", label: "Có mặt", val: data.presentCount, text: "text-success-text" },
+    { dot: "bg-warning", label: "Vắng phép", val: data.excusedCount, text: "text-warning-text" },
+    { dot: "bg-danger", label: "Không phép", val: data.unexcusedCount, text: "text-danger-text" },
+    ...(typeof lateCount === "number" && lateCount > 0
+      ? [{ dot: "bg-info", label: "Đi trễ", val: lateCount, text: "text-accent-strong" }]
+      : []),
   ];
 
-  if (typeof lateCount === "number" && lateCount > 0) {
-    stats.push({ variant: "info", label: "Đi trễ", val: lateCount });
-  }
-
   return (
-    <div onClick={(e) => e.stopPropagation()}>
-      <UICard
-        as="div"
-        className="flex flex-col items-start justify-between gap-3 p-3 md:flex-row md:items-center"
-      >
-        <Tabs
-          items={MODE_TABS}
-          value={mode}
-          onChange={onModeChange}
-          ariaLabel="Chế độ tương tác sơ đồ lớp"
-        />
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="flex flex-col items-start justify-between gap-3 rounded-ui-card border border-hairline bg-surface px-4 py-2.5 lg:flex-row lg:items-center"
+    >
+      <Tabs
+        variant="pill"
+        items={MODE_TABS}
+        value={mode}
+        onChange={onModeChange}
+        ariaLabel="Chế độ tương tác sơ đồ lớp"
+      />
 
-        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
-          {stats.map((s) => (
-            <Badge key={s.label} variant={s.variant} className="tabular-nums">
-              <span>{s.label}:</span>
-              <span>{s.val}</span>
-            </Badge>
-          ))}
-        </div>
-      </UICard>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-ui-callout">
+        {stats.map((s) => (
+          <div key={s.label} className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`size-2 shrink-0 rounded-pill ${s.dot}`}
+            />
+            <span className="text-ink-2">{s.label}:</span>
+            <span className={`font-semibold tabular-nums ${s.text}`}>
+              {s.val}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

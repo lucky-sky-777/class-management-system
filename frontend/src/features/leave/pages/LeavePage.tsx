@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { Icons, SearchField, UICard, UISectionHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { useLeave } from "../hooks/useLeave";
 import { LeaveFormModal } from "../components/LeaveFormModal";
 import { useAuth } from "@features/auth";
@@ -14,7 +14,10 @@ import {
   ConfirmModal,
   EmptyState,
   ErrorState,
+  Input,
   LoadingState,
+  MetricStrip,
+  PageHeader,
   Tabs,
   type BadgeVariant,
   type TabItem,
@@ -55,7 +58,7 @@ function formatSafe(value: string, withTime = false): string {
   return withTime ? dateTimeFmt.format(d) : dateFmt.format(d);
 }
 
-const LeaveItem: React.FC<{
+const LeaveRow: React.FC<{
   leave: LeaveRequest;
   isAdmin: boolean;
   currentUserId: ID;
@@ -68,95 +71,87 @@ const LeaveItem: React.FC<{
   const displayName = leave.user_display_name || `Thành viên #${leave.userId}`;
 
   return (
-    <article className="flex flex-col justify-between gap-4 p-card-ui transition-colors duration-fast hover:bg-ink/[0.025] md:flex-row md:items-center">
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Badge variant={STATUS_VARIANTS[leave.status] ?? "info"} dot>
-            {STATUS_LABELS[leave.status]}
-          </Badge>
-          <span className="inline-flex items-center gap-1 text-ui-caption tabular-nums text-ink-2">
-            <Icons.Clock size={12} />
-            {formatSafe(leave.created_at, true)}
-          </span>
-        </div>
-
-        <h3 className="break-words text-ui-headline text-ink">{leave.reason}</h3>
-
-        <div className="flex flex-wrap items-center gap-3 text-ui-caption text-ink-2">
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Icons.Calendar size={14} />
-            <span>
-              {formatSafe(leave.from)} → {formatSafe(leave.to)}
-            </span>
-          </span>
-
-          {leave.proof_url && (
-            <a // lg-audit-ignore: external proof URL
-              href={leave.proof_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline"
-            >
-              <Icons.ArrowUpRight size={13} />
-              <span>Xem minh chứng</span>
-            </a>
-          )}
-        </div>
-      </div>
-
-      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-hairline pt-3 md:min-w-44 md:flex-col md:items-end md:border-t-0 md:border-l md:pt-0 md:pl-5">
-        <div className="flex min-w-0 items-center gap-2.5 md:flex-row-reverse">
+    <tr>
+      <td className="py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             name={displayName}
             size="sm"
             src={leave.user_avatar_url ?? undefined}
           />
-          <span className="max-w-36 truncate text-ui-callout text-ink">
-            {displayName}
-          </span>
+          <div className="min-w-0">
+            <p className="max-w-40 truncate text-ui-headline text-ink">
+              {displayName}
+            </p>
+            <p className="text-ui-caption tabular-nums text-ink-3">
+              {formatSafe(leave.created_at, true)}
+            </p>
+          </div>
         </div>
+      </td>
 
-        {(canManage || canCancel) && (
-          <div className="flex shrink-0 items-center gap-1">
-            {canManage && (
-              <>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => onAction(leave.id, "reject")}
-                  aria-label={`Từ chối đơn của ${displayName}`}
-                  title="Từ chối"
-                  className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
-                >
-                  <Icons.X size={18} />
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => onAction(leave.id, "approve")}
-                  aria-label={`Phê duyệt đơn của ${displayName}`}
-                  title="Phê duyệt"
-                  className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
-                >
-                  <Icons.Check size={18} />
-                </button>
-              </>
-            )}
-            {canCancel && (
+      <td className="max-w-sm py-3 whitespace-normal">
+        <p className="break-words text-ui-body text-ink">{leave.reason}</p>
+        {leave.proof_url && (
+          <a // lg-audit-ignore: external proof URL
+            href={leave.proof_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 inline-flex items-center gap-1 text-ui-caption font-medium text-accent-strong hover:underline"
+          >
+            <Icons.ArrowUpRight size={12} />
+            <span>Xem minh chứng</span>
+          </a>
+        )}
+      </td>
+
+      <td className="hidden whitespace-nowrap tabular-nums text-ui-callout text-ink-2 md:table-cell">
+        {formatSafe(leave.from)} → {formatSafe(leave.to)}
+      </td>
+
+      <td>
+        <Badge variant={STATUS_VARIANTS[leave.status] ?? "info"} dot>
+          {STATUS_LABELS[leave.status]}
+        </Badge>
+      </td>
+
+      <td data-align="end">
+        <div className="inline-flex items-center justify-end gap-1.5">
+          {canManage && (
+            <>
               <Button
                 variant="outline"
                 size="xs"
                 disabled={isBusy}
-                onClick={() => onAction(leave.id, "cancel")}
-                leftIcon={<Icons.ArrowUturnLeft size={13} />}
+                onClick={() => onAction(leave.id, "reject")}
+                aria-label={`Từ chối đơn của ${displayName}`}
               >
-                Hủy đơn
+                Từ chối
               </Button>
-            )}
-          </div>
-        )}
-      </div>
-    </article>
+              <Button
+                variant="primary"
+                size="xs"
+                disabled={isBusy}
+                onClick={() => onAction(leave.id, "approve")}
+                aria-label={`Phê duyệt đơn của ${displayName}`}
+              >
+                Duyệt
+              </Button>
+            </>
+          )}
+          {canCancel && (
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={isBusy}
+              onClick={() => onAction(leave.id, "cancel")}
+            >
+              Hủy đơn
+            </Button>
+          )}
+        </div>
+      </td>
+    </tr>
   );
 };
 
@@ -188,6 +183,18 @@ export const LeavePage: React.FC = () => {
     action: "approve" | "reject" | "cancel";
   } | null>(null);
   const [busyId, setBusyId] = useState<ID | null>(null);
+
+  const counts = useMemo(() => {
+    let pending = 0;
+    let approved = 0;
+    let rejected = 0;
+    for (const l of leaves) {
+      if (l.status === "PENDING") pending += 1;
+      else if (l.status === "APPROVED") approved += 1;
+      else if (l.status === "REJECTED") rejected += 1;
+    }
+    return { total: leaves.length, pending, approved, rejected };
+  }, [leaves]);
 
   const tabs: TabItem<LeaveStatus | "ALL">[] = useMemo(
     () =>
@@ -226,38 +233,79 @@ export const LeavePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <UISectionHeader
+    <div className="space-y-5">
+      <PageHeader
+        headingAs="h2"
         title="Nghỉ phép"
-        description="Quản lý và theo dõi các đơn xin nghỉ phép trong lớp học."
-        action={
+        description="Gửi đơn xin nghỉ phép, xét duyệt và tự động đồng bộ vào điểm danh."
+        actions={
           <Button
             variant="primary"
             size="md"
             onClick={() => setIsModalOpen(true)}
-            leftIcon={<Icons.Document size={16} />}
+            leftIcon={<Icons.Plus size={15} />}
           >
             Tạo đơn xin nghỉ
           </Button>
         }
       />
 
+      <MetricStrip
+        items={[
+          {
+            id: "all",
+            label: "Tổng số đơn",
+            value: counts.total,
+            onClick: () => setActiveTab("ALL"),
+            active: activeTab === "ALL",
+          },
+          {
+            id: "pending",
+            label: "Chờ duyệt",
+            value: counts.pending,
+            tone: counts.pending > 0 ? "warning" : "default",
+            onClick: () => setActiveTab("PENDING"),
+            active: activeTab === "PENDING",
+          },
+          {
+            id: "approved",
+            label: "Đã duyệt",
+            value: counts.approved,
+            tone: "success",
+            onClick: () => setActiveTab("APPROVED"),
+            active: activeTab === "APPROVED",
+          },
+          {
+            id: "rejected",
+            label: "Từ chối",
+            value: counts.rejected,
+            tone: counts.rejected > 0 ? "danger" : "default",
+            onClick: () => setActiveTab("REJECTED"),
+            active: activeTab === "REJECTED",
+          },
+        ]}
+      />
+
       {error && <ErrorState message={error} onRetry={fetchLeaves} />}
 
-      <UICard padded={false} className="overflow-hidden">
-        <div className="flex flex-col justify-between gap-3 border-b border-hairline p-4 lg:flex-row lg:items-center">
+      <div className="overflow-hidden rounded-ui-card border border-hairline bg-surface">
+        <div className="flex flex-col justify-between gap-3 border-b border-hairline px-4 pt-2 lg:flex-row lg:items-center lg:pt-0">
           <Tabs
             items={tabs}
             value={activeTab}
             onChange={setActiveTab}
             ariaLabel="Lọc trạng thái đơn xin nghỉ"
+            className="border-b-0"
           />
 
-          <div className="w-full lg:w-72">
-            <SearchField
+          <div className="w-full pb-3 lg:w-64 lg:py-2">
+            <Input
+              type="search"
               value={searchTerm}
-              onChange={setSearchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm theo lý do hoặc tên…"
+              aria-label="Tìm kiếm đơn xin nghỉ"
+              leftIcon={<Icons.Search size={15} />}
             />
           </div>
         </div>
@@ -268,7 +316,7 @@ export const LeavePage: React.FC = () => {
           <EmptyState
             icon={<Icons.Inbox size={22} />}
             title="Không tìm thấy đơn nào"
-            description="Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm."
+            description="Hãy thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm."
             action={
               searchTerm === "" && activeTab === "ALL" ? (
                 <Button
@@ -282,20 +330,37 @@ export const LeavePage: React.FC = () => {
             }
           />
         ) : (
-          <div className="divide-y divide-hairline">
-            {filteredLeaves.map((leave) => (
-              <LeaveItem
-                key={leave.id}
-                leave={leave}
-                isAdmin={isAdmin}
-                currentUserId={user?.id || 0}
-                isBusy={busyId === leave.id}
-                onAction={(id, action) => setPendingAction({ id, action })}
-              />
-            ))}
+          <div className="lg-table__scroll">
+            <table className="lg-table">
+              <thead>
+                <tr>
+                  <th scope="col">Người gửi</th>
+                  <th scope="col">Lý do & Minh chứng</th>
+                  <th scope="col" className="hidden md:table-cell">
+                    Thời gian nghỉ
+                  </th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col" data-align="end">
+                    <span className="sr-only">Thao tác</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLeaves.map((leave) => (
+                  <LeaveRow
+                    key={leave.id}
+                    leave={leave}
+                    isAdmin={isAdmin}
+                    currentUserId={user?.id || 0}
+                    isBusy={busyId === leave.id}
+                    onAction={(id, action) => setPendingAction({ id, action })}
+                  />
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </UICard>
+      </div>
 
       <LeaveFormModal
         isOpen={isModalOpen}

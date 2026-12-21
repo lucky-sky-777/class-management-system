@@ -19,7 +19,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
+    <form onSubmit={onSubmit} className="space-y-4">
       <FormField label="Họ và tên" required>
         {(fieldProps) => (
           <Input

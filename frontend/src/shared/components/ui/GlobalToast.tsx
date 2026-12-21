@@ -1,4 +1,4 @@
-import { Glass, Icons } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { ToastType } from "@shared/domain/enums";
 import { useToastStore } from "@app/store/useToastStore";
 
@@ -22,15 +22,11 @@ export const GlobalToast = () => {
     <div
       role="status"
       aria-live={type === ToastType.ERROR ? "assertive" : "polite"}
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-toast grid grid-cols-1 justify-items-center px-4 md:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-toast flex justify-center px-4 md:bottom-5"
     >
-      <Glass
-        variant="thick"
-        shape="pill"
-        className="pointer-events-auto flex max-w-md items-center gap-3 py-2.5 pl-4 pr-2"
-      >
+      <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-ui-card border border-hairline-strong bg-surface py-2.5 pr-2 pl-3.5 shadow-elev-2">
         {icon}
-        <span className="min-w-0 flex-1 text-ui-callout text-ink break-words">
+        <span className="min-w-0 flex-1 break-words text-ui-callout text-ink">
           {message}
         </span>
         <button
@@ -40,11 +36,11 @@ export const GlobalToast = () => {
             hideToast();
           }}
           aria-label="Đóng thông báo"
-          className="lg-toolbar__btn lg-hit shrink-0"
+          className="ws-icon-btn lg-hit shrink-0"
         >
-          <Icons.X size={16} />
+          <Icons.X size={15} />
         </button>
-      </Glass>
+      </div>
     </div>
   );
 };

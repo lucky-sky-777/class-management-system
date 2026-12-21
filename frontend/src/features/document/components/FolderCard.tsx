@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { cn } from "@/lib/cn";
 import { ConfirmModal } from "@shared/components/ui";
 import type { FolderItem } from "@features/document/types";
@@ -106,11 +106,10 @@ export const FolderCard: React.FC<FolderCardProps> = ({
   if (viewMode === "grid") {
     return (
       <>
-        <UICard
-          as="article"
+        <article
           className={cn(
-            "group relative flex flex-col gap-3 transition-shadow duration-fast hover:shadow-elev-2",
-            isEditing && "ring-1 ring-accent-strong",
+            "group relative flex flex-col gap-3 rounded-ui-card border border-hairline bg-surface p-4 transition-colors duration-fast hover:border-hairline-strong",
+            isEditing && "border-accent-strong ring-1 ring-accent-strong",
           )}
         >
           <div className="flex items-start justify-between gap-2">
@@ -148,7 +147,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
               {folder.itemCount ?? 0} mục
             </p>
           </div>
-        </UICard>
+        </article>
         {confirmModal}
       </>
     );
@@ -156,12 +155,10 @@ export const FolderCard: React.FC<FolderCardProps> = ({
 
   return (
     <>
-      <UICard
-        as="article"
-        padded={false}
+      <article
         className={cn(
-          "group relative flex items-center gap-3 px-4 py-2.5 transition-colors duration-fast hover:bg-ink/[0.025]",
-          isEditing && "ring-1 ring-accent-strong",
+          "group relative flex items-center gap-3 rounded-ui-card border border-hairline bg-surface px-4 py-2.5 transition-colors duration-fast hover:border-hairline-strong hover:bg-canvas-subtle",
+          isEditing && "border-accent-strong ring-1 ring-accent-strong",
         )}
       >
         <Icons.Folder size={20} className="shrink-0 text-accent-strong" />
@@ -195,7 +192,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
         </span>
 
         {actionButtons}
-      </UICard>
+      </article>
       {confirmModal}
     </>
   );

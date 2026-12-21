@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { Avatar, Button } from "@shared/components/ui";
 import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
 import type { UserProfile } from "@/features/profile/types";
@@ -47,65 +47,68 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   ];
 
   const relationshipStatus = profile.relationshipStatus;
+  const fmt = new Intl.NumberFormat("vi-VN");
 
   return (
-    <UICard as="section">
-      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+    <section className="overflow-hidden rounded-ui-card border border-hairline bg-surface">
+      <div className="space-y-4 p-5">
+        <div className="flex items-center gap-3.5">
           <Avatar
             src={profile.avatarUrl ?? undefined}
             name={profile.name}
-            size="2xl"
+            size="xl"
           />
 
-          <div className="min-w-0">
-            <h2 className="break-words text-ui-large-title text-ink">
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-ui-title-2 text-ink">
               {profile.name}
-            </h2>
-            <p className="mt-0.5 break-words text-ui-callout text-ink-2">
+            </h1>
+            {profile.username && (
+              <p className="truncate text-ui-caption text-ink-3">
+                @{profile.username}
+              </p>
+            )}
+            <p className="mt-1 break-words text-ui-callout text-ink-2">
               {subtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center lg:gap-6">
-          <div className="grid grid-cols-3 gap-4 border-y border-hairline py-3 sm:border-y-0 sm:py-0">
-            {stats.map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="text-ui-metric tabular-nums text-ink">
-                  {new Intl.NumberFormat("vi-VN").format(stat.value)}
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-ui-caption text-ink-2">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-center gap-2 sm:justify-end">
-            {!isOwnProfile && relationshipStatus && (
-              <FriendshipButton
-                targetUserId={Number(profile.id)}
-                targetName={profile.name}
-                status={relationshipStatus}
-                onStatusChange={onRelationshipChange}
-                size="md"
-              />
-            )}
-            <Button
-              variant={isOwnProfile ? "primary" : "outline"}
+        <div className="flex flex-wrap items-center gap-2">
+          {!isOwnProfile && relationshipStatus && (
+            <FriendshipButton
+              targetUserId={Number(profile.id)}
+              targetName={profile.name}
+              status={relationshipStatus}
+              onStatusChange={onRelationshipChange}
               size="md"
-              onClick={handleShare}
-              leftIcon={
-                copied ? <Icons.Check size={16} /> : <Icons.Link size={16} />
-              }
-              className="flex-1 sm:flex-none"
-            >
-              {copied ? "Đã sao chép" : "Chia sẻ hồ sơ"}
-            </Button>
-          </div>
+              className="flex-1"
+            />
+          )}
+          <Button
+            variant={isOwnProfile ? "outline" : "secondary"}
+            size="sm"
+            fullWidth={isOwnProfile}
+            onClick={handleShare}
+            leftIcon={
+              copied ? <Icons.Check size={15} /> : <Icons.Link size={15} />
+            }
+          >
+            {copied ? "Đã sao chép liên kết" : "Chia sẻ hồ sơ"}
+          </Button>
         </div>
       </div>
-    </UICard>
+
+      <div className="grid grid-cols-3 divide-x divide-hairline border-t border-hairline bg-canvas-subtle">
+        {stats.map((stat) => (
+          <div key={stat.label} className="px-2 py-3 text-center">
+            <p className="text-ui-title-2 tabular-nums text-ink">
+              {fmt.format(stat.value)}
+            </p>
+            <p className="mt-0.5 text-ui-caption text-ink-2">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 };

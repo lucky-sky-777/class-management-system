@@ -16,52 +16,51 @@ export const RegisterStepIndicator: React.FC<RegisterStepIndicatorProps> = ({
   step,
 }) => {
   return (
-    <nav aria-label="Tiến trình đăng ký" className="mb-6 w-full max-w-md">
-      <ol className="flex w-full items-start px-2 sm:px-4">
-        {STEPS.map((item, idx) => {
+    <nav aria-label="Tiến trình đăng ký" className="w-full">
+      <ol className="grid grid-cols-3 gap-2">
+        {STEPS.map((item) => {
           const isCompleted = step > item.id;
           const isCurrent = step === item.id;
-          const isActive = step >= item.id;
 
           return (
-            <React.Fragment key={item.id}>
-              <li
-                aria-current={isCurrent ? "step" : undefined}
-                className="flex min-w-16 shrink-0 flex-col items-center"
-              >
+            <li
+              key={item.id}
+              aria-current={isCurrent ? "step" : undefined}
+              className="space-y-2"
+            >
+              <div
+                className={cn(
+                  "h-1 rounded-pill transition-colors duration-fast",
+                  isCompleted || isCurrent ? "bg-accent-fill" : "bg-surface-3",
+                )}
+              />
+              <div className="flex items-center gap-1.5 text-ui-caption">
+                {isCompleted ? (
+                  <Icons.Check size={12} className="shrink-0 text-accent-strong" />
+                ) : (
+                  <span
+                    className={cn(
+                      "tabular-nums",
+                      isCurrent ? "font-semibold text-accent-strong" : "text-ink-3",
+                    )}
+                  >
+                    {item.id}.
+                  </span>
+                )}
                 <span
                   className={cn(
-                    "grid size-8 place-items-center rounded-pill text-ui-subhead tabular-nums transition-colors duration-fast",
-                    isCompleted
-                      ? "bg-accent-fill text-accent-ink"
-                      : isCurrent
-                        ? "bg-surface text-accent-strong ring-1 ring-accent-strong"
-                        : "border border-hairline-strong bg-surface text-ink-2",
-                  )}
-                >
-                  {isCompleted ? <Icons.Check size={14} strokeWidth={2.2} /> : item.id}
-                </span>
-                <span
-                  className={cn(
-                    "mt-2 whitespace-nowrap text-ui-caption",
-                    isActive ? "text-ink" : "text-ink-2",
+                    "truncate",
+                    isCurrent
+                      ? "font-semibold text-ink"
+                      : isCompleted
+                        ? "text-ink-2"
+                        : "text-ink-3",
                   )}
                 >
                   {item.label}
                 </span>
-              </li>
-
-              {idx < STEPS.length - 1 && (
-                <li aria-hidden="true" className="mt-4 flex-1 px-2">
-                  <div
-                    className={cn(
-                      "h-px transition-colors duration-fast",
-                      step > item.id ? "bg-accent-fill" : "bg-hairline-strong",
-                    )}
-                  />
-                </li>
-              )}
-            </React.Fragment>
+              </div>
+            </li>
           );
         })}
       </ol>

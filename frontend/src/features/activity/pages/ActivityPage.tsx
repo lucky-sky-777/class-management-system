@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Icons, UICard, UISectionHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { useParams } from "react-router-dom";
 import { useActivity } from "@features/activity/hooks/useActivity";
 import { useSummary } from "@features/activity/hooks/useSummary.ts";
@@ -15,6 +15,7 @@ import {
   ConfirmModal,
   EmptyState,
   ErrorState,
+  PageHeader,
   Skeleton,
   Tabs,
   type TabItem,
@@ -57,8 +58,8 @@ export const ActivityPage: React.FC = () => {
 
   const tabs: TabItem<TabKey>[] = useMemo(
     () => [
-      { id: "ACTIVITIES", label: "Hoạt động", count: activities.length },
-      { id: "SUMMARY", label: "Thống kê rèn luyện" },
+      { id: "ACTIVITIES", label: "Danh sách hoạt động", count: activities.length },
+      { id: "SUMMARY", label: "Thống kê điểm rèn luyện" },
     ],
     [activities.length],
   );
@@ -108,17 +109,18 @@ export const ActivityPage: React.FC = () => {
   const activeError = activeTab === "ACTIVITIES" ? actError : sumError;
 
   return (
-    <div className="space-y-6">
-      <UISectionHeader
-        title="Hoạt động lớp học"
-        description="Theo dõi sự kiện, đăng ký tham gia và điểm rèn luyện tích lũy."
-        action={
+    <div className="space-y-5">
+      <PageHeader
+        headingAs="h2"
+        title="Hoạt động & Điểm rèn luyện"
+        description="Theo dõi sự kiện, đăng ký tham gia, nộp minh chứng và bảng điểm tích lũy."
+        actions={
           isAdminOrOwner ? (
             <Button
               variant="primary"
               size="md"
               onClick={handleOpenCreate}
-              leftIcon={<Icons.Plus size={16} />}
+              leftIcon={<Icons.Plus size={15} />}
             >
               Tạo hoạt động
             </Button>
@@ -141,18 +143,17 @@ export const ActivityPage: React.FC = () => {
             <div
               role="status"
               aria-label="Đang tải danh sách hoạt động…"
-              className="grid grid-cols-1 gap-app-gap lg:grid-cols-2"
+              className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline bg-surface"
             >
               {[1, 2, 3, 4].map((i) => (
-                <UICard key={i} className="space-y-4">
-                  <Skeleton className="h-5 w-2/3" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-1/2" />
-                </UICard>
+                <div key={i} className="space-y-2.5 p-4">
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="h-4 w-3/4" />
+                </div>
               ))}
             </div>
           ) : activities.length === 0 ? (
-            <UICard>
+            <div className="rounded-ui-card border border-hairline bg-surface">
               <EmptyState
                 icon={<Icons.Calendar size={22} />}
                 title="Chưa có hoạt động nào"
@@ -167,16 +168,16 @@ export const ActivityPage: React.FC = () => {
                       variant="primary"
                       size="sm"
                       onClick={handleOpenCreate}
-                      leftIcon={<Icons.Plus size={15} />}
+                      leftIcon={<Icons.Plus size={14} />}
                     >
                       Tạo hoạt động
                     </Button>
                   ) : undefined
                 }
               />
-            </UICard>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 gap-app-gap lg:grid-cols-2">
+            <div className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline bg-surface">
               {activities.map((act) => (
                 <ActivityCard
                   key={act.id}
@@ -193,10 +194,11 @@ export const ActivityPage: React.FC = () => {
       )}
 
       {activeTab === "SUMMARY" && (
-        <div role="tabpanel">
-          <UICard as="div" padded={false} className="overflow-hidden">
-            <SummaryTable summaries={summaries} isLoading={sumLoading} />
-          </UICard>
+        <div
+          role="tabpanel"
+          className="overflow-hidden rounded-ui-card border border-hairline bg-surface"
+        >
+          <SummaryTable summaries={summaries} isLoading={sumLoading} />
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Icons, SmartLink, UICard } from "@/components/lg";
+import { Icons, SmartLink } from "@/components/lg";
 import { cn } from "@/lib/cn";
 import { Button, ConfirmModal } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
@@ -47,7 +47,7 @@ export const UnseatedMembersPanel = ({
   };
 
   return (
-    <UICard as="div" className="space-y-3">
+    <div className="space-y-3 rounded-ui-card border border-hairline bg-surface p-4">
       <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <h2 className="text-ui-headline text-ink">Danh sách xếp chỗ</h2>
@@ -114,6 +114,6 @@ export const UnseatedMembersPanel = ({
         description="Vị trí ngồi hiện tại của cả lớp sẽ được sắp xếp lại ngẫu nhiên theo tổ."
         confirmText="Xếp tự động"
       />
-    </UICard>
+    </div>
   );
 };

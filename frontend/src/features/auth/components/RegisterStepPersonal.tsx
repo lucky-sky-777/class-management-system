@@ -30,7 +30,7 @@ export const RegisterStepPersonal: React.FC<RegisterStepPersonalProps> = ({
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 px-6 pt-2 pb-8 sm:px-8">
+    <form onSubmit={onSubmit} className="space-y-4">
       <FormField label="Số điện thoại" required>
         {(fieldProps) => (
           <Input

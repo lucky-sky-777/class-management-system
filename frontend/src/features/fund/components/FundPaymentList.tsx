@@ -4,9 +4,9 @@ import {
   Avatar,
   Badge,
   Button,
+  Drawer,
   EmptyState,
   LoadingState,
-  Modal,
 } from "@shared/components/ui";
 import type { ID } from "@shared/utils/common";
 import { useFundPayment } from "../hooks/useFund";
@@ -121,21 +121,19 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       size="md"
-      mobileSheet
-      title="Danh sách nộp minh chứng"
+      title="Minh chứng thanh toán"
+      subtitle={fundTitle}
     >
       <div className="space-y-4">
-        <div className="space-y-1 rounded-ui-card bg-surface-2 p-3.5">
-          <p className="text-ui-caption text-ink-2">Khoản thu</p>
-          <p className="text-ui-headline text-ink">{fundTitle}</p>
-          {fundDescription && (
-            <p className="pt-1 text-ui-caption text-ink-2">{fundDescription}</p>
-          )}
-        </div>
+        {fundDescription && (
+          <p className="rounded-ui-control border border-hairline bg-canvas-subtle px-3.5 py-2.5 text-ui-callout text-ink-2">
+            {fundDescription}
+          </p>
+        )}
 
         {isLoading && fundPayments.length === 0 ? (
           <LoadingState size="sm" label="Đang tải minh chứng…" />
@@ -143,10 +141,10 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
           <EmptyState
             title="Chưa có minh chứng nào"
             description="Chưa có thành viên nào nộp minh chứng cho khoản thu này."
-            className="py-10"
+            className="py-12"
           />
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline bg-surface">
             {fundPayments.map((payment) => {
               const formattedTime = (() => {
                 const d = new Date(payment.created_at);
@@ -156,10 +154,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
               })();
 
               return (
-                <div
-                  key={payment.id}
-                  className="space-y-3 rounded-ui-card bg-surface p-4 shadow-hairline"
-                >
+                <div key={payment.id} className="space-y-3 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <Avatar
@@ -175,7 +170,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                           {formattedTime}
                         </p>
                         {payment.actor_display_name && (
-                          <p className="mt-0.5 text-ui-caption text-ink-2">
+                          <p className="mt-0.5 text-ui-caption text-ink-3">
                             Xử lý bởi {payment.actor_display_name}
                           </p>
                         )}
@@ -184,7 +179,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                     {renderStatus(payment.status)}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-ui-control bg-surface-2 px-3 py-2">
+                  <div className="flex items-center justify-between gap-3 rounded-ui-control bg-canvas-subtle px-3 py-2">
                     <span className="text-ui-caption text-ink-2">
                       Ảnh minh chứng
                     </span>
@@ -200,7 +195,7 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
                   </div>
 
                   {payment.status === "PENDING" && (
-                    <div className="flex justify-end gap-2 border-t border-hairline pt-2.5">
+                    <div className="flex justify-end gap-2 pt-1">
                       {isAdminOrOwner ? (
                         <>
                           <Button
@@ -265,6 +260,6 @@ export const FundPaymentList: React.FC<FundPaymentListProps> = ({
           </div>
         )}
       </div>
-    </Modal>
+    </Drawer>
   );
 };

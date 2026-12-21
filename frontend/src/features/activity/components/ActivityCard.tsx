@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Icons, UICard } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import type { Activity } from "@features/activity/types";
 import { useAuth } from "@features/auth";
 import { useRegistrations } from "@features/activity/hooks/useRegistrations";
@@ -117,7 +117,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
       switch (myReg.status) {
         case ActivityRegistrationStatus.APPROVED:
           return (
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <Badge variant="success" dot>
                 Đã duyệt
               </Badge>
@@ -136,7 +136,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
           );
         case ActivityRegistrationStatus.REJECTED:
           return (
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <Badge variant="danger" dot>
                 Từ chối
               </Badge>
@@ -145,7 +145,6 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                 size="xs"
                 isLoading={isActionLoading}
                 onClick={handleRegister}
-                rightIcon={<Icons.ArrowUpRight size={13} />}
               >
                 Đăng ký lại
               </Button>
@@ -157,15 +156,15 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
             <div className="flex flex-col items-start gap-1.5 sm:items-end">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="warning" dot>
-                  Chờ phê duyệt
+                  Chờ duyệt
                 </Badge>
                 <button
                   type="button"
                   onClick={() => setConfirmKind("cancel")}
                   disabled={isActionLoading}
-                  className="inline-flex items-center gap-1 text-ui-caption font-medium text-danger-text hover:underline disabled:opacity-40"
+                  className="text-ui-caption font-medium text-danger-text hover:underline disabled:opacity-40"
                 >
-                  <span>Hủy đăng ký</span>
+                  Hủy đăng ký
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-ui-caption">
@@ -216,7 +215,6 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
         size="sm"
         isLoading={isActionLoading}
         onClick={handleRegister}
-        rightIcon={<Icons.ArrowUpRight size={14} />}
       >
         Đăng ký tham gia
       </Button>
@@ -225,86 +223,79 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
 
   return (
     <>
-      <UICard as="article" className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h3 title={activity.name} className="line-clamp-1 text-ui-title-3 text-ink">
-              {activity.name}
-            </h3>
+      <article className="space-y-3 p-4 transition-colors duration-fast hover:bg-canvas-subtle sm:px-5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 title={activity.name} className="text-ui-title-3 text-ink">
+                {activity.name}
+              </h3>
+              <Badge variant={activity.isMandatory ? "danger" : "info"}>
+                {activity.isMandatory ? "Bắt buộc" : "Tự nguyện"}
+              </Badge>
+              {activity.point != null && (
+                <Badge variant="neutral" className="tabular-nums">
+                  +{activity.point} đ
+                </Badge>
+              )}
+            </div>
+
             {activity.description && (
-              <p className="mt-1 line-clamp-2 text-ui-callout text-ink-2">
+              <p className="max-w-measure line-clamp-2 text-ui-callout text-ink-2">
                 {activity.description}
               </p>
             )}
-          </div>
 
-          {isAdminOrOwner && (
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onEdit(activity)}
-                aria-label={`Chỉnh sửa ${activity.name}`}
-                title="Chỉnh sửa"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
-              >
-                <Icons.Edit size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(activity.id as number)}
-                aria-label={`Xóa ${activity.name}`}
-                title="Xóa hoạt động"
-                className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text"
-              >
-                <Icons.Trash size={16} />
-              </button>
-            </div>
-          )}
-        </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-ui-caption text-ink-2">
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Icons.Calendar size={13} className="shrink-0 text-ink-3" />
+                {formatDate(activity.startAt)}
+                {activity.endAt && (
+                  <>
+                    <span className="mx-1 text-ink-3">→</span>
+                    {formatDate(activity.endAt)}
+                  </>
+                )}
+              </span>
 
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-ui-caption text-ink-2">
-          <div className="inline-flex items-center gap-1.5 tabular-nums">
-            <Icons.Calendar size={14} className="shrink-0 text-ink-2" />
-            <span>
-              {formatDate(activity.startAt)}
-              {activity.endAt && (
-                <>
-                  <span className="mx-1.5 text-ink-3">→</span>
-                  {formatDate(activity.endAt)}
-                </>
+              {activity.location && (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Icons.Map size={13} className="shrink-0 text-ink-3" />
+                  <span className="truncate">{activity.location}</span>
+                </span>
               )}
-            </span>
-          </div>
-          {activity.location && (
-            <div className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-              <Icons.Map size={14} className="shrink-0 text-ink-2" />
-              <span className="truncate">{activity.location}</span>
             </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {activity.point != null && (
-              <Badge variant="neutral" className="tabular-nums">
-                +{activity.point}đ
-              </Badge>
-            )}
-            <Badge variant={activity.isMandatory ? "danger" : "info"} dot>
-              {activity.isMandatory ? "Bắt buộc" : "Tự nguyện"}
-            </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-hairline pt-3 lg:border-t-0 lg:pt-0">
             {isAdminOrOwner ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onViewRegistrations(activity)}
-                rightIcon={<Icons.ArrowUpRight size={14} />}
-              >
-                Xem đăng ký
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onViewRegistrations(activity)}
+                >
+                  Xem đăng ký
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => onEdit(activity)}
+                  aria-label={`Chỉnh sửa ${activity.name}`}
+                  title="Chỉnh sửa"
+                  className="ws-icon-btn lg-hit"
+                >
+                  <Icons.Edit size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(activity.id as number)}
+                  aria-label={`Xóa ${activity.name}`}
+                  title="Xóa hoạt động"
+                  className="ws-icon-btn lg-hit hover:text-danger-text"
+                >
+                  <Icons.Trash size={16} />
+                </button>
+              </>
             ) : (
               renderMemberActions()
             )}
@@ -314,7 +305,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
         {showProofInput && (
           <form
             onSubmit={handleSaveProof}
-            className="space-y-2 border-t border-hairline pt-3"
+            className="rounded-ui-control border border-hairline bg-surface p-3"
           >
             <FormField
               label="Liên kết minh chứng tham gia"
@@ -345,7 +336,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                       Nộp
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="md"
                       disabled={isActionLoading}
                       onClick={() => {
@@ -361,7 +352,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
             </FormField>
           </form>
         )}
-      </UICard>
+      </article>
 
       <ConfirmModal
         isOpen={confirmKind !== null}

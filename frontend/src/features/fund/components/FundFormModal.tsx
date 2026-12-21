@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { SegmentedControl } from "@/components/lg";
-import { Button, FormField, Input, Modal, Textarea } from "@shared/components/ui";
+import { Button, Drawer, FormField, Input, Textarea } from "@shared/components/ui";
 import type { CreateFundRequestDto } from "../types";
 
 interface FundFormModalProps {
@@ -73,13 +73,13 @@ const FundFormModalContent: React.FC<FundFormModalProps> = ({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={isSubmitting ? () => {} : onClose}
       closeOnBackdrop={!isSubmitting}
-      size="md"
-      mobileSheet
-      title="Thêm giao dịch quỹ mới"
+      size="sm"
+      title="Thêm giao dịch quỹ"
+      subtitle="Ghi nhận khoản thu hoặc khoản chi mới cho lớp."
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
@@ -114,7 +114,7 @@ const FundFormModalContent: React.FC<FundFormModalProps> = ({
         {error && (
           <div
             role="alert"
-            className="rounded-ui-control bg-danger/10 px-3 py-2.5 text-ui-caption text-danger-text"
+            className="rounded-ui-control border border-danger/25 bg-danger/8 px-3 py-2.5 text-ui-caption text-danger-text"
           >
             {error}
           </div>
@@ -174,6 +174,6 @@ const FundFormModalContent: React.FC<FundFormModalProps> = ({
           )}
         </FormField>
       </form>
-    </Modal>
+    </Drawer>
   );
 };

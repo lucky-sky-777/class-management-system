@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Glass, Icons, usePrefersReducedMotion } from "@/components/lg";
+import { Icons, usePrefersReducedMotion } from "@/components/lg";
 import { useAIChat } from "@/features/document/hooks/useAIChat";
 import type { FileItem } from "@/features/document/types";
 import { ConfirmModal } from "@shared/components/ui";
@@ -57,9 +57,9 @@ const DocumentAIChatContent: React.FC<{
 
   return (
     <>
-      <div className="flex h-toolbar shrink-0 items-center justify-between gap-2 border-b border-hairline px-4">
+      <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-hairline px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <Icons.Assistant size={20} className="shrink-0 text-ink" />
+          <Icons.Assistant size={18} className="shrink-0 text-accent-strong" />
           <div className="min-w-0 flex-1">
             <h2 className="text-ui-headline text-ink">Trợ lý AI</h2>
             <p className="truncate text-ui-caption text-ink-2" title={subtitle}>
@@ -76,7 +76,7 @@ const DocumentAIChatContent: React.FC<{
               disabled={isClearingHistory || isLoading}
               aria-label="Xóa lịch sử trò chuyện"
               title="Xóa lịch sử trò chuyện"
-              className="lg-toolbar__btn lg-hit text-ink-2 hover:text-danger-text disabled:opacity-40"
+              className="ws-icon-btn lg-hit hover:text-danger-text"
             >
               {isClearingHistory ? (
                 <Icons.Refresh size={16} className="animate-spin" />
@@ -90,7 +90,7 @@ const DocumentAIChatContent: React.FC<{
             onClick={onClose}
             aria-label="Đóng trợ lý AI"
             title="Đóng"
-            className="lg-toolbar__btn lg-hit"
+            className="ws-icon-btn lg-hit"
           >
             <Icons.X size={18} />
           </button>
@@ -187,6 +187,7 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="fixed inset-0 z-overlay bg-scrim xl:hidden"
             onClick={onClose}
             aria-hidden="true"
@@ -194,24 +195,18 @@ export const DocumentAIChatSidebar: React.FC<DocumentAIChatSidebarProps> = ({
 
           <motion.aside
             aria-label="Trợ lý AI"
-            initial={reduce ? { opacity: 0 } : { x: "105%" }}
+            initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
-            exit={reduce ? { opacity: 0 } : { x: "105%" }}
-            transition={{ type: "spring", duration: 0.45, bounce: 0.08 }}
-            className="fixed inset-y-app-inset right-app-inset z-modal flex w-96 max-w-full flex-col"
+            exit={reduce ? { opacity: 0 } : { x: "100%" }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-y-0 right-0 z-modal flex w-full max-w-md flex-col border-l border-hairline bg-surface shadow-elev-3 xl:top-13 xl:w-96 xl:max-w-96 xl:shadow-none"
           >
-            <Glass
-              variant="thick"
-              shape="card"
-              className="flex h-full flex-col overflow-hidden rounded-ui-panel"
-            >
-              <DocumentAIChatContent
-                key={`${file?.id ?? "none"}-${classId ?? "global"}`}
-                file={file}
-                classId={classId}
-                onClose={onClose}
-              />
-            </Glass>
+            <DocumentAIChatContent
+              key={`${file?.id ?? "none"}-${classId ?? "global"}`}
+              file={file}
+              classId={classId}
+              onClose={onClose}
+            />
           </motion.aside>
         </>
       )}

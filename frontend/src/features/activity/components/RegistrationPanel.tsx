@@ -3,10 +3,12 @@ import { Icons } from "@/components/lg";
 import {
   Avatar,
   Badge,
+  Button,
+  Drawer,
   EmptyState,
   ErrorState,
   LoadingState,
-  Modal,
+  MetricStrip,
 } from "@shared/components/ui";
 import { useRegistrations } from "@features/activity/hooks/useRegistrations";
 import { ActivityRegistrationStatus } from "@features/activity/types";
@@ -93,11 +95,10 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
   }, [registrations]);
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       size="md"
-      mobileSheet
       title={
         <span className="inline-flex flex-wrap items-center gap-2">
           <span>Danh sách đăng ký</span>
@@ -109,121 +110,111 @@ export const RegistrationPanel: React.FC<RegistrationPanelProps> = ({
         </span>
       }
       subtitle={activity?.name}
-      footer={
-        !isLoading && registrations.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {[
-              { label: "Đã duyệt", count: counts.approved, cls: "text-success-text" },
-              { label: "Chờ duyệt", count: counts.pending, cls: "text-warning-text" },
-              { label: "Từ chối", count: counts.rejected, cls: "text-danger-text" },
-            ].map((s) => (
-              <div key={s.label} className="rounded-ui-control bg-surface-2 py-2">
-                <p className={`text-ui-title-2 tabular-nums ${s.cls}`}>
-                  {s.count}
-                </p>
-                <p className="text-ui-caption text-ink-2">{s.label}</p>
-              </div>
-            ))}
-          </div>
-        ) : undefined
-      }
     >
-      {isLoading ? (
-        <LoadingState size="sm" label="Đang tải danh sách đăng ký…" />
-      ) : error ? (
-        <ErrorState message={error} />
-      ) : registrations.length === 0 ? (
-        <EmptyState
-          icon={<Icons.Users size={20} />}
-          title="Chưa có ai đăng ký"
-          description="Danh sách đăng ký hiện đang trống."
-          className="py-10"
-        />
-      ) : (
-        <div className="divide-y divide-hairline">
-          {registrations.map((reg) => {
-            const formattedDate = (() => {
-              const d = new Date(reg.createdAt);
-              return Number.isNaN(d.getTime())
-                ? reg.createdAt
-                : dateTimeFmt.format(d);
-            })();
+      <div className="space-y-4">
+        {!isLoading && registrations.length > 0 && (
+          <MetricStrip
+            items={[
+              { id: "approved", label: "Đã duyệt", value: counts.approved, tone: "success" },
+              { id: "pending", label: "Chờ duyệt", value: counts.pending, tone: "warning" },
+              { id: "rejected", label: "Từ chối", value: counts.rejected, tone: "danger" },
+            ]}
+          />
+        )}
 
-            return (
-              <div
-                key={reg.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Avatar
-                    src={reg.creatorAvatarUrl ?? undefined}
-                    name={reg.creatorDisplayName || "Thành viên"}
-                    size="md"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-ui-headline text-ink">
-                      {reg.creatorDisplayName}
-                    </p>
-                    <p className="text-ui-caption tabular-nums text-ink-2">
-                      {formattedDate}
-                    </p>
+        {isLoading ? (
+          <LoadingState size="sm" label="Đang tải danh sách đăng ký…" />
+        ) : error ? (
+          <ErrorState message={error} />
+        ) : registrations.length === 0 ? (
+          <EmptyState
+            icon={<Icons.Users size={20} />}
+            title="Chưa có ai đăng ký"
+            description="Danh sách đăng ký hiện đang trống."
+            className="py-12"
+          />
+        ) : (
+          <div className="divide-y divide-hairline overflow-hidden rounded-ui-card border border-hairline bg-surface">
+            {registrations.map((reg) => {
+              const formattedDate = (() => {
+                const d = new Date(reg.createdAt);
+                return Number.isNaN(d.getTime())
+                  ? reg.createdAt
+                  : dateTimeFmt.format(d);
+              })();
+
+              return (
+                <div
+                  key={reg.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar
+                      src={reg.creatorAvatarUrl ?? undefined}
+                      name={reg.creatorDisplayName || "Thành viên"}
+                      size="md"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-ui-headline text-ink">
+                        {reg.creatorDisplayName}
+                      </p>
+                      <p className="text-ui-caption tabular-nums text-ink-2">
+                        {formattedDate}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {reg.proofUrl && (
+                      <a // lg-audit-ignore: external proof URL
+                        href={reg.proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Xem minh chứng của ${reg.creatorDisplayName}`}
+                        title="Xem minh chứng"
+                        className="ws-icon-btn lg-hit"
+                      >
+                        <Icons.ArrowUpRight size={16} />
+                      </a>
+                    )}
+
+                    {reg.status === ActivityRegistrationStatus.PENDING ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => handleAction(reg.id as ID, "reject")}
+                          disabled={processingId !== null}
+                          isLoading={
+                            processingId === reg.id &&
+                            processingAction === "reject"
+                          }
+                        >
+                          Từ chối
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="xs"
+                          onClick={() => handleAction(reg.id as ID, "approve")}
+                          disabled={processingId !== null}
+                          isLoading={
+                            processingId === reg.id &&
+                            processingAction === "approve"
+                          }
+                        >
+                          Duyệt
+                        </Button>
+                      </>
+                    ) : (
+                      <StatusPill status={reg.status} />
+                    )}
                   </div>
                 </div>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  {reg.proofUrl && (
-                    <a // lg-audit-ignore: external proof URL
-                      href={reg.proofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Xem minh chứng của ${reg.creatorDisplayName}`}
-                      title="Xem minh chứng"
-                      className="lg-toolbar__btn lg-hit text-ink-2 hover:text-ink"
-                    >
-                      <Icons.ArrowUpRight size={16} />
-                    </a>
-                  )}
-
-                  {reg.status === ActivityRegistrationStatus.PENDING ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleAction(reg.id as ID, "approve")}
-                        aria-label={`Duyệt ${reg.creatorDisplayName}`}
-                        title="Duyệt"
-                        disabled={processingId !== null}
-                        className="lg-toolbar__btn lg-hit text-success-text disabled:opacity-40"
-                      >
-                        {processingId === reg.id && processingAction === "approve" ? (
-                          <Icons.Refresh size={16} className="animate-spin" />
-                        ) : (
-                          <Icons.Success size={18} />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAction(reg.id as ID, "reject")}
-                        aria-label={`Từ chối ${reg.creatorDisplayName}`}
-                        title="Từ chối"
-                        disabled={processingId !== null}
-                        className="lg-toolbar__btn lg-hit text-danger-text disabled:opacity-40"
-                      >
-                        {processingId === reg.id && processingAction === "reject" ? (
-                          <Icons.Refresh size={16} className="animate-spin" />
-                        ) : (
-                          <Icons.Error size={18} />
-                        )}
-                      </button>
-                    </>
-                  ) : (
-                    <StatusPill status={reg.status} />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </Modal>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </Drawer>
   );
 };

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { UICard, UISectionHeader } from "@/components/lg";
+import { Icons } from "@/components/lg";
 import { useMembers } from "@features/member/hooks/useMembers";
 import { useAuth } from "@features/auth";
 import { memberAPI } from "@features/member/api";
@@ -14,8 +14,13 @@ import {
   Badge,
   Button,
   ConfirmModal,
+  EmptyState,
   ErrorState,
+  Input,
   LoadingState,
+  PageHeader,
+  Tabs,
+  type TabItem,
 } from "@shared/components/ui";
 
 const isAdminOrHasPermissions = (m: Member) => {
@@ -23,10 +28,13 @@ const isAdminOrHasPermissions = (m: Member) => {
   return (m.permissions?.length ?? 0) > 0;
 };
 
+type MemberFilterKey = "ALL" | "PENDING" | "ADMIN" | "MEMBER";
+
 export const MemberPage = () => {
   const { classId } = useParams<{ classId: string }>();
   const { user } = useAuth();
-  const [showPending, setShowPending] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<MemberFilterKey>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const { classInfo, members, isLoading, myRole, refresh } = useMembers(
     classId!,
     user?.id,
@@ -105,6 +113,18 @@ export const MemberPage = () => {
     () => members.filter((m) => m.role !== "PENDING"),
     [members],
   );
+  const pendingMembers = useMemo(
+    () => members.filter((m) => m.role === "PENDING"),
+    [members],
+  );
+  const ownerAndAdminMembers = useMemo(
+    () => activeMembers.filter((m) => isAdminOrHasPermissions(m)),
+    [activeMembers],
+  );
+  const regularMembers = useMemo(
+    () => activeMembers.filter((m) => !isAdminOrHasPermissions(m)),
+    [activeMembers],
+  );
 
   const activeMemberIds = useMemo(
     () =>
@@ -117,28 +137,34 @@ export const MemberPage = () => {
   const { statusMap: friendStatusMap, updateStatusLocal: updateFriendStatusLocal } =
     useFriendBatchStatus(activeMemberIds);
 
-  const ownerMembers = useMemo(
-    () => activeMembers.filter((m) => m.role === "OWNER"),
-    [activeMembers],
-  );
-  const adminMembers = useMemo(
-    () =>
-      activeMembers.filter(
-        (m) => m.role !== "OWNER" && isAdminOrHasPermissions(m),
-      ),
-    [activeMembers],
-  );
-  const regularMembers = useMemo(
-    () =>
-      activeMembers.filter(
-        (m) => m.role !== "OWNER" && !isAdminOrHasPermissions(m),
-      ),
-    [activeMembers],
-  );
-  const pendingMembers = useMemo(
-    () => members.filter((m) => m.role === "PENDING"),
-    [members],
-  );
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredPending = useMemo(() => {
+    if (!normalizedQuery) return pendingMembers;
+    return pendingMembers.filter(
+      (m) =>
+        (m.displayName || "").toLowerCase().includes(normalizedQuery) ||
+        (m.username || "").toLowerCase().includes(normalizedQuery),
+    );
+  }, [pendingMembers, normalizedQuery]);
+
+  const filteredAdmins = useMemo(() => {
+    if (!normalizedQuery) return ownerAndAdminMembers;
+    return ownerAndAdminMembers.filter(
+      (m) =>
+        (m.displayName || "").toLowerCase().includes(normalizedQuery) ||
+        (m.username || "").toLowerCase().includes(normalizedQuery),
+    );
+  }, [ownerAndAdminMembers, normalizedQuery]);
+
+  const filteredRegular = useMemo(() => {
+    if (!normalizedQuery) return regularMembers;
+    return regularMembers.filter(
+      (m) =>
+        (m.displayName || "").toLowerCase().includes(normalizedQuery) ||
+        (m.username || "").toLowerCase().includes(normalizedQuery),
+    );
+  }, [regularMembers, normalizedQuery]);
 
   if (isLoading) {
     return <LoadingState size="lg" label="Đang tải danh sách thành viên…" />;
@@ -160,91 +186,146 @@ export const MemberPage = () => {
     classInfo.type === "PRIVATE" || classInfo.privacy === "PRIVATE";
   const canApproveRequests = myRole === "OWNER" || myRole === "CLASS_ADMIN";
 
+  const tabs: TabItem<MemberFilterKey>[] = [
+    { id: "ALL", label: "Tất cả", count: activeMembers.length },
+    ...(canApproveRequests && isPrivateClass
+      ? [{ id: "PENDING" as const, label: "Chờ duyệt", count: pendingMembers.length }]
+      : []),
+    { id: "ADMIN", label: "Quản trị & Ban cán sự", count: ownerAndAdminMembers.length },
+    { id: "MEMBER", label: "Thành viên", count: regularMembers.length },
+  ];
+
+  const showPendingBanner =
+    canApproveRequests &&
+    isPrivateClass &&
+    pendingMembers.length > 0 &&
+    roleFilter !== "PENDING";
+
+  const visibleCount =
+    roleFilter === "PENDING"
+      ? filteredPending.length
+      : roleFilter === "ADMIN"
+        ? filteredAdmins.length
+        : roleFilter === "MEMBER"
+          ? filteredRegular.length
+          : filteredAdmins.length + filteredRegular.length;
+
   return (
-    <div className="space-y-6">
-      <UISectionHeader
-        title="Thành viên lớp học"
+    <div className="space-y-5">
+      <PageHeader
+        headingAs="h2"
+        title="Thành viên & Phân quyền"
         description={
           <>
-            Lớp <strong className="font-medium text-ink">{classInfo.name}</strong> · Mã lớp{" "}
+            Quản lý danh sách thành viên lớp{" "}
+            <strong className="font-medium text-ink">{classInfo.name}</strong> · Mã{" "}
             <span className="font-mono tabular-nums text-ink">{classInfo.code}</span>
           </>
         }
-        action={
-          <span className="shrink-0 text-ui-subhead tabular-nums text-ink-2">
+        meta={
+          <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-ui-caption tabular-nums text-ink-2">
             {activeMembers.length} thành viên
           </span>
         }
       />
 
-      {canApproveRequests && isPrivateClass && (
-        <UICard className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-ui-headline text-ink">
-                Yêu cầu tham gia chờ duyệt
-              </h2>
-              <Badge variant="warning" dot>
-                {pendingMembers.length} chờ duyệt
-              </Badge>
-            </div>
-            <p className="text-ui-callout text-ink-2">
-              Có {pendingMembers.length} thành viên đang chờ bạn phê duyệt.
+      {showPendingBanner && (
+        <div className="flex flex-col justify-between gap-3 rounded-ui-card border border-warning/30 bg-warning/8 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Icons.Clock size={18} className="shrink-0 text-warning-text" />
+            <p className="text-ui-callout text-ink">
+              Có{" "}
+              <strong className="font-semibold tabular-nums">
+                {pendingMembers.length} yêu cầu tham gia
+              </strong>{" "}
+              đang chờ phê duyệt.
             </p>
+            <Badge variant="warning">Cần xử lý</Badge>
           </div>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setShowPending((prev) => !prev)}
-            className="w-full sm:w-auto"
+            onClick={() => setRoleFilter("PENDING")}
           >
-            {showPending ? "Ẩn danh sách" : "Xem yêu cầu"}
+            Xem yêu cầu chờ duyệt
           </Button>
-        </UICard>
+        </div>
       )}
 
-      {showPending && (
-        <GroupSection
-          title="Đang chờ duyệt"
-          data={pendingMembers}
-          myRole={myRole}
-          isPendingSection={true}
-          onRefresh={refresh}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <Tabs
+          items={tabs}
+          value={roleFilter}
+          onChange={setRoleFilter}
+          ariaLabel="Lọc theo vai trò thành viên"
+          className="sm:flex-1"
         />
+
+        <div className="w-full sm:w-64">
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm tên hoặc @username…"
+            aria-label="Tìm kiếm thành viên"
+            leftIcon={<Icons.Search size={15} />}
+          />
+        </div>
+      </div>
+
+      {visibleCount === 0 && searchQuery.trim() ? (
+        <div className="rounded-ui-card border border-hairline bg-surface">
+          <EmptyState
+            icon={<Icons.Search size={22} />}
+            title="Không tìm thấy thành viên"
+            description={`Không có thành viên nào khớp với “${searchQuery.trim()}”.`}
+            action={
+              <Button variant="outline" size="sm" onClick={() => setSearchQuery("")}>
+                Xóa tìm kiếm
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {roleFilter === "PENDING" && (
+            <GroupSection
+              title="Yêu cầu chờ duyệt"
+              data={filteredPending}
+              myRole={myRole}
+              isPendingSection={true}
+              onRefresh={refresh}
+            />
+          )}
+
+          {(roleFilter === "ALL" || roleFilter === "ADMIN") &&
+            filteredAdmins.length > 0 && (
+              <GroupSection
+                title="Chủ lớp & Quản trị viên"
+                data={filteredAdmins}
+                myRole={myRole}
+                onKick={handleKick}
+                onManagePermissions={handleManagePermissionsClick}
+                onRefresh={refresh}
+                friendStatusMap={friendStatusMap}
+                onFriendStatusChange={updateFriendStatusLocal}
+              />
+            )}
+
+          {(roleFilter === "ALL" || roleFilter === "MEMBER") && (
+            <GroupSection
+              title="Thành viên"
+              data={filteredRegular}
+              myRole={myRole}
+              onKick={handleKick}
+              onManagePermissions={handleManagePermissionsClick}
+              onRefresh={refresh}
+              friendStatusMap={friendStatusMap}
+              onFriendStatusChange={updateFriendStatusLocal}
+            />
+          )}
+        </div>
       )}
-
-      <GroupSection
-        title="Chủ sở hữu"
-        data={ownerMembers}
-        myRole={myRole}
-        onKick={handleKick}
-        onManagePermissions={handleManagePermissionsClick}
-        onRefresh={refresh}
-        friendStatusMap={friendStatusMap}
-        onFriendStatusChange={updateFriendStatusLocal}
-      />
-
-      <GroupSection
-        title="Quản trị viên"
-        data={adminMembers}
-        myRole={myRole}
-        onKick={handleKick}
-        onManagePermissions={handleManagePermissionsClick}
-        onRefresh={refresh}
-        friendStatusMap={friendStatusMap}
-        onFriendStatusChange={updateFriendStatusLocal}
-      />
-
-      <GroupSection
-        title="Thành viên"
-        data={regularMembers}
-        myRole={myRole}
-        onKick={handleKick}
-        onManagePermissions={handleManagePermissionsClick}
-        onRefresh={refresh}
-        friendStatusMap={friendStatusMap}
-        onFriendStatusChange={updateFriendStatusLocal}
-      />
 
       <MemberPermissionsModal
         isOpen={isPermissionsModalOpen}

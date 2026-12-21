@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Icons, SearchField, SegmentedControl } from "@/components/lg";
-import { Button } from "@shared/components/ui";
+import { Icons, SegmentedControl } from "@/components/lg";
+import { cn } from "@/lib/cn";
+import { Input, Tabs } from "@shared/components/ui";
 import type { SearchHistoryItem } from "@features/home-search/types";
 
 interface HeroSearchProps {
@@ -8,18 +9,19 @@ interface HeroSearchProps {
   currentQuery: string;
   selectedExt: string;
   onSelectExt: (ext: string) => void;
-  onOpenAI: () => void;
+  viewMode: "list" | "grid";
+  onViewModeChange: (mode: "list" | "grid") => void;
   recentSearches?: SearchHistoryItem[];
   onDeleteHistory?: (id: number) => void;
   onClearHistory?: () => void;
 }
 
 const FILE_FILTERS = [
-  { value: "all", label: "Tất cả" },
-  { value: "pdf", label: "PDF" },
-  { value: "doc", label: "Word" },
-  { value: "ppt", label: "Slide" },
-  { value: "xls", label: "Excel" },
+  { id: "all", label: "Tất cả" },
+  { id: "pdf", label: "PDF" },
+  { id: "doc", label: "Word" },
+  { id: "ppt", label: "Slide" },
+  { id: "xls", label: "Excel" },
 ];
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
@@ -28,7 +30,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   recentSearches = [],
   selectedExt,
   onSelectExt,
-  onOpenAI,
+  viewMode,
+  onViewModeChange,
   onDeleteHistory,
   onClearHistory,
 }) => {
@@ -47,78 +50,99 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleSubmit} className="min-w-0 flex-1 sm:max-w-xl">
-          <SearchField
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <form onSubmit={handleSubmit} className="min-w-0 flex-1">
+          <Input
+            type="search"
             value={inputValue}
-            onChange={(val) => {
+            onChange={(e) => {
+              const val = e.target.value;
               setInputValue(val);
               if (val === "") onSearch("");
             }}
-            placeholder="Tìm giáo trình, đề thi, tên môn học…"
+            placeholder="Tìm giáo trình, đề thi, bài giảng hoặc tên môn học…"
+            aria-label="Tìm kiếm học liệu"
+            leftIcon={<Icons.Search size={16} />}
+            rightElement={
+              inputValue ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInputValue("");
+                    onSearch("");
+                  }}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="ws-icon-btn -mr-1.5"
+                >
+                  <Icons.X size={14} />
+                </button>
+              ) : undefined
+            }
           />
         </form>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={onOpenAI}
-          leftIcon={<Icons.Assistant size={16} />}
-        >
-          Trợ lý AI
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-full overflow-x-auto no-scrollbar">
+        <div className="shrink-0 self-end sm:self-auto">
           <SegmentedControl
-            aria-label="Lọc theo định dạng tài liệu"
+            aria-label="Chế độ hiển thị tài liệu"
             size="sm"
-            value={selectedExt}
-            onChange={onSelectExt}
-            options={FILE_FILTERS}
+            value={viewMode}
+            onChange={onViewModeChange}
+            options={[
+              { value: "list", label: <Icons.List size={16} /> },
+              { value: "grid", label: <Icons.Grid size={16} /> },
+            ]}
           />
         </div>
+      </div>
 
-        {recentSearches.length > 0 && (
-          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto text-ui-caption">
-            <span className="shrink-0 text-ink-2">Gần đây:</span>
-            {recentSearches.map((item) => (
-              <div
-                key={item.id}
-                className="inline-flex shrink-0 items-center overflow-hidden rounded-pill border border-hairline bg-surface"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSearch(item.search_query)}
-                  className="max-w-40 truncate py-1 pr-1.5 pl-2.5 text-ink-2 hover:text-ink"
-                >
-                  {item.search_query}
-                </button>
-                {onDeleteHistory && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteHistory(item.id)}
-                    aria-label={`Xóa từ khóa ${item.search_query}`}
-                    className="py-1 pr-2 pl-1 text-ink-2 hover:text-danger-text"
-                  >
-                    <Icons.X size={12} />
-                  </button>
-                )}
-              </div>
-            ))}
-            {onClearHistory && (
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs
+          items={FILE_FILTERS}
+          value={selectedExt}
+          onChange={onSelectExt}
+          ariaLabel="Lọc theo định dạng tài liệu"
+          className={cn("border-b-0 sm:flex-1")}
+        />
+      </div>
+
+      {recentSearches.length > 0 && (
+        <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto text-ui-caption">
+          <span className="shrink-0 text-ink-3">Tìm gần đây:</span>
+          {recentSearches.map((item) => (
+            <div
+              key={item.id}
+              className="inline-flex shrink-0 items-center overflow-hidden rounded-ui-control border border-hairline bg-surface"
+            >
               <button
                 type="button"
-                onClick={onClearHistory}
-                className="shrink-0 whitespace-nowrap px-1.5 py-1 text-ink-2 hover:text-danger-text"
+                onClick={() => onSearch(item.search_query)}
+                className="max-w-40 truncate py-1 pr-1.5 pl-2.5 text-ink-2 hover:text-ink"
               >
-                Xóa hết
+                {item.search_query}
               </button>
-            )}
-          </div>
-        )}
-      </div>
+              {onDeleteHistory && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteHistory(item.id)}
+                  aria-label={`Xóa từ khóa ${item.search_query}`}
+                  className="py-1 pr-2 pl-1 text-ink-3 hover:text-danger-text"
+                >
+                  <Icons.X size={12} />
+                </button>
+              )}
+            </div>
+          ))}
+          {onClearHistory && (
+            <button
+              type="button"
+              onClick={onClearHistory}
+              className="shrink-0 whitespace-nowrap px-1.5 py-1 text-ink-2 hover:text-danger-text"
+            >
+              Xóa hết
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

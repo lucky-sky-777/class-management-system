@@ -141,15 +141,15 @@ export const Modal: React.FC<ModalProps> = ({
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             transition={{ type: "spring", duration: 0.4, bounce: 0.16 }}
             className={cn(
-              "relative flex w-full flex-col overflow-hidden bg-surface shadow-elev-3 outline-none",
+              "relative flex w-full flex-col overflow-hidden border border-hairline-strong bg-surface shadow-elev-3 outline-none",
               SIZE_CLASSES[size],
               mobileSheet
-                ? "max-h-dvh rounded-t-ui-window sm:max-h-[90dvh] sm:rounded-ui-window"
-                : "max-h-[90dvh] rounded-ui-window",
+                ? "max-h-dvh rounded-t-ui-panel sm:max-h-[90dvh] sm:rounded-ui-panel"
+                : "max-h-[90dvh] rounded-ui-panel",
             )}
           >
             {(title || showCloseButton) && (
-              <div className="flex shrink-0 items-start justify-between gap-3 px-6 pt-5 pb-3">
+              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-5 py-4">
                 <div className="min-w-0 flex-1">
                   {title && (
                     <h2 id={titleId} className="break-words text-ui-title-2 text-ink">
@@ -157,14 +157,14 @@ export const Modal: React.FC<ModalProps> = ({
                     </h2>
                   )}
                   {subtitle && (
-                    <p className="mt-1 text-ui-callout text-ink-2">{subtitle}</p>
+                    <p className="mt-0.5 text-ui-callout text-ink-2">{subtitle}</p>
                   )}
                 </div>
                 {showCloseButton && (
                   <button
                     type="button"
                     onClick={onClose}
-                    className="lg-toolbar__btn lg-hit lg-press -mr-1.5 -mt-1 shrink-0"
+                    className="ws-icon-btn lg-hit -mr-1 shrink-0"
                     aria-label="Đóng"
                   >
                     <Icons.X size={18} />
@@ -173,12 +173,12 @@ export const Modal: React.FC<ModalProps> = ({
               </div>
             )}
 
-            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-2">
+            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-5 py-4">
               {children}
             </div>
 
             {footer && (
-              <div className="pb-safe shrink-0 px-6 pt-4 pb-5 sm:pb-5">
+              <div className="pb-safe shrink-0 border-t border-hairline bg-canvas-subtle px-5 py-3.5 sm:py-3.5">
                 {footer}
               </div>
             )}

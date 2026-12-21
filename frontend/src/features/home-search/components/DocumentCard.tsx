@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, Icons, UICard, type Tone } from "@/components/lg";
+import { Badge, Icons, type Tone } from "@/components/lg";
 import { Avatar } from "@shared/components/ui";
 import type { SearchDocument } from "@features/home-search/types";
 
@@ -39,22 +39,19 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
 
   if (variant === "binder") {
     return (
-      <UICard
-        as="article"
-        className="group relative flex min-h-48 flex-col justify-between transition-shadow duration-fast hover:shadow-elev-2"
-      >
-        <div className="w-full min-w-0 space-y-3">
+      <article className="group relative flex min-h-40 flex-col justify-between rounded-ui-card border border-hairline bg-surface p-4 transition-colors duration-fast hover:border-hairline-strong">
+        <div className="min-w-0 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <Badge tone={visual.tone} dot={false}>
               {visual.label}
             </Badge>
             <Icons.ArrowUpRight
-              size={16}
+              size={15}
               className="shrink-0 text-ink-3 transition-colors duration-fast group-hover:text-ink"
             />
           </div>
 
-          <h3 className="line-clamp-3 break-words text-ui-title-3 text-ink">
+          <h3 className="line-clamp-2 break-words text-ui-headline text-ink">
             <button
               type="button"
               onClick={() => onClick?.(document.id)}
@@ -63,12 +60,18 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
               {document.title}
             </button>
           </h3>
+
+          {document.chunkText && (
+            <p className="line-clamp-2 text-ui-caption text-ink-2">
+              {document.chunkText}
+            </p>
+          )}
         </div>
 
-        <div className="w-full min-w-0 space-y-2.5 pt-4">
+        <div className="min-w-0 space-y-2 pt-3">
           {document.category && (
             <div className="flex min-w-0 items-center gap-1.5 text-ui-caption text-ink-2">
-              <Icons.Folder size={14} className="shrink-0 text-ink-2" />
+              <Icons.Folder size={13} className="shrink-0 text-ink-3" />
               <span className="truncate">{document.category}</span>
             </div>
           )}
@@ -83,78 +86,63 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
               aria-label={`${formattedDownloads} lượt tải`}
               className="inline-flex shrink-0 items-center gap-1 tabular-nums text-ink-2"
             >
-              <Icons.Download size={14} className="text-ink-2" />
+              <Icons.Download size={13} className="text-ink-3" />
               {formattedDownloads}
             </span>
           </div>
         </div>
-      </UICard>
+      </article>
     );
   }
 
   return (
-    <button
-      type="button"
+    <tr
       onClick={() => onClick?.(document.id)}
-      className="group flex w-full items-center justify-between gap-3 px-card-ui py-3 text-left transition-colors duration-fast hover:bg-ink/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-strong"
+      className="group cursor-pointer transition-colors duration-fast hover:bg-surface-2"
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <div className="grid size-9 shrink-0 place-items-center rounded-ui-control bg-surface-2 text-ink-2">
-          <Icons.Document size={18} />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-ui-headline text-ink group-hover:text-accent-strong">
-            {document.title}
-          </p>
-          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-ui-caption text-ink-2">
-            {document.category && (
-              <>
-                <span className="max-w-44 truncate">{document.category}</span>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
-            <span className="truncate">{document.author}</span>
-            {document.date && (
-              <>
-                <span className="hidden sm:inline" aria-hidden="true">
-                  ·
-                </span>
-                <span className="hidden shrink-0 tabular-nums sm:inline">
-                  {document.date}
-                </span>
-              </>
-            )}
-          </div>
-
-          {document.chunkText && (
-            <p className="mt-1 line-clamp-2 text-ui-caption text-ink-2">
-              {document.chunkText}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-3">
-        <div className="hidden sm:block">
-          <Badge tone={visual.tone} dot={false}>
-            {visual.label}
-          </Badge>
-        </div>
-
-        <span
-          aria-label={`${formattedDownloads} lượt tải`}
-          className="inline-flex min-w-12 items-center justify-end gap-1 text-ui-caption tabular-nums text-ink-2"
+      <td className="max-w-md py-3 whitespace-normal">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick?.(document.id);
+          }}
+          className="text-left"
         >
-          <Icons.Download size={14} className="text-ink-2" />
-          {formattedDownloads}
+          <span className="block break-words text-ui-headline text-ink group-hover:text-accent-strong">
+            {document.title}
+          </span>
+          {document.chunkText && (
+            <span className="mt-0.5 line-clamp-1 block text-ui-caption text-ink-2">
+              {document.chunkText}
+            </span>
+          )}
+        </button>
+      </td>
+      <td className="hidden md:table-cell">
+        <span className="block max-w-44 truncate text-ui-callout text-ink-2">
+          {document.category || "—"}
         </span>
-
-        <Icons.ArrowUpRight
-          size={16}
-          className="hidden text-ink-3 transition-colors duration-fast group-hover:text-ink sm:block"
-        />
-      </div>
-    </button>
+      </td>
+      <td className="hidden sm:table-cell">
+        <div className="flex min-w-0 items-center gap-2">
+          <Avatar name={document.author || "U"} size="xs" />
+          <span className="max-w-36 truncate text-ui-callout text-ink-2">
+            {document.author}
+          </span>
+        </div>
+      </td>
+      <td className="hidden lg:table-cell">
+        <Badge tone={visual.tone} dot={false}>
+          {visual.label}
+        </Badge>
+      </td>
+      <td className="hidden tabular-nums text-ui-callout text-ink-2 xl:table-cell">
+        {document.date || "—"}
+      </td>
+      <td data-align="end" className="tabular-nums text-ui-callout text-ink-2">
+        {formattedDownloads}
+      </td>
+    </tr>
   );
 };

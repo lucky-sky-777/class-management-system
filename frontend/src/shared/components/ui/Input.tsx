@@ -38,7 +38,7 @@ export function FormField({
       {label && (
         <label
           htmlFor={id}
-          className="flex cursor-pointer select-none items-center gap-1 text-ui-subhead text-ink-2"
+          className="flex cursor-pointer select-none items-center gap-1 text-ui-subhead font-medium text-ink"
         >
           <span>{label}</span>
           {required && (
@@ -90,21 +90,25 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div
         className={cn(
-          "lg-ui-input",
+          "flex h-9 w-full min-w-0 items-center gap-2 rounded-ui-control border border-hairline-strong bg-surface px-3 text-ui-body text-ink transition-[border-color,box-shadow] duration-fast",
+          "focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent/18",
           hasError &&
-            "border border-danger focus-within:border-danger-text focus-within:ring-2 focus-within:ring-danger/20",
-          props.disabled && "cursor-not-allowed opacity-50",
+            "border-danger focus-within:border-danger-text focus-within:ring-danger/18",
+          props.disabled && "cursor-not-allowed bg-surface-2 opacity-60",
           wrapperClassName,
         )}
       >
         {leftIcon && (
-          <span className="inline-flex shrink-0 text-ink-2" aria-hidden="true">
+          <span className="inline-flex shrink-0 text-ink-3" aria-hidden="true">
             {leftIcon}
           </span>
         )}
         <input
           ref={ref}
-          className={cn("min-w-0 flex-1 bg-transparent disabled:cursor-not-allowed", className)}
+          className={cn(
+            "h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-3 disabled:cursor-not-allowed",
+            className,
+          )}
           {...props}
         />
         {rightElement && (
@@ -127,12 +131,12 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          "min-h-24 w-full min-w-0 rounded-ui-control bg-ink/5 px-3 py-2 text-ui-body text-ink outline-none placeholder:text-ink-3",
-          "transition-[box-shadow,background-color] duration-fast ease-lg-out",
-          "hover:bg-ink/7 focus:border focus:border-accent-strong focus:bg-surface focus:ring-2 focus:ring-accent/20",
+          "min-h-24 w-full min-w-0 rounded-ui-control border border-hairline-strong bg-surface px-3 py-2 text-ui-body text-ink outline-none placeholder:text-ink-3",
+          "transition-[border-color,box-shadow] duration-fast",
+          "focus:border-accent-strong focus:ring-2 focus:ring-accent/18",
           hasError &&
-            "border border-danger focus:border-danger-text focus:ring-2 focus:ring-danger/20",
-          "disabled:cursor-not-allowed disabled:opacity-50",
+            "border-danger focus:border-danger-text focus:ring-danger/18",
+          "disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-60",
           className,
         )}
         {...props}
@@ -156,15 +160,19 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div
         className={cn(
-          "lg-ui-input relative pr-8",
-          hasError && "border border-danger",
-          props.disabled && "cursor-not-allowed opacity-50",
+          "relative flex h-9 w-full min-w-0 items-center rounded-ui-control border border-hairline-strong bg-surface text-ui-body text-ink transition-[border-color,box-shadow] duration-fast",
+          "focus-within:border-accent-strong focus-within:ring-2 focus-within:ring-accent/18",
+          hasError && "border-danger",
+          props.disabled && "cursor-not-allowed bg-surface-2 opacity-60",
           wrapperClassName,
         )}
       >
         <select
           ref={ref}
-          className={cn("min-w-0 flex-1 cursor-pointer bg-transparent", className)}
+          className={cn(
+            "h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent py-0 pr-8 pl-3 text-ink outline-none disabled:cursor-not-allowed",
+            className,
+          )}
           {...props}
         >
           {children}
