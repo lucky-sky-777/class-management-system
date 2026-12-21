@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
-import com.mezon.classmanagement.backend.common.exeption.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.entity.RefreshToken;
 import com.mezon.classmanagement.backend.domain.auth.repository.RefreshTokenRepository;
 import lombok.AccessLevel;

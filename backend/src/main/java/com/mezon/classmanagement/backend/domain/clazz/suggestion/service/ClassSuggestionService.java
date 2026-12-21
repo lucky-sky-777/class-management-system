@@ -7,9 +7,9 @@ import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.dto.ClassSuggestionResponseDto;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.projection.ClassSuggestionSignalProjection;
 import com.mezon.classmanagement.backend.domain.clazz.suggestion.repository.ClassSuggestionRepository;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.component.user_vector.UserVectorService;
-import com.mezon.classmanagement.backend.domain_document.main.recommendation.calculator.PreferenceCalculator;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.domain.recommendation.calculator.PreferenceCalculator;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

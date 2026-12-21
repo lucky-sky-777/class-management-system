@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
+<<<<<<< HEAD
 import { LoginPage, RegisterPage, OAuth2RedirectHandler } from "@features/auth";
 import App from "@/App";
 import { HomePage } from "@features/home/pages/HomePage";
@@ -12,14 +13,31 @@ import { ClassLayout } from "@shared/components/layout/ClassLayout";
 import { ProtectedRoute } from "./ProtectedRoute";
 // import { ActivityPage } from "@features/activity";
 import { MemberPage } from "@features/member/pages/MemberPage";
+=======
+import {
+  LoginPage,
+  RegisterPage,
+  OAuth2RedirectHandler,
+  ChangePasswordPage,
+} from "@features/auth";
+import App from "@/App";
+import { HomePage } from "@features/home";
+import { ClassDiagram } from "@features/class-diagram";
+import { LeavePage } from "@features/leave";
+import { NotFoundPage } from "@features/error";
+import { ClassLayout } from "@shared/components/layout/ClassLayout";
+import { Emulation } from "@features/emulation";
+import { FundPage } from "@features/fund";
+import { ProtectedRoute } from "./ProtectedRoute";
+import { ActivityPage } from "@features/activity";
+import { MemberPage } from "@features/member";
+>>>>>>> f2fd29590a99e9400a92cc440bf56e3b73547ff4
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
-import { ChangePasswordPage } from "@features/auth/pages/ChangePasswordPage";
-import { HomePageNew } from "@features/homePageNew/pages/HomePageNew";
-import { DocumentPage } from "@features/document/pages/DocumentPage";
-import { ProfilePage } from "@features/profile/pages/ProfilePage";
-import { FavoritePage } from "@features/favorite/pages/FavoritePage";
+import { HomePageNew } from "@features/home-search";
+import { DocumentPage, DocumentViewerRoute } from "@features/document";
+import { ProfilePage } from "@features/profile";
+import { FavoritePage } from "@features/favorite";
 import { FriendPage } from "@features/friend";
-import { DocumentViewerRoute } from "@features/document/components/DocumentViewerRoute";
 /**
  * Global application router configuration using React Router
  */
@@ -129,6 +147,44 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <Navigate to="document" replace />,
+<<<<<<< HEAD
+=======
+          },
+          {
+            path: "diagram",
+            element: <ClassDiagram />,
+            handle: {
+              title: "Sơ đồ lớp",
+            },
+          },
+          {
+            path: "absent",
+            element: <LeavePage />,
+            handle: {
+              title: "Nghỉ phép",
+            },
+          },
+          {
+            path: "emulation",
+            element: <Emulation />,
+            handle: {
+              title: "Thi đua",
+            },
+          },
+          {
+            path: "fund",
+            element: <FundPage />,
+            handle: {
+              title: "Quỹ lớp",
+            },
+          },
+          {
+            path: "activity",
+            element: <ActivityPage />,
+            handle: {
+              title: "Hoạt động",
+            },
+>>>>>>> f2fd29590a99e9400a92cc440bf56e3b73547ff4
           },
           // Deprecated routes (backend/domain/deprecated)
           // {

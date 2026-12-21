@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Plus, Minus } from "lucide-react";
-import { useTopics } from "../hook/useTopics";
+import { Icons } from "@shared/components/icons";
+import { cn } from "@/lib/cn";
+import { useTopics } from "../hooks/useTopics";
 
 interface InterestSelectorProps {
   selected: string[];
@@ -25,32 +26,46 @@ export const InterestSelector = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="input-label">LĨNH VỰC QUAN TÂM (chọn nhiều)</label>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-medium text-ink">Lĩnh vực quan tâm</span>
+        <span className="text-xs text-ink-3">Chọn nhiều</span>
+      </div>
 
       {isLoading ? (
-        <p className="text-xs text-ink-3">Đang tải lĩnh vực...</p>
+        <p className="text-xs text-ink-2">Đang tải lĩnh vực…</p>
       ) : error ? (
-        <p className="text-xs text-red-500">{error}</p>
+        <p role="alert" className="text-xs text-danger-text">
+          {error}
+        </p>
       ) : topics.length === 0 ? (
-        <p className="text-xs text-ink-3">Chưa có lĩnh vực quan tâm.</p>
+        <p className="text-xs text-ink-2">Chưa có lĩnh vực quan tâm.</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {displayedTopics.map((topic) => (
-              <button
-                key={topic.id}
-                type="button"
-                onClick={() => toggleInterest(topic.name)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                  selected.includes(topic.name)
-                    ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                    : "border-rule bg-white dark:bg-surface-dark-2 text-ink-2 hover:bg-surface-2"
-                }`}
-              >
-                {topic.name}
-              </button>
-            ))}
+          <div
+            role="group"
+            aria-label="Lĩnh vực quan tâm"
+            className="flex flex-wrap gap-1.5"
+          >
+            {displayedTopics.map((topic) => {
+              const isSelected = selected.includes(topic.name);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => toggleInterest(topic.name)}
+                  className={cn(
+                    "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    isSelected
+                      ? "border-accent-strong bg-accent text-accent-ink"
+                      : "border-hairline bg-surface text-ink-2 hover:border-hairline-strong hover:text-ink",
+                  )}
+                >
+                  {topic.name}
+                </button>
+              );
+            })}
           </div>
 
           {topics.length > 8 && (
@@ -58,17 +73,19 @@ export const InterestSelector = ({
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="text-xs text-[#00a8e8] hover:underline font-medium inline-flex items-center gap-1"
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
               >
                 {showAll ? (
                   <>
-                    <Minus size={12} />
-                    Thu gọn
+                    <Icons.Minus size={12} />
+                    <span>Thu gọn</span>
                   </>
                 ) : (
                   <>
-                    <Plus size={12} />
-                    Xem thêm
+                    <Icons.Plus size={12} />
+                    <span className="tabular-nums">
+                      Xem thêm ({topics.length - 8})
+                    </span>
                   </>
                 )}
               </button>

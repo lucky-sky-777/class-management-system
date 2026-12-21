@@ -8,9 +8,9 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @ComponentScan(basePackages = {
-        "com.mezon.classmanagement.backend.domain_document.component.chunk",
-        "com.mezon.classmanagement.backend.domain_document.component.split",
-        "com.mezon.classmanagement.backend.domain_document.main.moderation"
+        "com.mezon.classmanagement.backend.infrastructure.chunk",
+        "com.mezon.classmanagement.backend.infrastructure.split",
+        "com.mezon.classmanagement.backend.domain.moderation"
 })
 public class ModerationTestConfig {
 }

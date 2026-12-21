@@ -1,10 +1,10 @@
 package com.mezon.classmanagement.backend;
 
-import com.mezon.classmanagement.backend.domain_document.component.chunk.service.ChunkService;
-import com.mezon.classmanagement.backend.domain_document.component.chunk.strategy.ChunkStrategy;
-import com.mezon.classmanagement.backend.domain_document.component.document_source.DocumentSource;
-import com.mezon.classmanagement.backend.domain_document.component.document_source.impl.MultipartFileDocumentSource;
-import com.mezon.classmanagement.backend.domain_document.main.rag.service.GeminiRagService;
+import com.mezon.classmanagement.backend.infrastructure.chunk.service.ChunkService;
+import com.mezon.classmanagement.backend.infrastructure.chunk.strategy.ChunkStrategy;
+import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
+import com.mezon.classmanagement.backend.infrastructure.document_source.impl.MultipartFileDocumentSource;
+import com.mezon.classmanagement.backend.domain.rag.service.GeminiRagService;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.junit.jupiter.api.Test;

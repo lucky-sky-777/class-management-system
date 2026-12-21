@@ -1,10 +1,10 @@
 package com.mezon.classmanagement.backend.search;
 
-import com.mezon.classmanagement.backend.domain_document.component.document_chunk.projection.DocumentChunkSearchProjection;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.service.EmbeddingService;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.component.vector.entity.BaseVector;
-import com.mezon.classmanagement.backend.domain_document.main.search.service.SearchService;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
+import com.mezon.classmanagement.backend.domain.search.service.SearchService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

@@ -1,9 +1,9 @@
 package com.mezon.classmanagement.backend.moderation.service;
 
-import com.mezon.classmanagement.backend.domain_document.component.document_source.DocumentSource;
-import com.mezon.classmanagement.backend.domain_document.component.document_source.impl.FileDocumentSource;
-import com.mezon.classmanagement.backend.domain_document.component.split.strategy.impl.paragraph.SplitByParagraphWithoutOverlapStrategy;
-import com.mezon.classmanagement.backend.domain_document.main.moderation.keyword.KeywordModerationService;
+import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
+import com.mezon.classmanagement.backend.infrastructure.document_source.impl.FileDocumentSource;
+import com.mezon.classmanagement.backend.infrastructure.split.strategy.impl.paragraph.SplitByParagraphWithoutOverlapStrategy;
+import com.mezon.classmanagement.backend.domain.moderation.keyword.KeywordModerationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;

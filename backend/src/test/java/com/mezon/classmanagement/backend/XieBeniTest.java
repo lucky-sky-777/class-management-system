@@ -1,13 +1,13 @@
 package com.mezon.classmanagement.backend;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.domain_document.component.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.config.CMeansConfig;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.dto.DocumentEmbeddingList;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.dto.FcmTrainingResult;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.service.FuzzyCMeansService;
-import com.mezon.classmanagement.backend.domain_document.main.c_means.util.CMeansUtils;
-import com.mezon.classmanagement.backend.domain_document.main.document.service.DocumentService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.domain.cmeans.config.CMeansConfig;
+import com.mezon.classmanagement.backend.domain.cmeans.dto.DocumentEmbeddingList;
+import com.mezon.classmanagement.backend.domain.cmeans.dto.FcmTrainingResult;
+import com.mezon.classmanagement.backend.domain.cmeans.service.FuzzyCMeansService;
+import com.mezon.classmanagement.backend.domain.cmeans.util.CMeansUtils;
+import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

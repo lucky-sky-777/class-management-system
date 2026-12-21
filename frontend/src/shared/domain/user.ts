@@ -18,7 +18,4 @@ export interface User {
 
 // Dùng cho profile của chính người dùng đang đăng nhập
 // Tách riêng để tránh leak thông tin nhạy cảm khi hiển thị user khác
-export interface CurrentUser extends User {
-    // Các field bổ sung nếu BE trả về sau khi auth
-    // (ví dụ: token claims, session info)
-}
+export type CurrentUser = User;

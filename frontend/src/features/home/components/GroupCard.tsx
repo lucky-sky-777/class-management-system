@@ -1,212 +1,250 @@
-import React, { useState } from "react";
-import {
-  MoreVertical,
-  ArrowUpRight,
-  Edit2,
-  Trash2,
-  LogOut,
-  Clock,
-  Lock,
-  Globe,
-  Check,
-  Copy,
-} from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Icons } from "@shared/components/icons";
 import { ClassPrivacy, ClassStatus } from "@shared/domain/enums";
+import { Avatar, Badge, Card, DropdownMenu } from "@shared/components/ui";
 import type { ClassItems } from "@features/home/types";
 
 interface GroupCardProps {
   item: ClassItems;
   isAdmin: boolean;
-  isOpenMenu: boolean;
-  featured?: boolean;
-  onToggleMenu: (e: React.MouseEvent) => void;
-  onEdit: (e: React.MouseEvent) => void;
-  onDelete: (e: React.MouseEvent) => void;
-  onLeave: (e: React.MouseEvent) => void;
+  viewMode?: "grid" | "list";
+  onEdit: () => void;
+  onDelete: () => void;
+  onLeave: () => void;
   onClick: () => void;
 }
-
-const CARD_ACCENTS = [
-  { bg: "bg-[#E0F2FE] dark:bg-sky-950/60", tag: "bg-sky-500 text-white" },
-  {
-    bg: "bg-[#DCFCE7] dark:bg-emerald-950/60",
-    tag: "bg-emerald-600 text-white",
-  },
-  { bg: "bg-[#FEF3C7] dark:bg-amber-950/60", tag: "bg-amber-500 text-black" },
-  { bg: "bg-[#F3E8FF] dark:bg-purple-950/60", tag: "bg-purple-600 text-white" },
-  { bg: "bg-[#FFE4E6] dark:bg-rose-950/60", tag: "bg-rose-500 text-white" },
-];
 
 export const GroupCard: React.FC<GroupCardProps> = ({
   item,
   isAdmin,
-  isOpenMenu,
-  featured = false,
-  onToggleMenu,
+  viewMode = "grid",
   onEdit,
   onDelete,
   onLeave,
   onClick,
 }) => {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   const isPublic = item.privacy === ClassPrivacy.PUBLIC;
   const isPending = item.status === ClassStatus.PENDING_REQUEST;
-  const accent = CARD_ACCENTS[item.id % CARD_ACCENTS.length];
 
-  const handleCopyCode = (e: React.MouseEvent) => {
+  const handleCopyCode = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(item.code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(item.code);
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // clipboard permission denied — ignore silently
+    }
   };
 
-  return (
-    <div
-      onClick={onClick}
-      className={`group relative bg-[var(--bg-surface)] border-2 border-[var(--ink-1)]/15 hover:border-[var(--primary)]/60 rounded-2xl p-5 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.06)] ${
-        featured ? "md:col-span-2" : "col-span-1"
-      }`}
-    >
-      <div>
-        {/* Thanh trên: Mã lớp + Trạng thái + Menu */}
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Mã lớp bấm sao chép */}
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              title="Bấm để sao chép mã lớp"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-bold tracking-wider uppercase transition-transform active:scale-95 ${accent.tag}`}
-            >
-              <span>{item.code}</span>
-              {copied ? (
-                <Check size={12} />
-              ) : (
-                <Copy size={11} className="opacity-80" />
-              )}
-            </button>
+  const menuItems = isAdmin
+    ? [
+        {
+          id: "edit",
+          label: "Chỉnh sửa thông tin",
+          icon: <Icons.Edit size={15} />,
+          onSelect: onEdit,
+        },
+        {
+          id: "delete",
+          label: "Xóa lớp",
+          icon: <Icons.Trash size={15} />,
+          variant: "danger" as const,
+          onSelect: onDelete,
+        },
+      ]
+    : [
+        {
+          id: "leave",
+          label: "Rời lớp",
+          icon: <Icons.LogOut size={15} />,
+          variant: "danger" as const,
+          onSelect: onLeave,
+        },
+      ];
 
-            {/* Nhãn Công khai / Riêng tư */}
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--ink-2)] bg-[var(--bg-surface-2)] px-2.5 py-1 rounded-md">
-              {isPublic ? <Globe size={11} /> : <Lock size={11} />}
-              {isPublic ? "Công khai" : "Riêng tư"}
-            </span>
+  const menuTrigger = (
+    <DropdownMenu
+      align="right"
+      trigger={({ onClick: toggle, "aria-expanded": expanded, "aria-haspopup": haspopup }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={expanded}
+          aria-haspopup={haspopup}
+          aria-label="Tùy chọn lớp học"
+          className="lg-press lg-hit inline-flex size-7 cursor-pointer items-center justify-center rounded-pill text-ink-3 transition-colors duration-fast hover:bg-ink/[0.06] hover:text-ink"
+        >
+          <Icons.MoreVertical size={17} />
+        </button>
+      )}
+      items={menuItems}
+    />
+  );
+
+  if (viewMode === "list") {
+    return (
+      <div className="group flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-ink/[0.02] sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <div className="grid size-10 shrink-0 place-items-center rounded-ui-control border border-hairline bg-canvas-subtle text-ink-2">
+            {isPending ? <Icons.Lock size={18} /> : <Icons.BookOpen size={18} />}
           </div>
 
-          {/* Menu 3 chấm */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={onToggleMenu}
-              aria-label="Tùy chọn lớp"
-              className="p-1.5 rounded-lg text-[var(--ink-2)] hover:text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] transition-colors focus:outline-none shadow-none"
-            >
-              <MoreVertical size={17} />
-            </button>
-
-            {isOpenMenu && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 mt-1.5 w-40 bg-[var(--bg-surface)] border border-[var(--rule-md)] rounded-xl shadow-none py-1 z-50"
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onClick}
+                className="cursor-pointer truncate text-left text-ui-headline text-ink hover:text-accent-strong"
               >
-                {isAdmin ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onEdit}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--ink-1)] hover:bg-[var(--bg-surface-2)] text-left focus:outline-none active:shadow-none shadow-none"
-                    >
-                      <Edit2 size={14} /> Chỉnh sửa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onDelete}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left focus:outline-none active:shadow-none shadow-none"
-                    >
-                      <Trash2 size={14} /> Xóa lớp
-                    </button>
-                  </>
+                {item.name}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                title="Sao chép mã lớp"
+                aria-label={`Sao chép mã lớp ${item.code}`}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-ui-caption tabular-nums text-ink-2 hover:text-ink"
+              >
+                <span>{item.code}</span>
+                {copied ? (
+                  <Icons.Check size={11} className="text-success-text" />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={onLeave}
-                    className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs font-bold text-[var(--red-text)] hover:bg-[var(--red-fill)] text-left focus:outline-none active:shadow-none shadow-none"
-                  >
-                    <LogOut size={14} /> Rời lớp
-                  </button>
+                  <Icons.Clipboard size={11} className="text-ink-3" />
                 )}
-              </div>
-            )}
+              </button>
+              <Badge variant={isPublic ? "success" : "warning"}>
+                {isPublic ? "Công khai" : "Riêng tư"}
+              </Badge>
+              {isPending && (
+                <Badge variant="warning" dot>
+                  Chờ duyệt
+                </Badge>
+              )}
+            </div>
+            <p className="line-clamp-1 text-ui-caption text-ink-2">
+              {item.description ||
+                "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
+            </p>
           </div>
         </div>
 
-        {/* Nội dung chính */}
-        <div className="space-y-2">
-          <h3
-            className={`font-extrabold text-[var(--ink-1)] tracking-tight leading-snug line-clamp-1 ${
-              featured ? "text-xl sm:text-2xl" : "text-lg"
-            }`}
-          >
-            {item.name}
+        <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+          <div className="flex items-center gap-2 text-xs text-ink-2">
+            <Avatar
+              src={item.owner_avatar_url ?? undefined}
+              name={item.owner_display_name || "Quản trị viên"}
+              size="xs"
+            />
+            <span className="max-w-32 truncate">
+              {item.owner_display_name || "Quản trị viên"}
+            </span>
+          </div>
+          {!isPending && (
+            <button
+              type="button"
+              onClick={onClick}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-ui-control px-2.5 py-1.5 text-xs font-medium text-accent-strong hover:bg-accent/[0.1]"
+            >
+              <span>Vào lớp</span>
+              <Icons.ArrowRight size={13} />
+            </button>
+          )}
+          {menuTrigger}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Card
+      as="article"
+      interactive
+      padded
+      className="group relative flex flex-col justify-between gap-5"
+    >
+      <div>
+        <div className="relative z-10 mb-3 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              title="Sao chép mã lớp"
+              aria-label={`Sao chép mã lớp ${item.code}`}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-hairline bg-canvas-subtle px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink"
+            >
+              <span>{item.code}</span>
+              {copied ? (
+                <Icons.Check size={11} className="text-success-text" />
+              ) : (
+                <Icons.Clipboard size={11} className="text-ink-3" />
+              )}
+            </button>
+
+            <Badge variant={isPublic ? "success" : "warning"}>
+              {isPublic ? "Công khai" : "Riêng tư"}
+            </Badge>
+          </div>
+
+          {menuTrigger}
+        </div>
+
+        <div className="min-w-0 space-y-1.5">
+          <h3 className="text-ui-title-3 text-ink">
+            <button
+              type="button"
+              onClick={onClick}
+              className="line-clamp-1 w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] focus-visible:outline-none group-hover:text-accent-strong"
+            >
+              {item.name}
+            </button>
           </h3>
-          <p
-            className={`text-[var(--ink-2)] leading-relaxed ${
-              featured
-                ? "text-sm line-clamp-2 max-w-2xl"
-                : "text-xs line-clamp-2"
-            }`}
-          >
+          <p className="line-clamp-2 min-h-10 text-ui-callout leading-relaxed text-ink-2">
             {item.description ||
-              "Không gian lưu trữ tài liệu, bài tập và thảo luận nhóm."}
+              "Không gian lưu trữ tài liệu, bài tập và trao đổi cùng lớp học."}
           </p>
         </div>
       </div>
 
-      {/* Chân thẻ: Người tạo & Nút vào lớp */}
-      <div
-        className={`mt-6 p-3 rounded-xl flex items-center justify-between gap-3 ${accent.bg}`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-[var(--bg-surface)] border border-[var(--ink-1)]/20 flex items-center justify-center font-bold text-xs text-[var(--ink-1)] shrink-0 overflow-hidden">
-            {item.owner_avatar_url ? (
-              <img
-                src={item.owner_avatar_url}
-                alt={item.owner_display_name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              (item.owner_display_name || "G")
-                .trim()
-                .split(" ")
-                .pop()
-                ?.charAt(0)
-                ?.toUpperCase()
-            )}
-          </div>
+      <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar
+            src={item.owner_avatar_url ?? undefined}
+            name={item.owner_display_name || "Quản trị viên"}
+            size="sm"
+          />
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold text-[var(--ink-3)] leading-none">
-              Trưởng nhóm
-            </p>
-            <p className="text-xs font-bold text-[var(--ink-1)] truncate mt-0.5">
+            <p className="text-[11px] leading-none text-ink-3">Trưởng nhóm</p>
+            <p className="mt-1 truncate text-xs font-medium text-ink">
               {item.owner_display_name || "Quản trị viên"}
             </p>
           </div>
         </div>
 
         {isPending ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--amber-text)] bg-[var(--bg-surface)] px-2.5 py-1.5 rounded-lg border border-[var(--amber-border)] shrink-0">
-            <Clock size={12} /> Chờ duyệt
-          </span>
+          <Badge variant="warning" dot>
+            Chờ duyệt
+          </Badge>
         ) : (
-          <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--ink-1)] text-[var(--bg-surface)] text-xs font-bold group-hover:bg-[var(--primary)] group-hover:text-white transition-colors shrink-0">
+          <span
+            aria-hidden="true"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-2 transition-colors group-hover:text-accent-strong"
+          >
             <span>Vào lớp</span>
-            <ArrowUpRight
-              size={15}
-              className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-            />
-          </div>
+            <Icons.ArrowUpRight size={14} />
+          </span>
         )}
       </div>
-    </div>
+    </Card>
   );
 };

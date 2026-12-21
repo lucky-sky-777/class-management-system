@@ -1,16 +1,16 @@
-import { RouterProvider } from 'react-router-dom';
-import { router } from '../router';
-import { AppBootstrap } from './AppBootstrap';
-import { ToastContainer } from 'react-toastify';
+import { RouterProvider } from "react-router-dom";
+import { router } from "../router";
+import { AppBootstrap } from "./AppBootstrap";
+import { GlobalToast } from "@shared/components/ui/GlobalToast";
 
 /**
- * Global application provider that wraps the app with various contexts (Router, Theme, etc.)
+ * Global application provider wrapping Router, global toasts, and user bootstrap.
  */
 export const AppProvider = () => {
-    return (
-        <AppBootstrap>
-            <RouterProvider router={router} />
-            <ToastContainer />
-        </AppBootstrap>
-    );
+  return (
+    <AppBootstrap>
+      <RouterProvider router={router} />
+      <GlobalToast />
+    </AppBootstrap>
+  );
 };

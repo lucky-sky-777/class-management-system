@@ -58,24 +58,18 @@ export function isPreviewableExtension(ext?: string): boolean {
 export function getFileBadgeStyle(ext?: string): string {
   const normalized = normalizeExtension(ext);
   if (["doc", "docx", "odt", "rtf"].includes(normalized)) {
-    return "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800/60";
+    return "bg-info/12 text-info-text";
   }
   if (["ppt", "pptx", "odp"].includes(normalized)) {
-    return "bg-orange-50 text-orange-600 border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-800/60";
+    return "bg-warning/14 text-warning-text";
   }
   if (["xls", "xlsx", "ods", "csv"].includes(normalized)) {
-    return "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60";
+    return "bg-success/12 text-success-text";
   }
   if (normalized === "pdf") {
-    return "bg-red-50 text-red-600 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-800/60";
+    return "bg-danger/12 text-danger-text";
   }
-  if (isImageExtension(normalized)) {
-    return "bg-purple-50 text-purple-600 border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800/60";
-  }
-  if (isTextExtension(normalized)) {
-    return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700";
-  }
-  return "bg-[var(--bg-surface-2)] text-[var(--ink-2)] border-[var(--rule)]";
+  return "bg-ink/6 text-ink-2";
 }
 
 export function buildOfficeViewerUrl(

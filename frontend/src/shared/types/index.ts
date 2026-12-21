@@ -5,3 +5,5 @@ export interface ResponseDTO<T> {
     data: T;
     time: string;
 }
+
+export * from './ValueOf';
