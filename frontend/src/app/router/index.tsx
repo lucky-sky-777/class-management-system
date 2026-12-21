@@ -1,5 +1,4 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
-<<<<<<< HEAD
 import { LoginPage, RegisterPage, OAuth2RedirectHandler } from "@features/auth";
 import App from "@/App";
 import { HomePage } from "@features/home/pages/HomePage";
