@@ -1,15 +1,16 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { LoginPage, RegisterPage, OAuth2RedirectHandler } from "@features/auth";
 import App from "@/App";
 import { HomePage } from "@features/home/pages/HomePage";
-import { ClassDiagram } from "@features/classDiagram/pages/ClassDiagram";
-import { LeavePage } from "@features/leave/pages/LeavePage";
+// Deprecated features (backend/domain/deprecated)
+// import { ClassDiagram } from "@features/classDiagram/pages/ClassDiagram";
+// import { LeavePage } from "@features/leave/pages/LeavePage";
 import { NotFoundPage } from "@features/error";
 import { ClassLayout } from "@shared/components/layout/ClassLayout";
-import { Emulation } from "@features/emulation/pages/Emulation";
-import { FundPage } from "@features/fund";
+// import { Emulation } from "@features/emulation/pages/Emulation";
+// import { FundPage } from "@features/fund";
 import { ProtectedRoute } from "./ProtectedRoute";
-import { ActivityPage } from "@features/activity";
+// import { ActivityPage } from "@features/activity";
 import { MemberPage } from "@features/member/pages/MemberPage";
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
 import { ChangePasswordPage } from "@features/auth/pages/ChangePasswordPage";
@@ -126,41 +127,45 @@ export const router = createBrowserRouter([
         element: <ClassLayout />,
         children: [
           {
-            // index: true,
-            path: "diagram",
-            element: <ClassDiagram />,
-            handle: {
-              title: "Sơ đồ lớp",
-            },
+            index: true,
+            element: <Navigate to="document" replace />,
           },
-          {
-            path: "absent",
-            element: <LeavePage />,
-            handle: {
-              title: "Nghỉ phép",
-            },
-          },
-          {
-            path: "emulation",
-            element: <Emulation />,
-            handle: {
-              title: "Thi đua",
-            },
-          },
-          {
-            path: "fund",
-            element: <FundPage />,
-            handle: {
-              title: "Quỹ lớp",
-            },
-          },
-          {
-            path: "activity",
-            element: <ActivityPage />,
-            handle: {
-              title: "Hoạt động",
-            },
-          },
+          // Deprecated routes (backend/domain/deprecated)
+          // {
+          //   path: "diagram",
+          //   element: <ClassDiagram />,
+          //   handle: {
+          //     title: "Sơ đồ lớp",
+          //   },
+          // },
+          // {
+          //   path: "absent",
+          //   element: <LeavePage />,
+          //   handle: {
+          //     title: "Nghỉ phép",
+          //   },
+          // },
+          // {
+          //   path: "emulation",
+          //   element: <Emulation />,
+          //   handle: {
+          //     title: "Thi đua",
+          //   },
+          // },
+          // {
+          //   path: "fund",
+          //   element: <FundPage />,
+          //   handle: {
+          //     title: "Quỹ lớp",
+          //   },
+          // },
+          // {
+          //   path: "activity",
+          //   element: <ActivityPage />,
+          //   handle: {
+          //     title: "Hoạt động",
+          //   },
+          // },
           {
             path: "document",
             element: <DocumentPage />,
