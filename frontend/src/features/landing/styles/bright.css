@@ -1,0 +1,197 @@
+/* Scoped stylesheet for iClass Landing Page — Daylight Modern (Bright White) */
+
+.ic-bright {
+  --br-bg: #ffffff;
+  --br-subtle: #f8fafc;
+  --br-surface: #ffffff;
+  --br-well: #f1f5f9;
+  --br-ink: #0f172a;
+  --br-ink-2: #475569;
+  --br-ink-3: #64748b;
+  --br-line: #e2e8f0;
+  --br-line-strong: #cbd5e1;
+
+  --br-cobalt: #2563eb;
+  --br-cobalt-hover: #1d4ed8;
+  --br-cobalt-soft: #eff6ff;
+  --br-cobalt-border: #bfdbfe;
+  --br-sky: #0284c7;
+  --br-sky-soft: #f0f9ff;
+
+  --br-pdf-bg: #fff1f2;
+  --br-pdf-text: #be123c;
+  --br-slide-bg: #fffbeb;
+  --br-slide-text: #b45309;
+  --br-word-bg: #eff6ff;
+  --br-word-text: #1d4ed8;
+  --br-excel-bg: #ecfdf5;
+  --br-excel-text: #047857;
+
+  --br-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --br-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --br-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  --br-shadow-card-hover: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 16px 36px -14px rgba(37, 99, 235, 0.16);
+  --br-shadow-stage: 0 2px 6px rgba(15, 23, 42, 0.04), 0 24px 60px -20px rgba(37, 99, 235, 0.14), 0 12px 28px -16px rgba(15, 23, 42, 0.09);
+
+  background-color: var(--br-bg);
+  color: var(--br-ink);
+  font-family: "Inter Variable", Inter, system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.ic-bright ::selection {
+  background-color: var(--br-cobalt-soft);
+  color: var(--br-cobalt-hover);
+}
+
+.ic-bright .br-display {
+  font-family: "Plus Jakarta Sans", "Inter Variable", system-ui, sans-serif;
+}
+
+.ic-bright .br-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@keyframes br-wash-drift {
+  0% {
+    transform: translate3d(-1.5%, 0, 0) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(1.5%, 2%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.ic-bright .br-hero-wash {
+  background-image:
+    radial-gradient(64% 52% at 50% 0%, rgba(37, 99, 235, 0.09) 0%, rgba(2, 132, 199, 0.045) 38%, rgba(255, 255, 255, 0) 74%);
+  animation: br-wash-drift 14s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.ic-bright .br-dot-grid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.075) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.ic-bright .br-card {
+  background-color: var(--br-surface);
+  border: 1px solid var(--br-line);
+  box-shadow: var(--br-shadow-card);
+}
+
+.ic-bright .br-card-lift {
+  transition: transform 220ms var(--br-ease-out), box-shadow 220ms var(--br-ease-out), border-color 220ms var(--br-ease-out);
+}
+
+.ic-bright .br-stage {
+  background-color: var(--br-surface);
+  border: 1px solid var(--br-line);
+  box-shadow: var(--br-shadow-stage);
+}
+
+.ic-bright .br-cta-surface {
+  background: linear-gradient(135deg, var(--br-cobalt-soft) 0%, #ffffff 48%, var(--br-sky-soft) 100%);
+  border: 1px solid var(--br-cobalt-border);
+  box-shadow: var(--br-shadow-card);
+}
+
+.ic-bright .br-btn-primary {
+  background-color: var(--br-cobalt);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25), 0 8px 18px -8px rgba(37, 99, 235, 0.45);
+  transition: background-color 160ms var(--br-ease-out), transform 140ms var(--br-ease-out), box-shadow 180ms var(--br-ease-out);
+}
+
+.ic-bright .br-btn-primary .br-arrow {
+  transition: transform 180ms var(--br-ease-out);
+}
+
+.ic-bright .br-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.ic-bright .br-btn-secondary {
+  background-color: #ffffff;
+  color: var(--br-ink);
+  border: 1px solid var(--br-line-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background-color 160ms var(--br-ease-out), border-color 160ms var(--br-ease-out), transform 140ms var(--br-ease-out);
+}
+
+.ic-bright .br-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.ic-bright .br-nav-link {
+  position: relative;
+  transition: color 160ms var(--br-ease-out);
+}
+
+.ic-bright .br-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--br-cobalt);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms var(--br-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ic-bright .br-card-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--br-shadow-card-hover);
+    border-color: var(--br-line-strong);
+  }
+
+  .ic-bright .br-btn-primary:hover {
+    background-color: var(--br-cobalt-hover);
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28), 0 12px 24px -8px rgba(29, 78, 216, 0.52);
+  }
+
+  .ic-bright .br-btn-primary:hover .br-arrow {
+    transform: translateX(3px);
+  }
+
+  .ic-bright .br-btn-secondary:hover {
+    background-color: var(--br-subtle);
+    border-color: var(--br-ink-3);
+  }
+
+  .ic-bright .br-nav-link:hover {
+    color: var(--br-ink);
+  }
+
+  .ic-bright .br-nav-link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.ic-bright .br-focus:focus-visible {
+  outline: 2px solid var(--br-cobalt);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-bright .br-hero-wash {
+    animation: none;
+  }
+
+  .ic-bright *,
+  .ic-bright *::before,
+  .ic-bright *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
