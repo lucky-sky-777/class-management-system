@@ -7,7 +7,7 @@ type RouteHandle = {
     title?: string;
 };
 
-export const usePageTitle = () => {
+export const usePageTitle = (override?: string) => {
     const matches = useMatches();
 
     useEffect(() => {
@@ -15,10 +15,10 @@ export const usePageTitle = () => {
             .reverse()
             .find(match => (match.handle as RouteHandle)?.title);
 
-        const pageTitle = (currentRoute?.handle as RouteHandle)?.title;
+        const pageTitle = override ?? (currentRoute?.handle as RouteHandle)?.title;
 
         document.title = pageTitle
             ? `${pageTitle} | ${DEFAULT_TITLE}`
             : DEFAULT_TITLE;
-    }, [matches]);
+    }, [matches, override]);
 };

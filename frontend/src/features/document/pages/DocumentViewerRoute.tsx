@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { DocumentViewerModal } from "@/features/document/components/DocumentViewerModal";
 import { Button, EmptyState } from "@shared/components/ui";
@@ -12,7 +13,7 @@ export const DocumentViewerRoute = () => {
       window.close();
       return;
     }
-    navigate("/", { replace: true });
+    navigate(paths.home, { replace: true });
   };
 
   if (!documentId) {
@@ -23,7 +24,7 @@ export const DocumentViewerRoute = () => {
           title="Không tìm thấy tài liệu"
           description="Đường dẫn tài liệu không hợp lệ hoặc đã thiếu mã định danh."
           action={
-            <Button variant="primary" onClick={() => navigate("/", { replace: true })}>
+            <Button variant="primary" onClick={() => navigate(paths.home, { replace: true })}>
               Về trang chủ
             </Button>
           }

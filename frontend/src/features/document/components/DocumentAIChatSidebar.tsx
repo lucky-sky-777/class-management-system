@@ -1,3 +1,4 @@
+import { documentPath } from "@app/router/paths";
 import React, { useCallback, useMemo, useState } from "react";
 import { Icons } from "@shared/components/icons";
 import { useAIChat } from "@/features/document/hooks/useAIChat";
@@ -46,7 +47,7 @@ const DocumentAIChatContent: React.FC<{
   } = useAIChat(chatContext);
 
   const handleOpenSource = useCallback((docId: number | string) => {
-    window.open(`/documents/${docId}`, "_blank", "noopener,noreferrer");
+    window.open(documentPath(docId), "_blank", "noopener,noreferrer");
   }, []);
 
   const subtitle =

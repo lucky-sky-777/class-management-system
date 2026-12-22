@@ -142,18 +142,11 @@ main.tsx → app/index.tsx → AppProvider (app/providers/index.tsx)
 ```
 
 ### 2. **Protected Routes**
-```typescript
-// Nếu sử dụng protected routes, có thể kiểm tra isAuthenticated
-import { useAuth } from '@features/auth';
 
-function ProtectedComponent() {
-    const { isAuthenticated, user } = useAuth();
-    
-    if (!isAuthenticated) return <Navigate to="/login" />;
-    
-    return <div>User: {user?.displayName}</div>;
-}
-```
+Khai báo trang cần đăng nhập trong nhánh `protected` của `src/app/router/routes.tsx`.
+`ProtectedRoute` hiển thị trang giới thiệu cho khách ở `/` và chuyển khách đến
+`paths.login` ở các trang được bảo vệ khác. Quyền thành viên vẫn do từng
+tính năng kiểm tra.
 
 ## API Response Mapping
 

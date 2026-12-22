@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { userProfilePath } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { Avatar, Badge, Card } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
@@ -29,7 +30,7 @@ export const FriendSuggestionCard: React.FC<FriendSuggestionCardProps> = ({
   const isFollower = relationship_status === FriendshipStatus.FOLLOWER;
 
   const handleNavigateProfile = () => {
-    navigate(`/profile/${user.id}`);
+    navigate(userProfilePath(user.id));
   };
 
   return (

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { useFavorites } from "@/features/favorite/hooks/useFavorites";
 import { useDocumentDetail } from "@/features/document/hooks/useDocumentDetail";
@@ -177,7 +178,7 @@ export const FavoritePage = () => {
                 title="Chưa có tài liệu đã lưu"
                 description="Nhấn biểu tượng lưu trên bất kỳ tài liệu nào để truy cập lại nhanh tại đây."
                 action={
-                  <Button variant="primary" size="sm" onClick={() => navigate("/")}>
+                  <Button variant="primary" size="sm" onClick={() => navigate(paths.home)}>
                     Khám phá học liệu
                   </Button>
                 }

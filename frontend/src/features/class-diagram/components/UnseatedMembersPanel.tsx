@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { Button, Card, ConfirmModal } from "@shared/components/ui";
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface UnseatedMembersPanelProps {
-  classId: string;
   data: ClassDiagramData;
   unseatedMembers: { id: string; name: string }[];
   selectedStudentId: string | null;
@@ -15,7 +13,6 @@ interface UnseatedMembersPanelProps {
 }
 
 export const UnseatedMembersPanel = ({
-  classId,
   data,
   unseatedMembers,
   selectedStudentId,
@@ -53,13 +50,7 @@ export const UnseatedMembersPanel = ({
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-ink">Danh sách xếp chỗ</h2>
           <p className="mt-0.5 text-xs text-ink-2">
-            Cần phân tổ trước khi xếp chỗ.{" "}
-            <Link
-              to={`/class/${classId}/emulation`}
-              className="font-medium text-accent-strong hover:underline"
-            >
-              Phân tổ tại đây
-            </Link>
+            Cần phân tổ trước khi xếp chỗ.
           </p>
         </div>
 

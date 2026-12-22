@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { userProfilePath } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import {
   Avatar,
@@ -122,7 +123,7 @@ const MutualFriendsModalContent: React.FC<{
             type="button"
             onClick={() => {
               onClose();
-              navigate(`/profile/${item.id}`);
+              navigate(userProfilePath(item.id));
             }}
             className="flex w-full cursor-pointer items-center gap-3 rounded-ui-control px-2 py-2.5 text-left transition-colors hover:bg-canvas-subtle"
           >

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
@@ -40,7 +41,7 @@ export const OAuth2RedirectHandler = () => {
         try {
           await fetchTokenWithAuthCode(authCode, provider);
           await refetch();
-          navigate("/", { replace: true });
+          navigate(paths.home, { replace: true });
         } catch (err: unknown) {
           console.error(
             "Lỗi khi tải thông tin người dùng đăng nhập qua OAuth2:",
@@ -92,7 +93,7 @@ export const OAuth2RedirectHandler = () => {
               variant="primary"
               size="lg"
               fullWidth
-              onClick={() => navigate("/login", { replace: true })}
+              onClick={() => navigate(paths.login, { replace: true })}
             >
               Quay lại trang đăng nhập
             </Button>

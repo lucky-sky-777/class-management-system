@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { Badge, Button } from "@shared/components/ui";
 
@@ -43,7 +44,7 @@ export const NotFoundPage: React.FC = () => {
           <Button
             variant="primary"
             size="lg"
-            onClick={() => navigate("/")}
+            onClick={() => navigate(paths.home)}
             leftIcon={<Icons.Home size={16} />}
           >
             Về trang chủ

@@ -1,21 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { Badge } from "@shared/components/ui";
 import { useHome } from "@features/home/hooks/useHome";
 import { ClassPrivacy } from "@shared/domain/enums";
 import { cn } from "@/lib/cn";
-
-const CLASS_TABS = [
-  { path: "document", label: "Tài liệu", icon: Icons.Folder },
-  { path: "members", label: "Thành viên", icon: Icons.Users },
-  // Deprecated tabs (backend/domain/deprecated)
-  // { path: "activity", label: "Hoạt động", icon: Icons.Calendar },
-  // { path: "fund", label: "Quỹ lớp", icon: Icons.Wallet },
-  // { path: "emulation", label: "Thi đua", icon: Icons.Trophy },
-  // { path: "absent", label: "Nghỉ phép", icon: Icons.Clock },
-  // { path: "diagram", label: "Sơ đồ lớp", icon: Icons.Map },
-];
+import { classTabs } from "./classTabs";
 
 export const ClassLayout = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -28,6 +19,8 @@ export const ClassLayout = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
+
+  if (!classId) return null;
 
   const currentClass = (classes || []).find(
     (c) => String(c.id) === String(classId),
@@ -91,7 +84,7 @@ export const ClassLayout = () => {
             )}
 
             <Link
-              to="/groups"
+              to={paths.classes}
               className="inline-flex h-8 items-center gap-1.5 rounded-ui-control border border-hairline-strong bg-surface px-2.5 text-ui-callout font-medium text-ink transition-colors duration-fast hover:bg-ink/[0.04]"
             >
               <Icons.ArrowLeft size={13} className="text-ink-2" />
@@ -105,12 +98,12 @@ export const ClassLayout = () => {
           aria-label="Phân hệ nhóm học"
           className="no-scrollbar -mx-app flex items-center gap-1 overflow-x-auto border-b border-hairline px-app sm:mx-0 sm:px-0"
         >
-          {CLASS_TABS.map((tab) => {
+          {classTabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <NavLink
-                key={tab.path}
-                to={`/class/${classId}/${tab.path}`}
+                key={tab.id}
+                to={tab.path(classId)}
                 className={({ isActive }) =>
                   cn(
                     "relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-t-ui-control px-3 py-2.5 text-ui-body transition-colors duration-fast",
