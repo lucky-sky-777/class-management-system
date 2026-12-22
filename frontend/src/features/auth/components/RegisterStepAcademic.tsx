@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
 import { useUniversities } from "@features/university/hooks/useUniversities";
@@ -191,7 +192,7 @@ export const RegisterStepAcademic: React.FC<RegisterStepAcademicProps> = ({
       <div className="border-t border-hairline pt-4 text-center text-ui-callout text-ink-2">
         Đã có tài khoản?{" "}
         <Link
-          to="/login"
+          to={paths.login}
           className="font-medium text-accent-strong hover:underline"
         >
           Đăng nhập ngay

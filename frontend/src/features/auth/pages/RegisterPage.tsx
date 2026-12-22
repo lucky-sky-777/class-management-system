@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { useUIStore } from "@app/store";
 import { Card } from "@shared/components/ui";
@@ -106,7 +107,7 @@ export const RegisterPage: React.FC = () => {
     });
 
     if (result.success) {
-      navigate("/");
+      navigate(paths.home);
     } else {
       setLocalError(result.error || "Đăng ký không thành công, vui lòng thử lại.");
     }
@@ -124,7 +125,7 @@ export const RegisterPage: React.FC = () => {
       {/* Left Brand Panel (Desktop) */}
       <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
         <Link
-          to="/landing"
+          to={paths.landing}
           className="flex w-fit items-center gap-2.5 rounded-ui-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
         >
           <Icons.AcademicCap size={22} className="text-accent-strong" />
@@ -168,7 +169,7 @@ export const RegisterPage: React.FC = () => {
         <div className="w-full max-w-[440px]">
           <div className="mb-4 flex items-center justify-center lg:hidden">
             <Link
-              to="/landing"
+              to={paths.landing}
               className="inline-flex items-center gap-2 rounded-ui-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
             >
               <Icons.AcademicCap size={22} className="text-accent-strong" />

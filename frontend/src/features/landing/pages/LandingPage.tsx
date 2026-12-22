@@ -259,7 +259,7 @@ export function LandingPage() {
     : { label: "Bắt đầu miễn phí", href: site.links.register };
 
   const secondaryCta = isAuthenticated
-    ? { label: "Nhóm học của tôi", href: site.links.groups }
+    ? { label: "Nhóm học của tôi", href: site.links.classes }
     : { label: "Đăng nhập", href: site.links.login };
 
   return (

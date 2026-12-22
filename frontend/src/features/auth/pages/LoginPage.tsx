@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons, GoogleIcon, MezonIcon } from "@shared/components/icons";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { BASE_URL } from "@services/api-client";
@@ -42,7 +43,7 @@ export const LoginPage = () => {
     const success = await login({ username: username.trim(), password });
     if (success) {
       await refetch();
-      navigate("/");
+      navigate(paths.home);
     }
   };
 
@@ -65,7 +66,7 @@ export const LoginPage = () => {
       {/* Left Brand Panel (Desktop) */}
       <aside className="hidden flex-col justify-between border-r border-hairline bg-canvas p-10 lg:flex xl:p-14">
         <Link
-          to="/landing"
+          to={paths.landing}
           className="flex w-fit items-center gap-2.5 rounded-ui-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
         >
           <Icons.AcademicCap size={22} className="text-accent-strong" />
@@ -132,7 +133,7 @@ export const LoginPage = () => {
           <Card className="rounded-ui-window p-6 sm:p-8">
             <header className="mb-6 text-center lg:text-left">
               <Link
-                to="/landing"
+                to={paths.landing}
                 className="mb-3 inline-flex items-center gap-2 rounded-ui-control lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
               >
                 <Icons.AcademicCap size={22} className="text-accent-strong" />
@@ -256,7 +257,7 @@ export const LoginPage = () => {
               <div className="border-t border-hairline pt-4 text-center text-ui-callout text-ink-2">
                 Chưa có tài khoản?{" "}
                 <Link
-                  to="/register"
+                  to={paths.register}
                   className="font-medium text-accent-strong hover:underline"
                 >
                   Đăng ký ngay

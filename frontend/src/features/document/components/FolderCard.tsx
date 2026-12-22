@@ -1,3 +1,4 @@
+import { Link, type To } from "react-router-dom";
 import React, { useState, useRef, useEffect } from "react";
 import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
@@ -6,7 +7,7 @@ import type { FolderItem } from "@features/document/types";
 
 interface FolderCardProps {
   folder: FolderItem;
-  onClick: (folder: FolderItem) => void;
+  to: To;
   onEdit: (id: string | number, newName: string) => void;
   onDelete: (id: string | number) => void;
   viewMode?: "grid" | "list";
@@ -14,7 +15,7 @@ interface FolderCardProps {
 
 export const FolderCard: React.FC<FolderCardProps> = ({
   folder,
-  onClick,
+  to,
   onEdit,
   onDelete,
   viewMode = "grid",
@@ -135,14 +136,13 @@ export const FolderCard: React.FC<FolderCardProps> = ({
               />
             ) : (
               <h3 className="truncate text-sm font-semibold text-ink">
-                <button
-                  type="button"
-                  onClick={() => onClick(folder)}
+                <Link
+                  to={to}
                   title={folder.name}
-                  className="w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
+                  className="block w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] group-hover:text-accent-strong"
                 >
                   {folder.name}
-                </button>
+                </Link>
               </h3>
             )}
             <p className="mt-1 text-xs tabular-nums text-ink-2">
@@ -178,14 +178,13 @@ export const FolderCard: React.FC<FolderCardProps> = ({
               className="relative z-10 h-8 w-full max-w-xs rounded-md border border-accent-strong bg-surface px-2 text-sm text-ink outline-none ring-2 ring-accent-strong/20"
             />
           ) : (
-            <button
-              type="button"
-              onClick={() => onClick(folder)}
+            <Link
+              to={to}
               title={folder.name}
               className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-strong"
             >
               {folder.name}
-            </button>
+            </Link>
           )}
         </div>
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, NavLink, useMatches, useNavigate, useParams, type UIMatch } from "react-router-dom";
+import { classDocumentsPath, paths } from "@app/router/paths";
 import { ToolbarButton as LGToolbarButton } from "@/components/lg";
 import { Icons } from "@shared/components/icons";
 import {
@@ -17,6 +18,7 @@ import { JoinClassModal } from "@features/home/components/JoinClassModal";
 import { useToastStore, useUIStore } from "@app/store";
 import { ClassStatus, ToastType } from "@shared/domain/enums";
 import { cn } from "@/lib/cn";
+import { classTabs } from "./classTabs";
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -26,17 +28,6 @@ interface BreadcrumbSegment {
   label: string;
   to?: string;
 }
-
-const CLASS_SUBPAGE_LABELS: Record<string, string> = {
-  document: "Tài liệu",
-  members: "Thành viên",
-  // Deprecated modules (backend/domain/deprecated)
-  // activity: "Hoạt động",
-  // fund: "Quỹ lớp",
-  // emulation: "Thi đua",
-  // absent: "Nghỉ phép",
-  // diagram: "Sơ đồ lớp",
-};
 
 function getInitials(name: string): string {
   return name
@@ -48,47 +39,30 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-function getClassSubpage(pathname: string): string {
-  const parts = pathname.split("/").filter(Boolean);
-  return parts[2] || "document";
-}
-
-function buildBreadcrumbs(
-  pathname: string,
-  classId?: string,
-  className?: string,
-): BreadcrumbSegment[] {
-  if (pathname === "/") return [{ label: "Học liệu mở" }];
-  if (pathname.startsWith("/groups")) return [{ label: "Nhóm học" }];
-  if (pathname.startsWith("/favorites")) return [{ label: "Đã lưu" }];
-  if (pathname.startsWith("/friends")) return [{ label: "Cộng đồng" }];
-  if (pathname.startsWith("/change-password")) {
-    return [
-      { label: "Hồ sơ cá nhân", to: "/profile" },
-      { label: "Đổi mật khẩu" },
-    ];
+function buildBreadcrumbs(matches: UIMatch[], className?: string): BreadcrumbSegment[] {
+  const crumbs: BreadcrumbSegment[] = [];
+  for (const { id, params, handle, pathname } of matches) {
+    if (id === "class" && params.classId) {
+      crumbs.push({
+        label: className || `Nhóm #${params.classId}`,
+        to: classDocumentsPath(params.classId),
+      });
+      continue;
+    }
+    if (id === "user-profile") {
+      crumbs.push({ label: "Cộng đồng", to: paths.friends });
+    }
+    const meta = handle as { title?: string; breadcrumb?: string } | undefined;
+    const label = meta?.breadcrumb ?? meta?.title;
+    if (label) crumbs.push({ label, to: pathname });
   }
-  if (pathname.startsWith("/profile/")) {
-    return [
-      { label: "Cộng đồng", to: "/friends" },
-      { label: "Hồ sơ thành viên" },
-    ];
-  }
-  if (pathname.startsWith("/profile")) return [{ label: "Hồ sơ cá nhân" }];
-  if (pathname.startsWith("/class/") && classId) {
-    const subKey = getClassSubpage(pathname);
-    return [
-      { label: "Nhóm học", to: "/groups" },
-      { label: className || `Nhóm #${classId}`, to: `/class/${classId}/document` },
-      { label: CLASS_SUBPAGE_LABELS[subKey] || "Tài liệu" },
-    ];
-  }
-  return [{ label: "iClass" }];
+  return crumbs;
 }
 
 export const MainLayout = ({ children }: MainLayoutProps) => {
   const navigate = useNavigate();
-  const location = useLocation();
+  const matches = useMatches();
+  const pageId = matches.at(-1)?.id;
   const { classId } = useParams<{ classId: string }>();
   const { user, isAuthenticated, logout } = useAuth();
   const { classes, refresh } = useHome();
@@ -139,16 +113,12 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
     () => myClasses.find((item) => String(item.id) === classId),
     [myClasses, classId],
   );
-  const isGroupsPage = location.pathname.startsWith("/groups");
-
-  const breadcrumbs = useMemo(
-    () => buildBreadcrumbs(location.pathname, classId, currentClass?.name),
-    [location.pathname, classId, currentClass?.name],
-  );
+  const isClassList = pageId === "class-list";
+  const breadcrumbs = buildBreadcrumbs(matches, currentClass?.name);
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate(paths.login);
   };
 
   const handleToggleSidebar = () => {
@@ -159,56 +129,29 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
     }
   };
 
-  const primaryNav = useMemo(
-    () => [
-      { label: "Học liệu", to: "/", icon: Icons.Home, end: true },
-      {
-        label: "Nhóm học",
-        to: "/groups",
-        icon: Icons.BookOpen,
-        badge: joinedCount > 0 ? joinedCount : undefined,
-        end: false,
-      },
-      { label: "Đã lưu", to: "/favorites", icon: Icons.Bookmark, end: false },
-      { label: "Cộng đồng", to: "/friends", icon: Icons.Users, end: false },
-    ],
-    [joinedCount],
-  );
+  const primaryNav = [
+    { id: "home", label: "Học liệu", to: paths.home, icon: Icons.Home, end: true },
+    {
+      id: "classes",
+      label: "Nhóm học",
+      to: paths.classes,
+      icon: Icons.BookOpen,
+      badge: joinedCount > 0 ? joinedCount : undefined,
+      end: true,
+    },
+    { id: "favorites", label: "Đã lưu", to: paths.favorites, icon: Icons.Bookmark, end: false },
+    { id: "friends", label: "Cộng đồng", to: paths.friends, icon: Icons.Users, end: false },
+  ];
 
-  const mobileTabs = useMemo(
-    () => [
-      { label: "Học liệu", to: "/", icon: Icons.Home, active: location.pathname === "/" },
-      {
-        label: "Nhóm học",
-        to: "/groups",
-        icon: Icons.BookOpen,
-        active:
-          location.pathname.startsWith("/groups") ||
-          location.pathname.startsWith("/class/"),
-      },
-      {
-        label: "Đã lưu",
-        to: "/favorites",
-        icon: Icons.Bookmark,
-        active: location.pathname.startsWith("/favorites"),
-      },
-      {
-        label: "Cộng đồng",
-        to: "/friends",
-        icon: Icons.Users,
-        active: location.pathname.startsWith("/friends"),
-      },
-      {
-        label: "Hồ sơ",
-        to: "/profile",
-        icon: Icons.User,
-        active:
-          location.pathname.startsWith("/profile") ||
-          location.pathname.startsWith("/change-password"),
-      },
-    ],
-    [location.pathname],
-  );
+  const mobileTabs = [
+    ...primaryNav,
+    { id: "profile", label: "Hồ sơ", to: paths.profile, icon: Icons.User },
+  ].map((tab) => ({
+    ...tab,
+    active: matches.some(
+      ({ id }) => id === tab.id || (tab.id === "profile" && id === "user-profile"),
+    ),
+  }));
 
   const commandItems = useMemo<CommandItem[]>(() => {
     const items: CommandItem[] = [
@@ -219,16 +162,16 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         hint: "Trang chủ",
         icon: <Icons.Home size={17} />,
         keywords: "home hoc lieu tim kiem tai lieu",
-        onSelect: () => navigate("/"),
+        onSelect: () => navigate(paths.home),
       },
       {
-        id: "nav-groups",
+        id: "nav-classes",
         group: "Điều hướng",
         label: "Nhóm học",
         hint: `${joinedCount} nhóm`,
         icon: <Icons.BookOpen size={17} />,
         keywords: "groups lop hoc nhom hoc",
-        onSelect: () => navigate("/groups"),
+        onSelect: () => navigate(paths.classes),
       },
       {
         id: "nav-favorites",
@@ -236,7 +179,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         label: "Tài liệu đã lưu",
         icon: <Icons.Bookmark size={17} />,
         keywords: "favorites bookmark yeu thich da luu",
-        onSelect: () => navigate("/favorites"),
+        onSelect: () => navigate(paths.favorites),
       },
       {
         id: "nav-friends",
@@ -244,7 +187,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         label: "Cộng đồng & Bạn bè",
         icon: <Icons.Users size={17} />,
         keywords: "friends cong dong ban be",
-        onSelect: () => navigate("/friends"),
+        onSelect: () => navigate(paths.friends),
       },
       {
         id: "nav-profile",
@@ -252,28 +195,18 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         label: "Hồ sơ cá nhân",
         icon: <Icons.User size={17} />,
         keywords: "profile ho so tai khoan",
-        onSelect: () => navigate("/profile"),
+        onSelect: () => navigate(paths.profile),
       },
     ];
 
     if (classId) {
-      const moduleItems: Array<{ key: string; label: string; icon: React.ReactNode }> = [
-        { key: "document", label: "Tài liệu nhóm học", icon: <Icons.Folder size={17} /> },
-        { key: "members", label: "Thành viên nhóm học", icon: <Icons.Users size={17} /> },
-        // Deprecated modules (backend/domain/deprecated)
-        // { key: "activity", label: "Hoạt động & Rèn luyện", icon: <Icons.Calendar size={17} /> },
-        // { key: "fund", label: "Quỹ lớp & Thu chi", icon: <Icons.Wallet size={17} /> },
-        // { key: "emulation", label: "Thi đua & Xếp hạng", icon: <Icons.Trophy size={17} /> },
-        // { key: "absent", label: "Đơn xin nghỉ phép", icon: <Icons.Clock size={17} /> },
-        // { key: "diagram", label: "Sơ đồ lớp & Điểm danh", icon: <Icons.Map size={17} /> },
-      ];
-      for (const m of moduleItems) {
+      for (const tab of classTabs) {
         items.push({
-          id: `cls-mod-${m.key}`,
+          id: `cls-mod-${tab.id}`,
           group: currentClass?.name || `Nhóm #${classId}`,
-          label: m.label,
-          icon: m.icon,
-          onSelect: () => navigate(`/class/${classId}/${m.key}`),
+          label: `${tab.label} nhóm học`,
+          icon: <tab.icon size={17} />,
+          onSelect: () => navigate(tab.path(classId)),
         });
       }
     }
@@ -294,7 +227,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
               ToastType.WARNING,
             );
           } else {
-            navigate(`/class/${c.id}/document`);
+            navigate(classDocumentsPath(c.id));
           }
         },
       });
@@ -324,7 +257,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
           label: "Đổi mật khẩu",
           icon: <Icons.Key size={17} />,
           keywords: "password doi mat khau",
-          onSelect: () => navigate("/change-password"),
+          onSelect: () => navigate(paths.password),
         },
       );
     }
@@ -366,10 +299,10 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
           )}
         >
           <Link
-            to="/"
+            to={paths.home}
             onClick={() => {
               setIsMobileNavOpen(false);
-              if (location.pathname === "/") {
+              if (pageId === "home") {
                 window.dispatchEvent(new Event("refreshHomeClasses"));
               }
             }}
@@ -530,7 +463,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                     ) : (
                       <Link
                         key={item.id}
-                        to={`/class/${item.id}/document`}
+                        to={classDocumentsPath(item.id)}
                         aria-current={isActive ? "page" : undefined}
                         title={compact ? item.name : undefined}
                         onClick={() => setIsMobileNavOpen(false)}
@@ -546,7 +479,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
 
                   {!compact && myClasses.length > 8 && (
                     <Link
-                      to="/groups"
+                      to={paths.classes}
                       onClick={() => setIsMobileNavOpen(false)}
                       className="cursor-pointer px-2.5 py-1.5 text-left text-ui-caption font-medium text-accent-strong hover:underline"
                     >
@@ -564,7 +497,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
           {isAuthenticated ? (
             <>
               <NavLink
-                to="/profile"
+                to={paths.profile}
                 end
                 title={compact ? "Hồ sơ cá nhân" : undefined}
                 onClick={() => setIsMobileNavOpen(false)}
@@ -577,7 +510,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                 {!compact && <span className="truncate">Hồ sơ cá nhân</span>}
               </NavLink>
               <NavLink
-                to="/change-password"
+                to={paths.password}
                 title={compact ? "Đổi mật khẩu" : undefined}
                 onClick={() => setIsMobileNavOpen(false)}
                 className={cn(
@@ -591,7 +524,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
             </>
           ) : (
             <Link
-              to="/login"
+              to={paths.login}
               title={compact ? "Đăng nhập" : undefined}
               onClick={() => setIsMobileNavOpen(false)}
               className={cn(
@@ -738,7 +671,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
               </LGToolbarButton>
             </div>
 
-            {isAuthenticated && isGroupsPage && (
+            {isAuthenticated && isClassList && (
               <div className="hidden items-center gap-1.5 sm:flex">
                 <Button
                   variant="outline"
@@ -859,13 +792,13 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                     id: "profile",
                     label: "Hồ sơ cá nhân",
                     icon: <Icons.User size={17} />,
-                    onSelect: () => navigate("/profile"),
+                    onSelect: () => navigate(paths.profile),
                   },
                   {
                     id: "password",
                     label: "Đổi mật khẩu",
                     icon: <Icons.Key size={17} />,
-                    onSelect: () => navigate("/change-password"),
+                    onSelect: () => navigate(paths.password),
                   },
                   {
                     id: "logout",
@@ -880,7 +813,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate(paths.login)}
                 leftIcon={<Icons.User size={15} />}
               >
                 Đăng nhập

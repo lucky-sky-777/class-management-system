@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
+    "test": "node --test tests/routes.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "audit": "node scripts/lg-audit.mjs"

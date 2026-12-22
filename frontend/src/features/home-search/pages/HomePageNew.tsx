@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
+import { readFileId } from "@app/router/params";
 import { Icons, DocumentIcon } from "@shared/components/icons";
 import { useDocumentSearch } from "@features/home-search/hooks/useDocumentSearch";
 import { HeroSearch } from "@features/home-search/components/HeroSearch";
@@ -36,7 +37,7 @@ function getBadgeVariant(ext: string): { variant: BadgeVariant; label: string } 
 
 export const HomePageNew = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const fileIdFromUrl = searchParams.get("fileId");
+  const fileIdFromUrl = readFileId(searchParams);
 
   const {
     recentSearches,

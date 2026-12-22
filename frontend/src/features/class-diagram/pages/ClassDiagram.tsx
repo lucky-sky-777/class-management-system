@@ -151,7 +151,6 @@ export const ClassDiagram = () => {
       {mode === "setup" && (
         <div onClick={(e) => e.stopPropagation()}>
           <UnseatedMembersPanel
-            classId={classId!}
             data={data}
             unseatedMembers={unseatedMembers}
             selectedStudentId={selectedStudentId}

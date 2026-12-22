@@ -30,8 +30,8 @@ export const useDocumentSearchState = ({
     setSearchResults([]);
   };
 
+  // The effect cleanup invalidates pending requests when the folder or query changes.
   const resetSearch = () => {
-    searchRequestRef.current += 1;
     setSearchQuery("");
     setSearchResults([]);
     setIsSearching(false);

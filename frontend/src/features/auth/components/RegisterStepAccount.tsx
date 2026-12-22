@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { Button, FormField, Input } from "@shared/components/ui";
 import type { RegisterFormData } from "../utils/registerValidation";
@@ -133,7 +134,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
       <div className="border-t border-hairline pt-4 text-center text-ui-callout text-ink-2">
         Đã có tài khoản?{" "}
         <Link
-          to="/login"
+          to={paths.login}
           className="font-medium text-accent-strong hover:underline"
         >
           Đăng nhập ngay
