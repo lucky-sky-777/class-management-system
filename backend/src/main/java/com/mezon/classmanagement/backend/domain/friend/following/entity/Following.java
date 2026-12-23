@@ -35,6 +35,10 @@ import java.time.Instant;
 						name = "unique_index_followings_user_id_following_user_id",
 						columnList = "user_id, following_user_id",
 						unique = true
+				),
+				@Index(
+						name = "idx_followings_following_user_id_user_id",
+						columnList = "following_user_id, user_id"
 				)
 		}
 )

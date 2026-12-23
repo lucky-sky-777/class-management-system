@@ -150,20 +150,16 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
                 cls.id   AS class_id,
                 cls.name AS class_name,
                 (
-                    CASE WHEN LOWER(REGEXP_REPLACE(
-                                REGEXP_REPLACE(d2.title, '\\.[^.]+$', ''),
-                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                    CASE WHEN normalize_document_search(d2.title) = normalize_document_search(:q)
                          THEN 3 ELSE 0 END
-                    + CASE WHEN LOWER(REGEXP_REPLACE(
-                                REGEXP_REPLACE(d2.file_name, '\\.[^.]+$', ''),
-                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                    + CASE WHEN normalize_document_search(d2.file_name) = normalize_document_search(:q)
                            THEN 2 ELSE 0 END
                     + CASE WHEN EXISTS (
                                 SELECT 1
                                 FROM document_tags dt
                                 JOIN tags t ON t.id = ANY (dt.tag_ids)
                                 WHERE dt.document_id = d2.id
-                                  AND LOWER(t.name) = :q
+                                  AND normalize_document_search(t.name) = normalize_document_search(:q)
                            ) THEN 1 ELSE 0 END
                 )::float8 AS score
             FROM documents d2
@@ -181,19 +177,14 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
             WHERE
                 d2.status = 'UPLOADED'
                 AND (
-                    LOWER(REGEXP_REPLACE(
-                           REGEXP_REPLACE(d2.title, '\\.[^.]+$', ''),
-                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
-                    OR LOWER(d2.file_name) = :q
-                    OR LOWER(REGEXP_REPLACE(
-                           REGEXP_REPLACE(d2.file_name, '\\.[^.]+$', ''),
-                                '\\s*[_\\-]+\\s*', ' ', 'g')) = :q
+                    normalize_document_search(d2.title) = normalize_document_search(:q)
+                    OR normalize_document_search(d2.file_name) = normalize_document_search(:q)
                     OR EXISTS (
                         SELECT 1
                         FROM document_tags dt2
                         JOIN tags t2 ON t2.id = ANY (dt2.tag_ids)
                         WHERE dt2.document_id = d2.id
-                          AND LOWER(t2.name) = :q
+                          AND normalize_document_search(t2.name) = normalize_document_search(:q)
                     )
                 )
                 AND (CAST(:classId AS bigint)     IS NULL OR cls.id = :classId)

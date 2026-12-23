@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.friend;
 
+import java.util.Map;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -90,28 +91,11 @@ public class FriendServiceTest {
         FriendshipStatusResponseDto selfStatus = friendService.getFriendshipStatus(1L, 1L);
         assertThat(selfStatus.getStatus()).isEqualTo(FriendshipStatus.SELF);
 
-        // 2. Friend (mutual follow)
-        when(friendRepository.existsByUser1_IdAndUser2_Id(1L, 2L)).thenReturn(true);
-        FriendshipStatusResponseDto friendStatus = friendService.getFriendshipStatus(1L, 2L);
-        assertThat(friendStatus.getStatus()).isEqualTo(FriendshipStatus.FRIEND);
-
-        // 3. Following (1-way)
-        when(friendRepository.existsByUser1_IdAndUser2_Id(1L, 2L)).thenReturn(false);
-        when(followingRepository.existsByUser_IdAndFollowing_Id(1L, 2L)).thenReturn(true);
-        when(followingRepository.existsByUser_IdAndFollowing_Id(2L, 1L)).thenReturn(false);
-        FriendshipStatusResponseDto followingStatus = friendService.getFriendshipStatus(1L, 2L);
-        assertThat(followingStatus.getStatus()).isEqualTo(FriendshipStatus.FOLLOWING);
-
-        // 4. Follower (1-way reverse)
-        when(followingRepository.existsByUser_IdAndFollowing_Id(1L, 2L)).thenReturn(false);
-        when(followingRepository.existsByUser_IdAndFollowing_Id(2L, 1L)).thenReturn(true);
-        FriendshipStatusResponseDto followerStatus = friendService.getFriendshipStatus(1L, 2L);
-        assertThat(followerStatus.getStatus()).isEqualTo(FriendshipStatus.FOLLOWER);
-
-        // 5. None
-        when(followingRepository.existsByUser_IdAndFollowing_Id(2L, 1L)).thenReturn(false);
-        FriendshipStatusResponseDto noneStatus = friendService.getFriendshipStatus(1L, 2L);
-        assertThat(noneStatus.getStatus()).isEqualTo(FriendshipStatus.NONE);
+        for (FriendshipStatus expected : List.of(FriendshipStatus.FRIEND, FriendshipStatus.FOLLOWING,
+                FriendshipStatus.FOLLOWER, FriendshipStatus.NONE)) {
+            when(friendRelationHelper.resolveStatuses(1L, List.of(2L))).thenReturn(Map.of(2L, expected));
+            assertThat(friendService.getFriendshipStatus(1L, 2L).getStatus()).isEqualTo(expected);
+        }
     }
 
     @Test

@@ -23,6 +23,43 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
+	WHERE d.status = 'UPLOADED'
+		AND (CAST(:documentId AS bigint) IS NULL OR dc.document_id = :documentId)
+		AND EXISTS (
+			SELECT 1 FROM directory_documents dd
+			JOIN directories dir ON dir.id = dd.directory_id
+			JOIN classes cls ON cls.id = dir.class_id
+			WHERE dd.document_id = dc.document_id
+				AND (CAST(:classId AS bigint) IS NULL OR cls.id = :classId)
+				AND (cls.privacy = 'PUBLIC' OR EXISTS (
+					SELECT 1 FROM class_users cu
+					WHERE cu.class_id = cls.id AND cu.user_id = :userId
+				))
+		)
+	ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
+	LIMIT :limit
+	""", nativeQuery = true
+	)
+	List<DocumentChunkSearchProjection> searchVisibleChunks(
+			@Param("userId") Long userId,
+			@Param("classId") Long classId,
+			@Param("documentId") Long documentId,
+			@Param("embedding") float[] embedding,
+			@Param("limit") int limit
+	);
+
+	@Query(value = """
+	SELECT
+		dc.id AS "id",
+		dc.document_id AS "documentId",
+		dc.index AS "index",
+		dc.content AS "content",
+		d.title AS "documentTitle",
+		d.file_name AS "documentFileName",
+		(dc.embedding <=> CAST(:embedding AS vector)) AS "cosineDistance",
+		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
+	FROM document_chunks dc
+	JOIN documents d ON d.id = dc.document_id
 	ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
 	LIMIT :limit
 	""", nativeQuery = true

@@ -37,6 +37,7 @@ public class FollowerService {
 
     @Transactional
     public void removeFollower(Long clientUserId, Long followerUserId) {
+        friendRepository.lockPair(clientUserId, followerUserId);
         Follower follower = followerRepository.findByUser_IdAndFollower_Id(clientUserId, followerUserId)
                 .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Follower not found"));
 

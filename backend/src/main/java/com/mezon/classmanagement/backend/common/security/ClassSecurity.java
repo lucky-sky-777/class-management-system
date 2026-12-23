@@ -57,14 +57,9 @@ public class ClassSecurity {
 	}
 
 	public boolean exceptAdmin(Long classId) {
-		try {
-			if (adminOnly(classId)) {
-				throw new AccessDeniedException("Admin không được phép làm việc này");
-			}
-		} catch (AccessDeniedException ignored) {
-		}
-
-		return true;
+		Long userId = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
+		ClassUserAccessProjection member = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
+		return classUserService.isMember(member);
 	}
 
 	public boolean manageMember(Long classId) {
@@ -91,8 +86,10 @@ public class ClassSecurity {
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
 		DirectoryAccessProjection directory = directoryRepository.findAccessByClazz_IdAndId(classId, directoryId).orElse(null);
-		if (directory != null
-				&& directory.getCreatorUserId() != null
+		if (directory == null) {
+			return false;
+		}
+		if (directory.getCreatorUserId() != null
 				&& directory.getCreatorUserId().equals(userId)) {
 			return true;
 		}
@@ -151,6 +148,19 @@ public class ClassSecurity {
 		);
 
 		return canViewClass(directory.getClassId());
+	}
+
+	public boolean canViewDocumentInClass(Long classId, Long documentId) {
+		if (classId == null || classId < 0) {
+			return false;
+		}
+		// The document viewer uses zero when it has no class context.
+		return canViewDocument(documentId) && (classId == 0
+				|| (canViewClass(classId) && documentRepository.belongsToClass(documentId, classId)));
+	}
+
+	public boolean directoryInClass(Long classId, Long directoryId) {
+		return directoryRepository.findAccessByClazz_IdAndId(classId, directoryId).isPresent();
 	}
 
 	public boolean canViewDocument(Long documentId) {

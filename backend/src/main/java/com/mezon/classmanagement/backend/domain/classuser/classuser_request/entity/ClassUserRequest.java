@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -31,7 +32,13 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "classuser_requests")
+@Table(
+		name = "classuser_requests",
+		indexes = {
+				@Index(name = "idx_classuser_requests_class_id_created_at", columnList = "class_id, created_at DESC"),
+				@Index(name = "idx_classuser_requests_creator_user_id_created_at", columnList = "creator_user_id, created_at DESC")
+		}
+)
 public class ClassUserRequest {
 
 	@Id

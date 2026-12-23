@@ -6,7 +6,6 @@ import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.ClassUserRequestIdResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.CreateClassUserRequestRequestDto;
-import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.response.ClassUserRequestResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.mapper.ClassUserRequestMapper;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.projection.ClassUserRequestDetailProjection;
@@ -17,13 +16,8 @@ import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Instant;
 import java.util.List;
@@ -49,7 +43,7 @@ public class ClassUserRequestService {
 	 * Service
 	 */
 
-	ApplicationEventPublisher applicationEventPublisher;
+	ClassUserService classUserService;
 
 	@Transactional
 	public void create(
@@ -57,6 +51,8 @@ public class ClassUserRequestService {
 			Long creatorUserId,
 			CreateClassUserRequestRequestDto request
 	) {
+		classUserService.lockClass(classId);
+		classUserService.throwIfExistsByClassIdAndUserId(classId, creatorUserId);
 		throwIfExistsByClassIdAndCreatorUserIdAndStatus(classId, creatorUserId, ClassUserRequest.Status.PENDING);
 
 		Class clazz = Class.create(classId);
@@ -76,6 +72,7 @@ public class ClassUserRequestService {
 			Long actorUserId,
 			Long classUserRequestId
 	) {
+		classUserService.lockClass(classId);
 		ClassUserRequest currentClassUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
 
 		User actor = User.create(actorUserId);
@@ -86,12 +83,8 @@ public class ClassUserRequestService {
 
 		ClassUserRequest responseClassUserRequest = save(currentClassUserRequest);
 
-		applicationEventPublisher.publishEvent(
-				new RequestApprovedEvent(
-						responseClassUserRequest.getClazz().getId(),
-						responseClassUserRequest.getCreator().getId()
-				)
-		);
+		classUserService.createClassUser(classId, CreateClassUserRequestDto.builder()
+				.userId(currentClassUserRequest.getCreator().getId()).build(), ClassRole.CLASS_MEMBER);
 
 		return new ClassUserRequestIdResponseDto(
 				responseClassUserRequest.getId()
@@ -105,6 +98,7 @@ public class ClassUserRequestService {
 			Long actorUserId,
 			Long classUserRequestId
 	) {
+		classUserService.lockClass(classId);
 		ClassUserRequest currentClassUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
 
 		User actor = User.create(actorUserId);
@@ -126,6 +120,7 @@ public class ClassUserRequestService {
 			Long actorUserId,
 			Long classUserRequestId
 	) {
+		classUserService.lockClass(classId);
 		ClassUserRequest currentClassUserRequest = findByClassIdAndCreatorUserIdAndClassUserRequestIdOrThrow(classId, actorUserId, classUserRequestId);
 
 		User actor = User.create(actorUserId);
@@ -174,7 +169,12 @@ public class ClassUserRequestService {
 	@Transactional(readOnly = true)
 	public List<ClassUserRequestDetailProjection> getListByCreatorUserId(Long creatorUserId) {
 		return classUserRequestRepository
-				.getByCreator_IdOrderByCreatedAtDesc(creatorUserId);
+				.findByCreator(creatorUserId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public List<ClassUserRequestDetailProjection> getListByCreator(Long creatorUserId, Long classId) {
+		return classUserRequestRepository.findByCreator(creatorUserId, classId);
 	}
 
 	@Transactional(readOnly = true)
@@ -250,29 +250,6 @@ public class ClassUserRequestService {
 
 	public boolean isPending(ClassUserRequest.Status status) {
 		return ClassUserRequest.Status.PENDING == status;
-	}
-
-	public record RequestApprovedEvent(Long classId, Long userId) {
-	}
-
-	@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-	@RequiredArgsConstructor
-	@Component
-	public static class RequestEventListener {
-
-		ClassUserService classUserService;
-
-		@Transactional(propagation = Propagation.REQUIRES_NEW)
-		@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-		public void handleRequestApproved(RequestApprovedEvent event) {
-			classUserService.createClassUser(
-					event.classId(),
-					CreateClassUserRequestDto.builder()
-							.userId(event.userId())
-							.build(),
-					ClassRole.CLASS_MEMBER
-			);
-		}
 	}
 
 }

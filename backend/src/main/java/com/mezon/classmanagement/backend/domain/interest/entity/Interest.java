@@ -33,7 +33,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-		name = "interests"
+		name = "interests",
+		indexes = {
+				@Index(name = "idx_interests_user_id", columnList = "user_id")
+		}
 )
 public class Interest {
 

@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.domain.cmeans.entity;
 
-import com.mezon.classmanagement.backend.domain.aimodel.config.gemini.GeminiConfig;
+import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.cmeans.config.CMeansConfig;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +9,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -28,7 +29,12 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "recommendation_models")
+@Table(
+		name = "recommendation_models",
+		indexes = {
+				@Index(name = "idx_recommendation_models_status_trained_at", columnList = "status, trained_at DESC")
+		}
+)
 public class RecommendationModel {
 
 	@Id

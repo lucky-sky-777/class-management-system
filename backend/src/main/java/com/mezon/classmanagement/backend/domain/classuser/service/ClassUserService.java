@@ -1,5 +1,9 @@
 package com.mezon.classmanagement.backend.domain.classuser.service;
 
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.repository.ClassUserRequestRepository;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
+import java.time.Instant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
@@ -35,6 +39,22 @@ public class ClassUserService {
 	 */
 
 	ClassUserRepository classUserRepository;
+	ClassRepository classRepository;
+	ClassUserRequestRepository requestRepository;
+
+	// All membership transitions take this lock before reading members or pending requests.
+	@Transactional
+	public Class lockClass(Long classId) {
+		return classRepository.findLockedById(classId)
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found"));
+	}
+
+	private void ensureRemovable(Class clazz, ClassUser member) {
+		if (clazz.getOwner().getId().equals(member.getUser().getId())
+				|| (isAdmin(member) && classUserRepository.countByClazz_IdAndRole(clazz.getId(), ClassRole.CLASS_ADMIN) <= 1)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, "Cannot remove owner or last administrator");
+		}
+	}
 
 	/**
 	 * Mapper
@@ -45,11 +65,15 @@ public class ClassUserService {
 	@RequireClassSecurity
 	@Transactional
 	public ClassUserResponseDto createClassUser(Long classId, CreateClassUserRequestDto request, ClassRole role) {
+		Class clazz = lockClass(classId);
 		throwIfExistsByClassIdAndUserId(classId, request.getUserId());
 
-		Class clazz = Class.builder()
-				.id(classId)
-				.build();
+		for (ClassUserRequest pending : requestRepository.findAllByClazz_IdAndCreator_IdAndStatus(
+				classId, request.getUserId(), ClassUserRequest.Status.PENDING)) {
+			pending.setStatus(ClassUserRequest.Status.APPROVED);
+			pending.setActedAt(Instant.now());
+		}
+
 		User user = User.builder()
 				.id(request.getUserId())
 				.build();
@@ -68,7 +92,11 @@ public class ClassUserService {
 	@RequireClassSecurity
 	@Transactional
 	public ClassUserResponseDto updateClassUserRoleAndPermission(Long classId, Long userId, UpdateClassUserRoleAndPermissionRequestDto request) {
+		Class clazz = lockClass(classId);
 		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		if (request.getRole() != null && request.getRole() != ClassRole.CLASS_ADMIN) {
+			ensureRemovable(clazz, currentClassUser);
+		}
 
 		classUserMapper.updateClassUserFromRoleAndPermissionRequestDto(request, currentClassUser);
 
@@ -80,7 +108,11 @@ public class ClassUserService {
 	@RequireClassSecurity
 	@Transactional
 	public ClassUserResponseDto updateClassUserRole(Long classId, Long userId, UpdateClassUserRoleRequestDto request) {
+		Class clazz = lockClass(classId);
 		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		if (request.getRole() != null && request.getRole() != ClassRole.CLASS_ADMIN) {
+			ensureRemovable(clazz, currentClassUser);
+		}
 
 		classUserMapper.updateClassUserFromRoleRequestDto(request, currentClassUser);
 
@@ -92,6 +124,7 @@ public class ClassUserService {
 	@RequireClassSecurity
 	@Transactional
 	public ClassUserResponseDto updateClassUserPermissions(Long classId, Long userId, UpdateClassUserPermissionsRequestDto request) {
+		lockClass(classId);
 		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
 
 		classUserMapper.updateClassUserFromPermissionsRequestDto(request, currentClassUser);
@@ -104,9 +137,10 @@ public class ClassUserService {
 	@RequireClassSecurity
 	@Transactional
 	public ClassUserIdResponseDto deleteClassUser(Long classId, Long userId) {
+		Class clazz = lockClass(classId);
 		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
-
-		delete(currentClassUser);
+		ensureRemovable(clazz, currentClassUser);
+		classUserRepository.delete(currentClassUser);
 
 		return ClassUserIdResponseDto.builder()
 				.classUserId(currentClassUser.getId())
@@ -144,8 +178,14 @@ public class ClassUserService {
 	}
 
 	@Transactional
-	public void delete(ClassUser classUser) {
-		classUserRepository.delete(classUser);
+	public void leave(Long classId, Long userId) {
+		Class clazz = lockClass(classId);
+		ClassUser member = findByClassIdAndUserIdOrThrow(classId, userId);
+		if (!isMember(member)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, "Only members can leave a class");
+		}
+		ensureRemovable(clazz, member);
+		classUserRepository.delete(member);
 	}
 
 	/**

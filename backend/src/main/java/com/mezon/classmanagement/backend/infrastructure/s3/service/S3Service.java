@@ -190,6 +190,11 @@ public class S3Service {
 		deleteFile(S3Config.Bucket.ROOT, S3Config.Directory.UPLOAD_TEMP, fileName);
 	}
 
+	public void deleteDocumentObject(String storagePath) {
+		s3Client.deleteObject(DeleteObjectRequest.builder()
+				.bucket(S3Config.Bucket.ROOT).key(storagePath).build());
+	}
+
 	public void deleteClassFile(Long classId, String directorySlug, String fileName) {
 		deleteFile(
 				S3Config.Bucket.ROOT,

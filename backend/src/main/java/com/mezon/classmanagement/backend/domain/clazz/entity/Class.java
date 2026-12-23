@@ -44,6 +44,14 @@ import java.time.Instant;
 				@Index(
 						name = "index_classes_code",
 						columnList = "code"
+				),
+				@Index(
+						name = "idx_classes_owner_user_id",
+						columnList = "owner_user_id"
+				),
+				@Index(
+						name = "idx_classes_privacy_created_at",
+						columnList = "privacy, created_at DESC"
 				)
 		}
 )

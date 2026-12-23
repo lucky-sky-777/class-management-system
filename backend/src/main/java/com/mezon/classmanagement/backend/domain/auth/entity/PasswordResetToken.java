@@ -28,7 +28,8 @@ import java.time.Instant;
 @Table(
         name = "password_reset_token",
         indexes = {
-                @Index(name = "index_password_reset_tokens_user_id", columnList = "user_id")
+                @Index(name = "index_password_reset_token_user_id", columnList = "user_id"),
+                @Index(name = "index_password_reset_token_expiry_date", columnList = "expiry_date")
         }
 )
 public class PasswordResetToken {

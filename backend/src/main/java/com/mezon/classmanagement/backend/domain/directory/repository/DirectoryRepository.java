@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.directory.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryAccessProjection;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryDetailProjection;
@@ -75,6 +77,7 @@ public interface DirectoryRepository extends JpaRepository<Directory, Long> {
 
 	boolean existsByClazz_IdAndId(Long classId, Long id);
 
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<Directory> findByClazz_IdAndId(Long classId, Long id);
 
 	boolean existsBySlug(String slug);

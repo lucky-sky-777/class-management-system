@@ -1,20 +1,20 @@
 package com.mezon.classmanagement.backend.infrastructure.api.key.service;
 
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import com.mezon.classmanagement.backend.common.env.GeminiEnv;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.infrastructure.api.key.entity.ApiKey;
 import com.mezon.classmanagement.backend.infrastructure.api.key.projection.ApiKeySecretProjection;
 import com.mezon.classmanagement.backend.infrastructure.api.key.repository.ApiKeyRepository;
 import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -32,7 +32,7 @@ public class GeminiApiKeyService {
 		return geminiEnv.apiKeyList;
 	}
 
-	Set<String> rateLimitKey = new HashSet<>();
+	Map<String, Instant> blockedUntil = new ConcurrentHashMap<>();
 
 	@Autowired
 	public GeminiApiKeyService(ApiKeyRepository apiKeyRepository, GeminiEnv geminiEnv) {
@@ -62,38 +62,23 @@ public class GeminiApiKeyService {
 		);
 	}
 
-	private void status429() {
-		System.out.println("Too many request");
-		throw new GlobalException(
-				GlobalException.Type.TOO_MANY_REQUEST,
-				"Too many request"
-		);
-	}
-
-	public void rateLimit(String key) {
-		System.out.println("Rate limit: " + key);
-		rateLimitKey.add(key);
-		if (rateLimitKey.size() > getKeyList().size() + 1) {
-			rateLimitKey.clear();
-			status429();
-		}
+	public void rateLimit(String key, Instant until) {
+		blockedUntil.merge(key, until, (a, b) -> a.isAfter(b) ? a : b);
 	}
 
 	public String nextApiKey() {
-		List<String> apiKeys = getKeyList();
-
-		if (apiKeys == null || apiKeys.isEmpty()) {
-			throw new IllegalStateException(
-					"GEMINI_API_KEY_LIST không được để trống"
-			);
+		List<String> keys = getKeyList();
+		if (keys == null || keys.isEmpty()) {
+			throw new IllegalStateException("GEMINI_API_KEY_LIST không được để trống");
 		}
-
-		int index = currentApiKeyIndex.getAndUpdate(
-				current -> (current + 1) % apiKeys.size()
-		);
-
-		System.out.println(apiKeys.get(index));
-		return apiKeys.get(index);
+		int start = currentApiKeyIndex.getAndUpdate(i -> (i + 1) % keys.size());
+		Instant now = Instant.now();
+		for (int i = 0; i < keys.size(); i++) {
+			String key = keys.get((start + i) % keys.size());
+			if (!blockedUntil.getOrDefault(key, Instant.MIN).isAfter(now)) {
+				return key;
+			}
+		}
+		throw new GlobalException(GlobalException.Type.TOO_MANY_REQUEST, "Gemini quota temporarily exhausted");
 	}
-
 }

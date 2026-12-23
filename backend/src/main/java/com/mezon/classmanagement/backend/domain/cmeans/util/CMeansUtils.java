@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.domain.cmeans.util;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.domain.aimodel.config.gemini.GeminiConfig;
+import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.FcmTrainingResult;
 
 import java.util.List;

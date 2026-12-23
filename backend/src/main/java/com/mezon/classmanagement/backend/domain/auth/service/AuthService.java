@@ -9,7 +9,6 @@ import com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword.ForgotPa
 import com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword.ResetPasswordRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInResponseDto;
-import com.mezon.classmanagement.backend.domain.auth.dto.signout.SignOutResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
@@ -22,8 +21,6 @@ import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProje
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.GoogleUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthUser;
-import com.mezon.classmanagement.backend.infrastructure.async.service.AsyncService;
-import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -52,8 +49,6 @@ public class AuthService {
 	PasswordResetTokenService passwordResetTokenService;
 	EmailService emailService;
 	ForgotPasswordConstant forgotPasswordConstant;
-	AsyncService asyncService;
-	EmbeddingService embeddingService;
 
 	/**
 	 * SignIn
@@ -142,48 +137,27 @@ public class AuthService {
 	private SignUpResponseDto signUp(SignUpRequestDto request) {
 		User newUser = userService.createUser(request);
 
-		try {
-			asyncService.updateUserEmbedding(newUser.getUsername(), embeddingService.embedSingleDocumentText("User Info", "haha"));
-		} catch (Exception e) {}
-
+		// Personalization starts once the user has interests or document interactions.
 		return SignUpResponseDto.builder()
 				.userId(newUser.getId())
 				.username(newUser.getUsername())
 				.build();
 	}
 
-	public SignOutResponseDto signOut(
-			Authentication authentication,
-			String rawRefreshToken
-	) {
-		try {
-			Jwt refreshTokenJwt = null;
-			if (rawRefreshToken != null && !rawRefreshToken.isEmpty()) {
-				refreshTokenJwt = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
-				refreshTokenService.revokeByJti(jwtService.extractJtiFromJwt(refreshTokenJwt));
+	@Transactional
+	public void signOut(Authentication authentication, String rawRefreshToken) {
+		Jwt access = jwtService.extractJwtFromAuthentication(authentication);
+		if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+			Jwt refresh = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
+			if (!java.util.Objects.equals(jwtService.extractUserIdFromJwt(access), jwtService.extractUserIdFromJwt(refresh))) {
+				throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Invalid session");
 			}
-
-			Jwt accessTokenJwt = jwtService.extractJwtFromAuthentication(authentication);
-
-			InvalidatedAccessToken newInvalidatedAccessToken = InvalidatedAccessToken.builder()
-					.jti(jwtService.extractJtiFromJwt(accessTokenJwt))
-					.expiryDate(jwtService.extractExpiryFromJwt(accessTokenJwt))
-					.build();
-			invalidatedAccessTokenService.save(newInvalidatedAccessToken);
-
-			if (refreshTokenJwt == null) {
-				return SignOutResponseDto.builder()
-						.signedOutAccessToken(jwtService.extractTokenFromJwt(accessTokenJwt))
-						.build();
-			} else {
-				return SignOutResponseDto.builder()
-						.signedOutAccessToken(jwtService.extractTokenFromJwt(accessTokenJwt))
-						.signedOutRefreshToken(jwtService.extractTokenFromJwt(refreshTokenJwt))
-						.build();
-			}
-		} catch (Exception e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
+			refreshTokenService.revokeByJti(jwtService.extractJtiFromJwt(refresh));
 		}
+		invalidatedAccessTokenService.save(InvalidatedAccessToken.builder()
+				.jti(jwtService.extractJtiFromJwt(access))
+				.expiryDate(jwtService.extractExpiryFromJwt(access))
+				.build());
 	}
 
 	public Authentication getAuthentication() {
@@ -209,22 +183,18 @@ public class AuthService {
 
 	@Transactional
 	public SignInResponseDto refresh(String rawRefreshToken) {
-		String jti = jwtService.extractJtiFromRefreshToken(rawRefreshToken);
-
-		refreshTokenService.throwIfIsRevoked(jti);
-		refreshTokenService.throwIfIsExpired(jti);
-
-		refreshTokenService.revokeByJti(jti);
-
-		Long userId = jwtService.extractUserIdFromRefreshToken(rawRefreshToken);
-		String username = jwtService.extractUsernameFromRefreshToken(rawRefreshToken);
+		Jwt current = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
+		refreshTokenService.consume(jwtService.extractJtiFromJwt(current));
+		Long userId = jwtService.extractUserIdFromJwt(current);
+		String username = jwtService.extractUsernameFromJwt(current);
 
 		String newAccessToken = jwtService.generateAccessToken(userId, username);
 		String newRefreshToken = jwtService.generateRefreshToken(userId, username);
 
+		Jwt next = jwtService.extractJwtFromRefreshToken(newRefreshToken);
 		RefreshToken refreshToken = RefreshToken.builder()
-				.jti(jwtService.extractJtiFromRefreshToken(newRefreshToken))
-				.expiryDate(jwtService.extractExpiryFromRefreshToken(newRefreshToken))
+				.jti(jwtService.extractJtiFromJwt(next))
+				.expiryDate(jwtService.extractExpiryFromJwt(next))
 				.build();
 
 		refreshTokenService.save(refreshToken);
@@ -267,51 +237,4 @@ public class AuthService {
 
 		userService.updatePassword(user.getUsername(), request.getNewPassword());
 	}
-
-	/*
-	noinspection
-	@Deprecated
-	public SignOutResponseDto signOut(SignOutRequestDto request) {
-		try {
-			SignedJWT signedJWT = verifyToken(request.getAccessToken());
-
-			String jti = signedJWT.getJWTClaimsSet().getJWTID();
-			Date expiryDate = signedJWT.getJWTClaimsSet().getExpirationTime();
-
-			InvalidatedAccessToken newInvalidatedToken = InvalidatedAccessToken.builder()
-					.jti(jti)
-					.expiryDate(expiryDate.toInstant())
-					.build();
-			InvalidatedAccessToken responseInvalidatedToken = invalidatedTokenService.save(newInvalidatedToken);
-
-			return SignOutResponseDto.builder()
-					.invalidatedToken(request.getAccessToken())
-					.build();
-		} catch (Exception e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
-		}
-	}
-	*/
-
-	/*
-	noinspection
-	@Deprecated
-	private SignedJWT verifyToken(String token) throws JOSEException, ParseException {
-		JWSVerifier verifier = new MACVerifier(JwtConstant.SIGNER_KEY.getBytes());
-
-		SignedJWT signedJWT = SignedJWT.parse(token);
-
-		Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
-
-		var verified = signedJWT.verify(verifier);
-
-		if (!(verified && expiryTime.after(new Date()))) {
-			//Exception throw
-			return null;
-		}
-
-		return signedJWT;
-	}
-	*/
-
 }

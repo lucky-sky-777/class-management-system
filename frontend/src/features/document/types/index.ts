@@ -17,6 +17,7 @@ export interface FileItem {
   fileExtension: string; // pdf, docx, pptx...
   directoryId?: string | number;
   uploadDate?: string;
+  status?: string;
   views?: number;
   downloads?: number;
   likes?: number;
@@ -57,6 +58,13 @@ export interface Message {
 // ==========================================
 // Requests & Responses: Document Management
 // ==========================================
+export interface UploadResult {
+  fileName: string;
+  documentId: number | null;
+  accepted: boolean;
+  error: string | null;
+}
+
 export interface CreateDirectoryRequestDto {
   name: string;
 }

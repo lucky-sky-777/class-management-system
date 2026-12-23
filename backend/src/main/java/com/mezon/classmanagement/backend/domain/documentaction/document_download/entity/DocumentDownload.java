@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -29,7 +30,11 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-		name = "document_downloads"
+		name = "document_downloads",
+		indexes = {
+				@Index(name = "idx_document_downloads_document_creator", columnList = "document_id, creator_user_id"),
+				@Index(name = "idx_document_downloads_creator_created_at", columnList = "creator_user_id, created_at DESC")
+		}
 )
 public class DocumentDownload {
 

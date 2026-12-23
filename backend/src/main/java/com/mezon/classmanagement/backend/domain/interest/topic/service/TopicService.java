@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.topic.service;
 
+import com.mezon.classmanagement.backend.domain.interest.repository.InterestRepository;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.interest.topic.dto.request.CreateTopicRequest;
@@ -25,6 +26,7 @@ import java.util.List;
 public class TopicService {
 
     TopicRepository topicRepository;
+    InterestRepository interestRepository;
 
     @Transactional(readOnly = true)
     public List<TopicProjection> getAllTopics() {
@@ -76,18 +78,14 @@ public class TopicService {
 
     @Transactional
     public TopicIdResponse deleteTopic(Long topicId) {
-        Topic currentTopic = findByIdOrThrow(topicId);
-
-        delete(currentTopic);
+        Topic currentTopic = topicRepository.findLockedById(topicId)
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Topic not found"));
+        interestRepository.removeTopic(topicId);
+        topicRepository.delete(currentTopic);
 
         return TopicIdResponse.builder()
                 .topicId(currentTopic.getId())
                 .build();
-    }
-
-    @Transactional
-    public void delete(Topic topic) {
-        topicRepository.delete(topic);
     }
 
     @Transactional

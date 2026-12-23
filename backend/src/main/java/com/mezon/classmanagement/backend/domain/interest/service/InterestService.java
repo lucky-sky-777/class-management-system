@@ -49,7 +49,7 @@ public class InterestService {
 
         // 1. (Optional) Validate: Đảm bảo các topicId gửi lên đều tồn tại trong DB
         if (requestedTopicIds != null && !requestedTopicIds.isEmpty()) {
-            long existingTopicsCount = topicRepository.countByIdIn(requestedTopicIds);
+            long existingTopicsCount = topicRepository.findAllByIdInOrderById(requestedTopicIds).size();
             if (existingTopicsCount != requestedTopicIds.size()) {
                 throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Một hoặc nhiều Topic ID không tồn tại");
             }

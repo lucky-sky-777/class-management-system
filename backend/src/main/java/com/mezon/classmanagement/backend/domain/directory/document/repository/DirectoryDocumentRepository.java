@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface DirectoryDocumentRepository extends JpaRepository<DirectoryDocument, Long> {
 
+	boolean existsByDocumentId(Long documentId);
+
 	boolean existsByDirectoryIdAndDocumentId(Long directoryId, Long documentId);
 
 	@Query("""

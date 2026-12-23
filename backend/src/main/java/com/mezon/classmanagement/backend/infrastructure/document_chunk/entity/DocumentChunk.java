@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.document_chunk.entity;
 
+import jakarta.persistence.UniqueConstraint;
 import com.mezon.classmanagement.backend.infrastructure.vector.converter.impl.Vector1536Converter;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
@@ -31,7 +32,8 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-		name = "document_chunks"
+		name = "document_chunks",
+		uniqueConstraints = @UniqueConstraint(columnNames = {"document_id", "index"})
 )
 public class DocumentChunk {
 

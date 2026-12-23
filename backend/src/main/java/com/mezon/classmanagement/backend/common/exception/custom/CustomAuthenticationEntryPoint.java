@@ -32,7 +32,7 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
 		ResponseDTO<?> responseDTO = ResponseDTO.fail(
 				httpServletResponse.getStatus(),
-				authenticationException.getMessage()
+				"Unauthorized"
 		);
 
 		httpServletResponse.getWriter().write(objectMapper.writeValueAsString(responseDTO));

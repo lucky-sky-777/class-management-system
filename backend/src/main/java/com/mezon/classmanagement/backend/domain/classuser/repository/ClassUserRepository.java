@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.classuser.repository;
 
+import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.classuser.entity.ClassUser;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
@@ -13,6 +14,8 @@ import java.util.Optional;
 
 @Repository
 public interface ClassUserRepository extends JpaRepository<ClassUser, Long> {
+
+	long countByClazz_IdAndRole(Long classId, ClassRole role);
 
 	@Query("""
 		SELECT

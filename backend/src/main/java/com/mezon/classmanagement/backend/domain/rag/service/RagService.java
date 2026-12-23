@@ -42,7 +42,8 @@ public class RagService {
 				userId, RagChat.Scope.DOCUMENT, classId, documentId, HISTORY_CONTEXT_TURNS
 		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
-		List<DocumentChunkSearchProjection> chunks = searchService.searchDocument(documentId, searchQuery, limit);
+		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(
+				userId, classId != null && classId == 0 ? null : classId, documentId, searchQuery, limit);
 		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
 		ragChatService.saveTurn(userId, RagChat.Scope.DOCUMENT, classId, documentId, question, response.getAnswer());
 		return response;
@@ -58,7 +59,7 @@ public class RagService {
 				userId, RagChat.Scope.CLASS, classId, null, HISTORY_CONTEXT_TURNS
 		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
-		List<DocumentChunkSearchProjection> chunks = searchService.searchClass(classId, searchQuery, limit);
+		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(userId, classId, null, searchQuery, limit);
 		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
 		ragChatService.saveTurn(userId, RagChat.Scope.CLASS, classId, null, question, response.getAnswer());
 		return response;
@@ -73,7 +74,7 @@ public class RagService {
 				userId, RagChat.Scope.GLOBAL, null, null, HISTORY_CONTEXT_TURNS
 		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
-		List<DocumentChunkSearchProjection> chunks = searchService.searchAll(searchQuery, limit);
+		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(userId, null, null, searchQuery, limit);
 		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
 		ragChatService.saveTurn(userId, RagChat.Scope.GLOBAL, null, null, question, response.getAnswer());
 		return response;

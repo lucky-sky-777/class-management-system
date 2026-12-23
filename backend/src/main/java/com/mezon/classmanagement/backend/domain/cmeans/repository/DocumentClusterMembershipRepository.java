@@ -64,11 +64,12 @@ public interface DocumentClusterMembershipRepository
         dcm.cluster.clusterIndex AS clusterIndex,
         dcm.membership AS membership
     FROM DocumentClusterMembership dcm
-    WHERE dcm.cluster.model.id = :modelId AND dcm.document.id = :documentId
+    WHERE dcm.cluster.model.id = :modelId AND dcm.document.id IN :documentIds
+    ORDER BY dcm.document.id, dcm.cluster.clusterIndex
     """)
-	List<DocumentClusterMembershipProjection> findAllByModel_IdAndDocument_Id(
+	List<DocumentClusterMembershipProjection> findMemberships(
 			@Param("modelId") Long modelId,
-			@Param("documentId") Long documentId
+			@Param("documentIds") List<Long> documentIds
 	);
 
 	@Query("""

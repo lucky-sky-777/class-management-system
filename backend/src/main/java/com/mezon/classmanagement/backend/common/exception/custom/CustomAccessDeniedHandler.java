@@ -32,7 +32,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 
 		ResponseDTO<?> responseDTO = ResponseDTO.fail(
 				httpServletResponse.getStatus(),
-				accessDeniedException.getMessage()
+				"Access denied"
 		);
 
 		httpServletResponse.getWriter().write(objectMapper.writeValueAsString(responseDTO));

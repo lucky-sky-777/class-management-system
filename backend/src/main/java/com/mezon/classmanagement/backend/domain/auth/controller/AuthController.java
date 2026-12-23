@@ -6,7 +6,6 @@ import com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword.ForgotPa
 import com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword.ResetPasswordRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInResponseDto;
-import com.mezon.classmanagement.backend.domain.auth.dto.signout.SignOutResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
@@ -63,17 +62,15 @@ public class AuthController {
 
 	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping("/signout")
-	public ResponseDTO<SignOutResponseDto> signOut(
+	public ResponseDTO<Void> signOut(
 			@RequestHeader(value = "X-Refresh-Token", required = false) String refreshToken
 	) {
-		System.out.println(refreshToken);
 		Authentication authentication = authService.getAuthentication();
-		SignOutResponseDto signOutResponseDto = authService.signOut(authentication, refreshToken);
+		authService.signOut(authentication, refreshToken);
 
-		return ResponseDTO.<SignOutResponseDto>builder()
+		return ResponseDTO.<Void>builder()
 				.success(true)
 				.message("Sign out successful")
-				.data(signOutResponseDto)
 				.build();
 	}
 
@@ -115,8 +112,7 @@ public class AuthController {
 	@PreAuthorize("@TokenSecurity.isValid()")
 	@PatchMapping("password")
 	public ResponseDTO<Void> changePassword(
-			@RequestBody
-			ChangePasswordRequestDto request
+			@Valid @RequestBody ChangePasswordRequestDto request
 	) {
 		Authentication authentication = authService.getAuthentication();
 		authService.changePassword(authentication, request);

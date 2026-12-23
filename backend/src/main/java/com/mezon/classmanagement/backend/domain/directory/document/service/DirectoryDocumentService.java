@@ -26,6 +26,10 @@ public class DirectoryDocumentService {
 			return;
 		}
 
+		if (directoryDocumentRepository.existsByDocumentId(documentId)) {
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Document already belongs to a directory");
+		}
+
 		DirectoryDocument directoryDocument = new DirectoryDocument();
 		directoryDocument.setDirectory(
 				Directory.create(directoryId)

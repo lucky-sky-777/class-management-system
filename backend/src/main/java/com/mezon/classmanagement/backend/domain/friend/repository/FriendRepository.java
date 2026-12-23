@@ -18,6 +18,12 @@ import java.util.Optional;
 @Repository
 public interface FriendRepository extends JpaRepository<Friend, Long> {
 
+    @Query(value = """
+        SELECT pg_advisory_xact_lock(hashtextextended(
+            concat('friend:', least(:a, :b), ':', greatest(:a, :b)), 0))
+        """, nativeQuery = true)
+    void lockPair(@Param("a") Long a, @Param("b") Long b);
+
     Optional<Friend> findByUser1_IdAndUser2_Id(Long user1Id, Long user2Id);
 
     boolean existsByUser1_IdAndUser2_Id(Long user1Id, Long user2Id);
@@ -44,6 +50,7 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
                 (f.user1.id = :userId AND u.id = f.user2.id)
                 OR (f.user2.id = :userId AND u.id = f.user1.id)
             )
+            ORDER BY f.friendedAt DESC, f.id DESC
             """,
         countQuery = """
             SELECT COUNT(f.id)
@@ -101,6 +108,7 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
                 LOWER(COALESCE(u.displayName, '')) LIKE LOWER(CONCAT('%', :query, '%'))
                 OR LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%'))
             )
+            ORDER BY f.friendedAt DESC, f.id DESC
             """,
         countQuery = """
             SELECT COUNT(f.id)

@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -25,7 +26,12 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "oauth_authorizations")
+@Table(
+		name = "oauth_authorizations",
+		indexes = {
+				@Index(name = "idx_oauth_authorizations_expiry_date", columnList = "expiry_date")
+		}
+)
 public class OAuthAuthorization {
 
 	@Id

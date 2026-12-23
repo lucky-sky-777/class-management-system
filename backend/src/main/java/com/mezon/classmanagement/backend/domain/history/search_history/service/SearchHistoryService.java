@@ -52,7 +52,7 @@ public class SearchHistoryService {
 
     @Transactional
     public void deleteOne(Long userId, Long historyId) {
-        long deleted = searchHistoryRepository.deleteByIdAndUser_Id(historyId, userId);
+        long deleted = searchHistoryRepository.deleteKeyword(historyId, userId);
         if (deleted == 0) {
             throw new GlobalException(
                     GlobalException.Type.NOT_EXISTS,

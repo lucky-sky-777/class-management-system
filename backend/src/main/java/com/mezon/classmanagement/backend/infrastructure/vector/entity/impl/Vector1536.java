@@ -11,7 +11,19 @@ public class Vector1536 extends BaseVector {
 	}
 
 	public Vector1536(float[] values) {
-		super(values);
+		super(validatedCopy(values));
+	}
+
+	private static float[] validatedCopy(float[] values) {
+		if (values == null || values.length != DIMENSION) {
+			throw new IllegalArgumentException("Expected 1536 dimensions");
+		}
+		for (float value : values) {
+			if (!Float.isFinite(value)) {
+				throw new IllegalArgumentException("Embedding must contain finite values");
+			}
+		}
+		return values.clone();
 	}
 
 }

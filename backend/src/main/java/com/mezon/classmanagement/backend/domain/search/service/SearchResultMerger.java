@@ -38,15 +38,6 @@ final class SearchResultMerger {
 				.replace("_", "\\_");
 	}
 
-	static String normalizeExact(String value) {
-		return value
-				.toLowerCase()
-				.replaceAll("\\.(pdf|docx?|pptx?|xlsx?|txt|md|csv)$", "")
-				.replaceAll("[_\\-]+", " ")
-				.replaceAll("\\s+", " ")
-				.trim();
-	}
-
 	static void mergeRrf(
 			Map<Long, Double> rrfScores,
 			Map<Long, Double> bestContribution,

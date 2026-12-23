@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.interest.topic.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import com.mezon.classmanagement.backend.domain.interest.topic.entity.Topic;
 import com.mezon.classmanagement.backend.domain.interest.topic.projection.TopicProjection;
 import org.springframework.data.domain.Sort;
@@ -37,5 +39,9 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
         """)
     List<TopicProjection> findProjectedByIdIn(@Param("ids") Collection<Long> ids);
 
-    long countByIdIn(List<Long> ids);
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    List<Topic> findAllByIdInOrderById(List<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Topic> findLockedById(Long id);
 }

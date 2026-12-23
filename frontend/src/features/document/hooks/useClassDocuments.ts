@@ -105,6 +105,36 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
     return () => { cancelled = true; };
   }, [classId, directoryId, mapDto]);
 
+  const hasPendingFiles = folderFiles.some((file) => file.status === "UPLOADING");
+  useEffect(() => {
+    if (!hasPendingFiles || isUploading || directoryId === undefined) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshStatus = async () => {
+      try {
+        if (document.hidden) return;
+        const { data } = await classDocumentsAPI.getDocumentsByDirectory(classId, directoryId);
+        if (cancelled || !data) return;
+        const statuses = new Map(data.map((doc) => [String(doc.id), doc.status]));
+        setFolderFiles((files) => files
+          .filter((file) => file.status !== "UPLOADING" || statuses.has(String(file.id)))
+          .map((file) => {
+            const status = statuses.get(String(file.id));
+            return status && file.status === "UPLOADING" ? { ...file, status } : file;
+          }));
+      } catch (error) {
+        console.warn("Không thể cập nhật trạng thái tài liệu", error);
+      } finally {
+        if (!cancelled) timer = setTimeout(refreshStatus, 10000);
+      }
+    };
+    timer = setTimeout(refreshStatus, 5000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [classId, directoryId, hasPendingFiles, isUploading]);
+
   const handleToggleFileLike = useCallback(
     async (id: string | number, explicitNextState?: boolean) => {
       const strId = String(id);
@@ -203,16 +233,18 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
 
   const handleUploadDocument = useCallback(
     async (folderId: string | number, files: File[]) => {
-      if (!classId || files.length === 0) return;
+      if (!classId || files.length === 0) return files;
 
       try {
         setIsUploading(true);
-        await classDocumentsAPI.uploadDocuments(classId, folderId, files);
-
+        const upload = await classDocumentsAPI.uploadDocuments(classId, folderId, files);
+        const failed = files.filter((_, i) => !upload.data?.[i]?.accepted);
+        // Refresh errors must not prompt the user to resend files already accepted.
         const res = await classDocumentsAPI.getDocumentsByDirectory(
           classId,
           folderId,
-        );
+        ).catch(() => null);
+        if (!res) return failed;
         if (String(activeDirectory.current) === String(folderId)) {
           setFolderFiles((res.data || []).map((doc) => mapDto(doc, folderId)));
         }
@@ -223,9 +255,7 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
               : f,
           ),
         );
-      } catch (error) {
-        console.error("Lỗi khi tải lên tài liệu:", error);
-        throw error;
+        return failed;
       } finally {
         setIsUploading(false);
       }

@@ -1,4 +1,4 @@
-package com.mezon.classmanagement.backend.domain.aimodel.config.gemini;
+package com.mezon.classmanagement.backend.domain.aimodel.gemini.config;
 
 import com.mezon.classmanagement.backend.common.env.GeminiEnv;
 import dev.langchain4j.model.chat.ChatModel;

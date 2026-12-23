@@ -78,7 +78,7 @@ public class UserService {
 	public void updateEmbedding(String username, BaseVector embedding) {
 		User user = findByUsernameOrThrow(username);
 
-		user.setEmbedding((Vector1536) embedding);
+		user.setEmbedding(new Vector1536(embedding.getValues()));
 
 		save(user);
 	}

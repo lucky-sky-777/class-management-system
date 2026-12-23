@@ -51,6 +51,14 @@ import java.time.Instant;
 						name = "unique_index_directories_class_id_name",
 						columnList = "class_id, name",
 						unique = true
+				),
+				@Index(
+						name = "idx_directories_class_id_slug",
+						columnList = "class_id, slug"
+				),
+				@Index(
+						name = "idx_directories_slug",
+						columnList = "slug"
 				)
 		}
 )

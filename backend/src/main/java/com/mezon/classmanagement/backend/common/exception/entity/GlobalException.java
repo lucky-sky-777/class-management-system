@@ -15,7 +15,7 @@ public class GlobalException extends RuntimeException {
 	int code = 200;
 
 	public GlobalException(Type type) {
-		super();
+		this(type, "Request failed");
 	}
 
 	public GlobalException(
