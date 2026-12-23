@@ -32,7 +32,7 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity httpSecurity) {
 		httpSecurity
-				// API credentials are explicit bearer / refresh headers. OAuth callbacks use browser-bound state.
+				// API credentials are explicit bearer / refresh headers. OAuth callbacks use the client origin as state.
 				.csrf(AbstractHttpConfigurer::disable)
 				.cors(cors -> cors.configurationSource(corsConfig.corsConfigurationSource()))
 				.sessionManagement(session -> session

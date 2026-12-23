@@ -26,7 +26,7 @@ public class GoogleOAuthService {
 
 	GoogleEnv googleEnv;
 
-	public String exchangeCodeForToken(String code, String verifier) {
+	public String exchangeCodeForToken(String code) {
 		RestTemplate restTemplate = new RestTemplate();
 		HttpHeaders httpHeaders = new HttpHeaders();
 		httpHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
@@ -34,7 +34,6 @@ public class GoogleOAuthService {
 		MultiValueMap<String, String> multiValueMap = new LinkedMultiValueMap<>();
 		multiValueMap.add("grant_type", "authorization_code");
 		multiValueMap.add("code", code);
-		multiValueMap.add("code_verifier", verifier);
 		multiValueMap.add("client_id", googleEnv.CLIENT_ID);
 		multiValueMap.add("client_secret", googleEnv.CLIENT_SECRET);
 		multiValueMap.add("redirect_uri", googleEnv.REDIRECT_URI);

@@ -16,10 +16,8 @@ public class AuthenticationExceptionMessage {
 	public static final String INCORRECT_CODE = "Mã xác nhận không đúng";
 	public static final String INCORRECT_PASSWORD = "Mật khẩu cũ không đúng";
 	public static final String INVALID_CODE = "Mã xác nhận không hợp lệ";
-	public static final String INVALID_ORIGIN = "Invalid sign-in origin";
 	public static final String INVALID_REFRESH_TOKEN = "Invalid refresh token";
 	public static final String INVALID_SESSION = "Invalid session";
-	public static final String INVALID_STATE = "Invalid sign-in state";
 	public static final String MEZON_SIGN_IN_FAILED = "Sign in with Mezon failed";
 	public static final String MISSING_AUTHORIZATION_CODE = "OAuth authorization code not found";
 	public static final String MISSING_REFRESH_TOKEN = "Refresh token not found";
@@ -35,5 +33,4 @@ public class AuthenticationExceptionMessage {
 	public static final String USER_EXISTS = "User exists";
 	public static final String USER_NOT_EXISTS = "User does not exit";
 	public static final String USER_NOT_FOUND = "User not found";
-	public static final String ENCODED_SIGN_IN_FAILURE = "Sign-in%20failed";
 }
