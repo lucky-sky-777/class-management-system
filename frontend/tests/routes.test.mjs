@@ -12,6 +12,18 @@ after(() => vite.close());
 
 const { routes } = await vite.ssrLoadModule("/src/app/router/routes.tsx");
 const links = await vite.ssrLoadModule("/src/app/router/paths.ts");
+const { sortHistory } = await vite.ssrLoadModule("/src/features/home-search/sortHistory.ts");
+
+test("history ranks case-insensitive Vietnamese matches without losing recency", () => {
+  const history = ["Vật lý", "Đề TOÁN", "Toán 2", "toán", "TOÁN 1", "Hóa"].map(
+    (search_query, id) => ({ id, search_query }),
+  );
+  const ids = (query) => sortHistory(history, query).map((item) => item.id);
+  assert.deepEqual(ids("  tOáN ".normalize("NFD")), [3, 2, 4, 1, 0, 5]);
+  assert.deepEqual(ids("hÓ"), [5, 0, 1, 2, 3, 4]);
+  assert.deepEqual(ids("   "), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(ids("xyz"), [0, 1, 2, 3, 4, 5]);
+});
 
 function match(url) {
   const matches = matchRoutes(routes, url);
@@ -36,7 +48,8 @@ test("public and protected pages mount only in their intended layouts", () => {
     "/profile/password": ["protected", "app", "profile", "password"],
     "/users/3": ["protected", "app", "user-profile"],
     "/documents/22": ["protected", "viewer", "document"],
-    "/documents": ["public", "not-found"],
+    "/documents": ["protected", "app", "documents"],
+    "/documents?q=to%C3%A1n": ["protected", "app", "documents"],
     "/users": ["public", "not-found"],
     "/classes/7/unknown": ["public", "not-found"],
   };

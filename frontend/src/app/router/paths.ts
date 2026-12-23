@@ -7,6 +7,7 @@ const profile = "/profile";
 
 export const paths = {
   home: "/",
+  documents: "/documents",
   landing: "/landing",
   login: "/login",
   register: "/register",

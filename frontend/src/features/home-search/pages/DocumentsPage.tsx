@@ -35,22 +35,25 @@ function getBadgeVariant(ext: string): { variant: BadgeVariant; label: string } 
   }
 }
 
-export const HomePageNew = () => {
+export function DocumentsPage() {
+  const [params] = useSearchParams();
+  const query = params.get("q")?.trim() ?? "";
+  return <DocumentLibrary key={query} searchQuery={query} />;
+}
+
+function DocumentLibrary({ searchQuery }: { searchQuery: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const fileIdFromUrl = readFileId(searchParams);
 
-  const {
-    recentSearches,
-    recommendedDocs,
-    isInitialLoading,
-    isSearching,
-    isSearchLoading,
-    searchQuery,
-    searchResults,
-    handleSearch,
-    handleDeleteHistory,
-    handleClearHistory,
-  } = useDocumentSearch();
+  const { documents, isDocsLoading } = useDocumentSearch(searchQuery);
+  const isSearching = Boolean(searchQuery);
+
+  const handleSearch = (term: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (term.trim()) next.set("q", term.trim());
+    else next.delete("q");
+    setSearchParams(next);
+  };
 
   const [isGlobalAIOpen, setIsGlobalAIOpen] = useState(false);
   const [localViewingDocId, setLocalViewingDocId] = useState<string | number | null>(null);
@@ -72,12 +75,11 @@ export const HomePageNew = () => {
   };
 
   const activeDocs = useMemo(() => {
-    const raw = isSearching ? searchResults : recommendedDocs;
-    if (selectedExt === "all") return raw;
-    return raw.filter((d) =>
+    if (selectedExt === "all") return documents;
+    return documents.filter((d) =>
       (d.fileExtension || "").toLowerCase().startsWith(selectedExt),
     );
-  }, [isSearching, searchResults, recommendedDocs, selectedExt]);
+  }, [documents, selectedExt]);
 
   const shelfDocs = !isSearching ? activeDocs.slice(0, 4) : [];
   const directoryDocs = !isSearching ? activeDocs.slice(4) : activeDocs;
@@ -85,13 +87,12 @@ export const HomePageNew = () => {
   const activeCardDoc = useMemo(() => {
     if (!viewingDocId) return null;
     return (
-      [...recommendedDocs, ...searchResults].find(
+      documents.find(
         (d) => String(d.id) === String(viewingDocId),
       ) ?? null
     );
-  }, [viewingDocId, recommendedDocs, searchResults]);
+  }, [viewingDocId, documents]);
 
-  const isDocsLoading = isSearching ? isSearchLoading : isInitialLoading;
   const fmt = useMemo(() => new Intl.NumberFormat("vi-VN"), []);
 
   return (
@@ -102,9 +103,6 @@ export const HomePageNew = () => {
           handleSearch(term);
         }}
         currentQuery={searchQuery}
-        recentSearches={!isSearching ? recentSearches : []}
-        onDeleteHistory={handleDeleteHistory}
-        onClearHistory={handleClearHistory}
         selectedExt={selectedExt}
         onSelectExt={setSelectedExt}
         onOpenAI={() => setIsGlobalAIOpen(true)}
@@ -199,7 +197,7 @@ export const HomePageNew = () => {
                       <span className="text-accent-strong">“{searchQuery}”</span>
                     </>
                   ) : (
-                    "Thư viện học liệu"
+                    "Thư viện tài liệu"
                   )
                 }
                 action={

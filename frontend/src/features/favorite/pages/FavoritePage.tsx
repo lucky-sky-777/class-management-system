@@ -178,8 +178,8 @@ export const FavoritePage = () => {
                 title="Chưa có tài liệu đã lưu"
                 description="Nhấn biểu tượng lưu trên bất kỳ tài liệu nào để truy cập lại nhanh tại đây."
                 action={
-                  <Button variant="primary" size="sm" onClick={() => navigate(paths.home)}>
-                    Khám phá học liệu
+                  <Button variant="primary" size="sm" onClick={() => navigate(paths.documents)}>
+                    Khám phá tài liệu
                   </Button>
                 }
               />

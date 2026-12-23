@@ -43,7 +43,7 @@ export const site = {
     {
       title: "Ứng dụng",
       links: [
-        { label: "Học liệu mở", href: paths.home },
+        { label: "Tài liệu", href: paths.documents },
         { label: "Nhóm học", href: paths.classes },
         { label: "Tài liệu đã lưu", href: paths.favorites },
         { label: "Cộng đồng", href: paths.friends },

@@ -130,7 +130,8 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
   };
 
   const primaryNav = [
-    { id: "home", label: "Học liệu", to: paths.home, icon: Icons.Home, end: true },
+    { id: "home", label: "Trang chủ", to: paths.home, icon: Icons.Home, end: true },
+    { id: "documents", label: "Tài liệu", to: paths.documents, icon: Icons.Document, end: true },
     {
       id: "classes",
       label: "Nhóm học",
@@ -143,14 +144,9 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
     { id: "friends", label: "Cộng đồng", to: paths.friends, icon: Icons.Users, end: false },
   ];
 
-  const mobileTabs = [
-    ...primaryNav,
-    { id: "profile", label: "Hồ sơ", to: paths.profile, icon: Icons.User },
-  ].map((tab) => ({
+  const mobileTabs = primaryNav.map((tab) => ({
     ...tab,
-    active: matches.some(
-      ({ id }) => id === tab.id || (tab.id === "profile" && id === "user-profile"),
-    ),
+    active: matches.some(({ id }) => id === tab.id),
   }));
 
   const commandItems = useMemo<CommandItem[]>(() => {
@@ -158,11 +154,20 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
       {
         id: "nav-home",
         group: "Điều hướng",
-        label: "Học liệu mở",
-        hint: "Trang chủ",
+        label: "Trang chủ",
+        hint: "Tìm kiếm",
         icon: <Icons.Home size={17} />,
-        keywords: "home hoc lieu tim kiem tai lieu",
+        keywords: "home trang chu tim kiem",
         onSelect: () => navigate(paths.home),
+      },
+      {
+        id: "nav-documents",
+        group: "Điều hướng",
+        label: "Tài liệu",
+        hint: "Thư viện",
+        icon: <Icons.Document size={17} />,
+        keywords: "documents hoc lieu tai lieu",
+        onSelect: () => navigate(paths.documents),
       },
       {
         id: "nav-classes",
@@ -825,7 +830,10 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         {/* Main Content */}
         <main
           id="main"
-          className="mx-auto w-full max-w-[1440px] flex-1 px-app py-app pb-24 md:pb-10"
+          className={cn(
+            "mx-auto w-full max-w-[1440px] flex-1 px-app py-app pb-24 md:pb-10",
+            pageId === "home" && "flex flex-col items-center justify-center",
+          )}
         >
           {children}
         </main>

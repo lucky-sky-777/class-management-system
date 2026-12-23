@@ -11,7 +11,7 @@ import { NotFoundPage } from "@features/error";
 import { FavoritePage } from "@features/favorite";
 import { FriendPage } from "@features/friend";
 import { HomePage as ClassesPage } from "@features/home";
-import { HomePageNew as HomePage } from "@features/home-search";
+import { HomePage, DocumentsPage } from "@features/home-search";
 import { LandingPage } from "@features/landing";
 import { MemberPage } from "@features/member";
 import { ProfilePage } from "@features/profile";
@@ -142,7 +142,13 @@ export const routes: RouteObject[] = [
             id: "home",
             index: true,
             Component: HomePage,
-            handle: { title: "Trang chủ", breadcrumb: "Học liệu mở" },
+            handle: { title: "Trang chủ", breadcrumb: "Trang chủ" },
+          },
+          {
+            id: "documents",
+            path: paths.documents,
+            Component: DocumentsPage,
+            handle: { title: "Tài liệu", breadcrumb: "Tài liệu" },
           },
           classRoutes,
           {
