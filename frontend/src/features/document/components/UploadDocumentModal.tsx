@@ -29,7 +29,7 @@ interface UploadDocumentModalProps {
     folderId: string,
     files: File[],
     description: string,
-  ) => Promise<void>;
+  ) => Promise<File[]>;
 }
 
 function getFileKey(file: File): string {
@@ -137,9 +137,18 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await onUpload?.(selectedFolder, selectedFiles, "");
+      if (!onUpload) return;
+      const failed = await onUpload(selectedFolder, selectedFiles, "");
+      if (failed.length) {
+        setSelectedFiles(failed);
+        showToast(
+          `Đã tiếp nhận ${selectedFiles.length - failed.length}/${selectedFiles.length} tệp. Hãy gửi lại các tệp còn trong danh sách.`,
+          ToastType.WARNING,
+        );
+        return;
+      }
       showToast(
-        `Đã tải lên ${selectedFiles.length} tài liệu thành công.`,
+        `Đã tiếp nhận ${selectedFiles.length} tài liệu để xử lý.`,
         ToastType.SUCCESS,
       );
       setSelectedFiles([]);

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.document.entity;
 
+import org.hibernate.annotations.DynamicUpdate;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.infrastructure.vector.converter.impl.Vector1536Converter;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
@@ -33,6 +34,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 
 @Entity
+@DynamicUpdate
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Setter
 @Getter
@@ -53,6 +55,18 @@ import java.time.Instant;
 				@Index(
 						name = "index_documents_file_extension",
 						columnList = "file_extension"
+				),
+				@Index(
+						name = "idx_documents_key",
+						columnList = "key"
+				),
+				@Index(
+						name = "idx_documents_creator_status_created_at",
+						columnList = "creator_user_id, status, created_at DESC, id DESC"
+				),
+				@Index(
+						name = "idx_documents_status_created_at",
+						columnList = "status, created_at DESC, id DESC"
 				)
 		}
 )
@@ -65,6 +79,9 @@ public class Document {
 
 	@Column(name = "key", nullable = true)
 	String key;
+
+	@Column(name = "storage_path", updatable = false, columnDefinition = "text")
+	String storagePath;
 
 	@Column(name = "title", nullable = false)
 	String title;

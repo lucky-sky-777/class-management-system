@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.rag.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
 import com.mezon.classmanagement.backend.domain.rag.projection.RagChatDetailProjection;
 import org.springframework.data.domain.Pageable;
@@ -68,12 +69,14 @@ public interface RagChatRepository extends JpaRepository<RagChat, Long> {
 		WHERE rc.creator.id = :creatorId
 			AND rc.scope = :scope
 			AND rc.documentId = :documentId
+			AND coalesce(rc.classId, 0) = coalesce(:classId, 0)
 		ORDER BY rc.createdAt DESC, rc.id DESC
 		""")
-	List<RagChatDetailProjection> findByCreatorIdAndScopeAndDocumentIdOrderByCreatedAtDescIdDesc(
+	List<RagChatDetailProjection> findDocumentHistory(
 			@Param("creatorId") Long creatorId,
 			@Param("scope") RagChat.Scope scope,
 			@Param("documentId") Long documentId,
+			@Param("classId") Long classId,
 			Pageable pageable
 	);
 
@@ -88,10 +91,17 @@ public interface RagChatRepository extends JpaRepository<RagChat, Long> {
 			Long classId
 	);
 
-	void deleteByCreatorIdAndScopeAndDocumentId(
-			Long creatorId,
-			RagChat.Scope scope,
-			Long documentId
+	@Modifying
+	@Query("""
+		DELETE FROM RagChat rc
+		WHERE rc.creator.id = :creatorId AND rc.scope = :scope
+			AND rc.documentId = :documentId
+			AND coalesce(rc.classId, 0) = coalesce(:classId, 0)
+		""")
+	void deleteDocumentHistory(
+			@Param("creatorId") Long creatorId,
+			@Param("scope") RagChat.Scope scope,
+			@Param("documentId") Long documentId,
+			@Param("classId") Long classId
 	);
-
 }

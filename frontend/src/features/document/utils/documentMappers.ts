@@ -11,6 +11,7 @@ export interface FlexibleDocumentDto {
   description?: string;
   file_name?: string;
   fileName?: string;
+  status?: string;
   name?: string;
   file_extension?: string;
   fileExtension?: string;
@@ -73,6 +74,7 @@ export const mapDtoToFileItem = (
   return {
     id: flexible.id,
     name: displayTitle,
+    status: flexible.status,
     size: formattedSize,
     directoryId: extractedDirectoryId,
     uploader: flexible.creator_display_name || flexible.uploader || "Người dùng",

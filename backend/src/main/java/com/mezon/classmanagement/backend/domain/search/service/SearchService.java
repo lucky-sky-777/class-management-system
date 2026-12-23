@@ -123,7 +123,7 @@ public class SearchService {
 			);
 		} else if (MODE_EXACT.equals(mode)) {
 			rows = searchRepository.exactSearchForUser(
-					userId, SearchResultMerger.normalizeExact(query),
+					userId, query,
 					classId, directoryId, documentId, size * CANDIDATE_FACTOR
 			);
 		} else if (MODE_AUTOTAG.equals(mode)) {
@@ -183,7 +183,7 @@ public class SearchService {
 
 		List<SearchMatchProjection> exactRows = SearchResultMerger.dedupeById(
 				searchRepository.exactSearchForUser(
-						userId, SearchResultMerger.normalizeExact(query),
+						userId, query,
 						classId, directoryId, documentId, candidateLimit
 				),
 				candidateLimit
@@ -286,16 +286,15 @@ public class SearchService {
 			String query,
 			int limit
 	) {
-		BaseVector queryVector = embeddingService.embedSingleQueryText(query);
-		float[] queryEmbedding = queryVector.getValues();
-		return searchAll(queryEmbedding, limit);
+		// AI tools without a user context may retrieve public content only.
+		return searchVisibleChunks(null, null, null, query, limit);
 	}
 
-	public List<DocumentChunkSearchProjection> searchAll(
-			float[] queryEmbedding,
-			int limit
+	public List<DocumentChunkSearchProjection> searchVisibleChunks(
+			Long userId, Long classId, Long documentId, String query, int limit
 	) {
-		return documentChunkRepository.searchInAllSystemDocument(queryEmbedding, limit);
+		float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
+		return documentChunkRepository.searchVisibleChunks(userId, classId, documentId, embedding, limit);
 	}
 
 	/**

@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { userProfilePath } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { Avatar } from "@shared/components/ui";
 import { FriendshipButton } from "./FriendshipButton";
@@ -30,7 +31,7 @@ export const UserRelationCard: React.FC<UserRelationCardProps> = ({
   const displayName = user.display_name || user.username;
 
   const handleOpenProfile = () => {
-    navigate(`/profile/${user.id}`);
+    navigate(userProfilePath(user.id));
   };
 
   return (

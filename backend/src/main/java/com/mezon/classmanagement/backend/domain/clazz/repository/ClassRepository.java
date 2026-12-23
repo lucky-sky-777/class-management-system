@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.clazz.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassBaseProjection;
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassDetailProjection;
@@ -16,6 +18,9 @@ import java.util.Optional;
 
 @Repository
 public interface ClassRepository extends JpaRepository<Class, Long> {
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<Class> findLockedById(Long id);
 
 	@Query("""
 		SELECT

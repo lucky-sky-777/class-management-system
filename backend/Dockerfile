@@ -41,6 +41,9 @@ RUN java -Djarmode=tools -jar app.jar extract --destination /app/extracted \
 # VnCoreNLP đọc models tại <thư mục chứa VnCoreNLP-Gradle-1.2.jar>/models
 COPY --from=builder /app/libs/VnCoreNLP/models /app/extracted/lib/models
 
+RUN useradd --system --create-home --user-group appuser
+USER appuser
+
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "/app/extracted/app.jar"]

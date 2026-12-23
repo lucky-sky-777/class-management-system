@@ -5,7 +5,7 @@ import com.mezon.classmanagement.backend.common.exception.custom.CustomAuthentic
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -32,12 +32,9 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity httpSecurity) {
 		httpSecurity
+				// API credentials are explicit bearer / refresh headers. OAuth callbacks use browser-bound state.
 				.csrf(AbstractHttpConfigurer::disable)
-//				.cors(cors -> cors
-//						.configurationSource(
-//								corsConfig.corsConfigurationSource()
-//						)
-//				)
+				.cors(cors -> cors.configurationSource(corsConfig.corsConfigurationSource()))
 				.sessionManagement(session -> session
 						.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
 				)
@@ -47,47 +44,16 @@ public class SecurityConfig {
 				)
 				.oauth2ResourceServer(oauth2 -> oauth2
 						.authenticationEntryPoint(customAuthenticationEntryPoint)
-						//.jwt(Customizer.withDefaults())
-						.jwt(jwt -> jwt
-								.decoder(
-										jwtConfig.accessTokenDecoder()
-								)
-						)
-				)
+						.jwt(jwt -> jwt.decoder(jwtConfig.accessTokenDecoder())))
 				.authorizeHttpRequests(authorize -> authorize
-
-						/// AuthController
-
-						.requestMatchers(HttpMethod.POST, "/api/auth/signin").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/signup").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/signout").authenticated()
-						.requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
-
-						.requestMatchers(HttpMethod.GET, "/api/auth/user").authenticated()
-						.requestMatchers(HttpMethod.GET, "/api/auth/state").authenticated()
-
-						/// OAuthController
-
-						.requestMatchers(HttpMethod.POST, "/api/auth/google/signin").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/mezon/signin").permitAll()
-
-						.requestMatchers(HttpMethod.POST, "/api/auth/google/exchange").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/mezon/exchange").permitAll()
-
-						.requestMatchers(HttpMethod.GET, "/api/auth/google/callback").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/auth/mezon/callback").permitAll()
-
-						/// Public
-
-						.requestMatchers("/api/public/**").permitAll()
-
-						// test
-						.requestMatchers("/**").permitAll()
-						//.requestMatchers("/api/documents/**").permitAll()
-
-						// actuator
-						.requestMatchers("/actuator/**").permitAll()
-
+						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/signin", "/api/auth/signup",
+								"/api/auth/refresh", "/api/auth/forgot-password", "/api/auth/reset-password",
+								"/api/auth/google/signin", "/api/auth/mezon/signin",
+								"/api/auth/google/exchange", "/api/auth/mezon/exchange").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/auth/google/callback", "/api/auth/mezon/callback",
+								"/api/public/**", "/actuator/health").permitAll()
+						.requestMatchers("/actuator/**").denyAll()
 						.anyRequest().authenticated()
 				);
 

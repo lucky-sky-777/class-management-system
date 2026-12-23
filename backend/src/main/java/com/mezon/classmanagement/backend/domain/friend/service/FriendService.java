@@ -84,36 +84,11 @@ public class FriendService {
                     .build();
         }
 
-        Long minId = Math.min(clientUserId, targetUserId);
-        Long maxId = Math.max(clientUserId, targetUserId);
-
-        if (friendRepository.existsByUser1_IdAndUser2_Id(minId, maxId)) {
-            return FriendshipStatusResponseDto.builder()
-                    .targetUserId(targetUserId)
-                    .status(FriendshipStatus.FRIEND)
-                    .build();
-        }
-
-        boolean clientFollowsTarget = followingRepository.existsByUser_IdAndFollowing_Id(clientUserId, targetUserId);
-        boolean targetFollowsClient = followingRepository.existsByUser_IdAndFollowing_Id(targetUserId, clientUserId);
-
-        if (clientFollowsTarget) {
-            return FriendshipStatusResponseDto.builder()
-                    .targetUserId(targetUserId)
-                    .status(FriendshipStatus.FOLLOWING)
-                    .build();
-        }
-
-        if (targetFollowsClient) {
-            return FriendshipStatusResponseDto.builder()
-                    .targetUserId(targetUserId)
-                    .status(FriendshipStatus.FOLLOWER)
-                    .build();
-        }
-
+        FriendshipStatus status = friendRelationHelper.resolveStatuses(clientUserId, List.of(targetUserId))
+                .getOrDefault(targetUserId, FriendshipStatus.NONE);
         return FriendshipStatusResponseDto.builder()
                 .targetUserId(targetUserId)
-                .status(FriendshipStatus.NONE)
+                .status(status)
                 .build();
     }
 
@@ -163,6 +138,7 @@ public class FriendService {
 
     @Transactional
     public void unfriend(Long clientUserId, Long friendUserId) {
+        friendRepository.lockPair(clientUserId, friendUserId);
         Long minId = Math.min(clientUserId, friendUserId);
         Long maxId = Math.max(clientUserId, friendUserId);
 

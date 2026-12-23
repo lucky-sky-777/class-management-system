@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "4.1.0-RC1"
+    id("org.springframework.boot") version "4.1.2"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -17,9 +17,7 @@ java {
 repositories {
     mavenCentral()
 }
-//test1
-extra["tomcat.version"] = "11.0.22"
-extra["netty.version"] = "4.2.14.Final"
+
 val springCloudVersion by extra("2025.1.2")
 val tikaVersion by extra("4.1.0")
 val springAiVersion by extra("2.0.1")

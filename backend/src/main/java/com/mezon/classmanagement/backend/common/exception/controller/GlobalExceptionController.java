@@ -3,9 +3,9 @@ package com.mezon.classmanagement.backend.common.exception.controller;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -25,7 +25,7 @@ public class GlobalExceptionController {
 				.body(
 						ResponseDTO.fail(
 								globalException.getCode(),
-								globalException.getMessage()
+								globalException.getCode() >= 500 ? "Internal server error" : globalException.getMessage()
 						)
 				);
 	}
@@ -66,28 +66,14 @@ public class GlobalExceptionController {
 				);
 	}
 
-	@ExceptionHandler(MaxUploadSizeExceededException.class)
-	public ResponseEntity<?> handleMaxUploadSizeExceeded(
-			MaxUploadSizeExceededException ex,
-			HttpServletRequest request) {
-
-		System.err.println("Upload URI: " + request.getRequestURI());
-		System.err.println("Content-Length: " + request.getContentLengthLong());
-
-		Throwable cause = ex;
-		while (cause != null) {
-			System.err.println(
-					"Cause: " + cause.getClass().getName()
-							+ " - " + cause.getMessage()
-			);
-			cause = cause.getCause();
-		}
-
-		ex.printStackTrace();
-
-		return ResponseEntity
-				.status(HttpStatus.CONTENT_TOO_LARGE)
-				.body("Maximum upload size exceeded");
+	@ExceptionHandler(JwtException.class)
+	public ResponseEntity<ResponseDTO<Void>> handleInvalidToken(JwtException ex) {
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ResponseDTO.fail(401, "Invalid token"));
 	}
 
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ResponseDTO<Void>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+		return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+				.body(ResponseDTO.fail(413, "Maximum upload size exceeded"));
+	}
 }

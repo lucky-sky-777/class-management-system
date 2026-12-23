@@ -47,6 +47,14 @@ import java.util.List;
 				@Index(
 						name = "index_class_users_class_id_user_id",
 						columnList = "class_id, user_id"
+				),
+				@Index(
+						name = "idx_class_users_user_id_class_id",
+						columnList = "user_id, class_id"
+				),
+				@Index(
+						name = "idx_class_users_class_id_role",
+						columnList = "class_id, role"
 				)
 		}
 )

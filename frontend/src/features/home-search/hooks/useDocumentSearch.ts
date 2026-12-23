@@ -1,94 +1,31 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { searchDocumentAPI } from "@features/home-search/api";
-import type { SearchDocument, SearchHistoryItem } from "@features/home-search/types";
+import type { SearchDocument } from "@features/home-search/types";
 
-export const useDocumentSearch = () => {
-  // State dữ liệu khởi tạo
-  const [recentSearches, setRecentSearches] = useState<SearchHistoryItem[]>([]);
-  const [recommendedDocs, setRecommendedDocs] = useState<SearchDocument[]>([]);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
+export const useDocumentSearch = (query: string) => {
+  const [documents, setDocuments] = useState<SearchDocument[]>([]);
+  const [isDocsLoading, setIsDocsLoading] = useState(true);
 
-  // State tìm kiếm
-  const [isSearching, setIsSearching] = useState(false);
-  const [isSearchLoading, setIsSearchLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchDocument[]>([]);
-
-  // Tải dữ liệu ban đầu (Gợi ý & Lịch sử)
   useEffect(() => {
-    const fetchInitialData = async () => {
+    let active = true;
+    const load = async () => {
+      if (!active) return;
       try {
-        const [searches, docs] = await Promise.all([
-          searchDocumentAPI.getRecentSearches(),
-          searchDocumentAPI.getRecommendedDocs(),
-        ]);
-        setRecentSearches(searches);
-        setRecommendedDocs(docs);
+        const docs = query
+          ? await searchDocumentAPI.searchDocuments(query)
+          : await searchDocumentAPI.getRecommendedDocs();
+        if (active) setDocuments(docs);
       } catch (error) {
-        console.error("Lỗi lấy dữ liệu ban đầu:", error);
+        console.error("Failed to load documents", error);
       } finally {
-        setIsInitialLoading(false);
+        if (active) setIsDocsLoading(false);
       }
     };
-    queueMicrotask(() => {
-      fetchInitialData();
-    });
-  }, []);
+    queueMicrotask(load);
+    return () => {
+      active = false;
+    };
+  }, [query]);
 
-  // Hàm xử lý tìm kiếm
-  const handleSearch = useCallback(async (term: string) => {
-    const trimmedTerm = term.trim();
-    if (!trimmedTerm) {
-      setIsSearching(false);
-      setSearchQuery("");
-      setSearchResults([]);
-      return;
-    }
-
-    setSearchQuery(trimmedTerm);
-    setIsSearching(true);
-    setIsSearchLoading(true);
-
-    try {
-      const results = await searchDocumentAPI.searchDocuments(trimmedTerm);
-      setSearchResults(results);
-      const latestHistory = await searchDocumentAPI.getRecentSearches();
-      setRecentSearches(latestHistory);
-    } catch (error) {
-      console.error("Lỗi tìm kiếm:", error);
-    } finally {
-      setIsSearchLoading(false);
-    }
-  }, []);
-
-  const handleDeleteHistory = useCallback(async (historyId: number) => {
-    try {
-      await searchDocumentAPI.deleteSearchHistory(historyId);
-      setRecentSearches((prev) => prev.filter((item) => item.id !== historyId));
-    } catch (error) {
-      console.error("Lỗi xóa lịch sử:", error);
-    }
-  }, []);
-
-  const handleClearHistory = useCallback(async () => {
-    try {
-      await searchDocumentAPI.clearSearchHistory();
-      setRecentSearches([]);
-    } catch (error) {
-      console.error("Lỗi xóa toàn bộ lịch sử:", error);
-    }
-  }, []);
-
-  return {
-    recentSearches,
-    recommendedDocs,
-    isInitialLoading,
-    isSearching,
-    isSearchLoading,
-    searchQuery,
-    searchResults,
-    handleSearch,
-    handleDeleteHistory,
-    handleClearHistory,
-  };
+  return { documents, isDocsLoading };
 };

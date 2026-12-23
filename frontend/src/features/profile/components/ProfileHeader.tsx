@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { Avatar, Button, Card } from "@shared/components/ui";
 import { FriendshipButton, type FriendshipStatusType } from "@features/friend";
@@ -107,7 +108,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
           {isOwnProfile && (
             <Link
-              to="/change-password"
+              to={paths.password}
               className="inline-flex h-8 items-center gap-1.5 rounded-ui-control border border-hairline bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-canvas-subtle"
             >
               <Icons.Key size={15} className="text-ink-3" />

@@ -67,6 +67,10 @@ class-management-system/
    ./gradlew bootRun
    ```
 
+Cấu hình CORS mặc định cho phép `https://iclass.website`, `https://class-management-system-frontend.fly.dev`, `http://localhost:5173` và `http://localhost:7070`. Khi triển khai, dùng HTTPS và có thể đặt `APP_ALLOWED_ORIGINS` thành danh sách origin chính xác, cách nhau bằng dấu phẩy, không có đường dẫn hay dấu `/` ở cuối. CORS và đăng nhập OAuth dùng chung danh sách này.
+
+OAuth dùng phiên trình duyệt 5 phút để kiểm tra callback. Nếu chạy nhiều instance, cần định tuyến cùng phiên về cùng instance hoặc dùng kho phiên chung.
+
 ### Chạy Frontend
 1. Di chuyển vào thư mục frontend:
    ```bash

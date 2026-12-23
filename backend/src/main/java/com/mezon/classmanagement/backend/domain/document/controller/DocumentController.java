@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.document.controller;
 
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService.UploadResult;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -20,6 +21,7 @@ import com.mezon.classmanagement.backend.domain.documentaction.document_view.ser
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -58,22 +60,14 @@ public class DocumentController {
 	DocumentDownloadService documentDownloadService;
 	IngestService ingestService;
 
-	private void ensureFileCountPerRequest(List<MultipartFile> multipartFileList) {
-		int lim = 2000;
-		if (multipartFileList.size() > lim) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"Chỉ nhận tối đa " + lim + " file mỗi yêu cầu"
-			);
-		}
-	}
+	private static final long MAX_UPLOAD_BYTES = 500L * 1024 * 1024;
 
 	private void ensureFileSizePerRequest(List<MultipartFile> multipartFileList) {
 		long totalFileSize = 0L;
 		for (MultipartFile multipartFile : multipartFileList) {
 			totalFileSize += multipartFile.getSize();
 		}
-		if (totalFileSize > 500 * 1014 * 1024) {
+		if (totalFileSize > MAX_UPLOAD_BYTES) {
 			throw new GlobalException(
 					GlobalException.Type.INVALID_REQUEST,
 					"Chỉ nhận tối đa 500 MB mỗi yêu cầu"
@@ -89,18 +83,17 @@ public class DocumentController {
 	 * @param multipartFileList Danh sách tài liệu muốn đăng
 	 * @return {@code List<DTO>}
 	 */
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId) and @ClassSecurity.directoryInClass(#classId, #directoryId)")
 	@PostMapping(
 			path = "/classes/{classId}/directories/{directoryId}/documents",
 			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
 	)
-	public ResponseDTO<List<DocumentDetailProjection>> upload(
+	public ResponseEntity<ResponseDTO<List<UploadResult>>> upload(
 			@PathVariable Long classId,
 			@PathVariable Long directoryId,
-			@RequestPart("files")
-			List<@ValidFile MultipartFile> multipartFileList
+			@RequestPart("files") @Size(min = 1, max = 2000)
+			List<@ValidFile(maxSize = MAX_UPLOAD_BYTES) MultipartFile> multipartFileList
 	) {
-		ensureFileCountPerRequest(multipartFileList);
 		ensureFileSizePerRequest(multipartFileList);
 
 		Authentication authentication = authService.getAuthentication();
@@ -111,9 +104,15 @@ public class DocumentController {
 					new IngestRequest(creatorUserId, classId, directoryId, multipartFile)
 			);
 		}
-		ingestService.ingestMultiple(ingestRequestList);
-
-		return ResponseDTO.ok("Đã tiếp nhận yêu cầu");
+		List<UploadResult> results = ingestService.ingestMultiple(ingestRequestList);
+		long accepted = results.stream().filter(UploadResult::accepted).count();
+		int status = accepted == 0 ? 503 : accepted == results.size() ? 202 : 207;
+		return ResponseEntity.status(status).body(ResponseDTO.<List<UploadResult>>builder()
+				.success(accepted > 0)
+				.code(status)
+				.message("Đã tiếp nhận " + accepted + "/" + results.size() + " tệp")
+				.data(results)
+				.build());
 	}
 
 	/**
@@ -136,7 +135,9 @@ public class DocumentController {
 			try (InputStream inputStream =
 						 documentService.openStream(clientUserId, document)) {
 				inputStream.transferTo(outputStream);
+				outputStream.flush();
 			}
+			documentDownloadService.create(clientUserId, documentId);
 		};
 
 		ContentDisposition disposition =
@@ -147,7 +148,6 @@ public class DocumentController {
 						)
 						.build();
 
-		documentDownloadService.create(clientUserId, documentId);
 
 		return ResponseEntity.ok()
 				.contentType(MediaType.APPLICATION_OCTET_STREAM)
@@ -166,7 +166,7 @@ public class DocumentController {
 	 * @param request     {@code DTO}
 	 * @return {@code Void}
 	 */
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId) and @ClassSecurity.directoryInClass(#classId, #directoryId)")
 	@DeleteMapping("/classes/{classId}/directories/{directoryId}/documents")
 	public ResponseDTO<Void> delete(
 			@PathVariable Long classId,
@@ -242,9 +242,8 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentDetailProjection response = documentService.get(clientUserId, documentId);
-
 		documentViewService.create(clientUserId, documentId);
+		DocumentDetailProjection response = documentService.get(clientUserId, documentId);
 
 		return ResponseDTO.ok(
 				"Get document successful",
@@ -259,7 +258,7 @@ public class DocumentController {
 	 * @param directoryId ID thư mục
 	 * @return {@code List<DTO>}
 	 */
-	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId) and @ClassSecurity.directoryInClass(#classId, #directoryId)")
 	@GetMapping("/classes/{classId}/directories/{directoryId}")
 	public ResponseDTO<List<DocumentDetailProjection>> getList(
 			@PathVariable Long classId,
@@ -333,6 +332,7 @@ public class DocumentController {
 	 * @param documentId ID tài liệu muốn xem trước
 	 * @return {@code DocumentPreviewUrlResponseDto}
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}/preview-url")
 	public ResponseDTO<DocumentPreviewUrlResponseDto> getPreviewUrl(
 			@PathVariable Long documentId

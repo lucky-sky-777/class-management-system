@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { classDocumentsPath, classFolderPath } from "@app/router/paths";
+import { readFileId } from "@app/router/params";
 import { Icons } from "@shared/components/icons";
 import { useClassDocuments } from "@features/document/hooks/useClassDocuments";
 import { DocumentToolbar } from "@features/document/components/DocumentToolbar";
@@ -18,8 +20,15 @@ import { Card, ConfirmModal, EmptyState, LoadingState } from "@shared/components
 
 export const DocumentPage = () => {
   const { classId } = useParams();
+  return classId ? <ClassDocuments key={classId} classId={classId} /> : null;
+};
+
+function ClassDocuments({ classId }: { classId: string }) {
+  const { folderId } = useParams();
+  const navigate = useNavigate();
+  const { search, hash, state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const fileIdFromUrl = searchParams.get("fileId");
+  const fileIdFromUrl = readFileId(searchParams);
   const showToast = useToastStore((state) => state.showToast);
 
   const [isClassAIOpen, setIsClassAIOpen] = useState(false);
@@ -41,8 +50,7 @@ export const DocumentPage = () => {
     searchResults,
     isSearching,
     isSearchLoading,
-    handleOpenFolder,
-    handleGoToRoot,
+    resetSearch,
     handleSearch,
     handleCreateFolder,
     handleRenameFolder,
@@ -51,7 +59,7 @@ export const DocumentPage = () => {
     handleDeleteFile,
     handleUploadDocument,
     handleToggleFileLike,
-  } = useClassDocuments(classId);
+  } = useClassDocuments(classId, folderId);
 
   const displayedFiles = isSearching
     ? searchResults
@@ -93,13 +101,15 @@ export const DocumentPage = () => {
 
   useEffect(() => {
     const dirId = activeFile?.directoryId;
-    if (!dirId || currentFolder || folders.length === 0) return;
-
-    const parentFolder = folders.find((f) => String(f.id) === String(dirId));
-    if (parentFolder) {
-      handleOpenFolder(parentFolder);
+    // Older file links omit the folder. Restore it without adding a history entry.
+    if (!fileIdFromUrl || folderId || !dirId) return;
+    if (folders.some((folder) => String(folder.id) === String(dirId))) {
+      navigate(
+        { pathname: classFolderPath(classId, dirId), search, hash },
+        { replace: true, state },
+      );
     }
-  }, [activeFile?.directoryId, currentFolder, folders, handleOpenFolder]);
+  }, [activeFile?.directoryId, fileIdFromUrl, folderId, folders, classId, navigate, search, hash, state]);
 
   const clearFileFromUrl = () => {
     setSearchParams(
@@ -121,8 +131,10 @@ export const DocumentPage = () => {
   };
 
   const handleToolbarGoToRoot = () => {
-    clearFileFromUrl();
-    handleGoToRoot();
+    resetSearch();
+    const next = new URLSearchParams(searchParams);
+    next.delete("fileId");
+    navigate({ pathname: classDocumentsPath(classId), search: next.toString() }, { replace: !folderId });
   };
 
   const handleSelectDocumentFromChat = (documentId: number | string) => {
@@ -179,6 +191,16 @@ export const DocumentPage = () => {
 
   if (isPageLoading) {
     return <LoadingState size="lg" label="Đang tải tài liệu nhóm học…" />;
+  }
+
+  if (folderId && !currentFolder) {
+    return (
+      <EmptyState
+        title="Không thể mở thư mục"
+        description="Thư mục không tồn tại hoặc bạn không có quyền truy cập."
+        action={<Link to={classDocumentsPath(classId)}>Tất cả thư mục</Link>}
+      />
+    );
   }
 
   const gridClass =
@@ -301,7 +323,7 @@ export const DocumentPage = () => {
                   <FolderCard
                     key={folder.id}
                     folder={folder}
-                    onClick={handleOpenFolder}
+                    to={{ pathname: classFolderPath(classId, folder.id), search }}
                     onEdit={handleRenameFolder}
                     onDelete={handleDeleteFolder}
                     viewMode="grid"
@@ -314,7 +336,7 @@ export const DocumentPage = () => {
                   <FolderCard
                     key={folder.id}
                     folder={folder}
-                    onClick={handleOpenFolder}
+                    to={{ pathname: classFolderPath(classId, folder.id), search }}
                     onEdit={handleRenameFolder}
                     onDelete={handleDeleteFolder}
                     viewMode="list"
@@ -413,4 +435,4 @@ export const DocumentPage = () => {
       />
     </div>
   );
-};
+}

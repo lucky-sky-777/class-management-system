@@ -11,19 +11,21 @@ import {
 } from "@/features/document/utils/documentMappers";
 import { useDocumentSearchState } from "./useDocumentSearchState";
 
-export const useClassDocuments = (classId: string | number | undefined) => {
+export const useClassDocuments = (classId: string, folderId?: string) => {
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [recentFiles, setRecentFiles] = useState<FileItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
 
-  const [currentFolder, setCurrentFolder] = useState<FolderItem | null>(null);
+  const currentFolder = folders.find((folder) => String(folder.id) === folderId) ?? null;
+  const directoryId = currentFolder?.id;
   const [folderFiles, setFolderFiles] = useState<FileItem[]>([]);
-  const [isFolderLoading, setIsFolderLoading] = useState(false);
+  const [isFolderLoading, setIsFolderLoading] = useState(Boolean(folderId));
 
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const bookmarkedIdsRef = useRef<Set<string>>(new Set());
-  const lastClassIdRef = useRef<string | number | undefined>(undefined);
+  const activeDirectory = useRef(directoryId);
+  const [previousFolderId, setPreviousFolderId] = useState(folderId);
 
   const mapDto = useCallback(
     (
@@ -49,72 +51,89 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     resetSearch,
   } = useDocumentSearchState({
     classId,
-    directoryId: currentFolder?.id,
+    directoryId,
     mapDto,
   });
 
-  const fetchRootData = useCallback(async () => {
-    if (!classId) return;
-    if (lastClassIdRef.current === classId) return;
-
-    setIsLoading(true);
-    setCurrentFolder(null);
+  if (previousFolderId !== folderId) {
+    setPreviousFolderId(folderId);
+    resetSearch();
     setFolderFiles([]);
-    setFolders([]);
-    setRecentFiles([]);
+    setIsFolderLoading(Boolean(folderId));
+  }
 
-    try {
-      const [foldersRes, filesRes, fetchedBookmarks] = await Promise.all([
-        classDocumentsAPI.getFolders(classId),
-        classDocumentsAPI.getRecentFiles(),
-        fetchUserBookmarkedIds(),
-      ]);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadRoot() {
+      try {
+        const [foldersRes, filesRes, fetchedBookmarks] = await Promise.all([
+          classDocumentsAPI.getFolders(classId),
+          classDocumentsAPI.getRecentFiles(),
+          fetchUserBookmarkedIds(),
+        ]);
+        if (cancelled) return;
+        bookmarkedIdsRef.current = fetchedBookmarks;
+        setBookmarkedIds(fetchedBookmarks);
+        setFolders(foldersRes.data || []);
 
-      bookmarkedIdsRef.current = fetchedBookmarks;
-      setBookmarkedIds(fetchedBookmarks);
-      setFolders(foldersRes.data || []);
-
-      const rawRecent = Array.isArray(filesRes)
-        ? filesRes
-        : (filesRes as { data?: DocumentResponseDto[] })?.data || [];
-      setRecentFiles(rawRecent.map((f) => mapDto(f, undefined, fetchedBookmarks)));
-
-      lastClassIdRef.current = classId;
-    } catch (error) {
-      console.error("Lỗi khi tải dữ liệu trang gốc:", error);
-    } finally {
-      setIsLoading(false);
+        const rawRecent = Array.isArray(filesRes)
+          ? filesRes
+          : (filesRes as { data?: DocumentResponseDto[] })?.data || [];
+        setRecentFiles(rawRecent.map((f) => mapDto(f, undefined, fetchedBookmarks)));
+      } catch (error) {
+        console.error("Lỗi khi tải dữ liệu trang gốc:", error);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
     }
+    void loadRoot();
+    return () => { cancelled = true; };
   }, [classId, mapDto]);
 
   useEffect(() => {
-    fetchRootData();
-  }, [fetchRootData]);
+    activeDirectory.current = directoryId;
+    if (directoryId === undefined) return;
+    let cancelled = false;
+    classDocumentsAPI.getDocumentsByDirectory(classId, directoryId)
+      .then(({ data }) => {
+        if (!cancelled) setFolderFiles((data || []).map((doc) => mapDto(doc, directoryId)));
+      })
+      .catch((error) => console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error))
+      .finally(() => {
+        if (!cancelled) setIsFolderLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [classId, directoryId, mapDto]);
 
-  const handleOpenFolder = useCallback(
-    async (folder: FolderItem) => {
-      if (!classId || !folder?.id) return;
-      resetSearch();
-
-      setCurrentFolder(folder);
-      setIsFolderLoading(true);
-
+  const hasPendingFiles = folderFiles.some((file) => file.status === "UPLOADING");
+  useEffect(() => {
+    if (!hasPendingFiles || isUploading || directoryId === undefined) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshStatus = async () => {
       try {
-        const res = await classDocumentsAPI.getDocumentsByDirectory(
-          classId,
-          folder.id,
-        );
-        const documents = (res.data || []).map((doc) => mapDto(doc, folder.id));
-        setFolderFiles(documents);
+        if (document.hidden) return;
+        const { data } = await classDocumentsAPI.getDocumentsByDirectory(classId, directoryId);
+        if (cancelled || !data) return;
+        const statuses = new Map(data.map((doc) => [String(doc.id), doc.status]));
+        setFolderFiles((files) => files
+          .filter((file) => file.status !== "UPLOADING" || statuses.has(String(file.id)))
+          .map((file) => {
+            const status = statuses.get(String(file.id));
+            return status && file.status === "UPLOADING" ? { ...file, status } : file;
+          }));
       } catch (error) {
-        console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error);
-        setFolderFiles([]);
+        console.warn("Không thể cập nhật trạng thái tài liệu", error);
       } finally {
-        setIsFolderLoading(false);
+        if (!cancelled) timer = setTimeout(refreshStatus, 10000);
       }
-    },
-    [classId, resetSearch, mapDto],
-  );
+    };
+    timer = setTimeout(refreshStatus, 5000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [classId, directoryId, hasPendingFiles, isUploading]);
 
   const handleToggleFileLike = useCallback(
     async (id: string | number, explicitNextState?: boolean) => {
@@ -167,12 +186,6 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     [folderFiles, recentFiles, searchResults, setSearchResults],
   );
 
-  const handleGoToRoot = useCallback(() => {
-    resetSearch();
-    setCurrentFolder(null);
-    setFolderFiles([]);
-  }, [resetSearch]);
-
   const handleCreateFolder = useCallback(
     async (folderName: string) => {
       if (!classId) return;
@@ -198,9 +211,6 @@ export const useClassDocuments = (classId: string | number | undefined) => {
         setFolders((prev) =>
           prev.map((f) => (f.id === id ? { ...f, name: newName } : f)),
         );
-        setCurrentFolder((prev) =>
-          prev && prev.id === id ? { ...prev, name: newName } : prev,
-        );
       } catch (error) {
         console.error("Lỗi khi sửa tên thư mục:", error);
       }
@@ -214,34 +224,30 @@ export const useClassDocuments = (classId: string | number | undefined) => {
       try {
         await classDocumentsAPI.deleteFolder(classId, id);
         setFolders((prev) => prev.filter((f) => f.id !== id));
-        setCurrentFolder((prev) => {
-          if (prev?.id === id) {
-            resetSearch();
-            setFolderFiles([]);
-            return null;
-          }
-          return prev;
-        });
       } catch (error) {
         console.error("Lỗi khi xóa thư mục:", error);
       }
     },
-    [classId, resetSearch],
+    [classId],
   );
 
   const handleUploadDocument = useCallback(
     async (folderId: string | number, files: File[]) => {
-      if (!classId || files.length === 0) return;
+      if (!classId || files.length === 0) return files;
 
       try {
         setIsUploading(true);
-        await classDocumentsAPI.uploadDocuments(classId, folderId, files);
-
+        const upload = await classDocumentsAPI.uploadDocuments(classId, folderId, files);
+        const failed = files.filter((_, i) => !upload.data?.[i]?.accepted);
+        // Refresh errors must not prompt the user to resend files already accepted.
         const res = await classDocumentsAPI.getDocumentsByDirectory(
           classId,
           folderId,
-        );
-        setFolderFiles((res.data || []).map((doc) => mapDto(doc, folderId)));
+        ).catch(() => null);
+        if (!res) return failed;
+        if (String(activeDirectory.current) === String(folderId)) {
+          setFolderFiles((res.data || []).map((doc) => mapDto(doc, folderId)));
+        }
         setFolders((prev) =>
           prev.map((f) =>
             String(f.id) === String(folderId)
@@ -249,9 +255,7 @@ export const useClassDocuments = (classId: string | number | undefined) => {
               : f,
           ),
         );
-      } catch (error) {
-        console.error("Lỗi khi tải lên tài liệu:", error);
-        throw error;
+        return failed;
       } finally {
         setIsUploading(false);
       }
@@ -307,8 +311,6 @@ export const useClassDocuments = (classId: string | number | undefined) => {
     folderFiles,
     isFolderLoading,
     bookmarkedIds,
-    handleOpenFolder,
-    handleGoToRoot,
     handleCreateFolder,
     handleSearch,
     handleRenameFolder,

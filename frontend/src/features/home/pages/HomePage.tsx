@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { classDocumentsPath } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { useHome } from "@features/home/hooks/useHome";
 import { useSuggestedClasses } from "@features/home/hooks/useSuggestedClasses";
@@ -221,7 +222,7 @@ export const HomePage = () => {
 
   const handleClassClick = (item: ClassItems) => {
     if (item.status === ClassStatus.JOINED) {
-      navigate(`/class/${item.id}/document`);
+      navigate(classDocumentsPath(item.id));
       return;
     }
     showToast(

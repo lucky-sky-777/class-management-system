@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { userProfilePath } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { memberAPI } from "@features/member/api";
 import type { Member, MemberRole } from "@features/member/types";
@@ -54,7 +55,7 @@ export const MemberItem = ({
   const joinedDate = member.joinedAt || member.joined_at;
 
   const handleOpenProfile = () => {
-    if (member.userId) navigate(`/profile/${member.userId}`);
+    if (member.userId) navigate(userProfilePath(member.userId));
   };
 
   const handleApprove = async () => {

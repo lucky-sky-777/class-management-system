@@ -1,5 +1,8 @@
 package com.mezon.classmanagement.backend.infrastructure.user_vector;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.util.stream.Stream;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
 import com.mezon.classmanagement.backend.domain.cmeans.service.DocumentClusterMembershipService;
@@ -143,82 +146,28 @@ public class UserVectorService {
 		List<DocumentActionProjection> documentBookmarkList = documentBookmarkService
 				.getRawListByUser(userId);
 
-		List<ClusterInteraction> historyList = new ArrayList<>();
-
-		for (DocumentActionProjection documentView : documentViewList) {
-			historyList.add(
-					new ClusterInteraction(
-							WeightConstant.VIEW,
-							documentView.getCreatedAt(),
-							documentClusterMembershipService
-									.findAllByModelAndDocument(
-											modelId,
-											documentView.getDocumentId()
-									)
-									.stream()
-									.map(item ->
-											new ClusterMembership(
-													item.getClusterIndex(),
-													item.getMembership()
-											)
-									)
-									.toList()
-					)
-			);
-		}
-		for (DocumentActionProjection documentDownload : documentDownloadList) {
-			historyList.add(
-					new ClusterInteraction(
-							WeightConstant.DOWNLOAD,
-							documentDownload.getCreatedAt(),
-							documentClusterMembershipService
-									.findAllByModelAndDocument(
-											modelId,
-											documentDownload.getDocumentId()
-									)
-									.stream()
-									.map(item ->
-											new ClusterMembership(
-													item.getClusterIndex(),
-													item.getMembership()
-											)
-									)
-									.toList()
-					)
-			);
-		}
-		for (DocumentActionProjection documentBookmark : documentBookmarkList) {
-			historyList.add(
-					new ClusterInteraction(
-							WeightConstant.BOOKMARK,
-							documentBookmark.getCreatedAt(),
-							documentClusterMembershipService
-									.findAllByModelAndDocument(
-											modelId,
-											documentBookmark.getDocumentId()
-									)
-									.stream()
-									.map(item ->
-											new ClusterMembership(
-													item.getClusterIndex(),
-													item.getMembership()
-											)
-									)
-									.toList()
-					)
-			);
+		List<Long> ids = Stream.of(documentViewList, documentDownloadList, documentBookmarkList)
+				.flatMap(List::stream).map(DocumentActionProjection::getDocumentId).distinct().toList();
+		Map<Long, List<ClusterMembership>> memberships = new HashMap<>();
+		for (var item : documentClusterMembershipService.findMemberships(modelId, ids)) {
+			memberships.computeIfAbsent(item.getDocumentId(), ignored -> new ArrayList<>())
+					.add(new ClusterMembership(item.getClusterIndex(), item.getMembership()));
 		}
 
-		return historyList;
+		List<ClusterInteraction> history = new ArrayList<>();
+		appendInteractions(history, documentViewList, WeightConstant.VIEW, memberships);
+		appendInteractions(history, documentDownloadList, WeightConstant.DOWNLOAD, memberships);
+		appendInteractions(history, documentBookmarkList, WeightConstant.BOOKMARK, memberships);
+		return history;
 	}
 
-
-
-
-
-
-
-
+	private static void appendInteractions(List<ClusterInteraction> history, List<DocumentActionProjection> actions,
+			double weight, Map<Long, List<ClusterMembership>> memberships) {
+		for (var action : actions) {
+			history.add(new ClusterInteraction(weight, action.getCreatedAt(),
+					memberships.getOrDefault(action.getDocumentId(), List.of())));
+		}
+	}
 
 	PreferenceCalculator preferenceCalculator;
 

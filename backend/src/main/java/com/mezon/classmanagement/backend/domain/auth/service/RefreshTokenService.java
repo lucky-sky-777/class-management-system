@@ -23,6 +23,13 @@ public class RefreshTokenService {
     RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
+    public void consume(String jti) {
+        if (refreshTokenRepository.consume(jti, Instant.now()) != 1) {
+            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Invalid refresh token");
+        }
+    }
+
+    @Transactional
     public void revokeByJti(String jti) {
         RefreshToken currentRefreshToken = findByJtiOrThrow(jti);
         currentRefreshToken.setRevoked(true);

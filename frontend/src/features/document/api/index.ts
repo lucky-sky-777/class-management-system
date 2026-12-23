@@ -1,6 +1,7 @@
 import type {
   FolderItem,
   FileItem,
+  UploadResult,
   CreateDirectoryRequestDto,
   DeleteDocumentRequestDto,
   DocumentResponseDto,
@@ -154,7 +155,7 @@ export const classDocumentsAPI = {
     classId: string | number,
     directoryId: string | number,
     files: File[],
-  ): Promise<ResponseDTO<unknown>> => {
+  ): Promise<ResponseDTO<UploadResult[]>> => {
     const formData = new FormData();
     files.forEach((file) => {
       formData.append("files", file);

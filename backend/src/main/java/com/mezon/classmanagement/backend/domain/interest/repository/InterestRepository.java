@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import com.mezon.classmanagement.backend.domain.interest.entity.Interest;
 import com.mezon.classmanagement.backend.domain.interest.projection.InterestDetailProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,18 @@ import java.util.Optional;
 
 @Repository
 public interface InterestRepository extends JpaRepository<Interest, Long> {
+
+    @Modifying
+    @Query(value = """
+        UPDATE interests i
+        SET topic_ids = (
+            SELECT coalesce(json_agg(t.value ORDER BY t.ord), cast('[]' AS json))
+            FROM jsonb_array_elements(cast(i.topic_ids AS jsonb)) WITH ORDINALITY AS t(value, ord)
+            WHERE t.value <> to_jsonb(cast(:topicId AS bigint))
+        )
+        WHERE cast(i.topic_ids AS jsonb) @> jsonb_build_array(cast(:topicId AS bigint))
+        """, nativeQuery = true)
+    int removeTopic(@Param("topicId") Long topicId);
 
     Optional<Interest> findByUserId(Long userId);
 

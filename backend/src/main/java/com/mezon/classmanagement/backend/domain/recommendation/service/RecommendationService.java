@@ -1,5 +1,8 @@
 package com.mezon.classmanagement.backend.domain.recommendation.service;
 
+import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
+import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
+import org.springframework.data.domain.PageRequest;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
 import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
@@ -37,6 +40,11 @@ public class RecommendationService {
 	RecommendationRepository recommendationRepository;
 
 	PreferenceCalculator preferenceCalculator;
+	DocumentRepository documentRepository;
+
+	public List<DocumentDetailProjection> recommendInClass(Long userId, Long classId) {
+		return documentRepository.recommendInClass(userId, classId, PageRequest.of(0, 20));
+	}
 
 	/**
 	 * Lấy danh sách tài liệu ứng viên

@@ -32,6 +32,7 @@ public class RabbitConfig {
 				new RabbitTemplate(connectionFactory);
 
 		rabbitTemplate.setMessageConverter(messageConverter);
+		rabbitTemplate.setMandatory(true);
 
 		return rabbitTemplate;
 	}

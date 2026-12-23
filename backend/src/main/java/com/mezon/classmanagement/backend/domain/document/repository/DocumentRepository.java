@@ -14,12 +14,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @SuppressWarnings("SqlRedundantOrderingDirection")
 public interface DocumentRepository extends JpaRepository<Document, Long> {
+
+	@Query("""
+		SELECT CASE WHEN COUNT(dd) > 0 THEN true ELSE false END
+		FROM DirectoryDocument dd
+		WHERE dd.document.id = :documentId AND dd.directory.clazz.id = :classId
+		""")
+	boolean belongsToClass(@Param("documentId") Long documentId, @Param("classId") Long classId);
 
 	@Query("""
     SELECT CASE WHEN COUNT(dd) > 0 THEN true ELSE false END
@@ -80,6 +86,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	SELECT
 		d.id AS id,
 		d.key AS key,
+		d.storagePath AS storagePath,
 		d.fileName AS fileName,
 		d.fileExtension AS fileExtension
 	FROM Document d
@@ -100,23 +107,13 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	SELECT
 		d.id AS id,
 		d.key AS key,
+		d.storagePath AS storagePath,
 		d.fileName AS fileName,
 		d.fileExtension AS fileExtension
 	FROM Document d
 	WHERE d.id = :documentId
 	""")
 	Optional<DocumentStorageProjection> findStorageById(@Param("documentId") Long documentId);
-
-	@Query("""
-	SELECT
-		d.id AS id,
-		d.key AS key,
-		d.fileName AS fileName,
-		d.fileExtension AS fileExtension
-	FROM Document d
-	WHERE d.id IN :documentIds
-	""")
-	List<DocumentStorageProjection> findStorageByIdIn(@Param("documentIds") Collection<Long> documentIds);
 
 	@Query("""
 	SELECT
@@ -135,102 +132,46 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	""")
 	List<DocumentEmbeddingProjection> findAllEmbeddings();
 
-	@Query("""
-    SELECT
-        d.id AS id,
-        d.title AS title,
-        d.description AS description,
-        d.fileName AS fileName,
-        COUNT(DISTINCT dv.id) AS viewCount,
-        COUNT(DISTINCT dl.id) AS downloadCount,
-        COUNT(DISTINCT db2.id) AS bookmarkCount,
-        CASE
-            WHEN db.id IS NOT NULL THEN true
-            ELSE false
-        END AS isBookmarked,
-        d.creator.id AS creatorUserId,
-        d.creator.displayName AS creatorDisplayName,
-        d.creator.avatarUrl AS creatorAvatarUrl,
-        d.createdAt AS createdAt,
-        d.status AS status
-    FROM Document d
-    LEFT JOIN DocumentBookmark db
-        ON db.document.id = d.id
-        AND db.creator.id = :clientUserId
-    LEFT JOIN DocumentView dv
-        ON dv.document.id = d.id
-    LEFT JOIN DocumentDownload dl
-        ON dl.document.id = d.id
-    LEFT JOIN DocumentBookmark db2
-        ON db2.document.id = d.id
-    WHERE EXISTS (
-        SELECT dd.id
-        FROM DirectoryDocument dd
-        WHERE dd.document.id = d.id
-            AND dd.directory.id = :directoryId
-    )
-    GROUP BY
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        db.id,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
-    ORDER BY d.createdAt DESC
-    """)
+	String DETAIL = """
+		SELECT d.id AS id, d.title AS title, d.description AS description, d.fileName AS fileName,
+			(SELECT COUNT(v.id) FROM DocumentView v WHERE v.document.id = d.id) AS viewCount,
+			(SELECT COUNT(dl.id) FROM DocumentDownload dl WHERE dl.document.id = d.id) AS downloadCount,
+			(SELECT COUNT(b.id) FROM DocumentBookmark b WHERE b.document.id = d.id) AS bookmarkCount,
+			CASE WHEN EXISTS (SELECT b.id FROM DocumentBookmark b
+				WHERE b.document.id = d.id AND b.creator.id = :clientUserId) THEN true ELSE false END AS isBookmarked,
+			d.creator.id AS creatorUserId, d.creator.displayName AS creatorDisplayName,
+			d.creator.avatarUrl AS creatorAvatarUrl, d.createdAt AS createdAt, d.status AS status
+		FROM Document d
+		""";
+
+	@Query(DETAIL + """
+		WHERE EXISTS (SELECT dd.id FROM DirectoryDocument dd
+			WHERE dd.document.id = d.id AND dd.directory.id = :directoryId)
+		ORDER BY d.createdAt DESC, d.id DESC
+		""")
 	List<DocumentDetailProjection> findByDirectoryId(
 			@Param("clientUserId") Long clientUserId,
 			@Param("directoryId") Long directoryId
 	);
 
-	@Query("""
-    SELECT
-        d.id AS id,
-        d.title AS title,
-        d.description AS description,
-        d.fileName AS fileName,
-        COUNT(DISTINCT dv.id) AS viewCount,
-        COUNT(DISTINCT dl.id) AS downloadCount,
-        COUNT(DISTINCT db2.id) AS bookmarkCount,
-        CASE
-            WHEN db.id IS NOT NULL THEN true
-            ELSE false
-        END AS isBookmarked,
-        d.creator.id AS creatorUserId,
-        d.creator.displayName AS creatorDisplayName,
-        d.creator.avatarUrl AS creatorAvatarUrl,
-        d.createdAt AS createdAt,
-        d.status AS status
-    FROM Document d
-    LEFT JOIN DocumentBookmark db
-        ON db.document.id = d.id
-        AND db.creator.id = :clientUserId
-    LEFT JOIN DocumentView dv
-        ON dv.document.id = d.id
-    LEFT JOIN DocumentDownload dl
-        ON dl.document.id = d.id
-    LEFT JOIN DocumentBookmark db2
-        ON db2.document.id = d.id
-    WHERE d.id = :documentId
-    GROUP BY
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        db.id,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
-    """)
+	@Query(DETAIL + " WHERE d.id = :documentId")
 	Optional<DocumentDetailProjection> getById(
 			@Param("documentId") Long documentId,
 			@Param("clientUserId") Long clientUserId
+	);
+
+	@Query(DETAIL + """
+		WHERE d.status = 'UPLOADED' AND EXISTS (
+			SELECT dd.id FROM DirectoryDocument dd WHERE dd.document.id = d.id
+			AND dd.directory.clazz.id = :classId
+			AND (dd.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+				SELECT cu.id FROM ClassUser cu WHERE cu.clazz.id = :classId AND cu.user.id = :clientUserId
+			))
+		)
+		ORDER BY bookmarkCount DESC, downloadCount DESC, viewCount DESC, d.createdAt DESC, d.id DESC
+		""")
+	List<DocumentDetailProjection> recommendInClass(
+			@Param("clientUserId") Long clientUserId, @Param("classId") Long classId, Pageable pageable
 	);
 
 	@Query("""
@@ -471,34 +412,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 			@Param("documentId") Long documentId
 	);
 
-	@Query("""
-    SELECT
-        d.id AS id,
-        d.title AS title,
-        d.description AS description,
-        d.fileName AS fileName,
-        COUNT(DISTINCT dv.id) AS viewCount,
-        COUNT(DISTINCT dl.id) AS downloadCount,
-        COUNT(DISTINCT db2.id) AS bookmarkCount,
-        CASE
-            WHEN db.id IS NOT NULL THEN true
-            ELSE false
-        END AS isBookmarked,
-        d.creator.id AS creatorUserId,
-        d.creator.displayName AS creatorDisplayName,
-        d.creator.avatarUrl AS creatorAvatarUrl,
-        d.createdAt AS createdAt,
-        d.status AS status
-    FROM Document d
-    LEFT JOIN DocumentBookmark db
-        ON db.document.id = d.id
-        AND db.creator.id = :clientUserId
-    LEFT JOIN DocumentView dv
-        ON dv.document.id = d.id
-    LEFT JOIN DocumentDownload dl
-        ON dl.document.id = d.id
-    LEFT JOIN DocumentBookmark db2
-        ON db2.document.id = d.id
+	@Query(DETAIL + """
     WHERE d.creator.id = :creatorUserId
         AND d.status = 'UPLOADED'
         AND (
@@ -519,18 +433,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
                     )
             )
         )
-    GROUP BY
-        d.id,
-        d.title,
-        d.description,
-        d.fileName,
-        db.id,
-        d.creator.id,
-        d.creator.displayName,
-        d.creator.avatarUrl,
-        d.createdAt,
-        d.status
-    ORDER BY d.createdAt DESC
+    ORDER BY d.createdAt DESC, d.id DESC
     """)
 	List<DocumentDetailProjection> findVisibleDocumentsByCreator(
 			@Param("creatorUserId") Long creatorUserId,

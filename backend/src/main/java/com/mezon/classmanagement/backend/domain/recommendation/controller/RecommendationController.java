@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.recommendation.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
@@ -9,7 +10,6 @@ import com.mezon.classmanagement.backend.domain.recommendation.service.Recommend
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.aspectj.weaver.ResolvedPointcutDefinition;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,11 +42,14 @@ public class RecommendationController {
 		);
 	}
 
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/classes/{classId}")
 	public ResponseDTO<List<DocumentDetailProjection>> getClassRecommendationList(
 			@PathVariable Long classId
 	) {
-		return ResponseDTO.ok("");
+		Long userId = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
+		return ResponseDTO.ok("Get class recommendations successful",
+				recommendationService.recommendInClass(userId, classId));
 	}
 
 }

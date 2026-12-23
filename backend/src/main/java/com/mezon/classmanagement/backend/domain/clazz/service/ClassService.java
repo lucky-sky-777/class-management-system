@@ -27,13 +27,8 @@ import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 
@@ -63,28 +58,6 @@ public class ClassService {
     ClassUserService classUserService;
     ClassUserRequestService classUserRequestService;
 
-    ApplicationEventPublisher applicationEventPublisher;
-
-    public record ClassCreatedEvent(Long classId, Long userId) {}
-
-    @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-    @RequiredArgsConstructor
-    @Component
-    public class ClassEventListener {
-
-        @Transactional(propagation = Propagation.REQUIRES_NEW)
-        @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-        public void handleClassCreated(ClassCreatedEvent event) {
-            createClassUser(
-                    event.classId(),
-                    CreateClassUserRequestDto.builder()
-                            .userId(event.userId())
-                            .build(),
-                    ClassRole.CLASS_ADMIN
-            );
-        }
-    }
-
     @Transactional
     public ClassResponseDto createClass(Long clientUserId, CreateAndUpdateClassRequestDto request) {
         userService.throwIfNotExistsById(clientUserId);
@@ -98,12 +71,11 @@ public class ClassService {
 
         Class responseClass = save(newClass);
 
-        applicationEventPublisher.publishEvent(
-                new ClassCreatedEvent(
-                        responseClass.getId(),
-                        responseClass.getOwner().getId()
-                )
-        );
+        classUserService.save(ClassUser.builder()
+                .clazz(responseClass)
+                .user(owner)
+                .role(ClassRole.CLASS_ADMIN)
+                .build());
 
         return classMapper.toClassResponseDto(responseClass);
     }
@@ -184,12 +156,10 @@ public class ClassService {
     @RequireClassSecurity
     @Transactional
     public ClassIdResponseDto leaveClass(Long clientUserId, Long classId) {
-        ClassUser currentClassUser = classUserService.findByClassIdAndUserIdOrThrow(classId, clientUserId);
-
-        classUserService.delete(currentClassUser);
+        classUserService.leave(classId, clientUserId);
 
         return ClassIdResponseDto.builder()
-                .classId(currentClassUser.getClazz().getId())
+                .classId(classId)
                 .build();
     }
 

@@ -1,7 +1,6 @@
 package com.mezon.classmanagement.backend.common.security.validator;
 
 import com.mezon.classmanagement.backend.common.constant.JwtConstant;
-import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -20,18 +19,10 @@ public class RefreshTokenValidator implements OAuth2TokenValidator<Jwt> {
 	@NullMarked
 	@Override
 	public OAuth2TokenValidatorResult validate(Jwt jwt) {
-		String type = JwtService.extractTypeFromJwt(jwt);
-
-		if (!JwtConstant.TYPE_REFRESH.equals(type)) {
-			return OAuth2TokenValidatorResult.failure(
-					new OAuth2Error(
-							"invalid_token",
-							"Only refresh tokens are accepted",
-							null
-					)
-			);
+		if (!JwtConstant.TYPE_REFRESH.equals(jwt.getClaims().get(JwtConstant.CLAIM_TYPE))
+				|| jwt.getId() == null || jwt.getSubject() == null || jwt.getExpiresAt() == null) {
+			return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
 		}
-
 		return OAuth2TokenValidatorResult.success();
 	}
 }

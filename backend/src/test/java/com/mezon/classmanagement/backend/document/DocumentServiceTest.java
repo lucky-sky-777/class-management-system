@@ -12,7 +12,6 @@ import com.mezon.classmanagement.backend.infrastructure.embedding.service.Embedd
 import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryAccessProjection;
-import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain.directory.service.DirectoryService;
 import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.document.dto.request.DeleteDocumentRequestDto;
@@ -21,13 +20,11 @@ import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentRe
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
 import com.mezon.classmanagement.backend.domain.document.mapper.DocumentMapper;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
-import com.mezon.classmanagement.backend.domain.document.projection.DocumentStorageProjection;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -40,10 +37,10 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -87,9 +84,7 @@ public class DocumentServiceTest {
 	Class clazz;
 	Directory directory;
 	IdProjection classIdProjection;
-	DirectorySlugProjection directorySlugProjection;
 	DirectoryAccessProjection directoryAccessProjection;
-	DocumentStorageProjection documentStorageProjection;
 
 	@BeforeEach
 	void setUp() {
@@ -110,22 +105,11 @@ public class DocumentServiceTest {
 				.status(Document.Status.UPLOADED)
 				.build();
 		classIdProjection = () -> CLASS_ID;
-		directorySlugProjection = new DirectorySlugProjection() {
-			@Override public Long getId() { return DIRECTORY_ID; }
-			@Override public Long getClassId() { return CLASS_ID; }
-			@Override public String getSlug() { return "lecture-notes"; }
-		};
 		directoryAccessProjection = new DirectoryAccessProjection() {
 			@Override public Long getId() { return DIRECTORY_ID; }
 			@Override public Long getClassId() { return CLASS_ID; }
 			@Override public String getSlug() { return "lecture-notes"; }
 			@Override public Long getCreatorUserId() { return CREATOR_ID; }
-		};
-		documentStorageProjection = new DocumentStorageProjection() {
-			@Override public Long getId() { return DOCUMENT_ID; }
-			@Override public String getKey() { return "doc-uuid"; }
-			@Override public String getFileName() { return "slides.pdf"; }
-			@Override public String getFileExtension() { return "pdf"; }
 		};
 	}
 
@@ -311,19 +295,18 @@ public class DocumentServiceTest {
 	}
 
 	@Test
-	void deleteById_byCreator_deletesS3FileAndDatabaseRow() {
+	void deleteById_byCreator_deletesRowWithoutSynchronousS3() {
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
-		when(documentRepository.findDirectoryByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(directorySlugProjection));
 
 		documentService.deleteById(CREATOR_ID, DOCUMENT_ID);
 
-		verify(s3Service).deleteClassFile(CLASS_ID, "lecture-notes", "doc-uuid.pdf");
+		verifyNoInteractions(s3Service);
 		verify(documentRepository).delete(document);
 	}
 
 	@Test
-	void delete_byCreator_deletesDatabaseRowsThenS3Files() {
+	void delete_byCreator_deletesRowsWithoutSynchronousS3() {
 		DeleteDocumentRequestDto request = DeleteDocumentRequestDto.builder()
 				.documentIdList(List.of(DOCUMENT_ID, DOCUMENT_ID))
 				.build();
@@ -334,13 +317,11 @@ public class DocumentServiceTest {
 				.thenReturn(Optional.of(regularMember));
 		when(documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(CREATOR_ID, CLASS_ID, DIRECTORY_ID))
 				.thenReturn(List.of(DOCUMENT_ID));
-		when(documentRepository.findStorageByIdIn(List.of(DOCUMENT_ID))).thenReturn(List.of(documentStorageProjection));
 
 		documentService.delete(CREATOR_ID, CLASS_ID, DIRECTORY_ID, request);
 
-		InOrder order = inOrder(documentRepository, s3Service);
-		order.verify(documentRepository).deleteAllByIdInBatch(List.of(DOCUMENT_ID));
-		order.verify(s3Service).deleteClassFile(CLASS_ID, "lecture-notes", "doc-uuid.pdf");
+		verify(documentRepository).deleteAllByIdInBatch(List.of(DOCUMENT_ID));
+		verifyNoInteractions(s3Service);
 	}
 
 	@Test
@@ -355,12 +336,11 @@ public class DocumentServiceTest {
 				.thenReturn(Optional.of(adminMember));
 		when(directoryDocumentService.getDocumentIdListByDirectoryId(DIRECTORY_ID))
 				.thenReturn(List.of(DOCUMENT_ID));
-		when(documentRepository.findStorageByIdIn(List.of(DOCUMENT_ID))).thenReturn(List.of(documentStorageProjection));
 
 		documentService.delete(ADMIN_ID, CLASS_ID, DIRECTORY_ID, request);
 
 		verify(documentRepository).deleteAllByIdInBatch(List.of(DOCUMENT_ID));
-		verify(s3Service).deleteClassFile(CLASS_ID, "lecture-notes", "doc-uuid.pdf");
+		verifyNoInteractions(s3Service);
 	}
 
 	@Test
@@ -375,12 +355,11 @@ public class DocumentServiceTest {
 				.thenReturn(Optional.of(memberWithPermission));
 		when(directoryDocumentService.getDocumentIdListByDirectoryId(DIRECTORY_ID))
 				.thenReturn(List.of(DOCUMENT_ID));
-		when(documentRepository.findStorageByIdIn(List.of(DOCUMENT_ID))).thenReturn(List.of(documentStorageProjection));
 
 		documentService.delete(OTHER_USER_ID, CLASS_ID, DIRECTORY_ID, request);
 
 		verify(documentRepository).deleteAllByIdInBatch(List.of(DOCUMENT_ID));
-		verify(s3Service).deleteClassFile(CLASS_ID, "lecture-notes", "doc-uuid.pdf");
+		verifyNoInteractions(s3Service);
 	}
 
 	@Test
@@ -423,7 +402,6 @@ public class DocumentServiceTest {
 	void deleteById_unauthorizedUser_throwsPermissionDenied() {
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
-		when(documentRepository.findDirectoryByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(directorySlugProjection));
 		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.empty());
 
@@ -469,13 +447,12 @@ public class DocumentServiceTest {
 
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
-		when(documentRepository.findDirectoryByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(directorySlugProjection));
 		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.of(memberWithPermission));
 
 		documentService.deleteById(OTHER_USER_ID, DOCUMENT_ID);
 
-		verify(s3Service).deleteClassFile(CLASS_ID, "lecture-notes", "doc-uuid.pdf");
+		verifyNoInteractions(s3Service);
 		verify(documentRepository).delete(document);
 	}
 

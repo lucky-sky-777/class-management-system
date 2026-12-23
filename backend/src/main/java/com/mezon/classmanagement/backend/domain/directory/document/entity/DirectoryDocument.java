@@ -55,7 +55,7 @@ public class DirectoryDocument {
 	Directory directory;
 
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "document_id", nullable = false)
+	@JoinColumn(name = "document_id", nullable = false, unique = true)
 	Document document;
 
 	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)

@@ -93,11 +93,13 @@ public class DocumentClusterMembershipService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<DocumentClusterMembershipProjection> findAllByModelAndDocument(
-			Long modelId,
-			Long documentId
-	) {
-		return documentClusterMembershipRepository.findAllByModel_IdAndDocument_Id(modelId, documentId);
+	public List<DocumentClusterMembershipProjection> findMemberships(Long modelId, List<Long> documentIds) {
+		List<DocumentClusterMembershipProjection> result = new ArrayList<>();
+		for (int start = 0; start < documentIds.size(); start += 1000) {
+			List<Long> batch = documentIds.subList(start, Math.min(start + 1000, documentIds.size()));
+			result.addAll(documentClusterMembershipRepository.findMemberships(modelId, batch));
+		}
+		return result;
 	}
 
 	@Transactional(readOnly = true)

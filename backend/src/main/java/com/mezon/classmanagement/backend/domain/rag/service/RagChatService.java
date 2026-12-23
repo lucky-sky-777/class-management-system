@@ -23,6 +23,10 @@ public class RagChatService {
 
 	RagChatRepository ragChatRepository;
 
+	private static Long normalizeClass(Long id) {
+		return id != null && id > 0 ? id : null;
+	}
+
 	@Transactional(readOnly = true)
 	public List<RagChatDetailProjection> getRecentHistory(
 			Long userId,
@@ -39,8 +43,8 @@ public class RagChatService {
 				if (documentId == null) {
 					yield List.of();
 				}
-				yield ragChatRepository.findByCreatorIdAndScopeAndDocumentIdOrderByCreatedAtDescIdDesc(
-						userId, RagChat.Scope.DOCUMENT, documentId, pageable
+				yield ragChatRepository.findDocumentHistory(
+						userId, RagChat.Scope.DOCUMENT, documentId, normalizeClass(classId), pageable
 				);
 			}
 			case CLASS -> {
@@ -81,7 +85,7 @@ public class RagChatService {
 			String question,
 			String answer
 	) {
-		Long normalizedClassId = (classId != null && classId > 0) ? classId : null;
+		Long normalizedClassId = normalizeClass(classId);
 		Long normalizedDocId = (documentId != null && documentId > 0) ? documentId : null;
 
 		RagChat chat = RagChat.builder()
@@ -106,8 +110,8 @@ public class RagChatService {
 		switch (scope) {
 			case DOCUMENT -> {
 				if (documentId != null) {
-					ragChatRepository.deleteByCreatorIdAndScopeAndDocumentId(
-							userId, RagChat.Scope.DOCUMENT, documentId
+					ragChatRepository.deleteDocumentHistory(
+							userId, RagChat.Scope.DOCUMENT, documentId, normalizeClass(classId)
 					);
 				}
 			}

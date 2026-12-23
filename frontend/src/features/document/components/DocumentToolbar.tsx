@@ -19,7 +19,7 @@ interface DocumentToolbarProps {
     folderId: string,
     files: File[],
     description: string,
-  ) => Promise<void>;
+  ) => Promise<File[]>;
   onOpenAIChat?: () => void;
   isViewingFile?: boolean;
   viewMode: "grid" | "list";

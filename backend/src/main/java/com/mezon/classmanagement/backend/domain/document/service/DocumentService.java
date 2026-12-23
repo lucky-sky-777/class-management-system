@@ -5,11 +5,9 @@ import com.mezon.classmanagement.backend.common.exception.entity.GlobalException
 import com.mezon.classmanagement.backend.common.projection.IdProjection;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
-import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
 import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
-import com.mezon.classmanagement.backend.domain.aimodel.config.gemini.GeminiConfig;
+import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.DocumentEmbeddingList;
-import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryAccessProjection;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain.directory.service.DirectoryService;
 import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
@@ -18,7 +16,6 @@ import com.mezon.classmanagement.backend.domain.document.dto.request.InternalUpd
 import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain.document.dto.request.UpdateDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
-import com.mezon.classmanagement.backend.domain.document.mapper.DocumentMapper;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentEmbeddingProjection;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentRecommendationProjection;
@@ -54,10 +51,8 @@ public class DocumentService {
 	}
 
 	DirectoryService directoryService;
-	EmbeddingService embeddingService;
 	DocumentRepository documentRepository;
 	DirectoryDocumentService directoryDocumentService;
-	DocumentMapper documentMapper;
 	S3Service s3Service;
 	ClassUserRepository classUserRepository;
 
@@ -101,15 +96,10 @@ public class DocumentService {
 	}
 
 	private String buildDocumentS3Path(DocumentStorageProjection document) {
-		IdProjection clazz = findClassByDocumentIdOrThrow(document.getId());
-		DirectorySlugProjection directory = findDirectoryByDocumentIdOrThrow(document.getId());
-
-		return DocumentStorageHelper.buildClassDocumentPath(
-				clazz.getId(),
-				directory.getSlug(),
-				document.getKey(),
-				document.getFileExtension()
-		);
+		if (document.getStoragePath() == null) {
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Document storage path missing");
+		}
+		return document.getStoragePath();
 	}
 
 	@Transactional
@@ -179,10 +169,11 @@ public class DocumentService {
 	@Transactional
 	public Document create(
 			Long creatorUserId,
+			Long classId,
 			Long directoryId,
 			Metadata metadata
 	) {
-		directoryService.throwIfNotExistsById(directoryId);
+		var directory = directoryService.findByClassIdAndIdOrThrow(classId, directoryId);
 
 		Document newDocument = new Document();
 
@@ -190,6 +181,8 @@ public class DocumentService {
 		newDocument.setTitle(metadata.getString("fileName"));
 		newDocument.setFileName(metadata.getString("fileName"));
 		newDocument.setFileExtension(metadata.getString("fileExtension"));
+		newDocument.setStoragePath(DocumentStorageHelper.buildClassDocumentPath(
+				classId, directory.getSlug(), newDocument.getKey(), newDocument.getFileExtension()));
 		newDocument.setCreator(User.create(creatorUserId));
 		newDocument.setStatus(Document.Status.UPLOADING);
 
@@ -224,7 +217,7 @@ public class DocumentService {
 			);
 		}
 
-		DirectoryAccessProjection directory = directoryService.findAccessByClassIdAndIdOrThrow(classId, directoryId);
+		directoryService.findAccessByClassIdAndIdOrThrow(classId, directoryId);
 
 		Set<Long> allowedDocumentIds = hasManageDocumentPermission(clientUserId, classId)
 				? new HashSet<>(directoryDocumentService.getDocumentIdListByDirectoryId(directoryId))
@@ -246,11 +239,8 @@ public class DocumentService {
 			);
 		}
 
-		List<DocumentStorageProjection> documentList = documentRepository.findStorageByIdIn(documentIdList);
-
+		// The database trigger enqueues each immutable S3 key in this transaction.
 		documentRepository.deleteAllByIdInBatch(documentIdList);
-
-		DocumentStorageHelper.deleteClassFiles(s3Service, classId, directory.getSlug(), documentList);
 	}
 
 	@Transactional
@@ -303,7 +293,6 @@ public class DocumentService {
 	) {
 		Document document = findByIdOrThrow(documentId);
 		IdProjection clazz = documentRepository.findClassByDocumentId(documentId).orElse(null);
-		DirectorySlugProjection directory = documentRepository.findDirectoryByDocumentId(documentId).orElse(null);
 		Long classId = clazz != null ? clazz.getId() : null;
 
 		ensureCanManageDocument(clientUserId, document, classId);
@@ -311,13 +300,6 @@ public class DocumentService {
 		documentRepository.delete(document);
 		documentRepository.flush();
 
-		if (clazz != null && directory != null && document.getKey() != null) {
-			s3Service.deleteClassFile(
-					clazz.getId(),
-					directory.getSlug(),
-					document.getKey() + "." + document.getFileExtension()
-			);
-		}
 	}
 
 	private boolean hasManageDocumentPermission(
@@ -342,14 +324,11 @@ public class DocumentService {
 	) {
 		Document currentDocument = findByIdOrThrow(id);
 
-		documentMapper.updateDocumentFromRequestDto(request, currentDocument);
-
-		try {
-			currentDocument.setEmbedding(
-					request.getEmbedding()
-			);
-		} catch (Exception e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, e.getMessage());
+		if (request.getEmbedding() != null) {
+			currentDocument.setEmbedding(request.getEmbedding());
+		}
+		if (request.getStatus() != null) {
+			currentDocument.setStatus(request.getStatus());
 		}
 	}
 

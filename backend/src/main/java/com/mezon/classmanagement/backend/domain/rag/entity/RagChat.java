@@ -9,6 +9,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -30,7 +31,13 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "rag_chats")
+@Table(
+		name = "rag_chats",
+		indexes = {
+				@Index(name = "idx_rag_chats_user_scope_ctx", columnList = "creator_user_id, scope, class_id, document_id, created_at DESC"),
+				@Index(name = "idx_rag_chats_user_scope_created", columnList = "creator_user_id, scope, created_at DESC, id DESC")
+		}
+)
 public class RagChat {
 
 	@Id

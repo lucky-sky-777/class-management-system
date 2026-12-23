@@ -61,7 +61,7 @@ public class RagController {
 			RagAnswerResponseDto response = ragService.askGlobal(userId, request.getQuestion(), request.isUseHyde());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
-			log.error("Error in askGlobal", e);
+			log.error("Error in askGlobal ({})", e.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -81,7 +81,7 @@ public class RagController {
 			RagAnswerResponseDto response = ragService.askInClass(userId, classId, request.getQuestion(), request.isUseHyde());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
-			log.error("Error in askInClass classId={}", classId, e);
+			log.error("Error in askInClass classId={} ({})", classId, e.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -90,7 +90,7 @@ public class RagController {
 	 * 3. Hỏi trong 1 tài liệu cụ thể (Document-level)
 	 * URL: POST /api/rag/classes/{classId}/documents/{documentId}
 	 */
-	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
+	@PreAuthorize("@ClassSecurity.canViewDocumentInClass(#classId, #documentId)")
 	@PostMapping("/classes/{classId}/documents/{documentId}")
 	public ResponseEntity<RagAnswerResponseDto> askInDocument(
 			@PathVariable Long classId,
@@ -102,7 +102,7 @@ public class RagController {
 			RagAnswerResponseDto response = ragService.askInDocument(userId, classId, documentId, request.getQuestion(), request.isUseHyde());
 			return ResponseEntity.ok(response);
 		} catch (Exception e) {
-			log.error("Error in askInDocument classId={}, documentId={}", classId, documentId, e);
+			log.error("Error in askInDocument classId={}, documentId={} ({})", classId, documentId, e.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -134,6 +134,7 @@ public class RagController {
 	/**
 	 * Lấy lịch sử chat AI phạm vi Lớp học
 	 */
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/classes/{classId}/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getClassHistory(
 			@PathVariable Long classId,
@@ -161,6 +162,7 @@ public class RagController {
 	/**
 	 * Lấy lịch sử chat AI phạm vi Tài liệu
 	 */
+	@PreAuthorize("@ClassSecurity.canViewDocumentInClass(#classId, #documentId)")
 	@GetMapping("/classes/{classId}/documents/{documentId}/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getDocumentHistory(
 			@PathVariable Long classId,

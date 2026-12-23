@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { paths } from "@app/router/paths";
 import { Icons } from "@shared/components/icons";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { useToastStore } from "@app/store";
@@ -85,7 +86,7 @@ export const ChangePasswordPage = () => {
     const success = await changePassword(oldPassword, newPassword);
     if (success) {
       showToast("Đổi mật khẩu thành công.", ToastType.SUCCESS);
-      navigate("/profile");
+      navigate(paths.profile);
     }
   };
 

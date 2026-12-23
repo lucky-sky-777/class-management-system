@@ -101,11 +101,11 @@ public class ClassUserRequestController_Refactor {
 
 	@Public
 	@GetMapping("/me")
-	public ResponseDTO<List<ClassUserRequestDetailProjection>> getListByCreator() {
+	public ResponseDTO<List<ClassUserRequestDetailProjection>> getListByCreator(@PathVariable Long classId) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		List<ClassUserRequestDetailProjection> response = classUserRequestService.getListByCreator(userId);
+		List<ClassUserRequestDetailProjection> response = classUserRequestService.getListByCreator(userId, classId);
 
 		return ResponseDTO.<List<ClassUserRequestDetailProjection>>builder()
 				.success(true)

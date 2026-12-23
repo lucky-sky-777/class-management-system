@@ -12,6 +12,8 @@ import java.util.List;
 @Repository
 public interface ClassUserRequestRepository extends JpaRepository<ClassUserRequest, Long> {
 
+	List<ClassUserRequest> findAllByClazz_IdAndCreator_IdAndStatus(Long classId, Long creatorId, ClassUserRequest.Status status);
+
 	boolean existsByClazz_IdAndCreator_IdAndStatus(Long classId, Long creatorUserId, ClassUserRequest.Status status);
 
 	List<ClassUserRequest> findByClazz_IdAndId(Long classId, Long classUserRequestId);
@@ -58,9 +60,9 @@ public interface ClassUserRequestRepository extends JpaRepository<ClassUserReque
 	JOIN classUserRequest.clazz class
 	LEFT JOIN classUserRequest.creator creator
 	LEFT JOIN classUserRequest.actor actor
-	WHERE creator.id = :creatorUserId
+	WHERE creator.id = :creatorUserId AND (:classId IS NULL OR class.id = :classId)
 	ORDER BY classUserRequest.createdAt DESC
 	""")
-	List<ClassUserRequestDetailProjection> getByCreator_IdOrderByCreatedAtDesc(@Param("creatorUserId") Long creatorUserId);
+	List<ClassUserRequestDetailProjection> findByCreator(@Param("creatorUserId") Long creatorUserId, @Param("classId") Long classId);
 
 }

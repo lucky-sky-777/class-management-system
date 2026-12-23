@@ -42,6 +42,7 @@ public class FollowingService {
 
     @Transactional
     public FriendshipStatusResponseDto follow(Long clientUserId, Long targetUserId) {
+        friendRepository.lockPair(clientUserId, targetUserId);
         if (clientUserId.equals(targetUserId)) {
             throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Cannot follow yourself");
         }
@@ -104,6 +105,8 @@ public class FollowingService {
 
     @Transactional
     public void unfollow(Long clientUserId, Long targetUserId) {
+        friendRepository.lockPair(clientUserId, targetUserId);
+        friendRepository.lockPair(clientUserId, targetUserId);
         Following outgoingFollowing = followingRepository.findByUser_IdAndFollowing_Id(clientUserId, targetUserId)
                 .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Not following this user"));
 
