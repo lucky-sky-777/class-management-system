@@ -32,6 +32,13 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 	Optional<ClassIdAndPrivacyProjection> findByCode(@Param("code") String code);
 
 	@Query("""
+		SELECT clazz.owner.id
+		FROM Class clazz
+		WHERE clazz.id = :classId
+		""")
+	Optional<Long> findOwnerIdById(@Param("classId") Long classId);
+
+	@Query("""
 		SELECT
 			clazz.id AS id,
 			clazz.privacy AS privacy

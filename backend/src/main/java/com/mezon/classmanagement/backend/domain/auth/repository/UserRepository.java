@@ -59,6 +59,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	@Query("""
 		SELECT
 			u.id AS id,
+			u.username AS username,
+			u.displayName AS displayName,
+			u.avatarUrl AS avatarUrl,
+			u.email AS email
+		FROM User u
+		WHERE u.username = :username
+			AND LOWER(u.email) = LOWER(:email)
+			AND u.provider = :provider
+		""")
+	Optional<UserAuthProjection> findByUsernameAndEmailAndProvider(
+			@Param("username") String username,
+			@Param("email") String email,
+			@Param("provider") User.Provider provider
+	);
+
+	@Query("""
+		SELECT
+			u.id AS id,
 			u.provider AS provider,
 			u.username AS username,
 			u.displayName AS displayName,
@@ -104,6 +122,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	boolean existsByUsername(String username);
 
 	boolean existsByProviderId(String providerId);
+
+	@Query("SELECT u.status FROM User u WHERE u.id = :id")
+	Optional<User.Status> findStatusById(@Param("id") Long id);
 
 	@Query(
 		value = """

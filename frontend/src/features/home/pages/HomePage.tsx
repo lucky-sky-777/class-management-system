@@ -333,6 +333,7 @@ export const HomePage = () => {
                     item={item}
                     viewMode="grid"
                     isAdmin={item.my_role === "CLASS_ADMIN" || isOwnerOf(item)}
+                    isOwner={Boolean(isOwnerOf(item))}
                     onEdit={() => handleEdit(item)}
                     onDelete={() =>
                       setConfirmModal({
@@ -362,6 +363,7 @@ export const HomePage = () => {
                     item={item}
                     viewMode="list"
                     isAdmin={item.my_role === "CLASS_ADMIN" || isOwnerOf(item)}
+                    isOwner={Boolean(isOwnerOf(item))}
                     onEdit={() => handleEdit(item)}
                     onDelete={() =>
                       setConfirmModal({

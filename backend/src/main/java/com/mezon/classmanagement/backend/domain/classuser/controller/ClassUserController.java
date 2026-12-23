@@ -11,7 +11,6 @@ import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseD
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
-import com.mezon.classmanagement.backend.common.security.ClassResourceAccess;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -35,10 +34,9 @@ public class ClassUserController {
 	ClassUserService classUserService;
 	AuthService authService;
 	JwtService jwtService;
-	ClassResourceAccess resources;
 
 	public record MyAccess(Long user_id, boolean manage_document, boolean manage_directory, boolean manage_member,
-						   boolean class_admin, List<Long> led_group_ids) {}
+						   boolean class_admin) {}
 
 	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/me/access")
@@ -50,8 +48,7 @@ public class ClassUserController {
 				ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DOCUMENT),
 				ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DIRECTORY),
 				ClassAccessPolicy.grants(access, ClassPermission.MANAGE_MEMBER),
-				access != null && access.getRole() == ClassRole.CLASS_ADMIN,
-				access != null && access.getRole() == ClassRole.CLASS_MEMBER ? resources.ledGroups(classId, userId) : List.of()
+				access != null && access.getRole() == ClassRole.CLASS_ADMIN
 		)).build();
 	}
 
@@ -61,7 +58,8 @@ public class ClassUserController {
 			@PathVariable Long classId,
 			@RequestBody CreateClassUserRequestDto createClassUserRequestDto
 	) {
-		ClassUserResponseDto classUserResponseDto = classUserService.createClassUser(classId, createClassUserRequestDto, ClassRole.CLASS_MEMBER);
+		Long actorUserId = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
+		ClassUserResponseDto classUserResponseDto = classUserService.createClassUser(classId, createClassUserRequestDto, ClassRole.CLASS_MEMBER, actorUserId);
 
 		return ResponseDTO.<ClassUserResponseDto>builder()
 				.success(true)
@@ -127,34 +125,6 @@ public class ClassUserController {
 		return ResponseDTO.<List<ClassUserDetailProjection>>builder()
 				.success(true)
 				.message("Get class users successful")
-				.data(response)
-				.build();
-	}
-
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
-	@GetMapping("/ungrouped")
-	public ResponseDTO<List<ClassUserDetailProjection>> getUngroupedClassUsers(
-			@PathVariable Long classId
-	) {
-		List<ClassUserDetailProjection> response = classUserService.getUngroupedClassUsers(classId);
-
-		return ResponseDTO.<List<ClassUserDetailProjection>>builder()
-				.success(true)
-				.message("Get ungrouped class users successful")
-				.data(response)
-				.build();
-	}
-
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
-	@GetMapping("/unseated")
-	public ResponseDTO<List<ClassUserDetailProjection>> getUnseatedClassUsers(
-			@PathVariable Long classId
-	) {
-		List<ClassUserDetailProjection> response = classUserService.getUnseatedClassUsers(classId);
-
-		return ResponseDTO.<List<ClassUserDetailProjection>>builder()
-				.success(true)
-				.message("Get unseated class users successful")
 				.data(response)
 				.build();
 	}

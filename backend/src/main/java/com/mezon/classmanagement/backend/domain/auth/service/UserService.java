@@ -202,4 +202,9 @@ public class UserService {
 		return userRepository.findByEmail(email);
 	}
 
+	@Transactional(readOnly = true)
+	public Optional<UserAuthProjection> findInternalByUsernameAndEmail(String username, String email) {
+		return userRepository.findByUsernameAndEmailAndProvider(username, email, User.Provider.INTERNAL);
+	}
+
 }

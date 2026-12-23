@@ -75,9 +75,13 @@ public class FollowerService {
 
         return page.map(follower -> {
             FollowerResponseDto followerResponseDto = followerMapper.toFollowerResponseDto(follower);
-            Long reqId = follower.getFollowerId();
-            followerResponseDto.setRelationshipStatus(statusMap.getOrDefault(reqId, FriendshipStatus.NONE));
-            followerResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(reqId, 0L));
+            if (followerResponseDto != null) {
+                Long reqId = follower.getFollowerId();
+                FriendshipStatus status = statusMap.getOrDefault(reqId, FriendshipStatus.NONE);
+                FriendRelationHelper.sanitizePii(followerResponseDto.getRequester(), clientUserId, status);
+                followerResponseDto.setRelationshipStatus(status);
+                followerResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(reqId, 0L));
+            }
             return followerResponseDto;
         });
     }

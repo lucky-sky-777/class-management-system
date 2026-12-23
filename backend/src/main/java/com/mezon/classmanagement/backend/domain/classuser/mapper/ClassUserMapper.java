@@ -14,13 +14,17 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(config = MapStructConfig.class)
 public interface ClassUserMapper {
-	@BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+	@BeanMapping(ignoreByDefault = true, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+	@Mapping(target = "role", source = "role")
 	void updateClassUserFromRoleRequestDto(UpdateClassUserRoleRequestDto updateClassUserRoleRequestDto, @MappingTarget ClassUser classUser);
 
-	@BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+	@BeanMapping(ignoreByDefault = true, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+	@Mapping(target = "permissions", source = "permissions")
 	void updateClassUserFromPermissionsRequestDto(UpdateClassUserPermissionsRequestDto updateClassUserPermissionsRequestDto, @MappingTarget ClassUser classUser);
 
-	@BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+	@BeanMapping(ignoreByDefault = true, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+	@Mapping(target = "role", source = "role")
+	@Mapping(target = "permissions", source = "permissions")
 	void updateClassUserFromRoleAndPermissionRequestDto(UpdateClassUserRoleAndPermissionRequestDto updateClassUserRoleAndPermissionRequestDto, @MappingTarget ClassUser classUser);
 
 	@Mapping(source = "clazz.id", target = "classId")

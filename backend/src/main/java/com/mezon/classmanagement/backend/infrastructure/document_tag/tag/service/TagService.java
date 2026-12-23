@@ -1,5 +1,8 @@
 package com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service;
 
+import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
@@ -60,7 +63,15 @@ public class TagService {
 	DocumentTagRepository documentTagRepository;
 	DocumentRepository  documentRepository;
 
+	@Transactional
+	@PreAuthorize("@TopicAccess.canManage()")
 	public Tag create(String name) {
+		Tag tag = insertTag(name);
+		AdministrationAudit.record("tag.create", null, tag.getId());
+		return tag;
+	}
+
+	private Tag insertTag(String name) {
 		if (name == null || name.isBlank()) {
 			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, DocumentExceptionMessage.BLANK_TAG);
 		}
@@ -81,12 +92,15 @@ public class TagService {
 	}
 
 
+	@Transactional
+	@PreAuthorize("@TopicAccess.canManage()")
 	public void delete(Long tagId) {
 		if(!tagRepository.existsById(tagId)) {
 			throw new GlobalException(GlobalException.Type.NOT_EXISTS,DocumentExceptionMessage.TAG_NOT_FOUND);
 		}
 
 		tagRepository.deleteById(tagId);
+		AdministrationAudit.record("tag.delete", null, tagId);
 	}
 
 	public List<TagProjection> getTagsOfDocument(Long documentId) {
@@ -187,7 +201,7 @@ public class TagService {
 			return existing.get().getId();
 		}
 
-		return create(name).getId();
+		return insertTag(name).getId();
 	}
 
 	public List<TagProjection> getAllTags() {

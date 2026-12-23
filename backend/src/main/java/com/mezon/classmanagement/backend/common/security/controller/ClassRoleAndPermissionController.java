@@ -24,7 +24,7 @@ public class ClassRoleAndPermissionController {
 
 	ClassRoleAndPermissionService classRoleAndPermissionService;
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.canManageAuthority(#classId, #userId, #updateClassUserRoleAndPermissionRequestDto?.role)")
 	@PutMapping("/members/{userId}")
 	public ResponseDTO<ClassUserResponseDto> setRoleAndPermissions(
 			@PathVariable Long classId,

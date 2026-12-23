@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.interest.topic.service;
 
+import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -50,6 +52,7 @@ public class TopicService {
                 .build();
 
         Topic responseTopic = save(topic);
+        AdministrationAudit.record("topic.create", null, responseTopic.getId());
 
         return TopicResponse.builder()
                 .id(responseTopic.getId())
@@ -72,6 +75,7 @@ public class TopicService {
         topic.setSlug(updateTopicRequest.getSlug());
 
         Topic responseTopic = save(topic);
+        AdministrationAudit.record("topic.update", null, responseTopic.getId());
 
         return TopicResponse.builder()
                 .id(responseTopic.getId())
@@ -87,6 +91,7 @@ public class TopicService {
                 .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, InterestExceptionMessage.TOPIC_NOT_FOUND));
         interestRepository.removeTopic(topicId);
         topicRepository.delete(topic);
+        AdministrationAudit.record("topic.delete", null, topicId);
 
         return TopicIdResponse.builder()
                 .topicId(topic.getId())

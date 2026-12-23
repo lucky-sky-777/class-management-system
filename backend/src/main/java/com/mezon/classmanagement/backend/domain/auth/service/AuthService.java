@@ -219,10 +219,14 @@ public class AuthService {
 	}
 
 	public void forgotPassword(ForgotPasswordRequestDto forgotPasswordRequestDto) {
-		UserAuthProjection userAuthProjection = userService.findByEmail(forgotPasswordRequestDto.getEmail())
+		UserAuthProjection userAuthProjection = userService
+				.findInternalByUsernameAndEmail(
+						forgotPasswordRequestDto.getUsername().trim(),
+						forgotPasswordRequestDto.getEmail().trim()
+				)
 				.orElseThrow(() -> new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						AuthenticationExceptionMessage.UNREGISTERED_EMAIL
+						AuthenticationExceptionMessage.RESET_ACCOUNT_NOT_FOUND
 				));
 
 		String oneTimePassword = passwordResetTokenService.createOtp(userAuthProjection.getId());
@@ -231,8 +235,15 @@ public class AuthService {
 
 	@Transactional
 	public void resetPassword(ResetPasswordRequestDto resetPasswordRequestDto) {
-		UserAuthProjection userAuthProjection = userService.findByEmail(resetPasswordRequestDto.getEmail())
-				.orElseThrow(() -> new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_CODE));
+		UserAuthProjection userAuthProjection = userService
+				.findInternalByUsernameAndEmail(
+						resetPasswordRequestDto.getUsername().trim(),
+						resetPasswordRequestDto.getEmail().trim()
+				)
+				.orElseThrow(() -> new GlobalException(
+						GlobalException.Type.INVALID_REQUEST,
+						AuthenticationExceptionMessage.INVALID_CODE
+				));
 
 		passwordResetTokenService.verifyAndConsume(userAuthProjection.getId(), resetPasswordRequestDto.getCode());
 

@@ -10,8 +10,6 @@ public interface CandidateSignalProjection {
 
     String getSampleClassName();
 
-    Long getSharedGroupCount();
-
     Boolean getIsFollower();
 
     Double getVectorSimilarity();

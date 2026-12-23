@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.classuser.classuser_request.service;
 
+import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
@@ -78,20 +80,21 @@ public class ClassUserRequestService {
 	) {
 		classUserService.lockClass(classId);
 		ClassUserRequest classUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
+		if (classUserRequest.getCreator() == null || classUserRequest.getCreator().getId() == null) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, ClassExceptionMessage.USER_NOT_FOUND);
+		}
 
-		User user = User.create(actorUserId);
-
-		classUserRequest.setStatus(ClassUserRequest.Status.APPROVED);
-		classUserRequest.setActor(user);
-		classUserRequest.setActedAt(Instant.now());
-
-		ClassUserRequest responseClassUserRequest = save(classUserRequest);
-
-		classUserService.createClassUser(classId, CreateClassUserRequestDto.builder()
-				.userId(classUserRequest.getCreator().getId()).build(), ClassRole.CLASS_MEMBER);
+		classUserService.createClassUser(
+				classId,
+				CreateClassUserRequestDto.builder()
+						.userId(classUserRequest.getCreator().getId())
+						.build(),
+				ClassRole.CLASS_MEMBER,
+				actorUserId
+		);
 
 		return new ClassUserRequestIdResponseDto(
-				responseClassUserRequest.getId()
+				classUserRequest.getId()
 		);
 	}
 
@@ -109,6 +112,7 @@ public class ClassUserRequestService {
 		User user = User.create(actorUserId);
 
 		classUserRequest.setStatus(ClassUserRequest.Status.REJECTED);
+		AdministrationAudit.record("request.reject", classId, classUserRequestId);
 		classUserRequest.setActor(user);
 		classUserRequest.setActedAt(Instant.now());
 

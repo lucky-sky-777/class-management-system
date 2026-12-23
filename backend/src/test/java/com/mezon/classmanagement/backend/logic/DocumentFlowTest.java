@@ -118,7 +118,7 @@ class DocumentFlowTest {
 		var vector = new Vector1536();
 		document.setEmbedding(vector);
 		when(repository.findById(1L)).thenReturn(Optional.of(document));
-		new DocumentService(null, null, repository, null, null, null)
+		new DocumentService(null, null, repository, null, null, null, null)
 				.updateInternal(1L, new InternalUpdateDocumentRequestDto(Document.Status.ERROR, null));
 		assertThat(document.getStatus()).isEqualTo(Document.Status.ERROR);
 		assertThat(document.getEmbedding()).isSameAs(vector);

@@ -10,7 +10,6 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.classuser.controller.ClassUserController;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
-import com.mezon.classmanagement.backend.common.security.ClassResourceAccess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,6 @@ class HttpSecurityRegressionTest {
 	@EnableWebMvc
 	static class Fixture {
 		@Bean("ClassSecurity") ClassSecurity classSecurity() { return mock(ClassSecurity.class); }
-		@Bean ClassResourceAccess resources() { return mock(ClassResourceAccess.class); }
 		@Bean ClassUserService members() { return mock(ClassUserService.class); }
 		@Bean AuthService auth() { return mock(AuthService.class); }
 		@Bean JwtService tokens() { return mock(JwtService.class); }
@@ -108,7 +106,6 @@ class HttpSecurityRegressionTest {
 				.andExpect(jsonPath("$.data.user_id").value(7))
 				.andExpect(jsonPath("$.data.manage_document").value(true))
 				.andExpect(jsonPath("$.data.class_admin").value(false))
-				.andExpect(jsonPath("$.data.led_group_ids").isEmpty())
 				.andExpect(jsonPath("$.data.manage_directory").value(false))
 				.andExpect(jsonPath("$.data.manage_member").value(false));
 		mvc.perform(get(url).with(jwt())).andExpect(status().isOk())

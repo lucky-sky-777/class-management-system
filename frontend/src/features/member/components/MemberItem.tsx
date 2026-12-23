@@ -87,9 +87,14 @@ export const MemberItem = ({
     }
   };
 
-  const canGrant = myRole === "OWNER" || myRole === "CLASS_ADMIN";
-  const canManage = !isPending && member.role !== "OWNER" &&
-    (canGrant || (onKick != null && member.role === "CLASS_MEMBER"));
+  const canGrant =
+    myRole === "OWNER"
+      ? member.role !== "OWNER"
+      : myRole === "CLASS_ADMIN" && member.role === "CLASS_MEMBER";
+  const canKickMember =
+    onKick != null &&
+    (myRole === "OWNER" ? member.role !== "OWNER" : member.role === "CLASS_MEMBER");
+  const canManage = !isPending && member.role !== "OWNER" && (canGrant || canKickMember);
 
   return (
     <>
@@ -181,15 +186,17 @@ export const MemberItem = ({
                   <Icons.Shield size={16} />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => onKick?.(member.userId)}
-                aria-label={`Xóa ${name} khỏi nhóm`}
-                title="Mời ra khỏi nhóm"
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
-              >
-                <Icons.UserMinus size={16} />
-              </button>
+              {canKickMember && (
+                <button
+                  type="button"
+                  onClick={() => onKick?.(member.userId)}
+                  aria-label={`Xóa ${name} khỏi nhóm`}
+                  title="Mời ra khỏi nhóm"
+                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
+                >
+                  <Icons.UserMinus size={16} />
+                </button>
+              )}
             </div>
           ) : null}
         </div>

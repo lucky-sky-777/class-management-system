@@ -21,8 +21,10 @@ public class AuthenticationExceptionMessage {
 	public static final String MEZON_SIGN_IN_FAILED = "Sign in with Mezon failed";
 	public static final String MISSING_AUTHORIZATION_CODE = "OAuth authorization code not found";
 	public static final String MISSING_REFRESH_TOKEN = "Refresh token not found";
+	public static final String OWNER_ONLY = "Chỉ chủ lớp được phép làm việc này";
 	public static final String PERMISSION_REQUIRED = "Yêu cầu quyền: %s";
 	public static final String PROVIDER_NOT_FOUND = "User provider not found";
+	public static final String RESET_ACCOUNT_NOT_FOUND = "Không tìm thấy tài khoản nội bộ khớp với tên đăng nhập và email";
 	public static final String REVOKED_REFRESH_TOKEN = "Refresh token revoked";
 	public static final String TOKEN_SIGNING_FAILED = "Sign token failed";
 	public static final String TOO_MANY_ATTEMPTS = "Bạn đã nhập sai quá số lần cho phép, vui lòng yêu cầu mã mới";

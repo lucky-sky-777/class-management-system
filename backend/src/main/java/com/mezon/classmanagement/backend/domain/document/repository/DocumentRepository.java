@@ -190,6 +190,23 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	);
 
 	@Query("""
+    SELECT DISTINCT
+        document.id AS id,
+        document.creator.id AS creatorUserId
+    FROM DirectoryDocument dd
+    JOIN dd.directory directory
+    JOIN dd.document document
+    WHERE directory.clazz.id = :classId
+        AND directory.id = :directoryId
+        AND document.id IN :documentIds
+    """)
+	List<DocumentCreatorProjection> findCreatorsByClassAndDirectoryAndIdIn(
+			@Param("classId") Long classId,
+			@Param("directoryId") Long directoryId,
+			@Param("documentIds") List<Long> documentIds
+	);
+
+	@Query("""
 	SELECT d.key
 	FROM Document d
 	WHERE d.id IN :documentIdList

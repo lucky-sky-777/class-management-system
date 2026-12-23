@@ -30,6 +30,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -179,6 +180,54 @@ public class FollowingServiceTest {
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getTargetUser().getId()).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("Get following list masks phone and email for non-friends and preserves them for friends and self")
+    void testGetFollowingList_SanitizesPii() {
+        FollowingWithUserProjection followingOnly = mock(FollowingWithUserProjection.class);
+        FollowingWithUserProjection friend = mock(FollowingWithUserProjection.class);
+        FollowingWithUserProjection self = mock(FollowingWithUserProjection.class);
+        when(followingOnly.getFollowingId()).thenReturn(3L);
+        when(friend.getFollowingId()).thenReturn(4L);
+        when(self.getFollowingId()).thenReturn(1L);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<FollowingWithUserProjection> page = new PageImpl<>(List.of(followingOnly, friend, self));
+
+        when(followingRepository.findByUser_Id(2L, pageable)).thenReturn(page);
+        when(friendRelationHelper.resolveStatuses(1L, List.of(3L, 4L, 1L))).thenReturn(Map.of(
+                3L, FriendshipStatus.FOLLOWING,
+                4L, FriendshipStatus.FRIEND,
+                1L, FriendshipStatus.SELF
+        ));
+        when(followingMapper.toFollowingResponseDto(followingOnly)).thenReturn(
+                FollowingResponseDto.builder()
+                        .id(11L)
+                        .targetUser(UserResponseDto.builder().id(3L).username("u3").phone("0903").email("u3@example.com").build())
+                        .build()
+        );
+        when(followingMapper.toFollowingResponseDto(friend)).thenReturn(
+                FollowingResponseDto.builder()
+                        .id(12L)
+                        .targetUser(UserResponseDto.builder().id(4L).username("u4").phone("0904").email("u4@example.com").build())
+                        .build()
+        );
+        when(followingMapper.toFollowingResponseDto(self)).thenReturn(
+                FollowingResponseDto.builder()
+                        .id(13L)
+                        .targetUser(UserResponseDto.builder().id(1L).username("u1").phone("0901").email("u1@example.com").build())
+                        .build()
+        );
+
+        Page<FollowingResponseDto> result = followingService.getFollowingList(1L, 2L, pageable);
+
+        assertThat(result.getContent().get(0).getTargetUser().getPhone()).isNull();
+        assertThat(result.getContent().get(0).getTargetUser().getEmail()).isNull();
+        assertThat(result.getContent().get(1).getTargetUser().getPhone()).isEqualTo("0904");
+        assertThat(result.getContent().get(1).getTargetUser().getEmail()).isEqualTo("u4@example.com");
+        assertThat(result.getContent().get(2).getTargetUser().getPhone()).isEqualTo("0901");
+        assertThat(result.getContent().get(2).getTargetUser().getEmail()).isEqualTo("u1@example.com");
     }
 
     @Test

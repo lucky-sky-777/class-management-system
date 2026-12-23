@@ -8,6 +8,8 @@ import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
+import com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection;
 import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
 import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
@@ -69,6 +71,9 @@ public class DocumentServiceTest {
 
 	@Mock
 	ClassUserRepository classUserRepository;
+
+	@Mock
+	ClassRepository classRepository;
 
 	@InjectMocks
 	DocumentService documentService;
@@ -365,8 +370,11 @@ public class DocumentServiceTest {
 		when(directoryService.findAccessByClassIdAndIdOrThrow(CLASS_ID, DIRECTORY_ID)).thenReturn(directoryAccessProjection);
 		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.of(memberWithPermission));
-		when(directoryDocumentService.getDocumentIdListByDirectoryId(DIRECTORY_ID))
-				.thenReturn(List.of(DOCUMENT_ID));
+		DocumentCreatorProjection docCreator = mock(DocumentCreatorProjection.class);
+		when(docCreator.getId()).thenReturn(DOCUMENT_ID);
+		when(docCreator.getCreatorUserId()).thenReturn(CREATOR_ID);
+		when(documentRepository.findCreatorsByClassAndDirectoryAndIdIn(CLASS_ID, DIRECTORY_ID, List.of(DOCUMENT_ID)))
+				.thenReturn(List.of(docCreator));
 
 		documentService.delete(OTHER_USER_ID, CLASS_ID, DIRECTORY_ID, request);
 

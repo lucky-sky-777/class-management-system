@@ -136,6 +136,54 @@ public class FriendServiceTest {
     }
 
     @Test
+    @DisplayName("Get another user's friend list masks phone and email for non-friends and preserves them for friends and self")
+    void testGetFriendList_SanitizesPii() {
+        FriendWithUserProjection stranger = mock(FriendWithUserProjection.class);
+        FriendWithUserProjection friend = mock(FriendWithUserProjection.class);
+        FriendWithUserProjection self = mock(FriendWithUserProjection.class);
+        when(stranger.getFriendId()).thenReturn(3L);
+        when(friend.getFriendId()).thenReturn(4L);
+        when(self.getFriendId()).thenReturn(1L);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<FriendWithUserProjection> page = new PageImpl<>(List.of(stranger, friend, self));
+
+        when(friendRepository.findFriendsByUserId(2L, pageable)).thenReturn(page);
+        when(friendRelationHelper.resolveStatuses(1L, List.of(3L, 4L, 1L))).thenReturn(Map.of(
+                3L, FriendshipStatus.NONE,
+                4L, FriendshipStatus.FRIEND,
+                1L, FriendshipStatus.SELF
+        ));
+        when(friendMapper.toFriendResponseDto(stranger)).thenReturn(
+                FriendResponseDto.builder()
+                        .id(101L)
+                        .friend(UserResponseDto.builder().id(3L).username("u3").phone("0903").email("u3@example.com").build())
+                        .build()
+        );
+        when(friendMapper.toFriendResponseDto(friend)).thenReturn(
+                FriendResponseDto.builder()
+                        .id(102L)
+                        .friend(UserResponseDto.builder().id(4L).username("u4").phone("0904").email("u4@example.com").build())
+                        .build()
+        );
+        when(friendMapper.toFriendResponseDto(self)).thenReturn(
+                FriendResponseDto.builder()
+                        .id(103L)
+                        .friend(UserResponseDto.builder().id(1L).username("u1").phone("0901").email("u1@example.com").build())
+                        .build()
+        );
+
+        Page<FriendResponseDto> result = friendService.getFriendList(1L, 2L, null, pageable);
+
+        assertThat(result.getContent().get(0).getFriend().getPhone()).isNull();
+        assertThat(result.getContent().get(0).getFriend().getEmail()).isNull();
+        assertThat(result.getContent().get(1).getFriend().getPhone()).isEqualTo("0904");
+        assertThat(result.getContent().get(1).getFriend().getEmail()).isEqualTo("u4@example.com");
+        assertThat(result.getContent().get(2).getFriend().getPhone()).isEqualTo("0901");
+        assertThat(result.getContent().get(2).getFriend().getEmail()).isEqualTo("u1@example.com");
+    }
+
+    @Test
     @DisplayName("Get mutual friends returns users in common")
     void testGetMutualFriends() {
         UserResponseDto user1Dto = UserResponseDto.builder().id(1L).username("user1").build();

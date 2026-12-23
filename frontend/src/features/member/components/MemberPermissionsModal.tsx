@@ -15,6 +15,7 @@ interface MemberPermissionsModalProps {
   isOpen: boolean;
   onClose: () => void;
   member: Member | null;
+  canAssignAdmin?: boolean;
   onSave: (role: MemberRole, permissions: PermissionCode[]) => Promise<void>;
   isSubmitting: boolean;
 }
@@ -32,6 +33,7 @@ export const MemberPermissionsModal: React.FC<MemberPermissionsModalProps> = ({
   isOpen,
   onClose,
   member,
+  canAssignAdmin = false,
   onSave,
   isSubmitting,
 }) => {
@@ -43,6 +45,7 @@ export const MemberPermissionsModal: React.FC<MemberPermissionsModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       member={member}
+      canAssignAdmin={canAssignAdmin}
       onSave={onSave}
       isSubmitting={isSubmitting}
     />
@@ -51,7 +54,7 @@ export const MemberPermissionsModal: React.FC<MemberPermissionsModalProps> = ({
 
 const MemberPermissionsModalContent: React.FC<
   Omit<MemberPermissionsModalProps, "member"> & { member: Member }
-> = ({ isOpen, onClose, member, onSave, isSubmitting }) => {
+> = ({ isOpen, onClose, member, canAssignAdmin = false, onSave, isSubmitting }) => {
   const { classId } = useParams<{ classId: string }>();
 
   const [availablePermissions, setAvailablePermissions] = useState<
@@ -88,6 +91,7 @@ const MemberPermissionsModalContent: React.FC<
 
   const handleRoleChange = (role: MemberRole) => {
     if (role === selectedRole) return;
+    if (role === "CLASS_ADMIN" && !canAssignAdmin) return;
     setSelectedRole(role);
     if (role === "CLASS_MEMBER") {
       setSelectedPermissions(member.permissions || []);
@@ -104,7 +108,11 @@ const MemberPermissionsModalContent: React.FC<
         ? prev.filter((c) => c !== permCode)
         : [...prev, permCode];
 
-      if (next.length > 0 && next.length === availablePermissions.length) {
+      if (
+        canAssignAdmin &&
+        next.length > 0 &&
+        next.length === availablePermissions.length
+      ) {
         setSelectedRole("CLASS_ADMIN");
         return [];
       }
@@ -114,6 +122,7 @@ const MemberPermissionsModalContent: React.FC<
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canAssignAdmin && selectedRole === "CLASS_ADMIN") return;
     await onSave(selectedRole, selectedPermissions);
   };
 
@@ -186,13 +195,22 @@ const MemberPermissionsModalContent: React.FC<
 
             <button
               type="button"
+              disabled={!canAssignAdmin}
               aria-pressed={selectedRole === "CLASS_ADMIN"}
               onClick={() => handleRoleChange("CLASS_ADMIN")}
+              title={
+                !canAssignAdmin
+                  ? "Chỉ trưởng nhóm có thể bổ nhiệm quản trị viên"
+                  : undefined
+              }
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-ui-card border p-3.5 text-left transition-colors",
-                selectedRole === "CLASS_ADMIN"
+                "flex items-start gap-3 rounded-ui-card border p-3.5 text-left transition-colors",
+                !canAssignAdmin
+                  ? "cursor-not-allowed border-hairline bg-canvas-subtle opacity-60"
+                  : "cursor-pointer",
+                canAssignAdmin && selectedRole === "CLASS_ADMIN"
                   ? "border-accent-strong bg-accent/[0.1]"
-                  : "border-hairline bg-surface hover:bg-canvas-subtle",
+                  : canAssignAdmin && "border-hairline bg-surface hover:bg-canvas-subtle",
               )}
             >
               <Icons.Shield
@@ -205,7 +223,9 @@ const MemberPermissionsModalContent: React.FC<
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-ink">Quyền quản trị</div>
                 <p className="mt-0.5 text-xs text-ink-2">
-                  Toàn quyền quản lý thành viên và tài liệu.
+                  {canAssignAdmin
+                    ? "Toàn quyền quản lý thành viên và tài liệu."
+                    : "Chỉ trưởng nhóm mới có thể bổ nhiệm vai trò này."}
                 </p>
               </div>
             </button>

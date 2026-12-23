@@ -10,6 +10,7 @@ import com.mezon.classmanagement.backend.common.util.SlugGenerator;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.directory.dto.CreateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain.directory.dto.DirectoryResponseDto;
@@ -20,6 +21,7 @@ import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryAc
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryDetailProjection;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain.directory.repository.DirectoryRepository;
+import com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +48,8 @@ public class DirectoryService {
 	DocumentRepository documentRepository;
 
 	ClassUserRepository classUserRepository;
+
+	ClassRepository classRepository;
 
 	public record DirectoryCreatedEvent(Long classId, String directorySlug) {
 	}
@@ -152,10 +156,30 @@ public class DirectoryService {
 
 		List<Long> documentIdList = directoryDocumentService.getDocumentIdListByDirectoryId(directoryId);
 		if (!documentIdList.isEmpty()) {
-			if (!ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DOCUMENT)
-					&& !new HashSet<>(documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
+			if (!ClassAccessPolicy.isAdmin(access)) {
+				if (!ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DOCUMENT)) {
+					if (!new HashSet<>(documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
 							clientUserId, classId, directoryId)).containsAll(documentIdList)) {
-				throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
+						throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
+					}
+				} else {
+					Long ownerId = classRepository.findOwnerIdById(classId).orElse(null);
+					var adminIds = new HashSet<>(classUserRepository.findAdminUserIdsByClazz_Id(classId));
+					List<DocumentCreatorProjection> creators = documentRepository.findCreatorsByClassAndDirectoryAndIdIn(
+							classId, directoryId, documentIdList);
+					var allowedIds = new HashSet<Long>();
+					for (DocumentCreatorProjection item : creators) {
+						Long docCreatorId = item.getCreatorUserId();
+						boolean creatorElevated = (ownerId != null && ownerId.equals(docCreatorId))
+								|| (docCreatorId != null && adminIds.contains(docCreatorId));
+						if (ClassAccessPolicy.canManageItem(access, clientUserId, docCreatorId, creatorElevated, ClassPermission.MANAGE_DOCUMENT)) {
+							allowedIds.add(item.getId());
+						}
+					}
+					if (!allowedIds.containsAll(documentIdList)) {
+						throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
+					}
+				}
 			}
 			documentRepository.deleteAllByIdInBatch(documentIdList);
 		}
@@ -174,7 +198,16 @@ public class DirectoryService {
 	) {
 		var access = classUserRepository.findAccessByClazz_IdAndUser_Id(classId, clientUserId).orElse(null);
 		Long creator = directory.getCreator() == null ? null : directory.getCreator().getId();
-		if (!ClassAccessPolicy.canManageItem(access, clientUserId, creator, ClassPermission.MANAGE_DIRECTORY)) {
+		boolean allowed;
+		if (ClassAccessPolicy.isAdmin(access) || (clientUserId != null && clientUserId.equals(creator))) {
+			allowed = ClassAccessPolicy.canManageItem(access, clientUserId, creator, false, ClassPermission.MANAGE_DIRECTORY);
+		} else {
+			var creatorAccess = creator == null ? null
+					: classUserRepository.findAccessByClazz_IdAndUser_Id(classId, creator).orElse(null);
+			Long ownerId = classRepository.findOwnerIdById(classId).orElse(null);
+			allowed = ClassAccessPolicy.canManageItem(access, clientUserId, creator, creatorAccess, ownerId, ClassPermission.MANAGE_DIRECTORY);
+		}
+		if (!allowed) {
 			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
 		}
 		return access;

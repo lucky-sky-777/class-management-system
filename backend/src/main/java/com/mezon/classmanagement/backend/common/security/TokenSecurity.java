@@ -10,6 +10,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 
 @SuppressWarnings(value = {WarningConstant.UNUSED})
@@ -21,6 +23,18 @@ public class TokenSecurity {
 	AuthService authService;
 	JwtService jwtService;
 	InvalidatedAccessTokenService invalidatedAccessTokenService;
+
+	public static Long currentActor() {
+		var authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication instanceof JwtAuthenticationToken token && token.isAuthenticated()) {
+			try {
+				return Long.valueOf(token.getToken().getSubject());
+			} catch (NumberFormatException ignored) {
+				return null;
+			}
+		}
+		return null;
+	}
 
 	public boolean isSelf(Long userId) {
 		return userId != null && userId.equals(jwtService.extractUserIdFromAuthentication(authService.getAuthentication()));

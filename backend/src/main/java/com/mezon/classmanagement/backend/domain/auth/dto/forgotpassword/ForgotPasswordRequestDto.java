@@ -22,6 +22,10 @@ import lombok.experimental.FieldDefaults;
 public class ForgotPasswordRequestDto {
 
     @NotBlank
+    @JsonProperty(value = "username")
+    String username;
+
+    @NotBlank
     @Email
     @JsonProperty(value = "email")
     String email;

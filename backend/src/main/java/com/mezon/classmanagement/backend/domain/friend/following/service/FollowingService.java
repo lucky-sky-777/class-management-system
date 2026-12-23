@@ -145,9 +145,13 @@ public class FollowingService {
 
         return page.map(following -> {
             FollowingResponseDto followingResponseDto = followingMapper.toFollowingResponseDto(following);
-            Long targetId = following.getFollowingId();
-            followingResponseDto.setRelationshipStatus(statusMap.getOrDefault(targetId, FriendshipStatus.NONE));
-            followingResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(targetId, 0L));
+            if (followingResponseDto != null) {
+                Long targetId = following.getFollowingId();
+                FriendshipStatus status = statusMap.getOrDefault(targetId, FriendshipStatus.NONE);
+                FriendRelationHelper.sanitizePii(followingResponseDto.getTargetUser(), clientUserId, status);
+                followingResponseDto.setRelationshipStatus(status);
+                followingResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(targetId, 0L));
+            }
             return followingResponseDto;
         });
     }

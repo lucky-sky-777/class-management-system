@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.friend.service;
 
+import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain.friend.projection.MutualFriendCountProjection;
@@ -95,6 +96,19 @@ public class FriendRelationHelper {
         }
 
         return counts;
+    }
+
+    public static void sanitizePii(UserResponseDto userDto, Long clientUserId, FriendshipStatus relationshipStatus) {
+        if (userDto == null) {
+            return;
+        }
+        boolean canViewPii = clientUserId != null
+                && userDto.getId() != null
+                && (clientUserId.equals(userDto.getId()) || relationshipStatus == FriendshipStatus.FRIEND);
+        if (!canViewPii) {
+            userDto.setPhone(null);
+            userDto.setEmail(null);
+        }
     }
 
 }

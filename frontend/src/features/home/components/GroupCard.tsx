@@ -7,6 +7,7 @@ import type { ClassItems } from "@features/home/types";
 interface GroupCardProps {
   item: ClassItems;
   isAdmin: boolean;
+  isOwner?: boolean;
   viewMode?: "grid" | "list";
   onEdit: () => void;
   onDelete: () => void;
@@ -17,6 +18,7 @@ interface GroupCardProps {
 export const GroupCard: React.FC<GroupCardProps> = ({
   item,
   isAdmin,
+  isOwner = false,
   viewMode = "grid",
   onEdit,
   onDelete,
@@ -55,13 +57,17 @@ export const GroupCard: React.FC<GroupCardProps> = ({
           icon: <Icons.Edit size={15} />,
           onSelect: onEdit,
         },
-        {
-          id: "delete",
-          label: "Xóa nhóm",
-          icon: <Icons.Trash size={15} />,
-          variant: "danger" as const,
-          onSelect: onDelete,
-        },
+        ...(isOwner
+          ? [
+              {
+                id: "delete",
+                label: "Xóa nhóm",
+                icon: <Icons.Trash size={15} />,
+                variant: "danger" as const,
+                onSelect: onDelete,
+              },
+            ]
+          : []),
       ]
     : [
         {

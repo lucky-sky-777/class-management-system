@@ -72,7 +72,9 @@ public class FriendService {
             FriendResponseDto friendResponseDto = friendMapper.toFriendResponseDto(friend);
             if (friendResponseDto != null && friendResponseDto.getFriend() != null) {
                 Long otherUserId = friendResponseDto.getFriend().getId();
-                friendResponseDto.setRelationshipStatus(statusMap.getOrDefault(otherUserId, FriendshipStatus.NONE));
+                FriendshipStatus status = statusMap.getOrDefault(otherUserId, FriendshipStatus.NONE);
+                FriendRelationHelper.sanitizePii(friendResponseDto.getFriend(), clientUserId, status);
+                friendResponseDto.setRelationshipStatus(status);
                 friendResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(otherUserId, 0L));
             }
 

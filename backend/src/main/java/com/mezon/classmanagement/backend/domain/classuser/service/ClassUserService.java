@@ -1,11 +1,18 @@
 package com.mezon.classmanagement.backend.domain.classuser.service;
 
+import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
+import com.mezon.classmanagement.backend.common.security.ClassAccessPolicy;
+import com.mezon.classmanagement.backend.common.security.TokenSecurity;
+import org.springframework.security.access.AccessDeniedException;
+
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.repository.ClassUserRequestRepository;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserIdResponseDto;
@@ -44,6 +51,7 @@ public class ClassUserService {
 	ClassUserRepository classUserRepository;
 	ClassRepository classRepository;
 	ClassUserRequestRepository classUserRequestRepository;
+	UserRepository userRepository;
 
 	// All membership transitions take this lock before reading members or pending requests.
 	@Transactional
@@ -67,19 +75,52 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
-	@PreAuthorize("@ClassSecurity.canAddMember(#classId, #createClassUserRequestDto.userId, #classRole)")
+	@PreAuthorize("@ClassSecurity.canAddMember(#classId, #createClassUserRequestDto?.userId, #classRole)")
 	public ClassUserResponseDto createClassUser(Long classId, CreateClassUserRequestDto createClassUserRequestDto, ClassRole classRole) {
-		Class clazz = lockClass(classId);
-		throwIfExistsByClassIdAndUserId(classId, createClassUserRequestDto.getUserId());
+		return createClassUser(classId, createClassUserRequestDto, classRole, null);
+	}
 
-		for (ClassUserRequest classUserRequest : classUserRequestRepository.findAllByClazz_IdAndCreator_IdAndStatus(
-				classId, createClassUserRequestDto.getUserId(), ClassUserRequest.Status.PENDING)) {
+	@RequireClassSecurity
+	@Transactional
+	@PreAuthorize("@ClassSecurity.canAddMember(#classId, #createClassUserRequestDto?.userId, #classRole)")
+	public ClassUserResponseDto createClassUser(
+			Long classId,
+			CreateClassUserRequestDto createClassUserRequestDto,
+			ClassRole classRole,
+			Long actorUserId
+	) {
+		if (createClassUserRequestDto == null || createClassUserRequestDto.getUserId() == null) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.USER_NOT_FOUND);
+		}
+		Long targetUserId = createClassUserRequestDto.getUserId();
+		Class clazz = lockClass(classId);
+
+		User.Status targetStatus = userRepository.findStatusById(targetUserId)
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND));
+		if (targetStatus == User.Status.BANNED) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, ClassExceptionMessage.CANNOT_ADD_BANNED_USER);
+		}
+
+		throwIfExistsByClassIdAndUserId(classId, targetUserId);
+
+		boolean isSelfJoin = actorUserId != null && actorUserId.equals(targetUserId);
+		List<ClassUserRequest> pendingRequests = classUserRequestRepository.findAllByClazz_IdAndCreator_IdAndStatus(
+				classId, targetUserId, ClassUserRequest.Status.PENDING);
+		if (!isSelfJoin && pendingRequests.isEmpty()) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, ClassExceptionMessage.JOIN_REQUEST_REQUIRED);
+		}
+
+		Instant now = Instant.now();
+		for (ClassUserRequest classUserRequest : pendingRequests) {
 			classUserRequest.setStatus(ClassUserRequest.Status.APPROVED);
-			classUserRequest.setActedAt(Instant.now());
+			if (actorUserId != null) {
+				classUserRequest.setActor(User.create(actorUserId));
+			}
+			classUserRequest.setActedAt(now);
 		}
 
 		User user = User.builder()
-				.id(createClassUserRequestDto.getUserId())
+				.id(targetUserId)
 				.build();
 
 		ClassUser classUser = ClassUser.builder()
@@ -89,56 +130,65 @@ public class ClassUserService {
 				.build();
 
 		ClassUser responseClassUser = save(classUser);
+		AdministrationAudit.record("member.add", classId, targetUserId, classRole.name());
 
 		return classUserMapper.toClassUserResponseDto(responseClassUser);
 	}
 
+	// Re-read privileges under the membership lock, after any competing role change.
+	private ClassUser authorityTarget(Long classId, Long userId, ClassRole requestedRole) {
+		Long actor = TokenSecurity.currentActor();
+		if (actor == null) throw new AccessDeniedException(AuthenticationExceptionMessage.UNAUTHORIZED);
+		Class clazz = lockClass(classId);
+		if (actor.equals(userId) || !ClassAccessPolicy.isAdmin(findAccessByClassIdAndUserId(classId, actor))) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.ADMIN_ONLY);
+		}
+		ClassUser target = findByClassIdAndUserIdOrThrow(classId, userId);
+		Long owner = clazz.getOwner().getId();
+		if (owner.equals(userId) || target.getRole() == null
+				|| ((requestedRole == ClassRole.CLASS_ADMIN || isAdmin(target)) && !actor.equals(owner))) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
+		}
+		if (requestedRole == ClassRole.CLASS_MEMBER) {
+			ensureRemovable(clazz, target);
+		}
+		return target;
+	}
+
+	private ClassUserResponseDto saveAuthority(Long classId, Long userId, ClassUser target) {
+		ClassUser saved = save(target);
+		AdministrationAudit.record("member.authority", classId, userId, saved.getRole() + " " + saved.getPermissions());
+		return classUserMapper.toClassUserResponseDto(saved);
+	}
+
 	@RequireClassSecurity
 	@Transactional
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.canManageAuthority(#classId, #userId, #updateClassUserRoleAndPermissionRequestDto?.role)")
 	public ClassUserResponseDto updateClassUserRoleAndPermission(Long classId, Long userId, UpdateClassUserRoleAndPermissionRequestDto updateClassUserRoleAndPermissionRequestDto) {
-		Class clazz = lockClass(classId);
-		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
-		if (updateClassUserRoleAndPermissionRequestDto.getRole() != null && updateClassUserRoleAndPermissionRequestDto.getRole() != ClassRole.CLASS_ADMIN) {
-			ensureRemovable(clazz, classUser);
-		}
+		ClassUser classUser = authorityTarget(classId, userId, updateClassUserRoleAndPermissionRequestDto.getRole());
 
 		classUserMapper.updateClassUserFromRoleAndPermissionRequestDto(updateClassUserRoleAndPermissionRequestDto, classUser);
-
-		ClassUser responseClassUser = save(classUser);
-
-		return classUserMapper.toClassUserResponseDto(responseClassUser);
+		return saveAuthority(classId, userId, classUser);
 	}
 
 	@RequireClassSecurity
 	@Transactional
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.canManageAuthority(#classId, #userId, #updateClassUserRoleRequestDto?.role)")
 	public ClassUserResponseDto updateClassUserRole(Long classId, Long userId, UpdateClassUserRoleRequestDto updateClassUserRoleRequestDto) {
-		Class clazz = lockClass(classId);
-		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
-		if (updateClassUserRoleRequestDto.getRole() != null && updateClassUserRoleRequestDto.getRole() != ClassRole.CLASS_ADMIN) {
-			ensureRemovable(clazz, classUser);
-		}
+		ClassUser classUser = authorityTarget(classId, userId, updateClassUserRoleRequestDto.getRole());
 
 		classUserMapper.updateClassUserFromRoleRequestDto(updateClassUserRoleRequestDto, classUser);
-
-		ClassUser responseClassUser = save(classUser);
-
-		return classUserMapper.toClassUserResponseDto(responseClassUser);
+		return saveAuthority(classId, userId, classUser);
 	}
 
 	@RequireClassSecurity
 	@Transactional
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.canManageAuthority(#classId, #userId, null)")
 	public ClassUserResponseDto updateClassUserPermissions(Long classId, Long userId, UpdateClassUserPermissionsRequestDto updateClassUserPermissionsRequestDto) {
-		lockClass(classId);
-		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		ClassUser classUser = authorityTarget(classId, userId, null);
 
 		classUserMapper.updateClassUserFromPermissionsRequestDto(updateClassUserPermissionsRequestDto, classUser);
-
-		ClassUser responseClassUser = save(classUser);
-
-		return classUserMapper.toClassUserResponseDto(responseClassUser);
+		return saveAuthority(classId, userId, classUser);
 	}
 
 	@RequireClassSecurity
@@ -149,6 +199,7 @@ public class ClassUserService {
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
 		ensureRemovable(clazz, classUser);
 		classUserRepository.delete(classUser);
+		AdministrationAudit.record("member.remove", classId, userId);
 
 		return ClassUserIdResponseDto.builder()
 				.classUserId(classUser.getId())
@@ -161,22 +212,6 @@ public class ClassUserService {
 	public List<ClassUserDetailProjection> getClassUsers(Long classId) {
 
 		return classUserRepository.getClassUsers(classId);
-	}
-
-	@RequireClassSecurity
-	@Transactional(readOnly = true)
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
-	public List<ClassUserDetailProjection> getUngroupedClassUsers(Long classId) {
-
-		return classUserRepository.getUngroupedClassUsers(classId);
-	}
-
-	@RequireClassSecurity
-	@Transactional(readOnly = true)
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
-	public List<ClassUserDetailProjection> getUnseatedClassUsers(Long classId) {
-
-		return classUserRepository.getUnseatedClassUsers(classId);
 	}
 
 	/**
@@ -198,6 +233,7 @@ public class ClassUserService {
 		}
 		ensureRemovable(clazz, classUser);
 		classUserRepository.delete(classUser);
+		AdministrationAudit.record("member.leave", classId, userId);
 	}
 
 	/**

@@ -55,7 +55,7 @@ public class ClassController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.canUpdateClass(#classId, #createAndUpdateClassRequestDto?.privacy)")
 	@PatchMapping("/{classId}")
 	public ResponseDTO<ClassResponseDto> updateClass(
 			@PathVariable Long classId,
@@ -70,7 +70,7 @@ public class ClassController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+	@PreAuthorize("@ClassSecurity.ownerOnly(#classId)")
 	@DeleteMapping("/{classId}")
 	public ResponseDTO<ClassIdResponseDto> deleteClass(
 			@PathVariable Long classId

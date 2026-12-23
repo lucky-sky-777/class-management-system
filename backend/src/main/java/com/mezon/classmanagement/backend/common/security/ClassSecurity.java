@@ -48,6 +48,46 @@ public class ClassSecurity {
 	DirectoryRepository directoryRepository;
 	DocumentRepository documentRepository;
 
+	public boolean ownerOnly(Long classId) {
+		Authentication authentication = authService.getAuthentication();
+		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
+
+		Long ownerId = classService.findOwnerIdById(classId);
+		if (ownerId == null || !userId.equals(ownerId)) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
+		}
+
+		return true;
+	}
+
+	public boolean canUpdateClass(Long classId, Class.Privacy requestedPrivacy) {
+		adminOnly(classId);
+		if (requestedPrivacy != null
+				&& requestedPrivacy != classService.findPrivacyByIdOrThrow(classId).getPrivacy()) {
+			return ownerOnly(classId);
+		}
+		return true;
+	}
+
+	public boolean canManageAuthority(Long classId, Long targetUserId, ClassRole requestedRole) {
+		adminOnly(classId);
+		Long actor = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
+		if (targetUserId == null || targetUserId.equals(actor)) {
+			return false;
+		}
+		var target = classUserService.findAccessByClassIdAndUserId(classId, targetUserId);
+		if (!ClassAccessPolicy.active(target)) {
+			return false;
+		}
+		if (requestedRole == ClassRole.CLASS_ADMIN) {
+			return ownerOnly(classId);
+		}
+		if (classUserService.isAdmin(target)) {
+			return ownerOnly(classId);
+		}
+		return true;
+	}
+
 	public boolean adminOnly(Long classId) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
@@ -68,13 +108,23 @@ public class ClassSecurity {
 
 	public boolean canRemoveMember(Long classId, Long userId) {
 		manageMember(classId);
+		Long actor = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
 		var target = classUserService.findAccessByClassIdAndUserId(classId, userId);
-		return target != null && (classUserService.isMember(target) || adminOnly(classId));
+		if (target == null) {
+			return false;
+		}
+		if (!classUserService.isMember(target)) {
+			return ownerOnly(classId);
+		}
+		if (actor.equals(userId) || ClassAccessPolicy.hasAnyDelegatedPermission(target)) {
+			return adminOnly(classId);
+		}
+		return true;
 	}
 
 	public boolean canAddMember(Long classId, Long targetId, ClassRole role) {
 		if (role == ClassRole.CLASS_ADMIN) {
-			return adminOnly(classId);
+			return ownerOnly(classId);
 		}
 		if (role != ClassRole.CLASS_MEMBER || targetId == null) {
 			return false;
@@ -113,9 +163,10 @@ public class ClassSecurity {
 		if (directoryAccessProjection == null) {
 			return false;
 		}
-		return classId != null && ClassAccessPolicy.canManageItem(
-				classUserService.findAccessByClassIdAndUserId(classId, userId),
-				userId, directoryAccessProjection.getCreatorUserId(), ClassPermission.MANAGE_DIRECTORY);
+		if (classId == null) {
+			return false;
+		}
+		return canManageClassItem(classId, userId, directoryAccessProjection.getCreatorUserId(), ClassPermission.MANAGE_DIRECTORY);
 	}
 
 	public boolean manageDocument(Long classId) {
@@ -138,9 +189,20 @@ public class ClassSecurity {
 		);
 
 		Long classId = documentRepository.findClassByDocumentId(documentId).map(IdProjection::getId).orElse(null);
-		return classId != null && ClassAccessPolicy.canManageItem(
-				classUserService.findAccessByClassIdAndUserId(classId, userId),
-				userId, documentCreatorProjection.getCreatorUserId(), ClassPermission.MANAGE_DOCUMENT);
+		if (classId == null) {
+			return false;
+		}
+		return canManageClassItem(classId, userId, documentCreatorProjection.getCreatorUserId(), ClassPermission.MANAGE_DOCUMENT);
+	}
+
+	private boolean canManageClassItem(Long classId, Long actorId, Long creatorId, ClassPermission permission) {
+		var access = classUserService.findAccessByClassIdAndUserId(classId, actorId);
+		if (ClassAccessPolicy.isAdmin(access) || actorId.equals(creatorId)) {
+			return ClassAccessPolicy.canManageItem(access, actorId, creatorId, false, permission);
+		}
+		var creatorAccess = creatorId == null ? null : classUserService.findAccessByClassIdAndUserId(classId, creatorId);
+		Long ownerId = classService.findOwnerIdById(classId);
+		return ClassAccessPolicy.canManageItem(access, actorId, creatorId, creatorAccess, ownerId, permission);
 	}
 
 	public boolean canViewClass(Long classId) {

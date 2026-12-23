@@ -65,6 +65,39 @@ class DomainSecurityRegressionTest {
 	}
 
 	@Test
+	void delegatedMemberManagerCannotRemoveSelfOrPeerWithDelegatedPermission() {
+		signIn();
+		var delegated = mock(ClassUserAccessProjection.class);
+		when(delegated.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(delegated.getPermissions()).thenReturn(List.of(ClassPermission.MANAGE_MEMBER));
+		when(members.findAccessByClassIdAndUserId(3L, 7L)).thenReturn(delegated);
+		when(members.isMember(delegated)).thenReturn(true);
+
+		var peerDelegated = mock(ClassUserAccessProjection.class);
+		when(peerDelegated.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(peerDelegated.getPermissions()).thenReturn(List.of(ClassPermission.MANAGE_DOCUMENT));
+		when(members.findAccessByClassIdAndUserId(3L, 8L)).thenReturn(peerDelegated);
+		when(members.isMember(peerDelegated)).thenReturn(true);
+
+		var plainMember = mock(ClassUserAccessProjection.class);
+		when(plainMember.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(plainMember.getPermissions()).thenReturn(List.of());
+		when(members.findAccessByClassIdAndUserId(3L, 9L)).thenReturn(plainMember);
+		when(members.isMember(plainMember)).thenReturn(true);
+
+		assertTrue(security.canRemoveMember(3L, 9L));
+		assertThrows(AccessDeniedException.class, () -> security.canRemoveMember(3L, 7L));
+		assertThrows(AccessDeniedException.class, () -> security.canRemoveMember(3L, 8L));
+
+		// Class admin may still remove a delegated CLASS_MEMBER.
+		var admin = mock(ClassUserAccessProjection.class);
+		when(admin.getRole()).thenReturn(ClassRole.CLASS_ADMIN);
+		when(members.findAccessByClassIdAndUserId(3L, 7L)).thenReturn(admin);
+		when(members.isAdmin(admin)).thenReturn(true);
+		assertTrue(security.canRemoveMember(3L, 8L));
+	}
+
+	@Test
 	void directSelfJoinRequiresAPublicClass() {
 		signIn();
 		var classroom = mock(ClassIdAndPrivacyProjection.class);
@@ -185,5 +218,57 @@ class DomainSecurityRegressionTest {
 		var response = new AuthController(auth).signOut("sample-refresh");
 		verify(auth).signOut(any(Authentication.class), eq("sample-refresh"));
 		assertNull(response.getData());
+	}
+
+	@Test
+	void coAdminCannotPerformOwnerOnlyOperations() {
+		signIn();
+		var coAdmin = mock(ClassUserAccessProjection.class);
+		when(coAdmin.getRole()).thenReturn(ClassRole.CLASS_ADMIN);
+		var memberTarget = mock(ClassUserAccessProjection.class);
+		when(memberTarget.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		var otherAdminTarget = mock(ClassUserAccessProjection.class);
+		when(otherAdminTarget.getRole()).thenReturn(ClassRole.CLASS_ADMIN);
+
+		when(members.findAccessByClassIdAndUserId(3L, 7L)).thenReturn(coAdmin);
+		when(members.findAccessByClassIdAndUserId(3L, 8L)).thenReturn(memberTarget);
+		when(members.findAccessByClassIdAndUserId(3L, 9L)).thenReturn(otherAdminTarget);
+		when(members.isAdmin(coAdmin)).thenReturn(true);
+		when(members.isAdmin(memberTarget)).thenReturn(false);
+		when(members.isAdmin(otherAdminTarget)).thenReturn(true);
+		when(members.isMember(memberTarget)).thenReturn(true);
+		when(members.isMember(otherAdminTarget)).thenReturn(false);
+
+		var classroom = mock(ClassIdAndPrivacyProjection.class);
+		when(classroom.getPrivacy()).thenReturn(Privacy.PRIVATE);
+		when(classes.findPrivacyByIdOrThrow(3L)).thenReturn(classroom);
+		when(classes.findOwnerIdById(3L)).thenReturn(99L);
+
+		// Co-admin can edit non-privacy metadata (or resend unchanged privacy) and delegate member permissions.
+		assertTrue(security.canUpdateClass(3L, null));
+		assertTrue(security.canUpdateClass(3L, Privacy.PRIVATE));
+		assertTrue(security.canManageAuthority(3L, 8L, ClassRole.CLASS_MEMBER));
+		assertTrue(security.canManageAuthority(3L, 8L, null));
+		assertFalse(security.canManageAuthority(3L, 7L, ClassRole.CLASS_ADMIN));
+		assertFalse(security.canManageAuthority(3L, 777L, ClassRole.CLASS_MEMBER));
+		assertTrue(security.canRemoveMember(3L, 8L));
+
+		// Co-admin cannot delete class, change privacy, grant/add admin, or modify/remove another admin.
+		assertThrows(AccessDeniedException.class, () -> security.ownerOnly(3L));
+		assertThrows(AccessDeniedException.class, () -> security.canUpdateClass(3L, Privacy.PUBLIC));
+		assertThrows(AccessDeniedException.class, () -> security.canManageAuthority(3L, 8L, ClassRole.CLASS_ADMIN));
+		assertThrows(AccessDeniedException.class, () -> security.canManageAuthority(3L, 9L, ClassRole.CLASS_MEMBER));
+		assertThrows(AccessDeniedException.class, () -> security.canManageAuthority(3L, 9L, null));
+		assertThrows(AccessDeniedException.class, () -> security.canAddMember(3L, 8L, ClassRole.CLASS_ADMIN));
+		assertThrows(AccessDeniedException.class, () -> security.canRemoveMember(3L, 9L));
+
+		// Owner can perform all owner-only actions.
+		when(classes.findOwnerIdById(3L)).thenReturn(7L);
+		assertTrue(security.ownerOnly(3L));
+		assertTrue(security.canUpdateClass(3L, Privacy.PUBLIC));
+		assertTrue(security.canManageAuthority(3L, 8L, ClassRole.CLASS_ADMIN));
+		assertTrue(security.canManageAuthority(3L, 9L, ClassRole.CLASS_MEMBER));
+		assertTrue(security.canAddMember(3L, 8L, ClassRole.CLASS_ADMIN));
+		assertTrue(security.canRemoveMember(3L, 9L));
 	}
 }

@@ -294,6 +294,7 @@ export const MemberPage = () => {
         isOpen={isPermissionsModalOpen}
         onClose={() => setIsPermissionsModalOpen(false)}
         member={selectedMember}
+        canAssignAdmin={myRole === "OWNER"}
         onSave={handleSavePermissions}
         isSubmitting={isSubmittingPermissions}
       />

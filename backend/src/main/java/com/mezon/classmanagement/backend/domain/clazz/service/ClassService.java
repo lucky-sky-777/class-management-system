@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.clazz.service;
 
+import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -74,6 +76,7 @@ public class ClassService {
         newClass.setOwner(owner);
 
         Class responseClass = save(newClass);
+        AdministrationAudit.record("class.create", responseClass.getId(), clientUserId);
 
         classUserService.save(ClassUser.builder()
                 .clazz(responseClass)
@@ -86,24 +89,26 @@ public class ClassService {
 
     @RequireClassSecurity
     @Transactional
-    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+    @PreAuthorize("@ClassSecurity.canUpdateClass(#classId, #createAndUpdateClassRequestDto?.privacy)")
     public ClassResponseDto updateClass(Long classId, CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto) {
         Class currentClass = findByIdOrThrow(classId);
 
         classMapper.updateClassFromRequestDto(createAndUpdateClassRequestDto, currentClass);
 
         Class responseClass = save(currentClass);
+        AdministrationAudit.record("class.update", classId, null);
 
         return classMapper.toClassResponseDto(responseClass);
     }
 
     @RequireClassSecurity
     @Transactional
-    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
+    @PreAuthorize("@ClassSecurity.ownerOnly(#classId)")
     public ClassIdResponseDto deleteClass(Long classId) {
         Class currentClass = findByIdOrThrow(classId);
 
         delete(currentClass);
+        AdministrationAudit.record("class.delete", classId, null);
 
         return ClassIdResponseDto.builder()
                 .classId(currentClass.getId())
@@ -143,12 +148,13 @@ public class ClassService {
                     .build();
         }
         if (isPublic(classIdAndPrivacyProjection.getPrivacy())) {
-            ClassUserResponseDto classUserResponseDto = createClassUser(
+            ClassUserResponseDto classUserResponseDto = classUserService.createClassUser(
                     classIdAndPrivacyProjection.getId(),
                     CreateClassUserRequestDto.builder()
                             .userId(clientUserId)
                             .build(),
-                    ClassRole.CLASS_MEMBER
+                    ClassRole.CLASS_MEMBER,
+                    clientUserId
             );
 
             return CreateClassUserResponseDto.builder()
@@ -221,6 +227,11 @@ public class ClassService {
 				.orElseThrow(() ->
                         new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND)
                 );
+    }
+
+    @Transactional(readOnly = true)
+    public Long findOwnerIdById(Long id) {
+        return classRepository.findOwnerIdById(id).orElse(null);
     }
 
     @Transactional(readOnly = true)

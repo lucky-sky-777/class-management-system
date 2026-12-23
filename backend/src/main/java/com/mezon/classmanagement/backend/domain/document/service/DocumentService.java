@@ -8,9 +8,12 @@ import com.mezon.classmanagement.backend.common.exception.message.CommonExceptio
 import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
 import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.projection.IdProjection;
+import com.mezon.classmanagement.backend.common.security.ClassAccessPolicy;
+import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.DocumentEmbeddingList;
 import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
@@ -62,6 +65,7 @@ public class DocumentService {
 	DirectoryDocumentService directoryDocumentService;
 	S3Service s3Service;
 	ClassUserRepository classUserRepository;
+	ClassRepository classRepository;
 
 	@Transactional
 	public boolean isPublicOrInAnyClassJoinedByUser(
@@ -216,15 +220,28 @@ public class DocumentService {
 
 		directoryService.findAccessByClassIdAndIdOrThrow(classId, directoryId);
 
-		Set<Long> allowedDocumentIds = hasManageDocumentPermission(clientUserId, classId)
-				? new HashSet<>(directoryDocumentService.getDocumentIdListByDirectoryId(directoryId))
-				: new HashSet<>(
-						documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
-								clientUserId,
-								classId,
-								directoryId
-						)
-				);
+		if (classId == null || clientUserId == null) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DocumentExceptionMessage.ACCESS_DENIED);
+		}
+		var access = classUserRepository.findAccessByClazz_IdAndUser_Id(classId, clientUserId)
+				.filter(ClassAccessPolicy::active)
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.PERMISSION_DENIED, DocumentExceptionMessage.ACCESS_DENIED));
+
+		Set<Long> allowedDocumentIds;
+		if (ClassAccessPolicy.isAdmin(access)) {
+			allowedDocumentIds = new HashSet<>(directoryDocumentService.getDocumentIdListByDirectoryId(directoryId));
+		} else if (ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DOCUMENT)) {
+			allowedDocumentIds = DocumentAccessHelper.findDelegatedManageableDocumentIds(
+					classUserRepository, classRepository, documentRepository, access, clientUserId, classId, directoryId, documentIdList);
+		} else {
+			allowedDocumentIds = new HashSet<>(
+					documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
+							clientUserId,
+							classId,
+							directoryId
+					)
+			);
+		}
 		if (!allowedDocumentIds.containsAll(documentIdList)) {
 			List<Long> invalidDocumentIdList = new ArrayList<>(documentIdList);
 			invalidDocumentIdList.removeAll(allowedDocumentIds);
@@ -323,19 +340,12 @@ public class DocumentService {
 		}
 	}
 
-	private boolean hasManageDocumentPermission(
-			Long clientUserId,
-			Long classId
-	) {
-		return DocumentAccessHelper.hasManageDocumentPermission(classUserRepository, clientUserId, classId);
-	}
-
 	private void ensureCanManageDocument(
 			Long clientUserId,
 			Document document,
 			Long classId
 	) {
-		DocumentAccessHelper.ensureCanManageDocument(classUserRepository, clientUserId, document, classId);
+		DocumentAccessHelper.ensureCanManageDocument(classUserRepository, classRepository, clientUserId, document, classId);
 	}
 
 	@Transactional

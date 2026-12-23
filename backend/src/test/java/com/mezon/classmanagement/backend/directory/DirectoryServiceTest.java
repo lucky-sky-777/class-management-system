@@ -8,6 +8,7 @@ import com.mezon.classmanagement.backend.domain.classuser.entity.ClassUser;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import com.mezon.classmanagement.backend.domain.directory.dto.DirectoryResponseDto;
 import com.mezon.classmanagement.backend.domain.directory.dto.UpdateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
@@ -57,6 +58,9 @@ public class DirectoryServiceTest {
 
 	@Mock
 	ClassUserRepository classUserRepository;
+
+	@Mock
+	ClassRepository classRepository;
 
 	@InjectMocks
 	DirectoryService directoryService;

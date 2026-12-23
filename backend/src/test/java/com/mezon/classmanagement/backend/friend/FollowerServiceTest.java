@@ -4,6 +4,7 @@ import com.mezon.classmanagement.backend.common.exception.entity.GlobalException
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
+import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain.friend.follower.dto.FollowerResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.follower.entity.Follower;
 import com.mezon.classmanagement.backend.domain.friend.follower.mapper.FollowerMapper;
@@ -27,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -133,6 +135,54 @@ public class FollowerServiceTest {
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getRequester().getId()).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("Get follower list masks phone and email for non-friends and preserves them for friends and self")
+    void testGetFollowerList_SanitizesPii() {
+        FollowerWithUserProjection followerOnly = mock(FollowerWithUserProjection.class);
+        FollowerWithUserProjection friend = mock(FollowerWithUserProjection.class);
+        FollowerWithUserProjection self = mock(FollowerWithUserProjection.class);
+        when(followerOnly.getFollowerId()).thenReturn(3L);
+        when(friend.getFollowerId()).thenReturn(4L);
+        when(self.getFollowerId()).thenReturn(1L);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<FollowerWithUserProjection> page = new PageImpl<>(List.of(followerOnly, friend, self));
+
+        when(followerRepository.findByUser_Id(2L, pageable)).thenReturn(page);
+        when(friendRelationHelper.resolveStatuses(1L, List.of(3L, 4L, 1L))).thenReturn(Map.of(
+                3L, FriendshipStatus.FOLLOWER,
+                4L, FriendshipStatus.FRIEND,
+                1L, FriendshipStatus.SELF
+        ));
+        when(followerMapper.toFollowerResponseDto(followerOnly)).thenReturn(
+                FollowerResponseDto.builder()
+                        .id(16L)
+                        .requester(UserResponseDto.builder().id(3L).username("u3").phone("0903").email("u3@example.com").build())
+                        .build()
+        );
+        when(followerMapper.toFollowerResponseDto(friend)).thenReturn(
+                FollowerResponseDto.builder()
+                        .id(17L)
+                        .requester(UserResponseDto.builder().id(4L).username("u4").phone("0904").email("u4@example.com").build())
+                        .build()
+        );
+        when(followerMapper.toFollowerResponseDto(self)).thenReturn(
+                FollowerResponseDto.builder()
+                        .id(18L)
+                        .requester(UserResponseDto.builder().id(1L).username("u1").phone("0901").email("u1@example.com").build())
+                        .build()
+        );
+
+        Page<FollowerResponseDto> result = followerService.getFollowerList(1L, 2L, pageable);
+
+        assertThat(result.getContent().get(0).getRequester().getPhone()).isNull();
+        assertThat(result.getContent().get(0).getRequester().getEmail()).isNull();
+        assertThat(result.getContent().get(1).getRequester().getPhone()).isEqualTo("0904");
+        assertThat(result.getContent().get(1).getRequester().getEmail()).isEqualTo("u4@example.com");
+        assertThat(result.getContent().get(2).getRequester().getPhone()).isEqualTo("0901");
+        assertThat(result.getContent().get(2).getRequester().getEmail()).isEqualTo("u1@example.com");
     }
 
     @Test

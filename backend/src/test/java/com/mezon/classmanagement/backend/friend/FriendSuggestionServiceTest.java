@@ -102,8 +102,8 @@ public class FriendSuggestionServiceTest {
     @Test
     @DisplayName("Hybrid scorer ranks follower in same class above stranger and generates Vietnamese reasons")
     void testGetSuggestions_HybridRankingAndReasons() {
-        CandidateSignalProjection sig2 = mockSignal(2L, 3L, 1L, "KTPM46", 1L, true, 0.82);
-        CandidateSignalProjection sig3 = mockSignal(3L, 0L, 0L, null, 0L, false, Double.NaN);
+        CandidateSignalProjection sig2 = mockSignal(2L, 3L, 1L, "KTPM46", true, 0.82);
+        CandidateSignalProjection sig3 = mockSignal(3L, 0L, 0L, null, false, Double.NaN);
 
         UserResponseDto aliceDto = UserResponseDto.builder()
                 .id(2L)
@@ -150,7 +150,6 @@ public class FriendSuggestionServiceTest {
         assertThat(results.get(0).getUser().getEmail()).isNull();
         assertThat(results.get(0).getReasons()).contains(
                 "Đang theo dõi bạn",
-                "Cùng tổ học tập",
                 "Học chung lớp KTPM46",
                 "3 bạn chung"
         );
@@ -165,7 +164,6 @@ public class FriendSuggestionServiceTest {
             Long mutualCount,
             Long sharedClassCount,
             String sampleClassName,
-            Long sharedGroupCount,
             Boolean isFollower,
             Double vectorSim
     ) {
@@ -174,7 +172,6 @@ public class FriendSuggestionServiceTest {
         when(projection.getMutualFriendCount()).thenReturn(mutualCount);
         when(projection.getSharedClassCount()).thenReturn(sharedClassCount);
         when(projection.getSampleClassName()).thenReturn(sampleClassName);
-        when(projection.getSharedGroupCount()).thenReturn(sharedGroupCount);
         when(projection.getIsFollower()).thenReturn(isFollower);
         when(projection.getVectorSimilarity()).thenReturn(vectorSim);
         return projection;

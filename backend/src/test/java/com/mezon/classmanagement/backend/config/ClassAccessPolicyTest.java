@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain.directory.repository.DirectoryRepository;
@@ -16,13 +17,6 @@ import com.mezon.classmanagement.backend.domain.document.dto.request.UpdateDocum
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
-import com.mezon.classmanagement.backend.common.security.ClassResourceAccess;
-import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
-import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain.deprecated.group.repository.GroupRepository;
-import com.mezon.classmanagement.backend.domain.deprecated.groupuser.repository.GroupUserRepository;
-import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
-import org.springframework.security.core.Authentication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -36,37 +30,23 @@ import static org.mockito.Mockito.*;
 
 class ClassAccessPolicyTest {
 	private final ClassUserRepository members = mock(ClassUserRepository.class);
+	private final ClassRepository classes = mock(ClassRepository.class);
 	private final DocumentRepository documents = mock(DocumentRepository.class);
 	private final DirectoryService folders = mock(DirectoryService.class);
-	private final DocumentService service = new DocumentService(null, folders, documents, null, null, members);
+	private final DocumentService service = new DocumentService(null, folders, documents, null, null, members, classes);
+
+	private ClassUserAccessProjection admin() {
+		return new ClassUserAccessProjection() {
+			public ClassRole getRole() { return ClassRole.CLASS_ADMIN; }
+			public List<ClassPermission> getPermissions() { return List.of(); }
+		};
+	}
 
 	private ClassUserAccessProjection member(ClassPermission... permissions) {
 		return new ClassUserAccessProjection() {
 			public ClassRole getRole() { return ClassRole.CLASS_MEMBER; }
 			public List<ClassPermission> getPermissions() { return List.of(permissions); }
 		};
-	}
-
-	@Test
-	void groupLeadershipRequiresActiveMembershipInThatClass() {
-		var auth = mock(AuthService.class);
-		var tokens = mock(JwtService.class);
-		var principal = mock(Authentication.class);
-		when(auth.getAuthentication()).thenReturn(principal);
-		when(tokens.extractUserIdFromAuthentication(principal)).thenReturn(7L);
-		var groups = mock(GroupRepository.class);
-		var groupMembers = mock(GroupUserRepository.class);
-		var access = new ClassResourceAccess(auth, tokens, members, groups, groupMembers, null, null);
-		when(members.findAccessByClazz_IdAndUser_Id(3L, 7L)).thenReturn(Optional.of(member()));
-		when(groups.existsByClazz_IdAndId(3L, 1L)).thenReturn(true);
-		when(groups.existsByClazz_IdAndId(3L, 2L)).thenReturn(true);
-		when(groupMembers.findByClazz_IdAndGroup_IdAndUser_Id(3L, 1L, 7L))
-				.thenReturn(Optional.of(GroupUser.builder().role(GroupUser.Role.GROUP_LEADER).build()));
-		assertTrue(access.manageGroup(3L, 1L));
-		assertFalse(access.manageGroup(3L, 2L));
-		assertFalse(access.manageGroup(4L, 1L));
-		when(members.findAccessByClazz_IdAndUser_Id(3L, 7L)).thenReturn(Optional.empty());
-		assertFalse(access.manageGroup(3L, 1L));
 	}
 
 	@ParameterizedTest
@@ -83,11 +63,23 @@ class ClassAccessPolicyTest {
 
 	@Test
 	void ownershipRequiresCurrentMembershipAndCannotGrantMemberManagement() {
-		assertTrue(ClassAccessPolicy.canManageItem(member(), 1L, 1L, MANAGE_DOCUMENT));
-		assertTrue(ClassAccessPolicy.canManageItem(member(), 1L, 1L, MANAGE_DIRECTORY));
-		assertFalse(ClassAccessPolicy.canManageItem(member(), 1L, 1L, MANAGE_MEMBER));
-		assertFalse(ClassAccessPolicy.canManageItem(null, 1L, 1L, MANAGE_DOCUMENT));
-		assertFalse(ClassAccessPolicy.canManageItem(member(), null, null, MANAGE_DOCUMENT));
+		assertFalse(ClassAccessPolicy.canManageItem(admin(), 1L, null, false, MANAGE_DOCUMENT));
+		assertFalse(ClassAccessPolicy.canManageItem(member(MANAGE_DIRECTORY), 1L, null, false, MANAGE_DIRECTORY));
+		assertTrue(ClassAccessPolicy.canManageItem(member(), 1L, 1L, null, 99L, MANAGE_DOCUMENT));
+		assertTrue(ClassAccessPolicy.canManageItem(member(), 1L, 1L, null, 99L, MANAGE_DIRECTORY));
+		assertFalse(ClassAccessPolicy.canManageItem(member(), 1L, 1L, null, 99L, MANAGE_MEMBER));
+		assertFalse(ClassAccessPolicy.canManageItem(null, 1L, 1L, null, 99L, MANAGE_DOCUMENT));
+		assertFalse(ClassAccessPolicy.canManageItem(member(), null, null, null, 99L, MANAGE_DOCUMENT));
+	}
+
+	@Test
+	void delegatedMemberCannotManageAdminOrOwnerItems() {
+		assertTrue(ClassAccessPolicy.canManageItem(member(MANAGE_DOCUMENT), 2L, 3L, member(), 99L, MANAGE_DOCUMENT));
+		assertFalse(ClassAccessPolicy.canManageItem(member(MANAGE_DOCUMENT), 2L, 3L, admin(), 99L, MANAGE_DOCUMENT));
+		assertFalse(ClassAccessPolicy.canManageItem(member(MANAGE_DOCUMENT), 2L, 99L, member(), 99L, MANAGE_DOCUMENT));
+		assertFalse(ClassAccessPolicy.canManageItem(member(MANAGE_DIRECTORY), 2L, 3L, admin(), 99L, MANAGE_DIRECTORY));
+		assertFalse(ClassAccessPolicy.canManageItem(member(MANAGE_DIRECTORY), 2L, 99L, null, 99L, MANAGE_DIRECTORY));
+		assertTrue(ClassAccessPolicy.canManageItem(admin(), 4L, 99L, admin(), 99L, MANAGE_DOCUMENT));
 	}
 
 	private Document setupDocument() {
@@ -146,8 +138,54 @@ class ClassAccessPolicyTest {
 		when(links.getDocumentIdListByDirectoryId(6L)).thenReturn(List.of(9L, 10L));
 		when(members.findAccessByClazz_IdAndUser_Id(3L, 1L)).thenReturn(Optional.of(member(MANAGE_DIRECTORY)));
 		when(documents.getDocumentIdListByCreatorAndClassAndDirectory(1L, 3L, 6L)).thenReturn(List.of(9L));
-		var directories = new DirectoryService(repository, null, null, links, documents, members);
+		var directories = new DirectoryService(repository, null, null, links, documents, members, classes);
 		assertThrows(GlobalException.class, () -> directories.delete(3L, 6L, 1L));
+		verify(documents, never()).deleteAllByIdInBatch(any());
+		verify(repository, never()).delete(directory);
+	}
+
+	@Test
+	void delegatedManageDocumentCannotBatchDeleteAdminOrOwnerDocuments() {
+		when(members.findAccessByClazz_IdAndUser_Id(3L, 2L)).thenReturn(Optional.of(member(MANAGE_DOCUMENT)));
+		when(classes.findOwnerIdById(3L)).thenReturn(Optional.of(99L));
+		when(members.findAdminUserIdsByClazz_Id(3L)).thenReturn(List.of(88L));
+		com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection regularDoc = mock();
+		when(regularDoc.getId()).thenReturn(9L);
+		when(regularDoc.getCreatorUserId()).thenReturn(5L);
+		com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection adminDoc = mock();
+		when(adminDoc.getId()).thenReturn(10L);
+		when(adminDoc.getCreatorUserId()).thenReturn(88L);
+		when(documents.findCreatorsByClassAndDirectoryAndIdIn(3L, 6L, List.of(9L, 10L)))
+				.thenReturn(List.of(regularDoc, adminDoc));
+		var request = new DeleteDocumentRequestDto(List.of(9L, 10L));
+		assertThrows(GlobalException.class, () -> service.delete(2L, 3L, 6L, request));
+		verify(documents, never()).deleteAllByIdInBatch(any());
+	}
+
+	@Test
+	void delegatedManageDirectoryCannotDeleteDirectoryCreatedByAdminOrContainingAdminDocument() {
+		var repository = mock(DirectoryRepository.class);
+		var links = mock(DirectoryDocumentService.class);
+		var directory = mock(Directory.class);
+		when(directory.getCreator()).thenReturn(User.create(88L));
+		when(repository.findByClazz_IdAndId(3L, 6L)).thenReturn(Optional.of(directory));
+		when(members.findAccessByClazz_IdAndUser_Id(3L, 2L)).thenReturn(Optional.of(member(MANAGE_DIRECTORY, MANAGE_DOCUMENT)));
+		when(members.findAccessByClazz_IdAndUser_Id(3L, 88L)).thenReturn(Optional.of(admin()));
+		when(classes.findOwnerIdById(3L)).thenReturn(Optional.of(99L));
+		var directories = new DirectoryService(repository, null, null, links, documents, members, classes);
+		assertThrows(GlobalException.class, () -> directories.delete(3L, 6L, 2L));
+		verify(repository, never()).delete(directory);
+
+		when(directory.getCreator()).thenReturn(User.create(5L));
+		when(members.findAccessByClazz_IdAndUser_Id(3L, 5L)).thenReturn(Optional.of(member()));
+		when(links.getDocumentIdListByDirectoryId(6L)).thenReturn(List.of(10L));
+		when(members.findAdminUserIdsByClazz_Id(3L)).thenReturn(List.of(88L));
+		com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection adminDoc = mock();
+		when(adminDoc.getId()).thenReturn(10L);
+		when(adminDoc.getCreatorUserId()).thenReturn(88L);
+		when(documents.findCreatorsByClassAndDirectoryAndIdIn(3L, 6L, List.of(10L)))
+				.thenReturn(List.of(adminDoc));
+		assertThrows(GlobalException.class, () -> directories.delete(3L, 6L, 2L));
 		verify(documents, never()).deleteAllByIdInBatch(any());
 		verify(repository, never()).delete(directory);
 	}

@@ -10,8 +10,6 @@ import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorSe
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.repository.DocumentViewRepository;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.repository.DocumentDownloadRepository;
 import com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.repository.DocumentBookmarkRepository;
-import com.mezon.classmanagement.backend.domain.deprecated.groupuser.repository.GroupUserRepository;
-import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
 import org.hibernate.SessionFactory;
 import java.util.Map;
 import java.util.Collections;
@@ -29,6 +27,7 @@ import java.util.Arrays;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.repository.ClassUserRequestRepository;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.service.ClassUserRequestService;
@@ -145,7 +144,7 @@ class LogicPostgresTest {
 		var classes = repositories.getRepository(ClassRepository.class);
 		var requests = repositories.getRepository(ClassUserRequestRepository.class);
 		var members = new ClassUserService(repositories.getRepository(ClassUserRepository.class),
-				classes, requests, new ClassUserMapperImpl());
+				classes, requests, repositories.getRepository(UserRepository.class), new ClassUserMapperImpl());
 		var joins = new ClassUserRequestService(requests, null, members);
 		var service = new ClassService(classes, new ClassMapperImpl(), mock(UserService.class), members, joins);
 		assertThatThrownBy(() -> run(() -> service.createClass(99L,
@@ -163,7 +162,7 @@ class LogicPostgresTest {
 		var classes = repositories.getRepository(ClassRepository.class);
 		var requests = repositories.getRepository(ClassUserRequestRepository.class);
 		var members = new ClassUserService(repositories.getRepository(ClassUserRepository.class),
-				classes, requests, new ClassUserMapperImpl());
+				classes, requests, repositories.getRepository(UserRepository.class), new ClassUserMapperImpl());
 		var joins = new ClassUserRequestService(requests, null, members);
 		jdbc.update("INSERT INTO classuser_requests(id,class_id,creator_user_id) VALUES (10,1,2),(11,2,2),(12,1,3),(13,1,4)");
 		assertThat(joins.getListByCreator(2L, 1L)).singleElement().satisfies(r -> assertThat(r.getId()).isEqualTo(10L));
@@ -402,19 +401,6 @@ class LogicPostgresTest {
 				assertThat(actions).extracting(DocumentActionProjection::getDocumentId).containsExactly(2L);
 			}
 			assertThat(bookmarks.findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(6L)).hasSize(1);
-		});
-	}
-
-	@Test
-	void ledGroupsBelongToRequestedClass() {
-		var groups = repositories.getRepository(GroupUserRepository.class);
-		tx.executeWithoutResult(status -> {
-			status.setRollbackOnly();
-			jdbc.execute("CREATE TABLE groups(id bigint PRIMARY KEY, class_id bigint)");
-			jdbc.execute("CREATE TABLE group_users(id bigint PRIMARY KEY, class_id bigint, group_id bigint, user_id bigint, role text)");
-			jdbc.update("INSERT INTO groups VALUES (10,1),(20,2)");
-			jdbc.update("INSERT INTO group_users VALUES (1,1,10,1,'GROUP_LEADER'),(2,2,20,1,'GROUP_LEADER')");
-			assertThat(groups.findGroupIds(1L, 1L, GroupUser.Role.GROUP_LEADER)).containsExactly(10L);
 		});
 	}
 }

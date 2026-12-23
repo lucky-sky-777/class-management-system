@@ -45,18 +45,6 @@ public interface FriendSuggestionRepository extends JpaRepository<User, Long> {
                 AND (CAST(:classId AS bigint) IS NULL OR cu1.class_id = :classId)
             GROUP BY cu2.user_id
         ),
-        shared_groups AS (
-            SELECT
-                gu2.user_id AS candidate_id,
-                COUNT(DISTINCT gu2.group_id) AS shared_group_count
-            FROM group_users gu1
-            JOIN group_users gu2
-                ON gu1.class_id = gu2.class_id
-                AND gu1.group_id = gu2.group_id
-                AND gu2.user_id <> :clientUserId
-            WHERE gu1.user_id = :clientUserId
-            GROUP BY gu2.user_id
-        ),
         incoming_followers AS (
             SELECT fl.follower_user_id AS candidate_id
             FROM followers fl
@@ -67,7 +55,6 @@ public interface FriendSuggestionRepository extends JpaRepository<User, Long> {
             COALESCE(mc.mutual_count, 0) AS mutualFriendCount,
             COALESCE(sc.shared_class_count, 0) AS sharedClassCount,
             sc.sample_class_name AS sampleClassName,
-            COALESCE(sg.shared_group_count, 0) AS sharedGroupCount,
             CASE WHEN inf.candidate_id IS NOT NULL THEN true ELSE false END AS isFollower,
             CASE
                 WHEN :hasValidVector = true
@@ -79,7 +66,6 @@ public interface FriendSuggestionRepository extends JpaRepository<User, Long> {
         FROM users u
         LEFT JOIN mutual_counts mc ON mc.candidate_id = u.id
         LEFT JOIN shared_classes sc ON sc.candidate_id = u.id
-        LEFT JOIN shared_groups sg ON sg.candidate_id = u.id
         LEFT JOIN incoming_followers inf ON inf.candidate_id = u.id
         WHERE u.id NOT IN (SELECT uid FROM excluded_users)
             AND u.status <> 'BANNED'
@@ -87,8 +73,7 @@ public interface FriendSuggestionRepository extends JpaRepository<User, Long> {
         ORDER BY
             (CASE WHEN inf.candidate_id IS NOT NULL THEN 3 ELSE 0 END
              + COALESCE(sc.shared_class_count, 0) * 2
-             + COALESCE(mc.mutual_count, 0) * 2
-             + COALESCE(sg.shared_group_count, 0) * 2) DESC,
+             + COALESCE(mc.mutual_count, 0) * 2) DESC,
             u.joined_at DESC
         LIMIT :candidateLimit
         """, nativeQuery = true)

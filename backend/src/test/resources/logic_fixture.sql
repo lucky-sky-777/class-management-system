@@ -1,7 +1,7 @@
 -- Minimal tables for repository/transaction tests. Vector similarity is outside this fixture.
 CREATE DOMAIN vector AS text;
-CREATE TABLE users (id bigint PRIMARY KEY, display_name text, avatar_url text);
-INSERT INTO users VALUES (1,'A'),(2,'B'),(3,'C'),(4,'D'),(5,'E'),(6,'F');
+CREATE TABLE users (id bigint PRIMARY KEY, display_name text, avatar_url text, status text NOT NULL DEFAULT 'NORMAL');
+INSERT INTO users(id, display_name) VALUES (1,'A'),(2,'B'),(3,'C'),(4,'D'),(5,'E'),(6,'F'),(99,'Blocked');
 CREATE TABLE classes (id bigserial PRIMARY KEY, owner_user_id bigint, privacy text DEFAULT 'PRIVATE',
   name text, avatar_url text, code text, description text, created_at timestamptz DEFAULT now(), embedding vector);
 INSERT INTO classes(owner_user_id, name, privacy) VALUES (1,'A','PUBLIC'), (1,'B','PRIVATE');

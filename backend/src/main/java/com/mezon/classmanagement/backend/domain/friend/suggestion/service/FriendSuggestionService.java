@@ -143,7 +143,6 @@ public class FriendSuggestionService {
         boolean isFollower = Boolean.TRUE.equals(candidateSignalProjection.getIsFollower());
         long mutualCount = candidateSignalProjection.getMutualFriendCount() != null ? candidateSignalProjection.getMutualFriendCount() : 0L;
         long sharedClassCount = candidateSignalProjection.getSharedClassCount() != null ? candidateSignalProjection.getSharedClassCount() : 0L;
-        long sharedGroupCount = candidateSignalProjection.getSharedGroupCount() != null ? candidateSignalProjection.getSharedGroupCount() : 0L;
 
         double rawVectorSimilarity = candidateSignalProjection.getVectorSimilarity() != null ? candidateSignalProjection.getVectorSimilarity() : 0.0;
         double vectorScore = Double.isFinite(rawVectorSimilarity) ? Math.clamp(rawVectorSimilarity, 0.0, 1.0) : 0.0;
@@ -160,7 +159,7 @@ public class FriendSuggestionService {
 
         double followBackScore = isFollower ? 1.0 : 0.0;
         double mutualScore = 1.0 - Math.exp(-0.5 * mutualCount);
-        double academicGraphScore = 1.0 - Math.exp(-0.7 * sharedClassCount - 0.5 * sharedGroupCount);
+        double academicGraphScore = 1.0 - Math.exp(-0.7 * sharedClassCount);
 
         double totalScore = FOLLOW_BACK_WEIGHT * followBackScore
                 + MUTUAL_WEIGHT * mutualScore
@@ -177,7 +176,6 @@ public class FriendSuggestionService {
                 mutualCount,
                 sharedClassCount,
                 candidateSignalProjection.getSampleClassName(),
-                sharedGroupCount,
                 sharedTopicIds,
                 topicMap,
                 sameMajor,
@@ -205,7 +203,6 @@ public class FriendSuggestionService {
             long mutualCount,
             long sharedClassCount,
             String sampleClassName,
-            long sharedGroupCount,
             List<Long> sharedTopicIds,
             Map<Long, TopicProjection> topicMap,
             boolean sameMajor,
@@ -216,9 +213,6 @@ public class FriendSuggestionService {
         List<String> reasons = new ArrayList<>();
         if (isFollower) {
             reasons.add("Đang theo dõi bạn");
-        }
-        if (sharedGroupCount > 0) {
-            reasons.add("Cùng tổ học tập");
         }
         if (sharedClassCount == 1 && sampleClassName != null && !sampleClassName.isBlank()) {
             reasons.add("Học chung lớp " + sampleClassName);
