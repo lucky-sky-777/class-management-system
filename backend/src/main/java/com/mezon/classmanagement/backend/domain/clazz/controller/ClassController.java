@@ -41,17 +41,17 @@ public class ClassController {
 	@Public
 	@PostMapping
 	public ResponseDTO<ClassResponseDto> createClass(
-			@RequestBody CreateAndUpdateClassRequestDto request
+			@RequestBody CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassResponseDto response = classService.createClass(clientUserId, request);
+		ClassResponseDto classResponseDto = classService.createClass(clientUserId, createAndUpdateClassRequestDto);
 
 		return ResponseDTO.<ClassResponseDto>builder()
 				.success(true)
 				.message("Create class successful")
-				.data(response)
+				.data(classResponseDto)
 				.build();
 	}
 
@@ -59,14 +59,14 @@ public class ClassController {
 	@PatchMapping("/{classId}")
 	public ResponseDTO<ClassResponseDto> updateClass(
 			@PathVariable Long classId,
-			@RequestBody CreateAndUpdateClassRequestDto request
+			@RequestBody CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto
 	) {
-		ClassResponseDto response = classService.updateClass(classId, request);
+		ClassResponseDto classResponseDto = classService.updateClass(classId, createAndUpdateClassRequestDto);
 
 		return ResponseDTO.<ClassResponseDto>builder()
 				.success(true)
 				.message("Update class successful")
-				.data(response)
+				.data(classResponseDto)
 				.build();
 	}
 
@@ -75,12 +75,12 @@ public class ClassController {
 	public ResponseDTO<ClassIdResponseDto> deleteClass(
 			@PathVariable Long classId
 	) {
-		ClassIdResponseDto response = classService.deleteClass(classId);
+		ClassIdResponseDto classIdResponseDto = classService.deleteClass(classId);
 
 		return ResponseDTO.<ClassIdResponseDto>builder()
 				.success(true)
 				.message("Delete class successful")
-				.data(response)
+				.data(classIdResponseDto)
 				.build();
 	}
 
@@ -102,17 +102,17 @@ public class ClassController {
 	@Public
 	@PostMapping("/join")
 	public ResponseDTO<CreateClassUserResponseDto> joinClass(
-			@RequestBody JoinClassRequestDto request
+			@RequestBody JoinClassRequestDto joinClassRequestDto
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		CreateClassUserResponseDto response = classService.joinClass(userId, request);
+		CreateClassUserResponseDto createClassUserResponseDto = classService.joinClass(userId, joinClassRequestDto);
 
 		return ResponseDTO.<CreateClassUserResponseDto>builder()
 				.success(true)
-				.message(response.getType().getMessage())
-				.data(response)
+				.message(createClassUserResponseDto.getType().getMessage())
+				.data(createClassUserResponseDto)
 				.build();
 	}
 
@@ -124,12 +124,12 @@ public class ClassController {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassIdResponseDto response = classService.leaveClass(userId, classId);
+		ClassIdResponseDto classIdResponseDto = classService.leaveClass(userId, classId);
 
 		return ResponseDTO.<ClassIdResponseDto>builder()
 				.success(true)
 				.message("Leave class successful")
-				.data(response)
+				.data(classIdResponseDto)
 				.build();
 	}
 
@@ -153,13 +153,13 @@ public class ClassController {
 	public ResponseDTO<ClassBaseProjection> getClassData(
 			@PathVariable Long classId
 	) {
-		ClassBaseProjection response = classService.getClassData(classId);
+		ClassBaseProjection classBaseProjection = classService.getClassData(classId);
 		System.out.println("get class data");
 
 		return ResponseDTO.<ClassBaseProjection>builder()
 				.success(true)
 				.message("Get class data successful")
-				.data(response)
+				.data(classBaseProjection)
 				.build();
 	}
 

@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.chunk.service;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
+
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
@@ -46,13 +48,13 @@ public class ChunkService {
 		ChunkStrategy strategy = chunkStrategyMap.getOrDefault(chunkStrategy.getName(), null);
 
 		if (strategy == null) {
-			throw new RuntimeException("ChunkStrategy không được hỗ trợ");
+			throw new RuntimeException(DocumentExceptionMessage.UNSUPPORTED_CHUNK_STRATEGY);
 		}
 
 		try {
 			return strategy.getChunkList(documentSource);
-		} catch (Exception e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, e.getMessage());
+		} catch (Exception exception) {
+			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, exception.getMessage());
 		}
 	}
 
@@ -68,7 +70,7 @@ public class ChunkService {
 					.splitStrategy(splitStrategy)
 					.forGemini()
 					.build();
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -84,8 +86,8 @@ public class ChunkService {
 					document.metadata(),
 					getChunkList(document, splitStrategy)
 			);
-		} catch (Exception e) {
-			throw new RuntimeException(e.getMessage());
+		} catch (Exception exception) {
+			throw new RuntimeException(exception.getMessage());
 		}
 	}
 
@@ -100,9 +102,9 @@ public class ChunkService {
 		List<TextSegment> segments = documentSplitterByParagraphWithOverlapStrategy.getSplitter()
 				.split(document);
 
-		for (TextSegment segment : segments) {
+		for (TextSegment textSegment : segments) {
 			chunkList.add(
-					ChunkListBuilder.formatTextSegment(segment)
+					ChunkListBuilder.formatTextSegment(textSegment)
 			);
 		}
 

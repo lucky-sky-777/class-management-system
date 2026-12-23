@@ -21,7 +21,6 @@ public class TextNormalizer {
         //Gom nhiều khoảng tráng thành 1
         text = text.replaceAll("\\s+", " ").trim();
 
-
         return text;
     }
 }

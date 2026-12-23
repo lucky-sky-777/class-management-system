@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain.auth.service;
 import com.mezon.classmanagement.backend.common.constant.ForgotPasswordConstant;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.EmailService;
 import com.mezon.classmanagement.backend.domain.auth.dto.changepassword.ChangePasswordRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword.ForgotPasswordRequestDto;
@@ -16,11 +17,11 @@ import com.mezon.classmanagement.backend.domain.auth.entity.InvalidatedAccessTok
 import com.mezon.classmanagement.backend.domain.auth.entity.RefreshToken;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
-import com.mezon.classmanagement.backend.domain.auth.projection.UserAuthProjection;
-import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.GoogleUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthUser;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserAuthProjection;
+import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -54,12 +55,12 @@ public class AuthService {
 	 * SignIn
 	 */
 
-	public SignInResponseDto signInInternal(SignInRequestDto request) {
-		authenticate(request.getUsername(), request.getPassword());
+	public SignInResponseDto signInInternal(SignInRequestDto signInRequestDto) {
+		authenticate(signInRequestDto.getUsername(), signInRequestDto.getPassword());
 
-		UserAuthProjection user = userService.findAuthByUsernameOrThrow(request.getUsername());
+		UserAuthProjection userAuthProjection = userService.findAuthByUsernameOrThrow(signInRequestDto.getUsername());
 
-		return signIn(user.getId(), user.getUsername());
+		return signIn(userAuthProjection.getId(), userAuthProjection.getUsername());
 	}
 
 	private void authenticate(String username, String password) {
@@ -77,7 +78,7 @@ public class AuthService {
 	}
 
 	private SignInResponseDto signInOAuth(OAuthUser oAuthUser) {
-		SignUpRequestDto signUpRequest = SignUpRequestDto.builder()
+		SignUpRequestDto signUpRequestDto = SignUpRequestDto.builder()
 				.provider(oAuthUser.getProvider())
 				.providerId(oAuthUser.getSub())
 				.username(oAuthUser.getCustomUsername())
@@ -86,11 +87,11 @@ public class AuthService {
 				.email(oAuthUser.getEmail())
 				.build();
 
-		return signIn(signUpRequest);
+		return signIn(signUpRequestDto);
 	}
 
-	private SignInResponseDto signIn(SignUpRequestDto signUpRequest) {
-		SignUpResponseDto signUpResponseDto = signUpOAuth(signUpRequest);
+	private SignInResponseDto signIn(SignUpRequestDto signUpRequestDto) {
+		SignUpResponseDto signUpResponseDto = signUpOAuth(signUpRequestDto);
 
 		return signIn(signUpResponseDto.getUserId(), signUpResponseDto.getUsername());
 	}
@@ -115,48 +116,48 @@ public class AuthService {
 				.build();
 	}
 
-	private SignUpResponseDto signUpOAuth(SignUpRequestDto request) {
-		if (userService.existsByProviderId(request.getProviderId())) {
-			UserAuthProjection currentUser = userService.findByProviderIdOrThrow(request.getProviderId());
+	private SignUpResponseDto signUpOAuth(SignUpRequestDto signUpRequestDto) {
+		if (userService.existsByProviderId(signUpRequestDto.getProviderId())) {
+			UserAuthProjection userAuthProjection = userService.findByProviderIdOrThrow(signUpRequestDto.getProviderId());
 
 			return SignUpResponseDto.builder()
-					.userId(currentUser.getId())
-					.username(currentUser.getUsername())
+					.userId(userAuthProjection.getId())
+					.username(userAuthProjection.getUsername())
 					.build();
 		}
 
-		return signUp(request);
+		return signUp(signUpRequestDto);
 	}
 
-	public SignUpResponseDto signUpInternal(SignUpRequestDto request) {
-		request.setProvider(User.Provider.INTERNAL);
-		request.setProviderId(null);
-		return signUp(request);
+	public SignUpResponseDto signUpInternal(SignUpRequestDto signUpRequestDto) {
+		signUpRequestDto.setProvider(User.Provider.INTERNAL);
+		signUpRequestDto.setProviderId(null);
+		return signUp(signUpRequestDto);
 	}
 
-	private SignUpResponseDto signUp(SignUpRequestDto request) {
-		User newUser = userService.createUser(request);
+	private SignUpResponseDto signUp(SignUpRequestDto signUpRequestDto) {
+		User user = userService.createUser(signUpRequestDto);
 
 		// Personalization starts once the user has interests or document interactions.
 		return SignUpResponseDto.builder()
-				.userId(newUser.getId())
-				.username(newUser.getUsername())
+				.userId(user.getId())
+				.username(user.getUsername())
 				.build();
 	}
 
 	@Transactional
 	public void signOut(Authentication authentication, String rawRefreshToken) {
-		Jwt access = jwtService.extractJwtFromAuthentication(authentication);
+		Jwt jwt = jwtService.extractJwtFromAuthentication(authentication);
 		if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
 			Jwt refresh = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
-			if (!java.util.Objects.equals(jwtService.extractUserIdFromJwt(access), jwtService.extractUserIdFromJwt(refresh))) {
-				throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Invalid session");
+			if (!java.util.Objects.equals(jwtService.extractUserIdFromJwt(jwt), jwtService.extractUserIdFromJwt(refresh))) {
+				throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.INVALID_SESSION);
 			}
 			refreshTokenService.revokeByJti(jwtService.extractJtiFromJwt(refresh));
 		}
 		invalidatedAccessTokenService.save(InvalidatedAccessToken.builder()
-				.jti(jwtService.extractJtiFromJwt(access))
-				.expiryDate(jwtService.extractExpiryFromJwt(access))
+				.jti(jwtService.extractJtiFromJwt(jwt))
+				.expiryDate(jwtService.extractExpiryFromJwt(jwt))
 				.build());
 	}
 
@@ -164,11 +165,11 @@ public class AuthService {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
 		if (!(authentication instanceof JwtAuthenticationToken)) {
-			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Unauthorized");
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.UNAUTHORIZED);
 		}
 		String jti = jwtService.extractJtiFromAuthentication(authentication);
 		if (invalidatedAccessTokenService.isInvalidated(jti)) {
-			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Unauthorized");
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.UNAUTHORIZED);
 		}
 
 		return authentication;
@@ -177,16 +178,16 @@ public class AuthService {
 	@Transactional(readOnly = true)
 	public UserResponseDto getCurrentUser(Authentication authentication) {
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
-		UserProfileProjection user = userService.findProfileByIdOrThrow(userId);
-		return userMapper.toUserResponseDto(user);
+		UserProfileProjection userProfileProjection = userService.findProfileByIdOrThrow(userId);
+		return userMapper.toUserResponseDto(userProfileProjection);
 	}
 
 	@Transactional
 	public SignInResponseDto refresh(String rawRefreshToken) {
-		Jwt current = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
-		refreshTokenService.consume(jwtService.extractJtiFromJwt(current));
-		Long userId = jwtService.extractUserIdFromJwt(current);
-		String username = jwtService.extractUsernameFromJwt(current);
+		Jwt jwt = jwtService.extractJwtFromRefreshToken(rawRefreshToken);
+		refreshTokenService.consume(jwtService.extractJtiFromJwt(jwt));
+		Long userId = jwtService.extractUserIdFromJwt(jwt);
+		String username = jwtService.extractUsernameFromJwt(jwt);
 
 		String newAccessToken = jwtService.generateAccessToken(userId, username);
 		String newRefreshToken = jwtService.generateRefreshToken(userId, username);
@@ -205,36 +206,36 @@ public class AuthService {
 				.build();
 	}
 
-	public void changePassword(Authentication authentication, ChangePasswordRequestDto request) {
+	public void changePassword(Authentication authentication, ChangePasswordRequestDto changePasswordRequestDto) {
 		String username = jwtService.extractUsernameFromAuthentication(authentication);
 
 		try {
-			authenticate(username, request.getOldPassword());
-		} catch (AuthenticationException e) {
-			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Mật khẩu cũ không đúng");
+			authenticate(username, changePasswordRequestDto.getOldPassword());
+		} catch (AuthenticationException authenticationException) {
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.INCORRECT_PASSWORD);
 		}
 
-		userService.updatePassword(username, request.getNewPassword());
+		userService.updatePassword(username, changePasswordRequestDto.getNewPassword());
 	}
 
-	public void forgotPassword(ForgotPasswordRequestDto request) {
-		UserAuthProjection user = userService.findByEmail(request.getEmail())
+	public void forgotPassword(ForgotPasswordRequestDto forgotPasswordRequestDto) {
+		UserAuthProjection userAuthProjection = userService.findByEmail(forgotPasswordRequestDto.getEmail())
 				.orElseThrow(() -> new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Email chưa được đăng ký tài khoản"
+						AuthenticationExceptionMessage.UNREGISTERED_EMAIL
 				));
 
-		String otp = passwordResetTokenService.createOtp(user.getId());
-		emailService.sendOtpEmail(user.getEmail(), otp, forgotPasswordConstant.OTP_EXPIRY_MINUTES);
+		String oneTimePassword = passwordResetTokenService.createOtp(userAuthProjection.getId());
+		emailService.sendOtpEmail(userAuthProjection.getEmail(), oneTimePassword, forgotPasswordConstant.OTP_EXPIRY_MINUTES);
 	}
 
 	@Transactional
-	public void resetPassword(ResetPasswordRequestDto request) {
-		UserAuthProjection user = userService.findByEmail(request.getEmail())
-				.orElseThrow(() -> new GlobalException(GlobalException.Type.INVALID_REQUEST, "Mã xác nhận không hợp lệ"));
+	public void resetPassword(ResetPasswordRequestDto resetPasswordRequestDto) {
+		UserAuthProjection userAuthProjection = userService.findByEmail(resetPasswordRequestDto.getEmail())
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_CODE));
 
-		passwordResetTokenService.verifyAndConsume(user.getId(), request.getCode());
+		passwordResetTokenService.verifyAndConsume(userAuthProjection.getId(), resetPasswordRequestDto.getCode());
 
-		userService.updatePassword(user.getUsername(), request.getNewPassword());
+		userService.updatePassword(userAuthProjection.getUsername(), resetPasswordRequestDto.getNewPassword());
 	}
 }

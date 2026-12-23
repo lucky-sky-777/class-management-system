@@ -18,7 +18,6 @@ public class BaseVector {
 		this.dimension = values.length;
 	}
 
-
 	@Override
 	public String toString() {
 		return Arrays.toString(values);

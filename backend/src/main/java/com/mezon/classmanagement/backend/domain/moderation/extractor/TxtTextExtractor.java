@@ -11,9 +11,9 @@ import java.nio.charset.StandardCharsets;
 public class TxtTextExtractor implements FileTextExtractor{
 
     @Override
-    public String extract(MultipartFile file) throws IOException {
+    public String extract(MultipartFile multipartFile) throws IOException {
         return new String(
-                file.getBytes(),
+                multipartFile.getBytes(),
                 StandardCharsets.UTF_8
         );
     }

@@ -1,9 +1,10 @@
 package com.mezon.classmanagement.backend.domain.directory.document.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
-import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
+import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
 import com.mezon.classmanagement.backend.domain.directory.document.entity.DirectoryDocument;
 import com.mezon.classmanagement.backend.domain.directory.document.repository.DirectoryDocumentRepository;
+import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class DirectoryDocumentService {
 		}
 
 		if (directoryDocumentRepository.existsByDocumentId(documentId)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Document already belongs to a directory");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, DirectoryExceptionMessage.DOCUMENT_ALREADY_ASSIGNED);
 		}
 
 		DirectoryDocument directoryDocument = new DirectoryDocument();
@@ -56,7 +57,7 @@ public class DirectoryDocumentService {
 		if (existsByDirectoryIdAndDocumentId(directoryId, documentId)) {
 			throw new GlobalException(
 					GlobalException.Type.ALREADY_EXISTS,
-					"DirectoryDocument already exists"
+					DirectoryExceptionMessage.DIRECTORY_DOCUMENT_EXISTS
 			);
 		}
 	}

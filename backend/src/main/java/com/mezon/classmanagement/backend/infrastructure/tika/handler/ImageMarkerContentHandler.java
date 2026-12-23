@@ -25,13 +25,13 @@ public class ImageMarkerContentHandler extends DefaultHandler {
 		// Nếu thẻ đó là hình ảnh (<img>)
 		if ("img".equalsIgnoreCase(qName) || "img".equalsIgnoreCase(localName)) {
 			// Lấy tên file ảnh (nếu có)
-			String src = attributes.getValue("src");
-			if (src == null || src.isEmpty()) {
-				src = "image_" + imageCounter + ".jpg";
+			String source = attributes.getValue("src");
+			if (source == null || source.isEmpty()) {
+				source = "image_" + imageCounter + ".jpg";
 			}
 
 			// Chèn thẻ đánh dấu vào đúng vị trí hiện tại của văn bản
-			textBuffer.append("\n[[IMAGE_ID: ").append(src).append("]]\n");
+			textBuffer.append("\n[[IMAGE_ID: ").append(source).append("]]\n");
 
 			imageCounter++;
 		}

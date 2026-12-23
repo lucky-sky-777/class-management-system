@@ -1,10 +1,10 @@
 package com.mezon.classmanagement.backend.common.util;
 
-import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
+import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 
 import java.lang.annotation.ElementType;
@@ -90,20 +90,20 @@ public final class FileTypeUtils {
 
 		if (keys.size() != values.size()) {
 			throw new IllegalArgumentException(
-					"Key and value constants must have the same size"
+					CommonExceptionMessage.CONSTANT_COUNT_MISMATCH
 			);
 		}
 
-		BiMap<String, String> map = HashBiMap.create();
+		BiMap<String, String> biMap = HashBiMap.create();
 
 		Iterator<String> keyIterator = keys.iterator();
 		Iterator<String> valueIterator = values.iterator();
 
 		while (keyIterator.hasNext()) {
-			map.put(keyIterator.next(), valueIterator.next());
+			biMap.put(keyIterator.next(), valueIterator.next());
 		}
 
-		return map;
+		return biMap;
 	}
 
 	@SuppressWarnings({WarningConstant.BOOLEAN_METHOD_IS_ALWAYS_INVERTED})
@@ -119,16 +119,14 @@ public final class FileTypeUtils {
 	public static void invalidExtension() {
 		throw new GlobalException(
 				GlobalException.Type.INVALID_REQUEST,
-				"Unsupported extension. Supported extensions: "
-						+ String.join(", ", FileTypeUtils.ALLOWED_EXTENSION_SET)
+				CommonExceptionMessage.UNSUPPORTED_EXTENSION.formatted(String.join(", ", FileTypeUtils.ALLOWED_EXTENSION_SET))
 		);
 	}
 
 	public static void invalidMimeType() {
 		throw new GlobalException(
 				GlobalException.Type.INVALID_REQUEST,
-				"Unsupported mime type. Supported mime types: "
-						+ String.join(", ", FileTypeUtils.ALLOWED_MIME_TYPE_SET)
+				CommonExceptionMessage.UNSUPPORTED_MIME_TYPE.formatted(String.join(", ", FileTypeUtils.ALLOWED_MIME_TYPE_SET))
 		);
 	}
 
@@ -161,7 +159,7 @@ public final class FileTypeUtils {
 				.map(field -> {
 					try {
 						return (String) field.get(null);
-					} catch (IllegalAccessException e) {
+					} catch (IllegalAccessException illegalAccessException) {
 						throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR);
 					}
 				})

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.moderation.extractor;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,11 +16,11 @@ public class FileTextExtractorFactory {
         this.pdfTextExtractor = pdfTextExtractor;
     }
 
-    public FileTextExtractor getExtractor(MultipartFile file) {
-        String filename = file.getOriginalFilename();
+    public FileTextExtractor getExtractor(MultipartFile multipartFile) {
+        String filename = multipartFile.getOriginalFilename();
 
         if(filename == null || !filename.contains(".")) {
-            throw new IllegalArgumentException("File không có phần mở rộng ");
+            throw new IllegalArgumentException(DocumentExceptionMessage.MISSING_EXTENSION);
         }
 
         String extension = filename
@@ -31,7 +32,7 @@ public class FileTextExtractorFactory {
             case "pdf" -> pdfTextExtractor;
             case "docx" -> docxTextExtractor;
             default -> throw new IllegalArgumentException(
-                    "Định dạng file không được hỗ trợ: " + extension
+                    DocumentExceptionMessage.UNSUPPORTED_EXTENSION.formatted(extension)
             );
         };
     }

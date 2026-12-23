@@ -11,8 +11,8 @@ public class UrlFilter extends FilteringTokenFilter {
 
 	private final CharTermAttribute termAttr = addAttribute(CharTermAttribute.class);
 
-	public UrlFilter(TokenStream in) {
-		super(in);
+	public UrlFilter(TokenStream tokenStream) {
+		super(tokenStream);
 	}
 
 	@Override

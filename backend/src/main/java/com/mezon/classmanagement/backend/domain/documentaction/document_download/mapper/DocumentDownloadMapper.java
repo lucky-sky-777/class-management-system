@@ -3,7 +3,6 @@ package com.mezon.classmanagement.backend.domain.documentaction.document_downloa
 import com.mezon.classmanagement.backend.config.MapStructConfig;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.dto.DocumentDownloadResponseDto;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.entity.DocumentDownload;
-import com.mezon.classmanagement.backend.domain.documentaction.document_view.entity.DocumentView;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;

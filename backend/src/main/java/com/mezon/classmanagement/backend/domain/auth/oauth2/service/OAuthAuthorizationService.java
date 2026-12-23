@@ -1,6 +1,8 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import com.mezon.classmanagement.backend.common.mapper.UserProviderMapper;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.dto.ExchangeOAuthAuthorizationCodeRequest;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthAuthorization;
@@ -30,7 +32,7 @@ public class OAuthAuthorizationService {
 			String accessToken,
 			String refreshToken
 	) {
-		OAuthAuthorization newOAuthAuthorization = OAuthAuthorization.builder()
+		OAuthAuthorization oAuthAuthorization = OAuthAuthorization.builder()
 				.code(code)
 				.origin(origin)
 				.provider(UserProviderMapper.toUserProvider(provider))
@@ -38,26 +40,26 @@ public class OAuthAuthorizationService {
 				.refreshToken(refreshToken)
 				.build();
 
-		return save(newOAuthAuthorization);
+		return save(oAuthAuthorization);
 	}
 
 	@Transactional
-	public OAuthAuthorization exchange(String origin, String provider, ExchangeOAuthAuthorizationCodeRequest request) {
-		OAuthAuthorization currentOAuthAuthorization = findByOriginAndCodeOrThrow(origin, request.getOAuthAuthorizationCode());
+	public OAuthAuthorization exchange(String origin, String provider, ExchangeOAuthAuthorizationCodeRequest exchangeOAuthAuthorizationCodeRequest) {
+		OAuthAuthorization oAuthAuthorization = findByOriginAndCodeOrThrow(origin, exchangeOAuthAuthorizationCodeRequest.getOAuthAuthorizationCode());
 
-		if (!Objects.equals(provider.toLowerCase(Locale.ROOT), currentOAuthAuthorization.getProvider().name().toLowerCase(Locale.ROOT))) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Invalid request");
+		if (!Objects.equals(provider.toLowerCase(Locale.ROOT), oAuthAuthorization.getProvider().name().toLowerCase(Locale.ROOT))) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, CommonExceptionMessage.INVALID_REQUEST);
 		}
-		if (currentOAuthAuthorization.getExpiryDate().isBefore(Instant.now())) {
-			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "OAuth authorization code expired");
+		if (oAuthAuthorization.getExpiryDate().isBefore(Instant.now())) {
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.EXPIRED_AUTHORIZATION_CODE);
 		}
-		if (currentOAuthAuthorization.getUsed()) {
-			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "OAuth authorization code already used");
+		if (oAuthAuthorization.getUsed()) {
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.USED_AUTHORIZATION_CODE);
 		}
 
-		currentOAuthAuthorization.setUsed(true);
+		oAuthAuthorization.setUsed(true);
 
-		return save(currentOAuthAuthorization);
+		return save(oAuthAuthorization);
 	}
 
 	@Transactional
@@ -70,7 +72,7 @@ public class OAuthAuthorizationService {
 		return oAuthAuthorizationRepository
 				.findByOriginAndCode(origin, code)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "OAuth authorization code not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.MISSING_AUTHORIZATION_CODE)
 				);
 	}
 

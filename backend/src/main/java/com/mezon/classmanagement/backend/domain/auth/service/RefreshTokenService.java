@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.entity.RefreshToken;
 import com.mezon.classmanagement.backend.domain.auth.repository.RefreshTokenRepository;
 import lombok.AccessLevel;
@@ -25,15 +26,15 @@ public class RefreshTokenService {
     @Transactional
     public void consume(String jti) {
         if (refreshTokenRepository.consume(jti, Instant.now()) != 1) {
-            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Invalid refresh token");
+            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.INVALID_REFRESH_TOKEN);
         }
     }
 
     @Transactional
     public void revokeByJti(String jti) {
-        RefreshToken currentRefreshToken = findByJtiOrThrow(jti);
-        currentRefreshToken.setRevoked(true);
-        save(currentRefreshToken);
+        RefreshToken refreshToken = findByJtiOrThrow(jti);
+        refreshToken.setRevoked(true);
+        save(refreshToken);
     }
 
     /**
@@ -54,7 +55,7 @@ public class RefreshTokenService {
         return refreshTokenRepository
                 .findByJti(jti)
                 .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Refresh token not found")
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.MISSING_REFRESH_TOKEN)
                 );
     }
 
@@ -81,14 +82,14 @@ public class RefreshTokenService {
     @Transactional(readOnly = true)
     public void throwIfIsRevoked(String jti) {
         if (isRevoked(jti)) {
-            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Refresh token revoked");
+            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.REVOKED_REFRESH_TOKEN);
         }
     }
 
     @Transactional(readOnly = true)
     public void throwIfIsExpired(String jti) {
         if (isExpired(jti)) {
-            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Refresh token expired");
+            throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.EXPIRED_REFRESH_TOKEN);
         }
     }
 

@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
+
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
@@ -33,13 +35,13 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 
 @SuppressWarnings({WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
+@Slf4j
 @Service
 public class TagService {
 
@@ -52,7 +54,7 @@ public class TagService {
 	/**
 	 * Code mới viết từ đây
 	 */
-	private static final Logger log = LoggerFactory.getLogger(TagService.class);
+	private static final int AUTO_TAG_LIMIT = 20;
 
 	TagRepository  tagRepository;
 	DocumentTagRepository documentTagRepository;
@@ -60,19 +62,19 @@ public class TagService {
 
 	public Tag create(String name) {
 		if (name == null || name.isBlank()) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST,"Tag name is blank");
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, DocumentExceptionMessage.BLANK_TAG);
 		}
 
 		String slug = SlugGenerator.generate(name.trim());
 		if (slug.isEmpty()) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Invalid tag name");
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, DocumentExceptionMessage.INVALID_TAG);
 		}
 
 		// khoa truoc khi check-and-insert -> chong race condition
 		tagRepository.lockSlug(slug);
 
 		if(tagRepository.existsBySlug(slug)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Tag already exists");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, DocumentExceptionMessage.TAG_EXISTS);
 		}
 
 		return tagRepository.saveAndFlush(Tag.builder().name(name.trim()).slug(slug).build());
@@ -81,7 +83,7 @@ public class TagService {
 
 	public void delete(Long tagId) {
 		if(!tagRepository.existsById(tagId)) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS,"Tag not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS,DocumentExceptionMessage.TAG_NOT_FOUND);
 		}
 
 		tagRepository.deleteById(tagId);
@@ -102,7 +104,7 @@ public class TagService {
 	@Transactional
 	public void replaceTags(Long documentId, Long[] tagIds) {
 		if(!documentRepository.existsById(documentId)) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS,"Document not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS,DocumentExceptionMessage.DOCUMENT_NOT_FOUND);
 		}
 
 		Long[] safeTagIds = sanitize(tagIds);
@@ -138,7 +140,7 @@ public class TagService {
 			return;
 		}
 		if (tagRepository.countByIdIn(List.of(tagIds)) != tagIds.length) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Some tags do not exist");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, DocumentExceptionMessage.MISSING_TAGS);
 		}
 
 	}
@@ -204,7 +206,7 @@ public class TagService {
 		}
 
 		// lay top tu khoan tu noi dung file
-		List<String> tagsName = extractTagsWithVnCoreNLP(chunkList, 20);
+		List<String> tagsName = extractTagsWithVnCoreNLP(chunkList, AUTO_TAG_LIMIT);
 
 		// ghi vao internal_tags — KHONG dong vao tag_ids cua user
 		DocumentTag documentTag = documentTagRepository
@@ -311,11 +313,11 @@ public class TagService {
 			Map<String, Integer> termFrequencyMap
 	) throws IOException {
 		try (TokenStream tokenStream = analyzer.tokenStream("content", new StringReader(content))) {
-			CharTermAttribute charTermAttr = tokenStream.addAttribute(CharTermAttribute.class);
+			CharTermAttribute charTermAttribute = tokenStream.addAttribute(CharTermAttribute.class);
 			tokenStream.reset();
 
 			while (tokenStream.incrementToken()) {
-				String term = charTermAttr.toString().trim();
+				String term = charTermAttribute.toString().trim();
 
 				if (term.length() >= 2 && term.chars().anyMatch(Character::isLetter)) {
 					termFrequencyMap.merge(term, 1, Integer::sum);

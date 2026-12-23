@@ -35,47 +35,47 @@ public class TikaV4XDocumentParser implements CustomDocumentParser {
 	public Document parse(InputStream inputStream) {
 		try (TikaInputStream tikaInputStream = TikaInputStream.get(inputStream)) {
 			Parser parser = new AutoDetectParser();
-			ContentHandler handler = new BodyContentHandler(-1);
-			ParseContext context = new ParseContext();
+			ContentHandler contentHandler = new BodyContentHandler(-1);
+			ParseContext parseContext = new ParseContext();
 
-			parser.parse(tikaInputStream, handler, metadata, context);
-			String text = TextUtils.clean(handler.toString());
+			parser.parse(tikaInputStream, contentHandler, metadata, parseContext);
+			String text = TextUtils.clean(contentHandler.toString());
 
 			if (text == null || text.trim().isEmpty()) {
 				throw new BlankDocumentException();
 			}
 
 			return includeMetadata ? Document.from(text, convert(metadata)) : Document.from(text);
-		} catch (BlankDocumentException e) {
-			throw e;
-		} catch (ZeroByteFileException e) {
+		} catch (BlankDocumentException blankDocumentException) {
+			throw blankDocumentException;
+		} catch (ZeroByteFileException zeroByteFileException) {
 			throw new BlankDocumentException();
-		} catch (Exception e) {
-			throw new RuntimeException(e);
+		} catch (Exception exception) {
+			throw new RuntimeException(exception);
 		}
 	}
 
 	public Document parseWithMetadata(InputStream inputStream) {
 		try (TikaInputStream tikaInputStream = TikaInputStream.get(inputStream)) {
 			Parser parser = new AutoDetectParser();
-			ContentHandler handler = new BodyContentHandler(-1);
-			ParseContext context = new ParseContext();
-			Metadata tikaMetadata = new Metadata();
+			ContentHandler contentHandler = new BodyContentHandler(-1);
+			ParseContext parseContext = new ParseContext();
+			Metadata metadata = new Metadata();
 
-			parser.parse(tikaInputStream, handler, tikaMetadata, context);
-			String text = TextUtils.clean(handler.toString());
+			parser.parse(tikaInputStream, contentHandler, metadata, parseContext);
+			String text = TextUtils.clean(contentHandler.toString());
 
 			if (text == null || text.trim().isEmpty()) {
 				throw new BlankDocumentException();
 			}
 
-			return Document.from(text, convert(tikaMetadata));
-		} catch (BlankDocumentException e) {
-			throw e;
-		} catch (ZeroByteFileException e) {
+			return Document.from(text, convert(metadata));
+		} catch (BlankDocumentException blankDocumentException) {
+			throw blankDocumentException;
+		} catch (ZeroByteFileException zeroByteFileException) {
 			throw new BlankDocumentException();
-		} catch (Exception e) {
-			throw new RuntimeException(e);
+		} catch (Exception exception) {
+			throw new RuntimeException(exception);
 		}
 	}
 
@@ -116,12 +116,12 @@ public class TikaV4XDocumentParser implements CustomDocumentParser {
 //		return outputPath.toAbsolutePath().toString();
 //	}
 
-	private dev.langchain4j.data.document.Metadata convert(Metadata tikaMetadata) {
+	private dev.langchain4j.data.document.Metadata convert(Metadata metadata) {
 
 		final Map<String, String> tikaMetaData = new HashMap<>();
 
-		for (String name : tikaMetadata.names()) {
-			tikaMetaData.put(name, String.join(";", tikaMetadata.getValues(name)));
+		for (String name : metadata.names()) {
+			tikaMetaData.put(name, String.join(";", metadata.getValues(name)));
 		}
 
 		return new dev.langchain4j.data.document.Metadata(tikaMetaData);

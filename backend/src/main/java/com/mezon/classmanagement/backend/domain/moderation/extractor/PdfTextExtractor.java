@@ -13,7 +13,7 @@ import java.io.IOException;
 public class PdfTextExtractor implements FileTextExtractor {
 
     @Override
-    public String extract(MultipartFile file) throws IOException {
+    public String extract(MultipartFile multipartFile) throws IOException {
         //tốn ram
         //byte[] bytes = file.getBytes();
 

@@ -10,41 +10,46 @@ import java.util.concurrent.Semaphore;
 
 @Component
 public class DocumentJobScheduler {
-	private final DocumentOutbox outbox;
-	private final JdbcTemplate jdbc;
-	private final Executor executor;
-	private final Semaphore slots = new Semaphore(2);
 
-	public DocumentJobScheduler(DocumentOutbox outbox, JdbcTemplate jdbc, @Qualifier("documentExecutor") Executor executor) {
-		this.outbox = outbox;
-		this.jdbc = jdbc;
+	private static final int MAX_CONCURRENT_JOBS = 2;
+	private static final long DISPATCH_INTERVAL_MILLIS = 1000L;
+	private static final long EXPIRATION_CHECK_INTERVAL_MILLIS = 60000L;
+
+	private final DocumentOutbox documentOutbox;
+	private final JdbcTemplate jdbcTemplate;
+	private final Executor executor;
+	private final Semaphore slots = new Semaphore(MAX_CONCURRENT_JOBS);
+
+	public DocumentJobScheduler(DocumentOutbox documentOutbox, JdbcTemplate jdbcTemplate, @Qualifier("documentExecutor") Executor executor) {
+		this.documentOutbox = documentOutbox;
+		this.jdbcTemplate = jdbcTemplate;
 		this.executor = executor;
 	}
 
-	@Scheduled(fixedDelay = 1000)
+	@Scheduled(fixedDelay = DISPATCH_INTERVAL_MILLIS)
 	public void dispatch() {
 		int available = slots.availablePermits();
-		for (int i = 0; i < available && slots.tryAcquire(); i++) {
+		for (int index = 0; index < available && slots.tryAcquire(); index++) {
 			try {
 				executor.execute(() -> {
 					try {
-						while (outbox.processNext()) {
+						while (documentOutbox.processNext()) {
 							// Each iteration commits exactly one job step.
 						}
 					} finally {
 						slots.release();
 					}
 				});
-			} catch (RuntimeException e) {
+			} catch (RuntimeException runtimeException) {
 				slots.release();
-				throw e;
+				throw runtimeException;
 			}
 		}
 	}
 
-	@Scheduled(fixedDelay = 60000)
+	@Scheduled(fixedDelay = EXPIRATION_CHECK_INTERVAL_MILLIS)
 	public void expireAbandonedUploads() {
-		jdbc.update("""
+		jdbcTemplate.update("""
 				UPDATE documents SET status = 'ERROR'
 				WHERE status = 'UPLOADING'
 					AND coalesce(ingest_started_at, created_at) < now() - interval '2 hours'

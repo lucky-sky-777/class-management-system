@@ -29,12 +29,12 @@ public class ClassRoleAndPermissionController {
 	public ResponseDTO<ClassUserResponseDto> setRoleAndPermissions(
 			@PathVariable Long classId,
 			@PathVariable Long userId,
-			@RequestBody UpdateClassUserRoleAndPermissionRequestDto request
+			@RequestBody UpdateClassUserRoleAndPermissionRequestDto updateClassUserRoleAndPermissionRequestDto
 	) {
-		ClassUserResponseDto response = classRoleAndPermissionService.setClassUserRoleAndPermission(classId, userId, request);
+		ClassUserResponseDto classUserResponseDto = classRoleAndPermissionService.setClassUserRoleAndPermission(classId, userId, updateClassUserRoleAndPermissionRequestDto);
 		return ResponseDTO.ok(
 				"Update class user role and permission list successful",
-				response
+				classUserResponseDto
 		);
 	}
 
@@ -43,11 +43,11 @@ public class ClassRoleAndPermissionController {
 	public ResponseDTO<ClassRoleAndPermissionListResponseDto> getClassRoleAndPermissionList(
 			@PathVariable Long classId
 	) {
-		ClassRoleAndPermissionListResponseDto response = classRoleAndPermissionService.getRoleAndPermissionList();
+		ClassRoleAndPermissionListResponseDto classRoleAndPermissionListResponseDto = classRoleAndPermissionService.getRoleAndPermissionList();
 
 		return ResponseDTO.ok(
 				"Get class role and permission list successful",
-				response
+				classRoleAndPermissionListResponseDto
 		);
 	}
 

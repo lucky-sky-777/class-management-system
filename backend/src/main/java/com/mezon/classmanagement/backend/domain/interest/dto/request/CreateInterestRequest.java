@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.dto.request;
 
+import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.AccessLevel;
 import lombok.Data;
@@ -10,6 +11,6 @@ import java.util.List;
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class CreateInterestRequest {
-    @NotEmpty(message = "Lĩnh vực quan tâm không được để trống")
+    @NotEmpty(message = InterestExceptionMessage.EMPTY_INTERESTS)
     List<Long> topicIds;
 }

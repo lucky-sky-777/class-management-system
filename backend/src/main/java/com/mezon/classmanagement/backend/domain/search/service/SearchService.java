@@ -1,24 +1,23 @@
 package com.mezon.classmanagement.backend.domain.search.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
-import com.mezon.classmanagement.backend.infrastructure.document_chunk.repository.DocumentChunkRepository;
-import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
-import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
-import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.SearchExceptionMessage;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain.history.search_history.service.SearchHistoryService;
 import com.mezon.classmanagement.backend.domain.search.dto.response.SearchResultDto;
 import com.mezon.classmanagement.backend.domain.search.projection.SearchMatchProjection;
 import com.mezon.classmanagement.backend.domain.search.projection.SearchResultProjection;
 import com.mezon.classmanagement.backend.domain.search.repository.SearchRepository;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.repository.DocumentChunkRepository;
+import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
+import com.mezon.classmanagement.backend.infrastructure.embedding.service.EmbeddingService;
+import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 
 import java.util.*;
 import java.util.function.Function;
@@ -42,12 +41,10 @@ public class SearchService {
 
 	// ================= TÌM KIẾM CHO NGƯỜI DÙNG =================
 
-	private static final int MAX_QUERY_LENGTH = 200;
-	private static final int DEFAULT_LIMIT = 10;
-	private static final int MAX_LIMIT = 50;
+	private static final int MAX_QUERY_TAGS = 5;
+	private static final int MIN_TOKEN_LENGTH = 3;
 	private static final int CANDIDATE_FACTOR = 3;
 	private static final int SEMANTIC_CHUNK_FACTOR = 10;
-	private static final double DEFAULT_MIN_SCORE = 0.65;
 
 	private static final String MODE_SEMANTIC = "semantic";
 	private static final String MODE_KEYWORD = "keyword";
@@ -64,10 +61,9 @@ public class SearchService {
 	SearchRepository searchRepository;
 	TagService tagService;
 
-
 	public List<SearchResultProjection> searchForUser(
 			Long userId,
-			String q,
+			String rawQuery,
 			Long classId,
 			Long directoryId,
 			Long documentId,
@@ -75,82 +71,60 @@ public class SearchService {
 			Integer limit,
 			Double minSimilarity
 	) {
-		String query = (q == null) ? "" : q.trim();
-		if (query.isEmpty()) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"Từ khóa tìm kiếm không được để trống"
-			);
-		}
-		if (query.length() > MAX_QUERY_LENGTH) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"Từ khóa tối đa " + MAX_QUERY_LENGTH + " ký tự"
-			);
-		}
-		int size = (limit == null) ? DEFAULT_LIMIT : limit;
-		if (size < 1 || size > MAX_LIMIT) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"limit phải trong khoảng 1 - " + MAX_LIMIT
-			);
-		}
-		double minScore = (minSimilarity == null) ? DEFAULT_MIN_SCORE : minSimilarity;
-		if (minScore < 0 || minScore > 1) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"minSimilarity phải trong khoảng 0 - 1"
-			);
-		}
+		SearchCriteria searchCriteria = SearchCriteria.from(rawQuery, limit, minSimilarity);
+		String query = searchCriteria.query();
+		int size = searchCriteria.size();
+		double minScore = searchCriteria.minScore();
 		String mode = (modeParam == null) ? MODE_HYBRID : modeParam.trim().toLowerCase();
 		if (MODE_HYBRID.equals(mode)) {
 			searchHistoryService.saveAsync(userId, query);
 			return hybridSearch(userId, query, classId, directoryId, documentId, size, minScore);
 		}
-		List<SearchMatchProjection> rows;
-		if (MODE_SEMANTIC.equals(mode)) {
-			// chỉ semantic mới cần gọi Gemini
-			float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
-			rows = searchRepository.searchForUser(
-					userId, classId, directoryId, documentId,
-					embedding, size * SEMANTIC_CHUNK_FACTOR, minScore
-			);
-		} else if (MODE_KEYWORD.equals(mode)) {
-			// keyword không cần embedding
-			rows = searchRepository.keywordSearchForUser(
-					userId, "%" + SearchResultMerger.escapeLike(query) + "%",
-					classId, directoryId, documentId, size * CANDIDATE_FACTOR
-			);
-		} else if (MODE_EXACT.equals(mode)) {
-			rows = searchRepository.exactSearchForUser(
-					userId, query,
-					classId, directoryId, documentId, size * CANDIDATE_FACTOR
-			);
-		} else if (MODE_AUTOTAG.equals(mode)) {
-			List<String> queryTags = extractQueryTags(query);
-			rows = queryTags.isEmpty()
-					? List.of()
-					: searchRepository.autotagSearchForUser(
-					userId,
-					String.join(",", queryTags),
-					classId, directoryId, documentId,
-					size * CANDIDATE_FACTOR
-			);
-		} else {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"mode phải là semantic, keyword, exact, autotag hoặc hybrid"
-			);
-		}
 
+		SearchStrategy searchStrategy = switch (mode) {
+			case MODE_SEMANTIC -> () -> {
+				// chỉ semantic mới cần gọi Gemini
+				float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
+				return searchRepository.searchForUser(userId, classId, directoryId, documentId,
+						embedding, size * SEMANTIC_CHUNK_FACTOR, minScore);
+			};
+			// keyword không cần embedding
+			case MODE_KEYWORD -> () -> searchRepository.keywordSearchForUser(
+					userId, keywordPattern(query), classId, directoryId, documentId, size * CANDIDATE_FACTOR);
+			case MODE_EXACT -> () -> searchRepository.exactSearchForUser(
+					userId, query, classId, directoryId, documentId, size * CANDIDATE_FACTOR);
+			case MODE_AUTOTAG -> () -> searchByTags(
+					userId, query, classId, directoryId, documentId, size * CANDIDATE_FACTOR);
+			default -> throw new GlobalException(GlobalException.Type.INVALID_REQUEST, SearchExceptionMessage.INVALID_MODE);
+		};
+
+		List<SearchMatchProjection> rows = searchStrategy.search();
 		searchHistoryService.saveAsync(userId, query);
 
 		List<SearchMatchProjection> matches = SearchResultMerger.dedupeById(rows, size);
 		return hydrateResults(userId, matches, null);
 	}
+
+	@FunctionalInterface
+	private interface SearchStrategy {
+		List<SearchMatchProjection> search();
+	}
+
+	private String keywordPattern(String query) {
+		return "%" + SearchResultMerger.escapeLike(query) + "%";
+	}
+
+	private List<SearchMatchProjection> searchByTags(
+			Long userId, String query, Long classId, Long directoryId, Long documentId, int candidateLimit
+	) {
+		List<String> queryTags = extractQueryTags(query);
+		return queryTags.isEmpty() ? List.of() : searchRepository.autotagSearchForUser(
+				userId, String.join(",", queryTags), classId, directoryId, documentId, candidateLimit);
+	}
+
 	private List<String> extractQueryTags(String query) {
 		try {
-			List<String> tags = tagService.extractTagsWithVnCoreNLP(List.of(query), 5);
+			List<String> tags = tagService.extractTagsWithVnCoreNLP(List.of(query), MAX_QUERY_TAGS);
 			if (tags != null && !tags.isEmpty()) {
 				return tags.stream()
 						.map(tag -> tag.toLowerCase().trim())
@@ -158,16 +132,17 @@ public class SearchService {
 						.distinct()
 						.toList();
 			}
-		} catch (Exception ignored) {
+		} catch (Exception exception) {
 			// tokenizer lỗi -> dùng fallback bên dưới
 		}
 		// fallback: query ngắn (1-2 từ) có thể ra 0 tag
 		return Arrays.stream(query.toLowerCase().split("\\s+"))
-				.filter(token -> token.length() >= 3)
+				.filter(token -> token.length() >= MIN_TOKEN_LENGTH)
 				.distinct()
-				.limit(5)
+				.limit(MAX_QUERY_TAGS)
 				.toList();
 	}
+
 	private List<SearchResultProjection> hybridSearch(
 			Long userId,
 			String query,
@@ -190,7 +165,7 @@ public class SearchService {
 		);
 
 		List<SearchMatchProjection> keywordRows = searchRepository.keywordSearchForUser(
-				userId, "%" + SearchResultMerger.escapeLike(query) + "%",
+				userId, keywordPattern(query),
 				classId, directoryId, documentId, candidateLimit
 		);
 
@@ -224,9 +199,9 @@ public class SearchService {
 		SearchResultMerger.mergeRrf(rrfScores, bestContribution, bestRows, semanticRows, WEIGHT_SEMANTIC, RRF_K);
 
 		List<SearchMatchProjection> topMatches = rrfScores.entrySet().stream()
-				.sorted((a, b) -> {
-					int cmp = Double.compare(b.getValue(), a.getValue());
-					return (cmp != 0) ? cmp : Long.compare(a.getKey(), b.getKey());
+				.sorted((firstEntry, secondEntry) -> {
+					int comparison = Double.compare(secondEntry.getValue(), firstEntry.getValue());
+					return (comparison != 0) ? comparison : Long.compare(firstEntry.getKey(), secondEntry.getKey());
 				})
 				.limit(size)
 				.map(entry -> bestRows.get(entry.getKey()))
@@ -243,11 +218,11 @@ public class SearchService {
 		if (matches.isEmpty()) {
 			return List.of();
 		}
-		List<Long> docIds = matches.stream()
+		List<Long> documentIds = matches.stream()
 				.map(SearchMatchProjection::getDocumentId)
 				.toList();
 		Map<Long, DocumentDetailProjection> detailMap = searchRepository
-				.findDocumentDetailsByIds(userId, docIds)
+				.findDocumentDetailsByIds(userId, documentIds)
 				.stream()
 				.collect(Collectors.toMap(
 						DocumentDetailProjection::getId,
@@ -256,14 +231,14 @@ public class SearchService {
 				));
 		return matches.stream()
 				.map(match -> {
-					DocumentDetailProjection detail = detailMap.get(match.getDocumentId());
-					if (detail == null) {
+					DocumentDetailProjection documentDetailProjection = detailMap.get(match.getDocumentId());
+					if (documentDetailProjection == null) {
 						return null;
 					}
 					Double finalScore = (scoreOverrides != null)
 							? scoreOverrides.get(match.getDocumentId())
 							: match.getScore();
-					return (SearchResultProjection) SearchResultDto.from(detail, match, finalScore);
+					return (SearchResultProjection) SearchResultDto.from(documentDetailProjection, match, finalScore);
 				})
 				.filter(Objects::nonNull)
 				.toList();
@@ -310,8 +285,8 @@ public class SearchService {
 			String query,
 			int limit
 	) {
-		BaseVector queryVector = embeddingService.embedSingleQueryText(query);
-		float[] queryEmbedding = queryVector.getValues();
+		BaseVector baseVector = embeddingService.embedSingleQueryText(query);
+		float[] queryEmbedding = baseVector.getValues();
 		return searchClass(classId, queryEmbedding, limit);
 	}
 
@@ -336,8 +311,8 @@ public class SearchService {
 			String query,
 			int limit
 	) {
-		BaseVector queryVector = embeddingService.embedSingleQueryText(query);
-		float[] queryEmbedding = queryVector.getValues();
+		BaseVector baseVector = embeddingService.embedSingleQueryText(query);
+		float[] queryEmbedding = baseVector.getValues();
 		return searchDocument(documentId, queryEmbedding, limit);
 	}
 

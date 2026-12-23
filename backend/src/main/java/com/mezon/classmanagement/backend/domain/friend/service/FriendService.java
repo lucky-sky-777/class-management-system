@@ -1,17 +1,18 @@
 package com.mezon.classmanagement.backend.domain.friend.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.FriendExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
-import com.mezon.classmanagement.backend.domain.friend.follower.repository.FollowerRepository;
-import com.mezon.classmanagement.backend.domain.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain.friend.dto.FriendResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.dto.FriendSummaryResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatusResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.dto.MutualFriendResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.entity.Friend;
+import com.mezon.classmanagement.backend.domain.friend.follower.repository.FollowerRepository;
+import com.mezon.classmanagement.backend.domain.friend.following.repository.FollowingRepository;
 import com.mezon.classmanagement.backend.domain.friend.mapper.FriendMapper;
 import com.mezon.classmanagement.backend.domain.friend.projection.FriendWithUserProjection;
 import com.mezon.classmanagement.backend.domain.friend.repository.FriendRepository;
@@ -65,13 +66,14 @@ public class FriendService {
         Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, friendUserIds);
 
         return page.map(friend -> {
-            FriendResponseDto dto = friendMapper.toFriendResponseDto(friend);
-            if (dto != null && dto.getFriend() != null) {
-                Long otherUserId = dto.getFriend().getId();
-                dto.setRelationshipStatus(statusMap.getOrDefault(otherUserId, FriendshipStatus.NONE));
-                dto.setMutualFriendCount(mutualCountMap.getOrDefault(otherUserId, 0L));
+            FriendResponseDto friendResponseDto = friendMapper.toFriendResponseDto(friend);
+            if (friendResponseDto != null && friendResponseDto.getFriend() != null) {
+                Long otherUserId = friendResponseDto.getFriend().getId();
+                friendResponseDto.setRelationshipStatus(statusMap.getOrDefault(otherUserId, FriendshipStatus.NONE));
+                friendResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(otherUserId, 0L));
             }
-            return dto;
+
+            return friendResponseDto;
         });
     }
 
@@ -84,11 +86,11 @@ public class FriendService {
                     .build();
         }
 
-        FriendshipStatus status = friendRelationHelper.resolveStatuses(clientUserId, List.of(targetUserId))
+        FriendshipStatus friendshipStatus = friendRelationHelper.resolveStatuses(clientUserId, List.of(targetUserId))
                 .getOrDefault(targetUserId, FriendshipStatus.NONE);
         return FriendshipStatusResponseDto.builder()
                 .targetUserId(targetUserId)
-                .status(status)
+                .status(friendshipStatus)
                 .build();
     }
 
@@ -100,9 +102,10 @@ public class FriendService {
         if (targetUserIds.size() > MAX_BATCH_STATUS_SIZE) {
             throw new GlobalException(
                     GlobalException.Type.INVALID_REQUEST,
-                    "Cannot query more than " + MAX_BATCH_STATUS_SIZE + " user IDs at once"
+                    FriendExceptionMessage.BATCH_TOO_LARGE.formatted(MAX_BATCH_STATUS_SIZE)
             );
         }
+
         return friendRelationHelper.resolveStatuses(clientUserId, targetUserIds);
     }
 
@@ -139,11 +142,11 @@ public class FriendService {
     @Transactional
     public void unfriend(Long clientUserId, Long friendUserId) {
         friendRepository.lockPair(clientUserId, friendUserId);
-        Long minId = Math.min(clientUserId, friendUserId);
-        Long maxId = Math.max(clientUserId, friendUserId);
+        Long minimumUserId = Math.min(clientUserId, friendUserId);
+        Long maximumUserId = Math.max(clientUserId, friendUserId);
 
-        Friend friend = friendRepository.findByUser1_IdAndUser2_Id(minId, maxId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Friendship not found"));
+        Friend friend = friendRepository.findByUser1_IdAndUser2_Id(minimumUserId, maximumUserId)
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, FriendExceptionMessage.FRIENDSHIP_NOT_FOUND));
 
         friendRepository.delete(friend);
 

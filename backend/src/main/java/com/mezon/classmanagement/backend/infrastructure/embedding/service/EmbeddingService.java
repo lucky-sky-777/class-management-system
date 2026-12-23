@@ -2,6 +2,7 @@ package com.mezon.classmanagement.backend.infrastructure.embedding.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.EmbeddingExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.common.util.GeminiPromptBuilder;
 import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
@@ -284,19 +285,19 @@ public class EmbeddingService {
 			String mimeType
 	) throws Exception {
 		ImageContent imageContent = toImageContent(mediaBytes, mimeType);
-		EmbeddingRequest request = EmbeddingRequest.builder()
+		EmbeddingRequest embeddingRequest = EmbeddingRequest.builder()
 				.input(imageContent)
 				.build();
 
-		EmbeddingResponse response = executeWithRetry(model -> model.embed(request));
-		return new BaseVector(response.embeddings().getFirst().vector());
+		EmbeddingResponse embeddingResponse = executeWithRetry(model -> model.embed(embeddingRequest));
+		return new BaseVector(embeddingResponse.embeddings().getFirst().vector());
 	}
 
 	// Tạo vector từ một Media (hình ảnh) bằng LangChain4j.
-	public BaseVector embedSingleMedia(MultipartFile file) throws Exception {
+	public BaseVector embedSingleMedia(MultipartFile multipartFile) throws Exception {
 		return embedSingleMedia(
-				file.getBytes(),
-				FileUtils.detectMimeTypeFromMultipartFile(file)
+				multipartFile.getBytes(),
+				FileUtils.detectMimeTypeFromMultipartFile(multipartFile)
 		);
 	}
 
@@ -319,14 +320,14 @@ public class EmbeddingService {
 		List<BaseVector> allVectors = new ArrayList<>(inputs.size());
 		int total = inputs.size();
 
-		for (int i = 0; i < total; i += MAX_BATCH_SIZE) {
-			int endIndex = Math.min(i + MAX_BATCH_SIZE, total);
-			EmbeddingRequest batchRequest = EmbeddingRequest.builder()
-					.inputs(inputs.subList(i, endIndex))
+		for (int index = 0; index < total; index += MAX_BATCH_SIZE) {
+			int endIndex = Math.min(index + MAX_BATCH_SIZE, total);
+			EmbeddingRequest embeddingRequest = EmbeddingRequest.builder()
+					.inputs(inputs.subList(index, endIndex))
 					.build();
 
-			EmbeddingResponse response = executeWithRetry(model -> model.embed(batchRequest));
-			for (Embedding embedding : response.embeddings()) {
+			EmbeddingResponse embeddingResponse = executeWithRetry(model -> model.embed(embeddingRequest));
+			for (Embedding embedding : embeddingResponse.embeddings()) {
 				allVectors.add(new BaseVector(embedding.vector()));
 			}
 
@@ -346,24 +347,7 @@ public class EmbeddingService {
 	public BaseVector embedSingleQueryText(String content) {
 		String prompt = GeminiPromptBuilder.buildQueryPrompt(content);
 
-		try {
-			return embedSingleText(prompt);
-		} catch (GlobalException e) {
-			throw e;
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			throw new GlobalException(
-					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage(),
-					e
-			);
-		} catch (Exception e) {
-			throw new GlobalException(
-					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage(),
-					e
-			);
-		}
+		return executeEmbedding(() -> embedSingleText(prompt));
 	}
 
 	// Tạo vector từ một đoạn văn bản tài liệu bằng LangChain4j.
@@ -373,22 +357,31 @@ public class EmbeddingService {
 	) {
 		String prompt = GeminiPromptBuilder.buildDocumentPrompt(title, content);
 
+		return executeEmbedding(() -> embedSingleText(prompt));
+	}
+
+	@FunctionalInterface
+	private interface EmbeddingOperation<T> {
+		T execute() throws InterruptedException;
+	}
+
+	private <T> T executeEmbedding(EmbeddingOperation<T> embeddingOperation) {
 		try {
-			return embedSingleText(prompt);
-		} catch (GlobalException e) {
-			throw e;
-		} catch (InterruptedException e) {
+			return embeddingOperation.execute();
+		} catch (GlobalException globalException) {
+			throw globalException;
+		} catch (InterruptedException interruptedException) {
 			Thread.currentThread().interrupt();
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage(),
-					e
+					interruptedException.getMessage(),
+					interruptedException
 			);
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage(),
-					e
+					exception.getMessage(),
+					exception
 			);
 		}
 	}
@@ -422,24 +415,7 @@ public class EmbeddingService {
 			promptList.add(GeminiPromptBuilder.buildDocumentPrompt(title, chunk));
 		}
 
-		try {
-			return embedMultipleText(promptList);
-		} catch (GlobalException e) {
-			throw e;
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			throw new GlobalException(
-					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage(),
-					e
-			);
-		} catch (Exception e) {
-			throw new GlobalException(
-					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					e.getMessage(),
-					e
-			);
-		}
+		return executeEmbedding(() -> embedMultipleText(promptList));
 	}
 
 	private List<BaseVector> embedMultipleText(List<String> promptList) throws InterruptedException {
@@ -450,9 +426,9 @@ public class EmbeddingService {
 		List<BaseVector> allVectors = new ArrayList<>(promptList.size());
 		int totalChunks = promptList.size();
 
-		for (int i = 0; i < totalChunks; i += MAX_BATCH_SIZE) {
-			int endIndex = Math.min(i + MAX_BATCH_SIZE, totalChunks);
-			List<TextSegment> segments = promptList.subList(i, endIndex).stream()
+		for (int index = 0; index < totalChunks; index += MAX_BATCH_SIZE) {
+			int endIndex = Math.min(index + MAX_BATCH_SIZE, totalChunks);
+			List<TextSegment> segments = promptList.subList(index, endIndex).stream()
 					.map(TextSegment::from)
 					.toList();
 
@@ -479,11 +455,11 @@ public class EmbeddingService {
 			try {
 				getOrCreateModel(key).embed("test");
 				System.out.println("Gemini ping HTTP 200");
-			} catch (LangChain4jException e) {
-				if (e.getCause() instanceof HttpException httpEx) {
-					System.out.println("Gemini ping HTTP " + httpEx.statusCode());
+			} catch (LangChain4jException langChain4jException) {
+				if (langChain4jException.getCause() instanceof HttpException httpException) {
+					System.out.println("Gemini ping HTTP " + httpException.statusCode());
 				}
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				// intentionally ignored, matching prior behavior
 			}
 		}
@@ -492,7 +468,7 @@ public class EmbeddingService {
 	private ImageContent toImageContent(byte[] mediaBytes, String mimeType) {
 		if (mimeType == null || !mimeType.startsWith("image/")) {
 			throw new UnsupportedOperationException(
-					"LangChain4j GoogleAiEmbeddingModel 1.21.0 chỉ hỗ trợ embedding TEXT và IMAGE, chưa hỗ trợ: " + mimeType
+					EmbeddingExceptionMessage.UNSUPPORTED_MEDIA.formatted(mimeType)
 			);
 		}
 		String base64Data = Base64.getEncoder().encodeToString(mediaBytes);
@@ -512,25 +488,25 @@ public class EmbeddingService {
 	private <T> T executeWithRetry(Function<EmbeddingModel, T> operation) throws InterruptedException {
 		for (int attempt = 1; ; attempt++) {
 			String apiKey = geminiApiKeyService.nextApiKey();
-			EmbeddingModel model = getOrCreateModel(apiKey);
+			EmbeddingModel embeddingModel = getOrCreateModel(apiKey);
 			long waitMs = RETRY_BASE_DELAY_MS * attempt;
 			try {
-				return operation.apply(model);
-			} catch (RateLimitException e) {
+				return operation.apply(embeddingModel);
+			} catch (RateLimitException rateLimitException) {
 				geminiApiKeyService.rateLimit(
 						apiKey,
 						Instant.now().plusMillis(Math.max(waitMs, RATE_LIMIT_COOLDOWN_MS))
 				);
 				if (attempt == MAX_ATTEMPTS) {
-					throw new GlobalException(GlobalException.Type.TOO_MANY_REQUEST, "Gemini rate limit", e);
+					throw new GlobalException(GlobalException.Type.TOO_MANY_REQUEST, EmbeddingExceptionMessage.GEMINI_RATE_LIMIT, rateLimitException);
 				}
-			} catch (RetriableException e) {
+			} catch (RetriableException retriableException) {
 				if (attempt == MAX_ATTEMPTS) {
-					throw e;
+					throw retriableException;
 				}
-			} catch (LangChain4jException e) {
-				if (!(e.getCause() instanceof IOException) || attempt == MAX_ATTEMPTS) {
-					throw e;
+			} catch (LangChain4jException langChain4jException) {
+				if (!(langChain4jException.getCause() instanceof IOException) || attempt == MAX_ATTEMPTS) {
+					throw langChain4jException;
 				}
 			}
 			Thread.sleep(waitMs);

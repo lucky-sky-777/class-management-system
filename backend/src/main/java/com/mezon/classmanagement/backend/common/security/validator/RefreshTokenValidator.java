@@ -23,6 +23,7 @@ public class RefreshTokenValidator implements OAuth2TokenValidator<Jwt> {
 				|| jwt.getId() == null || jwt.getSubject() == null || jwt.getExpiresAt() == null) {
 			return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
 		}
+
 		return OAuth2TokenValidatorResult.success();
 	}
 }

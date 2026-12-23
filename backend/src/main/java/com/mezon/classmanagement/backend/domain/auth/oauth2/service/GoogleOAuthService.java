@@ -1,7 +1,8 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.service;
 
-import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.GoogleUser;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
+import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.GoogleUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.env.GoogleEnv;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -27,47 +28,47 @@ public class GoogleOAuthService {
 
 	public String exchangeCodeForToken(String code, String verifier) {
 		RestTemplate restTemplate = new RestTemplate();
-		HttpHeaders headers = new HttpHeaders();
-		headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+		HttpHeaders httpHeaders = new HttpHeaders();
+		httpHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
-		MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-		body.add("grant_type", "authorization_code");
-		body.add("code", code);
-		body.add("code_verifier", verifier);
-		body.add("client_id", googleEnv.CLIENT_ID);
-		body.add("client_secret", googleEnv.CLIENT_SECRET);
-		body.add("redirect_uri", googleEnv.REDIRECT_URI);
+		MultiValueMap<String, String> multiValueMap = new LinkedMultiValueMap<>();
+		multiValueMap.add("grant_type", "authorization_code");
+		multiValueMap.add("code", code);
+		multiValueMap.add("code_verifier", verifier);
+		multiValueMap.add("client_id", googleEnv.CLIENT_ID);
+		multiValueMap.add("client_secret", googleEnv.CLIENT_SECRET);
+		multiValueMap.add("redirect_uri", googleEnv.REDIRECT_URI);
 
-		HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
+		HttpEntity<MultiValueMap<String, String>> httpEntity = new HttpEntity<>(multiValueMap, httpHeaders);
 
-		ResponseEntity<Map> response = restTemplate.postForEntity(
+		ResponseEntity<Map> responseEntity = restTemplate.postForEntity(
 				googleEnv.TOKEN_URL,
-				request,
+				httpEntity,
 				Map.class
 		);
 
-		if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-			return (String) response.getBody().get("access_token");
+		if (responseEntity.getStatusCode().is2xxSuccessful() && responseEntity.getBody() != null) {
+			return (String) responseEntity.getBody().get("access_token");
 		}
 
-		throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Sign in with Google failed");
+		throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.GOOGLE_SIGN_IN_FAILED);
 	}
 
 	public GoogleUser getUserInfo(String accessToken) {
 		RestTemplate restTemplate = new RestTemplate();
-		HttpHeaders headers = new HttpHeaders();
-		headers.setBearerAuth(accessToken);
+		HttpHeaders httpHeaders = new HttpHeaders();
+		httpHeaders.setBearerAuth(accessToken);
 
-		HttpEntity<String> request = new HttpEntity<>(headers);
+		HttpEntity<String> httpEntity = new HttpEntity<>(httpHeaders);
 
-		ResponseEntity<GoogleUser> response = restTemplate.exchange(
+		ResponseEntity<GoogleUser> responseEntity = restTemplate.exchange(
 				googleEnv.USER_INFO_URL,
 				HttpMethod.GET,
-				request,
+				httpEntity,
 				GoogleUser.class
 		);
 
-		return response.getBody();
+		return responseEntity.getBody();
 	}
 
 }

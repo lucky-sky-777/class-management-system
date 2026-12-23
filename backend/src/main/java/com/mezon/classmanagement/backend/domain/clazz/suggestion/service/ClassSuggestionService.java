@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.clazz.suggestion.service;
 
+import com.mezon.classmanagement.backend.common.util.SuggestionUtils;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserSuggestionContextProjection;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassSuggestionCandidateProjection;
@@ -30,8 +31,17 @@ import java.util.stream.Collectors;
 @Service
 public class ClassSuggestionService {
 
-    private static final int VECTOR_DIM = 1536;
-    private static final double TIME_DECAY_LAMBDA = 0.1;
+    private static final int DEFAULT_LIMIT = 10;
+    private static final int MAX_LIMIT = 30;
+    private static final int CANDIDATE_FACTOR = 4;
+    private static final int MIN_CANDIDATES = 40;
+    private static final double VECTOR_REASON_THRESHOLD = 0.55;
+    private static final double FRIEND_WEIGHT = 0.35;
+    private static final double FOLLOWING_WEIGHT = 0.15;
+    private static final double VECTOR_WEIGHT = 0.25;
+    private static final double ACTIVITY_WEIGHT = 0.15;
+    private static final double EDUCATION_WEIGHT = 0.10;
+    private static final int MIN_DOCUMENTS_FOR_REASON = 5;
 
     ClassSuggestionRepository classSuggestionRepository;
     ClassRepository classRepository;
@@ -41,11 +51,11 @@ public class ClassSuggestionService {
 
     @Transactional(readOnly = true)
     public List<ClassSuggestionResponseDto> getSuggestions(Long clientUserId, Integer limit) {
-        int size = (limit == null) ? 10 : Math.clamp(limit, 1, 30);
-        UserSuggestionContextProjection clientUser = userService.findSuggestionContextByIdOrThrow(clientUserId);
+        int size = (limit == null) ? DEFAULT_LIMIT : Math.clamp(limit, 1, MAX_LIMIT);
+        UserSuggestionContextProjection userSuggestionContextProjection = userService.findSuggestionContextByIdOrThrow(clientUserId);
 
-        ResolvedVector resolvedVector = resolveUserVector(clientUser);
-        int candidateLimit = Math.max(size * 4, 40);
+        ResolvedVector resolvedVector = resolveUserVector(userSuggestionContextProjection);
+        int candidateLimit = Math.max(size * CANDIDATE_FACTOR, MIN_CANDIDATES);
 
         List<ClassSuggestionSignalProjection> signals = classSuggestionRepository.findCandidateSignals(
                 clientUserId,
@@ -66,12 +76,12 @@ public class ClassSuggestionService {
                 .collect(Collectors.toMap(ClassSuggestionCandidateProjection::getId, Function.identity()));
 
         List<ClassSuggestionResponseDto> scored = new ArrayList<>(signals.size());
-        for (ClassSuggestionSignalProjection signal : signals) {
-            ClassSuggestionCandidateProjection clazz = classMap.get(signal.getClassId());
-            if (clazz == null) {
+        for (ClassSuggestionSignalProjection classSuggestionSignalProjection : signals) {
+            ClassSuggestionCandidateProjection classSuggestionCandidateProjection = classMap.get(classSuggestionSignalProjection.getClassId());
+            if (classSuggestionCandidateProjection == null) {
                 continue;
             }
-            scored.add(scoreClass(clientUser, clazz, signal));
+            scored.add(scoreClass(userSuggestionContextProjection, classSuggestionCandidateProjection, classSuggestionSignalProjection));
         }
 
         scored.sort(
@@ -85,60 +95,58 @@ public class ClassSuggestionService {
     }
 
     private ClassSuggestionResponseDto scoreClass(
-            UserSuggestionContextProjection clientUser,
-            ClassSuggestionCandidateProjection clazz,
-            ClassSuggestionSignalProjection signal
+            UserSuggestionContextProjection userSuggestionContextProjection,
+            ClassSuggestionCandidateProjection classSuggestionCandidateProjection,
+            ClassSuggestionSignalProjection classSuggestionSignalProjection
     ) {
-        long memberCount = signal.getMemberCount() != null ? signal.getMemberCount() : 0L;
-        long documentCount = signal.getDocumentCount() != null ? signal.getDocumentCount() : 0L;
-        long friendCount = signal.getFriendCount() != null ? signal.getFriendCount() : 0L;
-        long followingCount = signal.getFollowingCount() != null ? signal.getFollowingCount() : 0L;
+        long memberCount = classSuggestionSignalProjection.getMemberCount() != null ? classSuggestionSignalProjection.getMemberCount() : 0L;
+        long documentCount = classSuggestionSignalProjection.getDocumentCount() != null ? classSuggestionSignalProjection.getDocumentCount() : 0L;
+        long friendCount = classSuggestionSignalProjection.getFriendCount() != null ? classSuggestionSignalProjection.getFriendCount() : 0L;
+        long followingCount = classSuggestionSignalProjection.getFollowingCount() != null ? classSuggestionSignalProjection.getFollowingCount() : 0L;
 
-        double rawVectorSim = signal.getVectorSimilarity() != null ? signal.getVectorSimilarity() : 0.0;
-        double vectorScore = Double.isFinite(rawVectorSim) ? Math.clamp(rawVectorSim, 0.0, 1.0) : 0.0;
+        double rawVectorSimilarity = classSuggestionSignalProjection.getVectorSimilarity() != null ? classSuggestionSignalProjection.getVectorSimilarity() : 0.0;
+        double vectorScore = Double.isFinite(rawVectorSimilarity) ? Math.clamp(rawVectorSimilarity, 0.0, 1.0) : 0.0;
 
         double friendScore = 1.0 - Math.exp(-0.6 * friendCount);
         double followingScore = 1.0 - Math.exp(-0.5 * followingCount);
         double activityScore = 0.5 * (1.0 - Math.exp(-0.05 * memberCount))
                 + 0.5 * (1.0 - Math.exp(-0.1 * documentCount));
 
-        boolean sameSchool = equalsNormalized(clientUser.getSchool(), clazz.getOwnerSchool());
-        boolean sameMajor = equalsNormalized(clientUser.getMajor(), clazz.getOwnerMajor());
-        double eduScore = (sameSchool ? 0.6 : 0.0) + (sameMajor ? 0.4 : 0.0);
+        boolean sameSchool = SuggestionUtils.equalsNormalized(userSuggestionContextProjection.getSchool(), classSuggestionCandidateProjection.getOwnerSchool());
+        boolean sameMajor = SuggestionUtils.equalsNormalized(userSuggestionContextProjection.getMajor(), classSuggestionCandidateProjection.getOwnerMajor());
+        double educationScore = SuggestionUtils.educationScore(sameSchool, sameMajor);
 
-        double totalScore = 0.35 * friendScore
-                + 0.15 * followingScore
-                + 0.25 * vectorScore
-                + 0.15 * activityScore
-                + 0.10 * eduScore;
+        double totalScore = FRIEND_WEIGHT * friendScore
+                + FOLLOWING_WEIGHT * followingScore
+                + VECTOR_WEIGHT * vectorScore
+                + ACTIVITY_WEIGHT * activityScore
+                + EDUCATION_WEIGHT * educationScore;
 
-        double roundedScore = Math.round(totalScore * 10000.0) / 10000.0;
-        int matchPercent = totalScore > 0
-                ? (int) Math.clamp(Math.round(totalScore * 100.0), 15, 99)
-                : 0;
+        double roundedScore = SuggestionUtils.roundScore(totalScore);
+        int matchPercent = SuggestionUtils.matchPercent(totalScore);
 
         List<String> reasons = buildReasons(
                 friendCount,
-                signal.getSampleFriendName(),
+                classSuggestionSignalProjection.getSampleFriendName(),
                 followingCount,
                 vectorScore,
                 sameMajor,
                 sameSchool,
-                clazz.getOwnerMajor(),
-                clazz.getOwnerSchool(),
+                classSuggestionCandidateProjection.getOwnerMajor(),
+                classSuggestionCandidateProjection.getOwnerSchool(),
                 documentCount
         );
 
         return ClassSuggestionResponseDto.builder()
-                .id(clazz.getId())
-                .ownerUserId(clazz.getOwnerUserId())
-                .ownerDisplayName(clazz.getOwnerDisplayName())
-                .ownerAvatarUrl(clazz.getOwnerAvatarUrl())
-                .name(clazz.getName())
-                .description(clazz.getDescription())
-                .code(clazz.getCode())
-                .avatarUrl(clazz.getAvatarUrl())
-                .privacy(clazz.getPrivacy())
+                .id(classSuggestionCandidateProjection.getId())
+                .ownerUserId(classSuggestionCandidateProjection.getOwnerUserId())
+                .ownerDisplayName(classSuggestionCandidateProjection.getOwnerDisplayName())
+                .ownerAvatarUrl(classSuggestionCandidateProjection.getOwnerAvatarUrl())
+                .name(classSuggestionCandidateProjection.getName())
+                .description(classSuggestionCandidateProjection.getDescription())
+                .code(classSuggestionCandidateProjection.getCode())
+                .avatarUrl(classSuggestionCandidateProjection.getAvatarUrl())
+                .privacy(classSuggestionCandidateProjection.getPrivacy())
                 .memberCount(memberCount)
                 .documentCount(documentCount)
                 .friendCount(friendCount)
@@ -146,7 +154,7 @@ public class ClassSuggestionService {
                 .matchPercent(matchPercent)
                 .primaryReason(reasons.getFirst())
                 .reasons(reasons)
-                .createdAt(clazz.getCreatedAt())
+                .createdAt(classSuggestionCandidateProjection.getCreatedAt())
                 .build();
     }
 
@@ -174,7 +182,7 @@ public class ClassSuggestionService {
             reasons.add(followingCount + " người bạn theo dõi đang tham gia");
         }
 
-        if (vectorScore >= 0.55) {
+        if (vectorScore >= VECTOR_REASON_THRESHOLD) {
             reasons.add("Phù hợp " + Math.round(vectorScore * 100) + "% với tài liệu bạn quan tâm");
         }
 
@@ -185,74 +193,52 @@ public class ClassSuggestionService {
             reasons.add("Cùng trường " + ownerSchool.trim());
         }
 
-        if (documentCount >= 5) {
+        if (documentCount >= MIN_DOCUMENTS_FOR_REASON) {
             reasons.add("Kho tài liệu phong phú (" + documentCount + " tài liệu)");
         }
 
         if (reasons.isEmpty()) {
             reasons.add("Lớp học cộng đồng nổi bật");
         }
+
         return reasons;
     }
 
-    private ResolvedVector resolveUserVector(UserSuggestionContextProjection clientUser) {
+    private ResolvedVector resolveUserVector(UserSuggestionContextProjection userSuggestionContextProjection) {
         List<UserVectorService.LongTermDocumentInteraction> rawInteractions =
-                userVectorService.getLongTermDocumentInteractionList(clientUser.getId());
+                userVectorService.getLongTermDocumentInteractionList(userSuggestionContextProjection.getId());
 
         List<UserVectorService.LongTermDocumentInteraction> validInteractions = rawInteractions.stream()
                 .filter(item -> item.documentEmbedding() != null
                         && item.documentEmbedding().embedding() != null
-                        && item.documentEmbedding().embedding().getDimension() == VECTOR_DIM
-                        && hasNonZeroNorm(item.documentEmbedding().embedding().getValues()))
+                        && item.documentEmbedding().embedding().getDimension() == SuggestionUtils.VECTOR_DIMENSION
+                        && SuggestionUtils.hasNonZeroNorm(item.documentEmbedding().embedding().getValues()))
                 .toList();
 
         if (!validInteractions.isEmpty()) {
             Optional<UserVectorService.LongTermPreference> calculated =
                     preferenceCalculator.calculateUserPreferenceWithOverall(
                             validInteractions,
-                            TIME_DECAY_LAMBDA,
+                            SuggestionUtils.TIME_DECAY_LAMBDA,
                             Instant.now()
                     );
             if (calculated.isPresent()) {
                 float[] values = EmbeddingUtils.toFloatArray(calculated.get().preference());
-                if (hasNonZeroNorm(values)) {
+                if (SuggestionUtils.hasNonZeroNorm(values)) {
                     return new ResolvedVector(true, values);
                 }
             }
         }
 
-        if (clientUser.getEmbedding() != null
-                && clientUser.getEmbedding().getDimension() == VECTOR_DIM
-                && hasNonZeroNorm(clientUser.getEmbedding().getValues())) {
-            return new ResolvedVector(true, clientUser.getEmbedding().getValues());
+        if (userSuggestionContextProjection.getEmbedding() != null
+                && userSuggestionContextProjection.getEmbedding().getDimension() == SuggestionUtils.VECTOR_DIMENSION
+                && SuggestionUtils.hasNonZeroNorm(userSuggestionContextProjection.getEmbedding().getValues())) {
+            return new ResolvedVector(true, userSuggestionContextProjection.getEmbedding().getValues());
         }
 
-        float[] dummyUnit = new float[VECTOR_DIM];
+        float[] dummyUnit = new float[SuggestionUtils.VECTOR_DIMENSION];
         dummyUnit[0] = 1.0f;
         return new ResolvedVector(false, dummyUnit);
-    }
-
-    private boolean equalsNormalized(String a, String b) {
-        if (a == null || b == null) {
-            return false;
-        }
-        String normA = a.trim();
-        String normB = b.trim();
-        return !normA.isEmpty() && normA.equalsIgnoreCase(normB);
-    }
-
-    private boolean hasNonZeroNorm(float[] values) {
-        if (values == null || values.length == 0) {
-            return false;
-        }
-        double sumSq = 0.0;
-        for (float v : values) {
-            if (!Float.isFinite(v)) {
-                return false;
-            }
-            sumSq += (double) v * v;
-        }
-        return sumSq > 1e-12;
     }
 
     private record ResolvedVector(boolean valid, float[] values) {

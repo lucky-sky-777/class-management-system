@@ -20,6 +20,9 @@ import java.time.Duration;
 @Service
 public class HydeService {
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+
     private static final String GEMINI_HYDE_URL =
             "https://generativelanguage.googleapis.com/v1beta/models/"
                     + "gemini-3.5-flash-lite:generateContent";
@@ -62,7 +65,7 @@ public class HydeService {
         this.hydeApiKey = geminiEnv.apiHydeKey;
 
         this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
+                .connectTimeout(CONNECT_TIMEOUT)
                 .build();
 
         this.objectMapper = new ObjectMapper();
@@ -84,35 +87,35 @@ public class HydeService {
             String requestBodyJson =
                     buildHydeRequestBody(originalQuestion);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest httpRequest = HttpRequest.newBuilder()
                     .uri(URI.create(GEMINI_HYDE_URL))
                     .header("Content-Type", "application/json")
                     .header("x-goog-api-key", hydeApiKey)
                     .POST(HttpRequest.BodyPublishers
                             .ofString(requestBodyJson))
-                    .timeout(Duration.ofSeconds(10))
+                    .timeout(REQUEST_TIMEOUT)
                     .build();
 
-            HttpResponse<String> response =
+            HttpResponse<String> httpResponse =
                     httpClient.send(
-                            request,
+                            httpRequest,
                             HttpResponse.BodyHandlers.ofString()
                     );
 
-            if (response.statusCode() != 200) {
+            if (httpResponse.statusCode() != 200) {
 
                 log.warn(
                         "[HyDE] API error HTTP {}",
-                        response.statusCode()
+                        httpResponse.statusCode()
                 );
 
                 return originalQuestion;
             }
 
-            JsonNode rootNode =
-                    objectMapper.readTree(response.body());
+            JsonNode jsonNode =
+                    objectMapper.readTree(httpResponse.body());
 
-            JsonNode candidate = rootNode
+            JsonNode candidate = jsonNode
                     .path("candidates")
                     .path(0);
 
@@ -120,7 +123,7 @@ public class HydeService {
                     .path("content")
                     .path("parts");
 
-            StringBuilder result = new StringBuilder();
+            StringBuilder stringBuilder = new StringBuilder();
 
             if (parts.isArray()) {
 
@@ -134,13 +137,13 @@ public class HydeService {
                     String text = part.path("text").asText("");
 
                     if (!text.isBlank()) {
-                        result.append(text).append(" ");
+                        stringBuilder.append(text).append(" ");
                     }
                 }
             }
 
             String hypotheticalDoc =
-                    result.toString().trim();
+                    stringBuilder.toString().trim();
 
             // Fallback nếu Gemini không trả về văn bản
             if (hypotheticalDoc.isBlank()) {
@@ -170,17 +173,17 @@ public class HydeService {
 
             return hypotheticalDoc;
 
-        } catch (InterruptedException e) {
+        } catch (InterruptedException interruptedException) {
 
             Thread.currentThread().interrupt();
 
             log.warn("[HyDE] Request interrupted");
 
-        } catch (Exception e) {
+        } catch (Exception exception) {
 
             log.warn(
                     "[HyDE] Generation failed. Fallback. Reason: {}",
-                    e.getMessage()
+                    exception.getMessage()
             );
         }
 
@@ -190,44 +193,44 @@ public class HydeService {
     private String buildHydeRequestBody(String question)
             throws Exception {
 
-        ObjectNode root =
+        ObjectNode objectNode =
                 objectMapper.createObjectNode();
 
         // System Instruction
-        ObjectNode sysNode =
-                root.putObject("system_instruction");
+        ObjectNode systemInstructionNode =
+                objectNode.putObject("system_instruction");
 
-        ArrayNode sysParts =
-                sysNode.putArray("parts");
+        ArrayNode arrayNode =
+                systemInstructionNode.putArray("parts");
 
-        sysParts.addObject()
+        arrayNode.addObject()
                 .put("text", HYDE_SYSTEM_INSTRUCTION);
 
         // User Question
         ArrayNode contents =
-                root.putArray("contents");
+                objectNode.putArray("contents");
 
-        ObjectNode contentObj =
+        ObjectNode contentObject =
                 contents.addObject();
 
-        contentObj.put("role", "user");
+        contentObject.put("role", "user");
 
         ArrayNode contentParts =
-                contentObj.putArray("parts");
+                contentObject.putArray("parts");
 
         contentParts.addObject()
                 .put("text", question);
 
         // Generation Configuration
-        ObjectNode genConfig =
-                root.putObject("generationConfig");
+        ObjectNode generationConfig =
+                objectNode.putObject("generationConfig");
 
-        genConfig.put("temperature", 0.1);
+        generationConfig.put("temperature", 0.1);
 
-        genConfig.put("maxOutputTokens", 250);
+        generationConfig.put("maxOutputTokens", 250);
 
-        genConfig.put("candidateCount", 1);
+        generationConfig.put("candidateCount", 1);
 
-        return objectMapper.writeValueAsString(root);
+        return objectMapper.writeValueAsString(objectNode);
     }
 }

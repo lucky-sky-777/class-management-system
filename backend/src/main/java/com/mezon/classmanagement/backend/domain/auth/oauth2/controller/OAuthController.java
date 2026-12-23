@@ -4,6 +4,8 @@ import com.google.common.hash.Hashing;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.Public;
 import com.mezon.classmanagement.backend.config.CorsConfig;
 import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInResponseDto;
@@ -50,7 +52,7 @@ public class OAuthController {
 	private record Login(String origin, String provider, String state, String verifier,
 						 Instant expires, AtomicBoolean consumed) {}
 
-	CorsConfig cors;
+	CorsConfig corsConfig;
 	OAuthFactory oAuthFactory;
 
 	OAuthAuthorizationService oAuthAuthorizationService;
@@ -62,32 +64,32 @@ public class OAuthController {
 	@PostMapping("/signin")
 	public void signin(
 			@PathVariable String provider,
-			HttpServletRequest request,
-			HttpServletResponse response
+			HttpServletRequest httpServletRequest,
+			HttpServletResponse httpServletResponse
 	) throws IOException {
-		OAuthStrategy strategy = oAuthFactory.getStrategy(provider);
+		OAuthStrategy oAuthStrategy = oAuthFactory.getStrategy(provider);
 
-		String origin = request.getHeader("Origin");
-		if (!cors.allows(origin)) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Invalid sign-in origin");
+		String origin = httpServletRequest.getHeader("Origin");
+		if (!corsConfig.allows(origin)) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_ORIGIN);
 		}
 
 		byte[] bytes = new byte[32];
 		RANDOM.nextBytes(bytes);
 		String verifier = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 		String state = UUID.randomUUID().toString();
-		HttpSession session = request.getSession();
-		request.changeSessionId();
-		session.setAttribute(FLOW, new Login(origin, provider, state, verifier,
+		HttpSession httpSession = httpServletRequest.getSession();
+		httpServletRequest.changeSessionId();
+		httpSession.setAttribute(FLOW, new Login(origin, provider, state, verifier,
 				Instant.now().plusSeconds(300), new AtomicBoolean()));
 
-		String url = strategy.getAuthUrl(state);
-		if (OAuthStrategy.GOOGLE.equals(strategy.getName())) {
+		String url = oAuthStrategy.getAuthUrl(state);
+		if (OAuthStrategy.GOOGLE.equals(oAuthStrategy.getName())) {
 			String challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
 					Hashing.sha256().hashString(verifier, StandardCharsets.US_ASCII).asBytes());
 			url += "&code_challenge_method=S256&code_challenge=" + challenge;
 		}
-		response.sendRedirect(url);
+		httpServletResponse.sendRedirect(url);
 	}
 
 	@Public
@@ -96,18 +98,18 @@ public class OAuthController {
 			@PathVariable String provider,
 			@RequestParam("code") String code,
 			@RequestParam("state") String state,
-			HttpServletRequest request,
-			HttpServletResponse response
+			HttpServletRequest httpServletRequest,
+			HttpServletResponse httpServletResponse
 	) {
-		HttpSession session = request.getSession(false);
-		if (session == null || !(session.getAttribute(FLOW) instanceof Login login)
+		HttpSession httpSession = httpServletRequest.getSession(false);
+		if (httpSession == null || !(httpSession.getAttribute(FLOW) instanceof Login login)
 				|| !login.provider().equals(provider) || !login.state().equals(state)
-				|| !login.expires().isAfter(Instant.now()) || !cors.allows(login.origin())
+				|| !login.expires().isAfter(Instant.now()) || !corsConfig.allows(login.origin())
 				|| !login.consumed().compareAndSet(false, true)) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Invalid sign-in state");
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_STATE);
 		}
-		session.removeAttribute(FLOW);
-		OAuthStrategy strategy = oAuthFactory.getStrategy(provider);
+		httpSession.removeAttribute(FLOW);
+		OAuthStrategy oAuthStrategy = oAuthFactory.getStrategy(provider);
 
 		SignInResponseDto signInResponseDto;
 
@@ -116,15 +118,15 @@ public class OAuthController {
 		try {
 			String accessToken = null;
 
-			if (OAuthStrategy.MEZON.equals(strategy.getName())) {
+			if (OAuthStrategy.MEZON.equals(oAuthStrategy.getName())) {
 				accessToken = mezonOAuthService.exchangeCodeForToken(code, state);
 
 			}
-			if (OAuthStrategy.GOOGLE.equals(strategy.getName())) {
+			if (OAuthStrategy.GOOGLE.equals(oAuthStrategy.getName())) {
 				accessToken = googleOAuthService.exchangeCodeForToken(code, login.verifier());
 			}
 
-			signInResponseDto = strategy.auth(accessToken);
+			signInResponseDto = oAuthStrategy.auth(accessToken);
 			String oauthAuthorizationCode = UUID.randomUUID().toString();
 
 			Assert.notNull(signInResponseDto, "Internal server error");
@@ -143,16 +145,16 @@ public class OAuthController {
 							+ oAuthAuthorization.getCode()
 							+ "&provider="
 							+ provider;
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			clientRedirectUrl =
 					login.origin()
-							+ "/oauth2-signin-redirect?error-message=Sign-in%20failed";
+							+ "/oauth2-signin-redirect?error-message=" + AuthenticationExceptionMessage.ENCODED_SIGN_IN_FAILURE;
 		}
 
 		try {
-			response.sendRedirect(clientRedirectUrl);
-		} catch (IOException ie) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
+			httpServletResponse.sendRedirect(clientRedirectUrl);
+		} catch (IOException iOException) {
+			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, CommonExceptionMessage.INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -161,24 +163,24 @@ public class OAuthController {
 	public ResponseDTO<SignInResponseDto> exchange(
 			HttpServletRequest httpServletRequest,
 			@PathVariable String provider,
-			@RequestBody ExchangeOAuthAuthorizationCodeRequest request
+			@RequestBody ExchangeOAuthAuthorizationCodeRequest exchangeOAuthAuthorizationCodeRequest
 	) {
 		OAuthStrategy oAuthStrategy = oAuthFactory.getStrategy(provider);
 
 		String origin = httpServletRequest.getHeader("Origin");
-		if (!cors.allows(origin)) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Invalid sign-in origin");
+		if (!corsConfig.allows(origin)) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_ORIGIN);
 		}
 
-		OAuthAuthorization oAuthAuthorization = oAuthAuthorizationService.exchange(origin, oAuthStrategy.getName(), request);
-		SignInResponseDto response = SignInResponseDto.builder()
+		OAuthAuthorization oAuthAuthorization = oAuthAuthorizationService.exchange(origin, oAuthStrategy.getName(), exchangeOAuthAuthorizationCodeRequest);
+		SignInResponseDto signInResponseDto = SignInResponseDto.builder()
 				.accessToken(oAuthAuthorization.getAccessToken())
 				.refreshToken(oAuthAuthorization.getRefreshToken())
 				.build();
 
 		return ResponseDTO.ok(
 				"Exchange oauth authorization code successful",
-				response
+				signInResponseDto
 		);
 	}
 

@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.common.exception.entity;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -15,7 +16,7 @@ public class GlobalException extends RuntimeException {
 	int code = 200;
 
 	public GlobalException(Type type) {
-		this(type, "Request failed");
+		this(type, CommonExceptionMessage.REQUEST_FAILED);
 	}
 
 	public GlobalException(
@@ -29,17 +30,17 @@ public class GlobalException extends RuntimeException {
 	public GlobalException(
 			Type type,
 			String message,
-			Throwable cause
+			Throwable throwable
 	) {
-		super(message, cause);
+		super(message, throwable);
 		this.code = type.getCode();
 	}
 
 	public GlobalException(
 			Type type,
-			Throwable cause
+			Throwable throwable
 	) {
-		super(cause);
+		super(throwable);
 		this.code = type.getCode();
 	}
 

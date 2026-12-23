@@ -17,10 +17,10 @@ public class EmailService {
 
     @Async
     public void sendOtpEmail(String toEmail, String otpCode, long expiryMinutes) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(toEmail);
-        message.setSubject("[Class Management] Mã xác nhận đặt lại mật khẩu");
-        message.setText(
+        SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
+        simpleMailMessage.setTo(toEmail);
+        simpleMailMessage.setSubject("[Class Management] Mã xác nhận đặt lại mật khẩu");
+        simpleMailMessage.setText(
                 """
                 Xin chào,
 
@@ -40,7 +40,7 @@ public class EmailService {
                 Class Management System
                 """.formatted(otpCode, expiryMinutes)
         );
-        javaMailSender.send(message);
+        javaMailSender.send(simpleMailMessage);
     }
 
 }

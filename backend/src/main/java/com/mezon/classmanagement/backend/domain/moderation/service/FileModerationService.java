@@ -15,18 +15,18 @@ public class FileModerationService {
 
     private final ChunkService chunkService;
     private final KeywordModerationService keywordModerationService;
-    private final SplitByParagraphWithoutOverlapStrategy splitStrategy;
+    private final SplitByParagraphWithoutOverlapStrategy splitByParagraphWithoutOverlapStrategy;
 
-    public boolean isAllowed(MultipartFile file) {
+    public boolean isAllowed(MultipartFile multipartFile) {
 
-        if (file == null || file.isEmpty()) {
+        if (multipartFile == null || multipartFile.isEmpty()) {
             return false;
         }
 
         List<String> chunks =
                 chunkService.getChunkListFromMultipartFile(
-                        file,
-                        splitStrategy
+                        multipartFile,
+                        splitByParagraphWithoutOverlapStrategy
                 );
 
         return keywordModerationService.isAllowed(chunks);

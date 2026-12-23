@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.dto.request;
 
+import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.Data;
@@ -10,6 +11,6 @@ import java.util.List;
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UpdateInterestRequest {
-    @NotNull(message = "Danh sách topic không được để null")
+    @NotNull(message = InterestExceptionMessage.NULL_TOPICS)
     List<Long> topicIds;
 }

@@ -1,8 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.parser;
 
 import dev.langchain4j.data.document.Document;
-import org.apache.tika.metadata.Metadata;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
 

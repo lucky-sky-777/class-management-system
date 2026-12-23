@@ -33,14 +33,14 @@ public class ClassUserController {
 	@PostMapping
 	public ResponseDTO<ClassUserResponseDto> createClassUser(
 			@PathVariable Long classId,
-			@RequestBody CreateClassUserRequestDto request
+			@RequestBody CreateClassUserRequestDto createClassUserRequestDto
 	) {
-		ClassUserResponseDto response = classUserService.createClassUser(classId, request, ClassRole.CLASS_MEMBER);
+		ClassUserResponseDto classUserResponseDto = classUserService.createClassUser(classId, createClassUserRequestDto, ClassRole.CLASS_MEMBER);
 
 		return ResponseDTO.<ClassUserResponseDto>builder()
 				.success(true)
 				.message("Create class user successful")
-				.data(response)
+				.data(classUserResponseDto)
 				.build();
 	}
 
@@ -82,12 +82,12 @@ public class ClassUserController {
 			@PathVariable Long classId,
 			@PathVariable Long userId
 	) {
-		ClassUserIdResponseDto response = classUserService.deleteClassUser(classId, userId);
+		ClassUserIdResponseDto classUserIdResponseDto = classUserService.deleteClassUser(classId, userId);
 
 		return ResponseDTO.<ClassUserIdResponseDto>builder()
 				.success(true)
 				.message("Delete class user successful")
-				.data(response)
+				.data(classUserIdResponseDto)
 				.build();
 	}
 

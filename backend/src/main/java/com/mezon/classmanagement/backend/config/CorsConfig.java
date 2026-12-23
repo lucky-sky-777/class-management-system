@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.config;
 
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,13 +18,13 @@ public class CorsConfig {
 
 	public CorsConfig(@Value("${app.allowed-origins}") List<String> origins) {
 		for (String value : origins) {
-			URI origin = URI.create(value);
-			boolean local = "http".equals(origin.getScheme())
-					&& ("localhost".equals(origin.getHost()) || "127.0.0.1".equals(origin.getHost()));
-			if ((!local && !"https".equals(origin.getScheme())) || origin.getHost() == null
-					|| origin.getUserInfo() != null || !origin.getPath().isEmpty()
-					|| origin.getQuery() != null || origin.getFragment() != null) {
-				throw new IllegalArgumentException("Expected an exact HTTPS origin or HTTP loopback origin");
+			URI uRI = URI.create(value);
+			boolean local = "http".equals(uRI.getScheme())
+					&& ("localhost".equals(uRI.getHost()) || "127.0.0.1".equals(uRI.getHost()));
+			if ((!local && !"https".equals(uRI.getScheme())) || uRI.getHost() == null
+					|| uRI.getUserInfo() != null || !uRI.getPath().isEmpty()
+					|| uRI.getQuery() != null || uRI.getFragment() != null) {
+				throw new IllegalArgumentException(CommonExceptionMessage.INVALID_ORIGIN);
 			}
 		}
 		allowedOrigins = List.copyOf(origins);

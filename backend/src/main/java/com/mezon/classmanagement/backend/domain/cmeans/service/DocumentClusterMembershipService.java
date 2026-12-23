@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.cmeans.service;
 
+import com.mezon.classmanagement.backend.common.exception.message.RecommendationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.DocumentEmbeddingList;
 import com.mezon.classmanagement.backend.domain.cmeans.entity.DocumentClusterMembership;
 import com.mezon.classmanagement.backend.domain.cmeans.entity.RecommendationCluster;
@@ -22,6 +23,8 @@ import java.util.List;
 @Service
 public class DocumentClusterMembershipService {
 
+	private static final int TOP_MEMBERSHIP_LIMIT = 10;
+
 	DocumentClusterMembershipRepository documentClusterMembershipRepository;
 
 	private static final int SAVE_BATCH_SIZE = 1000;
@@ -37,16 +40,15 @@ public class DocumentClusterMembershipService {
 		List<DocumentClusterMembership> membershipBatch =
 				new ArrayList<>(SAVE_BATCH_SIZE);
 
-		for (int i = 0; i < documentCount; i++) {
-			Long documentId = documentEmbeddingList.idList().get(i);
+		for (int index = 0; index < documentCount; index++) {
+			Long documentId = documentEmbeddingList.idList().get(index);
 
-			double[] membershipOfDocument = memberships[i];
-			int dominant = dominantCluster[i];
+			double[] membershipOfDocument = memberships[index];
+			int dominant = dominantCluster[index];
 
 			if (dominant < 0 || dominant >= clusterCount) {
 				throw new IllegalStateException(
-						"Dominant cluster không hợp lệ cho documentId: "
-								+ documentId
+						RecommendationExceptionMessage.INVALID_DOMINANT_CLUSTER.formatted(documentId)
 				);
 			}
 
@@ -60,12 +62,11 @@ public class DocumentClusterMembershipService {
 						|| membership < 0.0
 						|| membership > 1.0) {
 					throw new IllegalStateException(
-							"Membership không hợp lệ, documentId: "
-									+ documentId
+							RecommendationExceptionMessage.INVALID_DOCUMENT_MEMBERSHIP.formatted(documentId)
 					);
 				}
 
-				DocumentClusterMembership item =
+				DocumentClusterMembership documentClusterMembership =
 						DocumentClusterMembership.builder()
 								.document(Document.builder().id(documentId).build())
 								.cluster(
@@ -74,7 +75,7 @@ public class DocumentClusterMembershipService {
 								.membership(membership)
 								.build();
 
-				membershipBatch.add(item);
+				membershipBatch.add(documentClusterMembership);
 
 				// Lưu theo từng lô để hạn chế bộ nhớ sử dụng
 				if (membershipBatch.size() >= SAVE_BATCH_SIZE) {
@@ -99,13 +100,14 @@ public class DocumentClusterMembershipService {
 			List<Long> batch = documentIds.subList(start, Math.min(start + 1000, documentIds.size()));
 			result.addAll(documentClusterMembershipRepository.findMemberships(modelId, batch));
 		}
+
 		return result;
 	}
 
 	@Transactional(readOnly = true)
 	public List<DocumentClusterMembershipDetailProjection> find10BestDocument(Long clusterId) {
 		return documentClusterMembershipRepository
-				.findTopByCluster_IdOrderByMembershipDesc(clusterId, PageRequest.of(0, 10));
+				.findTopByCluster_IdOrderByMembershipDesc(clusterId, PageRequest.of(0, TOP_MEMBERSHIP_LIMIT));
 	}
 
 	@Transactional(readOnly = true)
@@ -113,7 +115,7 @@ public class DocumentClusterMembershipService {
 		return documentClusterMembershipRepository
 				.findByClusterAndClassNotPrivate(
 						clusterId,
-						PageRequest.of(0, 10)
+						PageRequest.of(0, TOP_MEMBERSHIP_LIMIT)
 				);
 	}
 

@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.document_source;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import dev.langchain4j.data.document.Document;
 import lombok.Getter;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,7 +30,7 @@ public abstract class DocumentSource {
 		) {
 			throw new GlobalException(
 					GlobalException.Type.INVALID_REQUEST,
-					"Unsupported DocumentSource"
+					DocumentExceptionMessage.UNSUPPORTED_SOURCE
 			);
 		}
 

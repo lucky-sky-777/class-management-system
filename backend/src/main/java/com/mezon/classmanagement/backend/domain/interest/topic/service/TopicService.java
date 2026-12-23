@@ -1,8 +1,9 @@
 package com.mezon.classmanagement.backend.domain.interest.topic.service;
 
-import com.mezon.classmanagement.backend.domain.interest.repository.InterestRepository;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
+import com.mezon.classmanagement.backend.domain.interest.repository.InterestRepository;
 import com.mezon.classmanagement.backend.domain.interest.topic.dto.request.CreateTopicRequest;
 import com.mezon.classmanagement.backend.domain.interest.topic.dto.request.UpdateTopicRequest;
 import com.mezon.classmanagement.backend.domain.interest.topic.dto.response.TopicIdResponse;
@@ -34,19 +35,19 @@ public class TopicService {
     }
 
     @Transactional
-    public TopicResponse createTopic(CreateTopicRequest request) {
+    public TopicResponse createTopic(CreateTopicRequest createTopicRequest) {
         // Lấy trực tiếp slug từ request
-        String slug = request.getSlug();
+        String slug = createTopicRequest.getSlug();
 
         // Kiểm tra xem slug đã tồn tại chưa
         throwIfExistsBySlug(slug);
 
-        Topic newTopic = Topic.builder()
-                .name(request.getName())
+        Topic topic = Topic.builder()
+                .name(createTopicRequest.getName())
                 .slug(slug)
                 .build();
 
-        Topic responseTopic = save(newTopic);
+        Topic responseTopic = save(topic);
 
         return TopicResponse.builder()
                 .id(responseTopic.getId())
@@ -56,18 +57,18 @@ public class TopicService {
     }
 
     @Transactional
-    public TopicResponse updateTopic(Long topicId, UpdateTopicRequest request){
-        Topic currentTopic = findByIdOrThrow(topicId);
+    public TopicResponse updateTopic(Long topicId, UpdateTopicRequest updateTopicRequest){
+        Topic topic = findByIdOrThrow(topicId);
 
         // Nếu client cập nhật slug mới khác với slug hiện tại -> Kiểm tra xem slug mới đã bị trùng chưa
-        if (!currentTopic.getSlug().equals(request.getSlug())) {
-            throwIfExistsBySlug(request.getSlug());
+        if (!topic.getSlug().equals(updateTopicRequest.getSlug())) {
+            throwIfExistsBySlug(updateTopicRequest.getSlug());
         }
 
-        currentTopic.setName(request.getName());
-        currentTopic.setSlug(request.getSlug());
+        topic.setName(updateTopicRequest.getName());
+        topic.setSlug(updateTopicRequest.getSlug());
 
-        Topic responseTopic = save(currentTopic);
+        Topic responseTopic = save(topic);
 
         return TopicResponse.builder()
                 .id(responseTopic.getId())
@@ -78,13 +79,13 @@ public class TopicService {
 
     @Transactional
     public TopicIdResponse deleteTopic(Long topicId) {
-        Topic currentTopic = topicRepository.findLockedById(topicId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Topic not found"));
+        Topic topic = topicRepository.findLockedById(topicId)
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, InterestExceptionMessage.TOPIC_NOT_FOUND));
         interestRepository.removeTopic(topicId);
-        topicRepository.delete(currentTopic);
+        topicRepository.delete(topic);
 
         return TopicIdResponse.builder()
-                .topicId(currentTopic.getId())
+                .topicId(topic.getId())
                 .build();
     }
 
@@ -101,7 +102,7 @@ public class TopicService {
     @Transactional(readOnly = true)
     public void throwIfExistsBySlug(String slug) {
         if (existsBySlug(slug)) {
-            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Topic already exists");
+            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, InterestExceptionMessage.TOPIC_EXISTS);
         }
     }
 
@@ -110,7 +111,7 @@ public class TopicService {
         return topicRepository
                 .findById(id)
                 .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Topic not found")
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, InterestExceptionMessage.TOPIC_NOT_FOUND)
                 );
     }
 }

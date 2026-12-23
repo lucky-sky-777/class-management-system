@@ -1,17 +1,18 @@
 package com.mezon.classmanagement.backend.domain.recommendation.evaluator;
 
-import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.common.exception.message.EmbeddingExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.RecommendationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.cmeans.projection.DocumentClusterMembershipProjection;
 import com.mezon.classmanagement.backend.domain.cmeans.projection.RecommendationModelProjection;
 import com.mezon.classmanagement.backend.domain.cmeans.service.DocumentClusterMembershipService;
 import com.mezon.classmanagement.backend.domain.cmeans.service.RecommendationModelService;
 import com.mezon.classmanagement.backend.domain.recommendation.calculator.dto.ClusterPreference;
+import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
 
 import java.util.List;
 import java.util.Optional;
 
 public class EvaluatorService {
-
 
 	RecommendationModelService recommendationModelService;
 	UserVectorService userVectorService;
@@ -21,17 +22,17 @@ public class EvaluatorService {
 			Long documentId,
 			Long userId
 	) {
-		RecommendationModelProjection latestModel = recommendationModelService
+		RecommendationModelProjection recommendationModelProjection = recommendationModelService
 				.findLatestReadyModelOrThrow();
 
 		Optional<List<ClusterPreference>> o1 = userVectorService.getPreferencePerCluster(
 				userId,
-				latestModel.getId()
+				recommendationModelProjection.getId()
 		);
 
 		Optional<List<DocumentClusterMembershipProjection>> o2 = getDocumentPreferencePerCluster(
 				documentId,
-				latestModel.getId()
+				recommendationModelProjection.getId()
 		);
 
 		if (o1.isPresent() && o2.isPresent()) {
@@ -60,17 +61,17 @@ public class EvaluatorService {
 			List<DocumentClusterMembershipProjection> documentClusterMemberships
 	) {
 		if (userClusterPreferences == null || documentClusterMemberships == null) {
-			throw new IllegalArgumentException("Vectors must not be null");
+			throw new IllegalArgumentException(RecommendationExceptionMessage.NULL_VECTORS);
 		}
 
 		if (userClusterPreferences.size() != documentClusterMemberships.size()) {
-			throw new IllegalArgumentException("Vectors must have the same dimension");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.VECTOR_DIMENSION_MISMATCH);
 		}
 
 		double similarity = 0.0;
 
-		for (int i = 0; i < userClusterPreferences.size(); i++) {
-			similarity += userClusterPreferences.get(i).preference() * documentClusterMemberships.get(i).getMembership();
+		for (int index = 0; index < userClusterPreferences.size(); index++) {
+			similarity += userClusterPreferences.get(index).preference() * documentClusterMemberships.get(index).getMembership();
 		}
 
 		return similarity;

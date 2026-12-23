@@ -1,12 +1,14 @@
 package com.mezon.classmanagement.backend.domain.directory.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.directory.dto.CreateDirectoryRequestDto;
 import com.mezon.classmanagement.backend.domain.directory.dto.DirectoryResponseDto;
 import com.mezon.classmanagement.backend.domain.directory.dto.UpdateDirectoryRequestDto;
@@ -16,7 +18,6 @@ import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryAc
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectoryDetailProjection;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain.directory.repository.DirectoryRepository;
-import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -57,23 +58,23 @@ public class DirectoryService {
 	public DirectoryResponseDto create(
 			Long classId,
 			Long creatorUserId,
-			CreateDirectoryRequestDto request
+			CreateDirectoryRequestDto createDirectoryRequestDto
 	) {
-		String slug = SlugGenerator.generate(request.getName());
+		String slug = SlugGenerator.generate(createDirectoryRequestDto.getName());
 
 		lockClassIdSlug(classId, slug);
 
 		throwIfExistsByClassIdAndSlug(classId, slug);
 
-		Directory newDirectory = directoryMapper.toDirectory(request);
+		Directory directory = directoryMapper.toDirectory(createDirectoryRequestDto);
 
 		Class clazz = Class.create(classId);
-		User creator = User.create(creatorUserId);
+		User user = User.create(creatorUserId);
 
-		newDirectory.setClazz(clazz);
-		newDirectory.setCreator(creator);
+		directory.setClazz(clazz);
+		directory.setCreator(user);
 
-		Directory responseDirectory = save(newDirectory);
+		Directory responseDirectory = save(directory);
 
 		applicationEventPublisher.publishEvent(
 				new DirectoryCreatedEvent(
@@ -90,16 +91,16 @@ public class DirectoryService {
 			Long classId,
 			Long directoryId,
 			Long clientUserId,
-			UpdateDirectoryRequestDto request
+			UpdateDirectoryRequestDto updateDirectoryRequestDto
 	) {
-		if (request == null || request.getName() == null || request.getName().isBlank()) {
+		if (updateDirectoryRequestDto == null || updateDirectoryRequestDto.getName() == null || updateDirectoryRequestDto.getName().isBlank()) {
 			throw new GlobalException(
 					GlobalException.Type.INVALID_REQUEST,
-					"Tên thư mục không được để trống"
+					DirectoryExceptionMessage.BLANK_NAME
 			);
 		}
 
-		String newName = request.getName().trim();
+		String newName = updateDirectoryRequestDto.getName().trim();
 		Directory directory = findByClassIdAndIdOrThrow(classId, directoryId);
 		ensureCanManageDirectory(classId, clientUserId, directory);
 
@@ -111,7 +112,7 @@ public class DirectoryService {
 			if (directoryRepository.existsByClazz_IdAndSlugAndIdNot(classId, newSlug, directoryId)) {
 				throw new GlobalException(
 						GlobalException.Type.ALREADY_EXISTS,
-						"Directory already exists"
+						DirectoryExceptionMessage.ALREADY_EXISTS
 				);
 			}
 		}
@@ -120,7 +121,7 @@ public class DirectoryService {
 				&& directoryRepository.existsByClazz_IdAndNameAndIdNot(classId, newName, directoryId)) {
 			throw new GlobalException(
 					GlobalException.Type.ALREADY_EXISTS,
-					"Directory already exists"
+					DirectoryExceptionMessage.ALREADY_EXISTS
 			);
 		}
 
@@ -177,7 +178,7 @@ public class DirectoryService {
 		if (!hasManagePermission) {
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Bạn không có quyền thao tác với thư mục này"
+					DirectoryExceptionMessage.ACCESS_DENIED
 			);
 		}
 	}
@@ -212,7 +213,7 @@ public class DirectoryService {
 		if (!existsByClassIdAndId(classId, id)) {
 			throw new GlobalException(
 					GlobalException.Type.NOT_EXISTS,
-					"Directory not exists in class"
+					DirectoryExceptionMessage.MISSING_IN_CLASS
 			);
 		}
 	}
@@ -224,7 +225,7 @@ public class DirectoryService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"Directory not exists"
+								DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 						)
 				);
 	}
@@ -236,7 +237,7 @@ public class DirectoryService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"Directory not exists"
+								DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 						)
 				);
 	}
@@ -248,7 +249,7 @@ public class DirectoryService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"Directory not exists"
+								DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 						)
 				);
 	}
@@ -260,7 +261,7 @@ public class DirectoryService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"Directory not exists"
+								DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 						)
 				);
 	}
@@ -270,7 +271,7 @@ public class DirectoryService {
 		if (!existsById(id)) {
 			throw new GlobalException(
 					GlobalException.Type.NOT_EXISTS,
-					"Directory not exists"
+					DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 			);
 		}
 	}
@@ -295,7 +296,7 @@ public class DirectoryService {
 		if (existsByClassIdAndSlug(classId, slug)) {
 			throw new GlobalException(
 					GlobalException.Type.NOT_EXISTS,
-					"Directory already exists"
+					DirectoryExceptionMessage.ALREADY_EXISTS
 			);
 		}
 	}

@@ -1,9 +1,11 @@
 package com.mezon.classmanagement.backend.infrastructure.s3.service;
 
+import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
-import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
 import com.mezon.classmanagement.backend.domain.directory.entity.Directory;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
@@ -21,7 +23,6 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
-import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
@@ -53,12 +54,12 @@ public class S3Service {
 			);
 
 			return true;
-		} catch (S3Exception e) {
-			if (e.statusCode() == 404) {
+		} catch (S3Exception s3Exception) {
+			if (s3Exception.statusCode() == 404) {
 				return false;
 			}
 
-			throw e;
+			throw s3Exception;
 		}
 	}
 
@@ -78,7 +79,7 @@ public class S3Service {
 
 	private void throwIfBucketNotExists(String bucketName) {
 		if (bucketNotExists(bucketName)) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
+			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, CommonExceptionMessage.INTERNAL_SERVER_ERROR);
 		}
 	}
 
@@ -94,12 +95,12 @@ public class S3Service {
 
 	public String uploadFileToClass(
 			Long classId,
-			DirectorySlugProjection directory,
+			DirectorySlugProjection directorySlugProjection,
 			Document document,
 			InputStream inputStream,
 			Metadata metadata
 	) throws Exception {
-		return uploadFileToClass(classId, directory.getSlug(), document, inputStream, metadata);
+		return uploadFileToClass(classId, directorySlugProjection.getSlug(), document, inputStream, metadata);
 	}
 
 	public String uploadFileToClass(
@@ -118,7 +119,7 @@ public class S3Service {
 						String.valueOf(classId),
 						directorySlug
 				),
-				document.getKey() + "." + metadata.getString("fileExtension")
+				document.getKey() + "." + metadata.getString(DocumentMetadataKey.FILE_EXTENSION)
 		);
 	}
 
@@ -178,12 +179,12 @@ public class S3Service {
 				.key(filePath)
 				.build();
 
-		GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+		GetObjectPresignRequest getObjectPresignRequest = GetObjectPresignRequest.builder()
 				.signatureDuration(duration)
 				.getObjectRequest(getObjectRequest)
 				.build();
 
-		return s3Presigner.presignGetObject(presignRequest).url().toString();
+		return s3Presigner.presignGetObject(getObjectPresignRequest).url().toString();
 	}
 
 	public void deleteTempFile(String fileName) {
@@ -250,12 +251,26 @@ public class S3Service {
 		directoryName = ensureForwardSlash(directoryName);
 		try {
 			createEmptyFile(bucketName, directoryName);
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					"Can not create Directory"
+					DirectoryExceptionMessage.CREATE_FAILED
 			);
 		}
+	}
+
+	private ListObjectsV2Request listDirectoryRequest(String bucketName, String prefix) {
+		return ListObjectsV2Request.builder()
+				.bucket(bucketName)
+				.prefix(prefix)
+				.build();
+	}
+
+	private void deleteObject(String bucketName, String key) {
+		s3Client.deleteObject(DeleteObjectRequest.builder()
+				.bucket(bucketName)
+				.key(key)
+				.build());
 	}
 
 	public void renameDirectory(
@@ -272,12 +287,9 @@ public class S3Service {
 		try {
 			createDirectory(bucketName, newPrefix);
 
-			var listRequest = ListObjectsV2Request.builder()
-					.bucket(bucketName)
-					.prefix(oldPrefix)
-					.build();
+			ListObjectsV2Request listObjectsV2Request = listDirectoryRequest(bucketName, oldPrefix);
 
-			for (var page : s3Client.listObjectsV2Paginator(listRequest)) {
+			for (var page : s3Client.listObjectsV2Paginator(listObjectsV2Request)) {
 				for (S3Object s3Object : page.contents()) {
 					String oldKey = s3Object.key();
 					if (!oldKey.equals(oldPrefix)) {
@@ -291,19 +303,14 @@ public class S3Service {
 										.build()
 						);
 					}
-					s3Client.deleteObject(
-							DeleteObjectRequest.builder()
-									.bucket(bucketName)
-									.key(oldKey)
-									.build()
-					);
+					deleteObject(bucketName, oldKey);
 				}
 			}
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					"Can not rename Directory",
-					e
+					DirectoryExceptionMessage.RENAME_FAILED,
+					exception
 			);
 		}
 	}
@@ -314,26 +321,18 @@ public class S3Service {
 	) {
 		String prefix = ensureForwardSlash(directoryName);
 		try {
-			var listRequest = ListObjectsV2Request.builder()
-					.bucket(bucketName)
-					.prefix(prefix)
-					.build();
+			ListObjectsV2Request listObjectsV2Request = listDirectoryRequest(bucketName, prefix);
 
-			for (var page : s3Client.listObjectsV2Paginator(listRequest)) {
+			for (var page : s3Client.listObjectsV2Paginator(listObjectsV2Request)) {
 				for (S3Object s3Object : page.contents()) {
-					s3Client.deleteObject(
-							DeleteObjectRequest.builder()
-									.bucket(bucketName)
-									.key(s3Object.key())
-									.build()
-					);
+					deleteObject(bucketName, s3Object.key());
 				}
 			}
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					"Can not delete Directory",
-					e
+					DirectoryExceptionMessage.DELETE_FAILED,
+					exception
 			);
 		}
 	}
@@ -349,11 +348,11 @@ public class S3Service {
 					PutObjectRequest.builder()
 							.bucket(bucketName)
 							.key(directoryName)
-							.contentType(metadata.getString("fileMimeType"))
+							.contentType(metadata.getString(DocumentMetadataKey.FILE_MIME_TYPE))
 							.build(),
 					RequestBody.fromInputStream(
 							inputStream,
-							metadata.getLong("fileSize")
+							metadata.getLong(DocumentMetadataKey.FILE_SIZE)
 					)
 			);
 		}

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.moderation.keyword;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.domain.moderation.normalizer.TextNormalizer;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -18,10 +19,10 @@ public class KeywordModerationService {
         this.textNormalizer = new TextNormalizer();
 
         try {
-            ClassPathResource resource =
+            ClassPathResource classPathResource =
                     new ClassPathResource("banned_words.txt");
 
-            List<String> bannedWords = resource
+            List<String> bannedWords = classPathResource
                     .getContentAsString(StandardCharsets.UTF_8)
                     .lines()
                     .map(String::trim)
@@ -32,10 +33,10 @@ public class KeywordModerationService {
 
             this.matcher = new AhoCorasickMatcher(bannedWords);
 
-        } catch (Exception e) {
+        } catch (Exception exception) {
             throw new RuntimeException(
-                    "Không thể đọc file banned_words.txt",
-                    e
+                    DocumentExceptionMessage.BANNED_WORDS_UNREADABLE,
+                    exception
             );
         }
     }

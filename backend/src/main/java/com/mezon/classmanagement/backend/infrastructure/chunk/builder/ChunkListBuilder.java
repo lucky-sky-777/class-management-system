@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.chunk.builder;
 
-import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.common.util.GeminiPromptBuilder;
 import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
@@ -8,14 +8,11 @@ import com.mezon.classmanagement.backend.infrastructure.split.DocumentSplitterSe
 import com.mezon.classmanagement.backend.infrastructure.split.service.SplitService;
 import com.mezon.classmanagement.backend.infrastructure.split.strategy.SplitStrategy;
 import com.mezon.classmanagement.backend.infrastructure.split.strategy.document_splitter.DocumentSplitterStrategy;
-import com.mezon.classmanagement.backend.infrastructure.split.strategy.document_splitter.impl.DocumentSplitterByParagraphWithOverlapStrategy;
 import dev.langchain4j.data.document.Document;
 import dev.langchain4j.data.document.DocumentSplitter;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -94,9 +91,9 @@ public class ChunkListBuilder {
 				.split(document);
 		List<String> chunkList = new ArrayList<>(segments.size());
 
-		for (TextSegment segment : segments) {
+		for (TextSegment textSegment : segments) {
 			chunkList.add(
-					formatTextSegment(segment)
+					formatTextSegment(textSegment)
 			);
 		}
 
@@ -111,7 +108,7 @@ public class ChunkListBuilder {
 			String chunk,
 			Metadata metadata
 	) {
-		String fileName = metadata.getString("fileName");
+		String fileName = metadata.getString(DocumentMetadataKey.FILE_NAME);
 		Integer chunkIndex = metadata.getInteger("chunkIndex");
 		String chunkTitle = String.format("%s (Phần %d)", fileName, chunkIndex);
 		return GeminiPromptBuilder.buildDocumentPrompt(chunkTitle, chunk);
@@ -131,7 +128,7 @@ public class ChunkListBuilder {
 					formatChunkForGemini(
 							chunk,
 							metadata
-									.put("fileName", fileName)
+									.put(DocumentMetadataKey.FILE_NAME, fileName)
 									.put("chunkIndex", chunkIndex++)
 					)
 			);

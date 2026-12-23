@@ -2,23 +2,20 @@ package com.mezon.classmanagement.backend.domain.interest.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
-import com.mezon.classmanagement.backend.domain.interest.dto.request.CreateInterestRequest;
 import com.mezon.classmanagement.backend.domain.interest.dto.request.UpdateInterestRequest;
 import com.mezon.classmanagement.backend.domain.interest.dto.response.InterestResponse;
 import com.mezon.classmanagement.backend.domain.interest.entity.Interest;
 import com.mezon.classmanagement.backend.domain.interest.projection.InterestDetailProjection;
 import com.mezon.classmanagement.backend.domain.interest.repository.InterestRepository;
-import com.mezon.classmanagement.backend.domain.interest.topic.entity.Topic;
 import com.mezon.classmanagement.backend.domain.interest.topic.repository.TopicRepository;
-import com.mezon.classmanagement.backend.domain.interest.topic.service.TopicService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings({WarningConstant.UNUSED})
@@ -44,28 +41,28 @@ public class InterestService {
     }
 
     @Transactional
-    public InterestResponse registerOrUpdateInterests(Long clientUserId, UpdateInterestRequest request) {
-        List<Long> requestedTopicIds = request.getTopicIds();
+    public InterestResponse registerOrUpdateInterests(Long clientUserId, UpdateInterestRequest updateInterestRequest) {
+        List<Long> requestedTopicIds = updateInterestRequest.getTopicIds();
 
         // 1. (Optional) Validate: Đảm bảo các topicId gửi lên đều tồn tại trong DB
         if (requestedTopicIds != null && !requestedTopicIds.isEmpty()) {
             long existingTopicsCount = topicRepository.findAllByIdInOrderById(requestedTopicIds).size();
             if (existingTopicsCount != requestedTopicIds.size()) {
-                throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Một hoặc nhiều Topic ID không tồn tại");
+                throw new GlobalException(GlobalException.Type.INVALID_REQUEST, InterestExceptionMessage.MISSING_TOPICS);
             }
         }
 
         // 2. Lấy bản ghi Interest hiện tại của User (nếu chưa có thì tạo mới)
-        Interest currentInterest = interestRepository.findByUserId(clientUserId)
+        Interest interest = interestRepository.findByUserId(clientUserId)
                 .orElseGet(() -> Interest.builder()
                         .user(User.builder().id(clientUserId).build())
                         .build());
 
         // 3. Ghi đè danh sách topicIds mới
-        currentInterest.setTopicIds(requestedTopicIds);
+        interest.setTopicIds(requestedTopicIds);
 
         // 4. Lưu vào Database
-        Interest savedInterest = save(currentInterest);
+        Interest savedInterest = save(interest);
 
         // 5. Build Response
         return InterestResponse.builder()

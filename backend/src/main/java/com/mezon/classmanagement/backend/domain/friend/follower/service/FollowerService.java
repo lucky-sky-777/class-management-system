@@ -1,14 +1,15 @@
 package com.mezon.classmanagement.backend.domain.friend.follower.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.FriendExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
+import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain.friend.follower.dto.FollowerResponseDto;
 import com.mezon.classmanagement.backend.domain.friend.follower.entity.Follower;
 import com.mezon.classmanagement.backend.domain.friend.follower.mapper.FollowerMapper;
 import com.mezon.classmanagement.backend.domain.friend.follower.projection.FollowerWithUserProjection;
 import com.mezon.classmanagement.backend.domain.friend.follower.repository.FollowerRepository;
 import com.mezon.classmanagement.backend.domain.friend.following.repository.FollowingRepository;
-import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
 import com.mezon.classmanagement.backend.domain.friend.repository.FriendRepository;
 import com.mezon.classmanagement.backend.domain.friend.service.FriendRelationHelper;
 import lombok.AccessLevel;
@@ -39,16 +40,16 @@ public class FollowerService {
     public void removeFollower(Long clientUserId, Long followerUserId) {
         friendRepository.lockPair(clientUserId, followerUserId);
         Follower follower = followerRepository.findByUser_IdAndFollower_Id(clientUserId, followerUserId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Follower not found"));
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, FriendExceptionMessage.FOLLOWER_NOT_FOUND));
 
         followerRepository.delete(follower);
         followingRepository.deleteByUser_IdAndFollowing_Id(followerUserId, clientUserId);
 
         // If they were friends, removing follower breaks mutual follow, so remove friend record
-        Long minId = Math.min(clientUserId, followerUserId);
-        Long maxId = Math.max(clientUserId, followerUserId);
+        Long minimumUserId = Math.min(clientUserId, followerUserId);
+        Long maximumUserId = Math.max(clientUserId, followerUserId);
 
-        friendRepository.findByUser1_IdAndUser2_Id(minId, maxId)
+        friendRepository.findByUser1_IdAndUser2_Id(minimumUserId, maximumUserId)
                 .ifPresent(friendRepository::delete);
     }
 
@@ -69,11 +70,11 @@ public class FollowerService {
         Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, requesterIds);
 
         return page.map(follower -> {
-            FollowerResponseDto dto = followerMapper.toFollowerResponseDto(follower);
+            FollowerResponseDto followerResponseDto = followerMapper.toFollowerResponseDto(follower);
             Long reqId = follower.getFollowerId();
-            dto.setRelationshipStatus(statusMap.getOrDefault(reqId, FriendshipStatus.NONE));
-            dto.setMutualFriendCount(mutualCountMap.getOrDefault(reqId, 0L));
-            return dto;
+            followerResponseDto.setRelationshipStatus(statusMap.getOrDefault(reqId, FriendshipStatus.NONE));
+            followerResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(reqId, 0L));
+            return followerResponseDto;
         });
     }
 

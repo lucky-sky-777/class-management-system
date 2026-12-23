@@ -30,9 +30,9 @@ public class ClassRoleAndPermissionService {
 	public ClassUserResponseDto setClassUserRoleAndPermission(
 			Long classId,
 			Long userId,
-			UpdateClassUserRoleAndPermissionRequestDto request
+			UpdateClassUserRoleAndPermissionRequestDto updateClassUserRoleAndPermissionRequestDto
 	) {
-		return classUserService.updateClassUserRoleAndPermission(classId, userId, request);
+		return classUserService.updateClassUserRoleAndPermission(classId, userId, updateClassUserRoleAndPermissionRequestDto);
 	}
 
 	@RequireClassSecurity

@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain.auth.service;
 import com.mezon.classmanagement.backend.common.constant.JwtConstant;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.DateTimeUtils;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -40,9 +41,9 @@ public class JwtService {
 			Long userId,
 			String username
 	) {
-		JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
+		JWSHeader jWSHeader = new JWSHeader(JWSAlgorithm.HS512);
 
-		JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+		JWTClaimsSet jWTClaimsSet = new JWTClaimsSet.Builder()
 				.subject(String.valueOf(userId))
 				.issuer("tuan.com")
 				.issueTime(
@@ -60,16 +61,16 @@ public class JwtService {
 				.claim(JwtConstant.CLAIM_TYPE, JwtConstant.TYPE_ACCESS)
 				.build();
 
-		return signToken(jwsHeader, jwtClaimsSet);
+		return signToken(jWSHeader, jWTClaimsSet);
 	}
 
 	public String generateRefreshToken(
 			Long userId,
 			String username
 	) {
-		JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
+		JWSHeader jWSHeader = new JWSHeader(JWSAlgorithm.HS512);
 
-		JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+		JWTClaimsSet jWTClaimsSet = new JWTClaimsSet.Builder()
 				.subject(String.valueOf(userId))
 				.issuer("tuan.com")
 				.issueTime(
@@ -87,26 +88,26 @@ public class JwtService {
 				.claim(JwtConstant.CLAIM_TYPE, JwtConstant.TYPE_REFRESH)
 				.build();
 
-		return signToken(jwsHeader, jwtClaimsSet);
+		return signToken(jWSHeader, jWTClaimsSet);
 	}
 
 	private String signToken(
-			JWSHeader jwsHeader,
-			JWTClaimsSet jwtClaimsSet
+			JWSHeader jWSHeader,
+			JWTClaimsSet jWTClaimsSet
 	) {
-		Payload payload = new Payload(jwtClaimsSet.toJSONObject());
-		JWSObject jwsObject = new JWSObject(jwsHeader, payload);
+		Payload payload = new Payload(jWTClaimsSet.toJSONObject());
+		JWSObject jWSObject = new JWSObject(jWSHeader, payload);
 
 		try {
-			jwsObject.sign(
+			jWSObject.sign(
 					new MACSigner(
 							jwtConstant.SIGNER_KEY.getBytes()
 					)
 			);
 
-			return jwsObject.serialize();
-		} catch (JOSEException e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Sign token failed");
+			return jWSObject.serialize();
+		} catch (JOSEException jOSEException) {
+			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, AuthenticationExceptionMessage.TOKEN_SIGNING_FAILED);
 		}
 	}
 

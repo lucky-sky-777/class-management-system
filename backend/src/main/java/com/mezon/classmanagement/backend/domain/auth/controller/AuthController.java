@@ -35,9 +35,9 @@ public class AuthController {
 	@PostMapping("/signin")
 	public ResponseDTO<SignInResponseDto> signIn(
 			@Valid
-			@RequestBody SignInRequestDto request
+			@RequestBody SignInRequestDto signInRequestDto
 	) {
-		SignInResponseDto signInResponseDto = authService.signInInternal(request);
+		SignInResponseDto signInResponseDto = authService.signInInternal(signInRequestDto);
 
 		return ResponseDTO.<SignInResponseDto>builder()
 				.success(true)
@@ -49,9 +49,9 @@ public class AuthController {
 	@PostMapping("/signup")
 	public ResponseDTO<SignUpResponseDto> signUp(
 			@Valid
-			@RequestBody SignUpRequestDto request
+			@RequestBody SignUpRequestDto signUpRequestDto
 	) {
-		SignUpResponseDto signUpResponseDto = authService.signUpInternal(request);
+		SignUpResponseDto signUpResponseDto = authService.signUpInternal(signUpRequestDto);
 
 		return ResponseDTO.<SignUpResponseDto>builder()
 				.success(true)
@@ -78,12 +78,12 @@ public class AuthController {
 	@GetMapping("/user")
 	public ResponseDTO<UserResponseDto> current() {
 		Authentication authentication = authService.getAuthentication();
-		UserResponseDto response = authService.getCurrentUser(authentication);
+		UserResponseDto userResponseDto = authService.getCurrentUser(authentication);
 
 		return ResponseDTO.<UserResponseDto>builder()
 				.success(true)
 				.message("Get current user successful")
-				.data(response)
+				.data(userResponseDto)
 				.build();
 	}
 
@@ -100,36 +100,37 @@ public class AuthController {
 	public ResponseDTO<SignInResponseDto> refresh(
 			@RequestHeader(name = "X-Refresh-Token") String refreshToken
 	) {
-		SignInResponseDto response = authService.refresh(refreshToken);
+		SignInResponseDto signInResponseDto = authService.refresh(refreshToken);
 
 		return ResponseDTO.<SignInResponseDto>builder()
 				.success(true)
 				.message("Refresh tokens successful")
-				.data(response)
+				.data(signInResponseDto)
 				.build();
 	}
 
 	@PreAuthorize("@TokenSecurity.isValid()")
 	@PatchMapping("password")
 	public ResponseDTO<Void> changePassword(
-			@Valid @RequestBody ChangePasswordRequestDto request
+			@Valid @RequestBody ChangePasswordRequestDto changePasswordRequestDto
 	) {
 		Authentication authentication = authService.getAuthentication();
-		authService.changePassword(authentication, request);
+		authService.changePassword(authentication, changePasswordRequestDto);
 
 		return ResponseDTO.ok(
 				"Đổi mật khẩu thành công"
 		);
 	}
+
 	@PostMapping("/forgot-password")
-	public ResponseDTO<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto request) {
-		authService.forgotPassword(request);
+	public ResponseDTO<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto forgotPasswordRequestDto) {
+		authService.forgotPassword(forgotPasswordRequestDto);
 		return ResponseDTO.ok("Mã xác nhận đã được gửi đến email");
 	}
 
 	@PostMapping("/reset-password")
-	public ResponseDTO<Void> resetPassword(@Valid @RequestBody ResetPasswordRequestDto request) {
-		authService.resetPassword(request);
+	public ResponseDTO<Void> resetPassword(@Valid @RequestBody ResetPasswordRequestDto resetPasswordRequestDto) {
+		authService.resetPassword(resetPasswordRequestDto);
 		return ResponseDTO.ok("Đặt lại mật khẩu thành công");
 	}
 

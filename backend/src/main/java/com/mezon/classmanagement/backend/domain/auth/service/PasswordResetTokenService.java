@@ -2,6 +2,7 @@ package com.mezon.classmanagement.backend.domain.auth.service;
 
 import com.mezon.classmanagement.backend.common.constant.ForgotPasswordConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.CodeGenerator;
 import com.mezon.classmanagement.backend.common.util.DateTimeUtils;
 import com.mezon.classmanagement.backend.domain.auth.entity.PasswordResetToken;
@@ -36,7 +37,7 @@ public class PasswordResetTokenService {
 
         String rawCode = CodeGenerator.generate(forgotPasswordConstant.OTP_LENGTH);
 
-        PasswordResetToken token = PasswordResetToken.builder()
+        PasswordResetToken passwordResetToken = PasswordResetToken.builder()
                 .userId(userId)
                 .codeHash(passwordEncoder.encode(rawCode))
                 .expiryDate(
@@ -46,35 +47,35 @@ public class PasswordResetTokenService {
                 )
                 .build();
 
-        passwordResetTokenRepository.save(token);
+        passwordResetTokenRepository.save(passwordResetToken);
 
         return rawCode;
     }
 
     @Transactional
     public void verifyAndConsume(Long userId, String rawCode) {
-        PasswordResetToken token = passwordResetTokenRepository
+        PasswordResetToken passwordResetToken = passwordResetTokenRepository
                 .findFirstByUserIdAndUsedFalseOrderByIdDesc(userId)
                 .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.INVALID_REQUEST, "Mã xác nhận không hợp lệ")
+                        new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_CODE)
                 );
 
-        if (token.getExpiryDate().isBefore(Instant.now())) {
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Mã xác nhận đã hết hạn");
+        if (passwordResetToken.getExpiryDate().isBefore(Instant.now())) {
+            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.EXPIRED_CODE);
         }
 
-        if (token.getAttempts() >= forgotPasswordConstant.MAX_ATTEMPTS) {
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Bạn đã nhập sai quá số lần cho phép, vui lòng yêu cầu mã mới");
+        if (passwordResetToken.getAttempts() >= forgotPasswordConstant.MAX_ATTEMPTS) {
+            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.TOO_MANY_ATTEMPTS);
         }
 
-        if (!passwordEncoder.matches(rawCode, token.getCodeHash())) {
-            token.setAttempts(token.getAttempts() + 1);
-            passwordResetTokenRepository.save(token);
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Mã xác nhận không đúng");
+        if (!passwordEncoder.matches(rawCode, passwordResetToken.getCodeHash())) {
+            passwordResetToken.setAttempts(passwordResetToken.getAttempts() + 1);
+            passwordResetTokenRepository.save(passwordResetToken);
+            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INCORRECT_CODE);
         }
 
-        token.setUsed(true);
-        passwordResetTokenRepository.save(token);
+        passwordResetToken.setUsed(true);
+        passwordResetTokenRepository.save(passwordResetToken);
     }
 
 }

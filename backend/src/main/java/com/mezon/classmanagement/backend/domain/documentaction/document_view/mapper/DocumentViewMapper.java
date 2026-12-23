@@ -1,7 +1,6 @@
 package com.mezon.classmanagement.backend.domain.documentaction.document_view.mapper;
 
 import com.mezon.classmanagement.backend.config.MapStructConfig;
-import com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.entity.DocumentBookmark;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.dto.DocumentViewResponseDto;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.entity.DocumentView;
 import org.mapstruct.Mapper;

@@ -1,11 +1,12 @@
 package com.mezon.classmanagement.backend.domain.recommendation.calculator;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
-import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.common.exception.message.RecommendationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.recommendation.calculator.dto.ClusterInteraction;
 import com.mezon.classmanagement.backend.domain.recommendation.calculator.dto.ClusterMembership;
 import com.mezon.classmanagement.backend.domain.recommendation.calculator.dto.ClusterPreference;
+import com.mezon.classmanagement.backend.infrastructure.embedding.util.EmbeddingUtils;
+import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -41,7 +42,7 @@ public class PreferenceCalculator {
 			Instant now
 	) {
 		if (!Double.isFinite(lambda) || lambda < 0) {
-			throw new IllegalArgumentException("Lambda must be non-negative and finite");
+			throw new IllegalArgumentException(RecommendationExceptionMessage.INVALID_LAMBDA);
 		}
 
 		if (history.isEmpty()) {
@@ -56,57 +57,57 @@ public class PreferenceCalculator {
 		int clusterCount = history.getFirst().membership().size();
 
 		if (clusterCount == 0) {
-			throw new IllegalArgumentException("Membership must not be empty");
+			throw new IllegalArgumentException(RecommendationExceptionMessage.EMPTY_MEMBERSHIP);
 		}
 
 		Map<Integer, Double> preferenceTree = new TreeMap<>();
 		double totalWeight = 0.0;
 
-		for (ClusterInteraction interaction : history) {
-			Objects.requireNonNull(interaction, "Interaction must not be null");
-			Objects.requireNonNull(interaction.interactedAt());
-			Objects.requireNonNull(interaction.membership());
+		for (ClusterInteraction clusterInteraction : history) {
+			Objects.requireNonNull(clusterInteraction, "Interaction must not be null");
+			Objects.requireNonNull(clusterInteraction.interactedAt());
+			Objects.requireNonNull(clusterInteraction.membership());
 
-			if (interaction.membership().size() != clusterCount) {
+			if (clusterInteraction.membership().size() != clusterCount) {
 				throw new IllegalArgumentException(
-						"All membership vectors must have the same dimension"
+						RecommendationExceptionMessage.INCONSISTENT_MEMBERSHIP_DIMENSIONS
 				);
 			}
 
-			double behaviorWeight = interaction.behaviorWeight();
+			double behaviorWeight = clusterInteraction.behaviorWeight();
 
 			if (!Double.isFinite(behaviorWeight) || behaviorWeight < 0) {
 				throw new IllegalArgumentException(
-						"Behavior weight must be non-negative and finite"
+						RecommendationExceptionMessage.INVALID_BEHAVIOR_WEIGHT
 				);
 			}
 
 			// Khoảng thời gian từ lúc tương tác đến hiện tại (ngày).
 			// Nếu timestamp nằm trong tương lai thì xem như tương tác tại hiện tại.
-			double deltaTime = delta(interaction.interactedAt(), now);
+			double deltaTime = delta(clusterInteraction.interactedAt(), now);
 
 			// q_d = w_d * e^(-lambda * delta_t)
-			double q = behaviorWeight * Math.exp(-lambda * deltaTime);
+			double decayedWeight = behaviorWeight * Math.exp(-lambda * deltaTime);
 
 			// Tổng hợp q_d * u_d cho từng cụm.
 
-			for (ClusterMembership clusterMembership : interaction.membership()) {
+			for (ClusterMembership clusterMembership : clusterInteraction.membership()) {
 				double value = clusterMembership.membership();
 
 				if (!Double.isFinite(value) || value < 0) {
 					throw new IllegalArgumentException(
-							"Membership values must be non-negative and finite"
+							RecommendationExceptionMessage.INVALID_MEMBERSHIP
 					);
 				}
 
 				preferenceTree.merge(
 						clusterMembership.clusterIndex(),
-						q * value,
+						decayedWeight * value,
 						Double::sum
 				);
 			}
 
-			totalWeight += q;
+			totalWeight += decayedWeight;
 		}
 
 		// Không thể tính vector nếu tổng trọng số bằng 0.
@@ -141,7 +142,7 @@ public class PreferenceCalculator {
 			Instant now
 	) {
 		if (!Double.isFinite(lambda) || lambda < 0) {
-			throw new IllegalArgumentException("Lambda must be non-negative and finite");
+			throw new IllegalArgumentException(RecommendationExceptionMessage.INVALID_LAMBDA);
 		}
 
 		if (longTermDocumentInteractionList.isEmpty()) {
@@ -151,48 +152,48 @@ public class PreferenceCalculator {
 		int dimensionCount = longTermDocumentInteractionList.getFirst().documentEmbedding().embedding().getDimension();
 
 		if (dimensionCount == 0) {
-			throw new IllegalArgumentException("Membership must not be empty");
+			throw new IllegalArgumentException(RecommendationExceptionMessage.EMPTY_MEMBERSHIP);
 		}
 
 		double[] totalVector = new double[dimensionCount];
 		double totalWeight = 0.0;
 
-		for (UserVectorService.LongTermDocumentInteraction interaction : longTermDocumentInteractionList) {
-			Objects.requireNonNull(interaction, "Interaction must not be null");
-			Objects.requireNonNull(interaction.interactedAt());
-			Objects.requireNonNull(interaction.documentEmbedding());
+		for (UserVectorService.LongTermDocumentInteraction longTermDocumentInteraction : longTermDocumentInteractionList) {
+			Objects.requireNonNull(longTermDocumentInteraction, "Interaction must not be null");
+			Objects.requireNonNull(longTermDocumentInteraction.interactedAt());
+			Objects.requireNonNull(longTermDocumentInteraction.documentEmbedding());
 
-			if (interaction.documentEmbedding().embedding().getDimension() != dimensionCount) {
+			if (longTermDocumentInteraction.documentEmbedding().embedding().getDimension() != dimensionCount) {
 				throw new IllegalArgumentException(
-						"All membership vectors must have the same dimension"
+						RecommendationExceptionMessage.INCONSISTENT_MEMBERSHIP_DIMENSIONS
 				);
 			}
 
-			double behaviorWeight = interaction.behaviorWeight();
+			double behaviorWeight = longTermDocumentInteraction.behaviorWeight();
 
 			if (!Double.isFinite(behaviorWeight) || behaviorWeight < 0) {
 				throw new IllegalArgumentException(
-						"Behavior weight must be non-negative and finite"
+						RecommendationExceptionMessage.INVALID_BEHAVIOR_WEIGHT
 				);
 			}
 
 			// Khoảng thời gian từ lúc tương tác đến hiện tại (ngày).
 			// Nếu timestamp nằm trong tương lai thì xem như tương tác tại hiện tại.
-			double deltaTime = delta(interaction.interactedAt(), now);
+			double deltaTime = delta(longTermDocumentInteraction.interactedAt(), now);
 
 			// q_d = w_d * e^(-lambda * delta_t)
-			double q = behaviorWeight * Math.exp(-lambda * deltaTime);
+			double decayedWeight = behaviorWeight * Math.exp(-lambda * deltaTime);
 
 			// Tổng hợp q_d * e_d cho từng cụm.
 
 			double[] multiplyVector = new double[dimensionCount];
-			float[] e_d = interaction.documentEmbedding().embedding().getValues();
-			multiplyVector = EmbeddingUtils.multiply(e_d, q);
-			for (int i = 0; i < dimensionCount; i++) {
-				totalVector[i] += multiplyVector[i];
+			float[] documentVector = longTermDocumentInteraction.documentEmbedding().embedding().getValues();
+			multiplyVector = EmbeddingUtils.multiply(documentVector, decayedWeight);
+			for (int index = 0; index < dimensionCount; index++) {
+				totalVector[index] += multiplyVector[index];
 			}
 
-			totalWeight += q;
+			totalWeight += decayedWeight;
 		}
 
 		// Không thể tính vector nếu tổng trọng số bằng 0.

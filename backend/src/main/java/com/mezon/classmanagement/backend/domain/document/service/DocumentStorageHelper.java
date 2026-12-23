@@ -3,7 +3,6 @@ package com.mezon.classmanagement.backend.domain.document.service;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
 
-
 /**
  * Stateless helper for constructing document S3 paths.
  */

@@ -1,8 +1,12 @@
 package com.mezon.classmanagement.backend.domain.friend.following.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.FriendExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
+import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
+import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatusResponseDto;
+import com.mezon.classmanagement.backend.domain.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain.friend.follower.entity.Follower;
 import com.mezon.classmanagement.backend.domain.friend.follower.repository.FollowerRepository;
 import com.mezon.classmanagement.backend.domain.friend.following.dto.FollowingResponseDto;
@@ -10,9 +14,6 @@ import com.mezon.classmanagement.backend.domain.friend.following.entity.Followin
 import com.mezon.classmanagement.backend.domain.friend.following.mapper.FollowingMapper;
 import com.mezon.classmanagement.backend.domain.friend.following.projection.FollowingWithUserProjection;
 import com.mezon.classmanagement.backend.domain.friend.following.repository.FollowingRepository;
-import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatus;
-import com.mezon.classmanagement.backend.domain.friend.dto.FriendshipStatusResponseDto;
-import com.mezon.classmanagement.backend.domain.friend.entity.Friend;
 import com.mezon.classmanagement.backend.domain.friend.repository.FriendRepository;
 import com.mezon.classmanagement.backend.domain.friend.service.FriendRelationHelper;
 import lombok.AccessLevel;
@@ -44,18 +45,18 @@ public class FollowingService {
     public FriendshipStatusResponseDto follow(Long clientUserId, Long targetUserId) {
         friendRepository.lockPair(clientUserId, targetUserId);
         if (clientUserId.equals(targetUserId)) {
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Cannot follow yourself");
+            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, FriendExceptionMessage.SELF_FOLLOW);
         }
 
         User clientUser = userService.findByIdOrThrow(clientUserId);
         User targetUser = userService.findByIdOrThrow(targetUserId);
 
         if (targetUser.getStatus() == User.Status.BANNED) {
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Cannot follow banned user");
+            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, FriendExceptionMessage.BANNED_USER);
         }
 
         if (followingRepository.existsByUser_IdAndFollowing_Id(clientUserId, targetUserId)) {
-            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Already following this user");
+            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, FriendExceptionMessage.ALREADY_FOLLOWING);
         }
 
         try {
@@ -70,23 +71,23 @@ public class FollowingService {
                     .follower(clientUser)
                     .build();
             followerRepository.save(follower);
-        } catch (DataIntegrityViolationException ex) {
-            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Already following this user", ex);
+        } catch (DataIntegrityViolationException dataIntegrityViolationException) {
+            throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, FriendExceptionMessage.ALREADY_FOLLOWING, dataIntegrityViolationException);
         }
 
         // Check if targetUser is already following clientUser (Mutual Follow)
         boolean isMutual = followingRepository.existsByUser_IdAndFollowing_Id(targetUserId, clientUserId);
         if (isMutual) {
-            Long minId = Math.min(clientUserId, targetUserId);
-            Long maxId = Math.max(clientUserId, targetUserId);
+            Long minimumUserId = Math.min(clientUserId, targetUserId);
+            Long maximumUserId = Math.max(clientUserId, targetUserId);
 
-            if (!friendRepository.existsByUser1_IdAndUser2_Id(minId, maxId)) {
-                User u1 = clientUserId < targetUserId ? clientUser : targetUser;
-                User u2 = clientUserId < targetUserId ? targetUser : clientUser;
+            if (!friendRepository.existsByUser1_IdAndUser2_Id(minimumUserId, maximumUserId)) {
+                User firstUser = clientUserId < targetUserId ? clientUser : targetUser;
+                User secondUser = clientUserId < targetUserId ? targetUser : clientUser;
 
                 Friend friend = Friend.builder()
-                        .user1(u1)
-                        .user2(u2)
+                        .user1(firstUser)
+                        .user2(secondUser)
                         .build();
                 friendRepository.save(friend);
             }
@@ -107,17 +108,17 @@ public class FollowingService {
     public void unfollow(Long clientUserId, Long targetUserId) {
         friendRepository.lockPair(clientUserId, targetUserId);
         friendRepository.lockPair(clientUserId, targetUserId);
-        Following outgoingFollowing = followingRepository.findByUser_IdAndFollowing_Id(clientUserId, targetUserId)
-                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Not following this user"));
+        Following following = followingRepository.findByUser_IdAndFollowing_Id(clientUserId, targetUserId)
+                .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, FriendExceptionMessage.NOT_FOLLOWING));
 
-        followingRepository.delete(outgoingFollowing);
+        followingRepository.delete(following);
         followerRepository.deleteByUser_IdAndFollower_Id(targetUserId, clientUserId);
 
         // If they were friends, mutual follow is now broken, so remove friend record
-        Long minId = Math.min(clientUserId, targetUserId);
-        Long maxId = Math.max(clientUserId, targetUserId);
+        Long minimumUserId = Math.min(clientUserId, targetUserId);
+        Long maximumUserId = Math.max(clientUserId, targetUserId);
 
-        friendRepository.findByUser1_IdAndUser2_Id(minId, maxId)
+        friendRepository.findByUser1_IdAndUser2_Id(minimumUserId, maximumUserId)
                 .ifPresent(friendRepository::delete);
     }
 
@@ -138,11 +139,11 @@ public class FollowingService {
         Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, targetIds);
 
         return page.map(following -> {
-            FollowingResponseDto dto = followingMapper.toFollowingResponseDto(following);
+            FollowingResponseDto followingResponseDto = followingMapper.toFollowingResponseDto(following);
             Long targetId = following.getFollowingId();
-            dto.setRelationshipStatus(statusMap.getOrDefault(targetId, FriendshipStatus.NONE));
-            dto.setMutualFriendCount(mutualCountMap.getOrDefault(targetId, 0L));
-            return dto;
+            followingResponseDto.setRelationshipStatus(statusMap.getOrDefault(targetId, FriendshipStatus.NONE));
+            followingResponseDto.setMutualFriendCount(mutualCountMap.getOrDefault(targetId, 0L));
+            return followingResponseDto;
         });
     }
 

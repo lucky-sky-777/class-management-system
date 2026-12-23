@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.cmeans.util;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.exception.message.RecommendationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.FcmTrainingResult;
 
@@ -31,28 +32,28 @@ public final class CMeansUtils {
 			List<double[]> embeddingList,
 			double[][] membershipMatrix,
 			List<double[]> centerList,
-			double m
+			double fuzziness
 	) {
-		int n = embeddingList.size(); // Số tài liệu
-		int c = centerList.size();    // Số cụm
+		int documentCount = embeddingList.size(); // Số tài liệu
+		int clusterCount = centerList.size();    // Số cụm
 
-		if (n == 0) {
-			throw new IllegalArgumentException("Danh sách embedding rỗng");
+		if (documentCount == 0) {
+			throw new IllegalArgumentException(RecommendationExceptionMessage.EMPTY_EMBEDDING_LIST);
 		}
 
-		if (c < 2) {
+		if (clusterCount < 2) {
 			throw new IllegalArgumentException(
-					"Cần ít nhất 2 cụm để tính Xie-Beni Index"
+					RecommendationExceptionMessage.INSUFFICIENT_CLUSTERS
 			);
 		}
 
-		if (m <= 1.0 || !Double.isFinite(m)) {
-			throw new IllegalArgumentException("m phải lớn hơn 1");
+		if (fuzziness <= 1.0 || !Double.isFinite(fuzziness)) {
+			throw new IllegalArgumentException(RecommendationExceptionMessage.INVALID_FUZZINESS);
 		}
 
-		if (membershipMatrix.length != n) {
+		if (membershipMatrix.length != documentCount) {
 			throw new IllegalArgumentException(
-					"Số hàng membership phải bằng số tài liệu"
+					RecommendationExceptionMessage.MEMBERSHIP_ROW_MISMATCH
 			);
 		}
 
@@ -64,15 +65,15 @@ public final class CMeansUtils {
 		for (double[] center : centerList) {
 			if (center == null || center.length != dimension) {
 				throw new IllegalArgumentException(
-						"Tâm cụm không hợp lệ hoặc không đồng nhất kích thước"
+						RecommendationExceptionMessage.INVALID_CENTERS
 				);
 			}
 		}
 
 		for (double[] row : membershipMatrix) {
-			if (row == null || row.length != c) {
+			if (row == null || row.length != clusterCount) {
 				throw new IllegalArgumentException(
-						"Mỗi tài liệu phải có membership cho tất cả cụm"
+						RecommendationExceptionMessage.INCOMPLETE_MEMBERSHIP
 				);
 			}
 		}
@@ -80,35 +81,35 @@ public final class CMeansUtils {
 		// Tử số: tổng u_ij^m * ||x_j - v_i||^2
 		double numerator = 0.0;
 
-		for (int j = 0; j < n; j++) {
-			double[] documentVector = embeddingList.get(j);
+		for (int innerIndex = 0; innerIndex < documentCount; innerIndex++) {
+			double[] documentVector = embeddingList.get(innerIndex);
 
-			for (int i = 0; i < c; i++) {
-				double u = membershipMatrix[j][i];
+			for (int index = 0; index < clusterCount; index++) {
+				double membershipValue = membershipMatrix[innerIndex][index];
 
-				if (!Double.isFinite(u) || u < 0.0 || u > 1.0) {
+				if (!Double.isFinite(membershipValue) || membershipValue < 0.0 || membershipValue > 1.0) {
 					throw new IllegalArgumentException(
-							"Membership phải nằm trong [0, 1]"
+							RecommendationExceptionMessage.MEMBERSHIP_OUT_OF_RANGE
 					);
 				}
 
 				double distanceSquared = squaredEuclideanDistance(
 						documentVector,
-						centerList.get(i)
+						centerList.get(index)
 				);
 
-				numerator += Math.pow(u, m) * distanceSquared;
+				numerator += Math.pow(membershipValue, fuzziness) * distanceSquared;
 			}
 		}
 
 		// Tìm khoảng cách bình phương nhỏ nhất giữa hai tâm cụm
 		double minCenterDistanceSquared = Double.POSITIVE_INFINITY;
 
-		for (int i = 0; i < c; i++) {
-			for (int k = i + 1; k < c; k++) {
+		for (int index = 0; index < clusterCount; index++) {
+			for (int clusterIndex = index + 1; clusterIndex < clusterCount; clusterIndex++) {
 				double distanceSquared = squaredEuclideanDistance(
-						centerList.get(i),
-						centerList.get(k)
+						centerList.get(index),
+						centerList.get(clusterIndex)
 				);
 
 				minCenterDistanceSquared = Math.min(
@@ -124,33 +125,33 @@ public final class CMeansUtils {
 		}
 
 		// XB = numerator / (N * khoảng cách tâm nhỏ nhất)
-		return numerator / (n * minCenterDistanceSquared);
+		return numerator / (documentCount * minCenterDistanceSquared);
 	}
 
 	private static void validateEmbeddingList(List<double[]> embeddingList, int dimension) {
 		for (double[] embedding : embeddingList) {
 			if (embedding == null || embedding.length != dimension) {
 				throw new IllegalArgumentException(
-						"Embedding không hợp lệ hoặc không đồng nhất kích thước"
+						RecommendationExceptionMessage.INCONSISTENT_EMBEDDINGS
 				);
 			}
 		}
 	}
 
 	private static double squaredEuclideanDistance(
-			double[] a,
-			double[] b
+			double[] firstVector,
+			double[] secondVector
 	) {
-		if (a.length != b.length) {
+		if (firstVector.length != secondVector.length) {
 			throw new IllegalArgumentException(
-					"Hai vector phải có cùng số chiều"
+					RecommendationExceptionMessage.DIFFERENT_VECTOR_DIMENSIONS
 			);
 		}
 
 		double sum = 0.0;
 
-		for (int i = 0; i < a.length; i++) {
-			double difference = a[i] - b[i];
+		for (int index = 0; index < firstVector.length; index++) {
+			double difference = firstVector[index] - secondVector[index];
 			sum += difference * difference;
 		}
 
@@ -161,16 +162,16 @@ public final class CMeansUtils {
 		for (double[] membership : memberships) {
 			if (membership == null || membership.length != clusterCount) {
 				throw new IllegalStateException(
-						"Ma trận membership không hợp lệ"
+						RecommendationExceptionMessage.INVALID_MEMBERSHIP_MATRIX
 				);
 			}
 		}
 	}
 
-	public static void validateTrainingResult(FcmTrainingResult result, int documentCount) {
-		if (result.membershipMatrix().length != documentCount || result.dominantCluster().length != documentCount || result.centerList().isEmpty()) {
+	public static void validateTrainingResult(FcmTrainingResult fcmTrainingResult, int documentCount) {
+		if (fcmTrainingResult.membershipMatrix().length != documentCount || fcmTrainingResult.dominantCluster().length != documentCount || fcmTrainingResult.centerList().isEmpty()) {
 			throw new IllegalStateException(
-					"Kết quả huấn luyện không khớp với dữ liệu đầu vào"
+					RecommendationExceptionMessage.INCONSISTENT_TRAINING_RESULT
 			);
 		}
 	}
@@ -178,7 +179,7 @@ public final class CMeansUtils {
 	public static void validateCenter(double[] center, int clusterIndex) {
 		if (center.length != GeminiConfig.Embedding.DIMENSION) {
 			throw new IllegalStateException(
-					"Tâm cụm không đúng 1536 chiều: " + clusterIndex
+					RecommendationExceptionMessage.INCORRECT_CENTER_DIMENSION.formatted(clusterIndex)
 			);
 		}
 	}

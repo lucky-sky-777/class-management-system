@@ -10,7 +10,7 @@ public final class FileValidator {
 		String mimeType;
 		try {
 			mimeType = FileUtils.detectMimeTypeFromMultipartFile(multipartFile);
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			mimeType = "";
 		}
 

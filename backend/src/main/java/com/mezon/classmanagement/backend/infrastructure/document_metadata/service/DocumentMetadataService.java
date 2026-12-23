@@ -1,19 +1,20 @@
 package com.mezon.classmanagement.backend.infrastructure.document_metadata.service;
 
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
+import com.mezon.classmanagement.backend.common.util.FileUtils;
+import com.mezon.classmanagement.backend.domain.document.entity.Document;
+import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import com.mezon.classmanagement.backend.infrastructure.document_metadata.entity.DocumentMetadata;
 import com.mezon.classmanagement.backend.infrastructure.document_metadata.projection.DocumentMetadataProjection;
 import com.mezon.classmanagement.backend.infrastructure.document_metadata.repository.DocumentMetadataRepository;
-import com.mezon.classmanagement.backend.domain.document.entity.Document;
-import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
+import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
-
-import com.mezon.classmanagement.backend.common.util.FileUtils;
-import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -23,22 +24,21 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
+@Slf4j
 @Service
 public class DocumentMetadataService {
+
+    private static final String AUTHOR_KEY = "author";
+
     DocumentMetadataRepository  documentMetadataRepository;
     DocumentRepository  documentRepository;
 
     S3Service s3Service;
 
-    private static final Logger log = LoggerFactory.getLogger(DocumentMetadataService.class);
-
     private static final Set<String> EDITABLE_FIELDS = Set.of(
-            "author"
+            AUTHOR_KEY
     );
 
     private static final int MAX_TEXT_LENGTH = 255;
@@ -81,14 +81,14 @@ public class DocumentMetadataService {
         if (patch == null || patch.isEmpty()) {
             throw new GlobalException(
                     GlobalException.Type.INVALID_REQUEST,
-                    "Metadata patch is empty"
+                    DocumentExceptionMessage.EMPTY_METADATA_PATCH
             );
         }
 
         if (!documentRepository.existsById(documentId)) {
             throw new GlobalException(
                     GlobalException.Type.NOT_EXISTS,
-                    "Document not found"
+                    DocumentExceptionMessage.DOCUMENT_NOT_FOUND
             );
         }
 
@@ -101,8 +101,7 @@ public class DocumentMetadataService {
         if (!rejected.isEmpty()) {
             throw new GlobalException(
                     GlobalException.Type.INVALID_REQUEST,
-                    "Fields are not editable: " + rejected
-                            + ". Allowed fields: " + EDITABLE_FIELDS
+                    DocumentExceptionMessage.UNEDITABLE_FIELDS.formatted(rejected, EDITABLE_FIELDS)
             );
         }
 
@@ -113,19 +112,19 @@ public class DocumentMetadataService {
             if (!(value instanceof String text)) {
                 throw new GlobalException(
                         GlobalException.Type.INVALID_REQUEST,
-                        "Field '" + key + "' must be a string"
+                        DocumentExceptionMessage.FIELD_NOT_STRING.formatted(key)
                 );
             }
             if (text.isBlank()) {
                 throw new GlobalException(
                         GlobalException.Type.INVALID_REQUEST,
-                        "Field '" + key + "' must not be blank"
+                        DocumentExceptionMessage.FIELD_BLANK.formatted(key)
                 );
             }
             if (text.length() > MAX_TEXT_LENGTH) {
                 throw new GlobalException(
                         GlobalException.Type.INVALID_REQUEST,
-                        "Field '" + key + "' exceeds " + MAX_TEXT_LENGTH + " characters"
+                        DocumentExceptionMessage.FIELD_TOO_LONG.formatted(key, MAX_TEXT_LENGTH)
                 );
             }
         }
@@ -149,8 +148,8 @@ public class DocumentMetadataService {
         try {
             metadataMap.put("mime_type",
                     FileUtils.detectMimeTypeFromMultipartFile(multipartFile));
-        } catch (Exception e) {
-            log.warn("Detect mime type failed, fallback to content-type header", e);
+        } catch (Exception exception) {
+            log.warn("Detect mime type failed, fallback to content-type header", exception);
             metadataMap.put("mime_type", multipartFile.getContentType());
         }
 
@@ -164,7 +163,7 @@ public class DocumentMetadataService {
                 author = langchainMetadata.getString("meta:author");
             }
             if (author != null && !author.isBlank()) {
-                metadataMap.put("author", author);
+                metadataMap.put(AUTHOR_KEY, author);
             }
 
             String pageCount = langchainMetadata.getString("xmpTPg:NPages");
@@ -174,7 +173,7 @@ public class DocumentMetadataService {
             if (pageCount != null && !pageCount.isBlank()) {
                 try {
                     metadataMap.put("page_count", Integer.parseInt(pageCount.trim()));
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException numberFormatException) {
                 }
             }
 
@@ -188,8 +187,8 @@ public class DocumentMetadataService {
                 metadataMap.put("modified_date", modified);
             }
 
-        } catch (Exception e) {
-            log.warn("Tika extract metadata failed", e);
+        } catch (Exception exception) {
+            log.warn("Tika extract metadata failed", exception);
         }
 
         return metadataMap;

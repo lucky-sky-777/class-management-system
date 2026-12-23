@@ -18,16 +18,17 @@ final class SearchResultMerger {
 
 	static List<SearchMatchProjection> dedupeById(
 			List<SearchMatchProjection> rows,
-			int max
+			int maximum
 	) {
 		Set<Long> seen = new HashSet<>();
 		List<SearchMatchProjection> result = new ArrayList<>();
-		for (SearchMatchProjection row : rows) {
-			if (seen.add(row.getDocumentId())) {
-				result.add(row);
-				if (result.size() >= max) break;
+		for (SearchMatchProjection searchMatchProjection : rows) {
+			if (seen.add(searchMatchProjection.getDocumentId())) {
+				result.add(searchMatchProjection);
+				if (result.size() >= maximum) break;
 			}
 		}
+
 		return result;
 	}
 
@@ -46,14 +47,14 @@ final class SearchResultMerger {
 			double weight,
 			double rrfK
 	) {
-		for (int i = 0; i < rows.size(); i++) {
-			SearchMatchProjection row = rows.get(i);
-			double contribution = weight / (rrfK + i + 1);
-			rrfScores.merge(row.getDocumentId(), contribution, Double::sum);
+		for (int index = 0; index < rows.size(); index++) {
+			SearchMatchProjection searchMatchProjection = rows.get(index);
+			double contribution = weight / (rrfK + index + 1);
+			rrfScores.merge(searchMatchProjection.getDocumentId(), contribution, Double::sum);
 			// keep the row from the highest-contributing channel so match_type remains meaningful
-			if (contribution > bestContribution.getOrDefault(row.getDocumentId(), -1.0)) {
-				bestContribution.put(row.getDocumentId(), contribution);
-				bestRows.put(row.getDocumentId(), row);
+			if (contribution > bestContribution.getOrDefault(searchMatchProjection.getDocumentId(), -1.0)) {
+				bestContribution.put(searchMatchProjection.getDocumentId(), contribution);
+				bestRows.put(searchMatchProjection.getDocumentId(), searchMatchProjection);
 			}
 		}
 	}

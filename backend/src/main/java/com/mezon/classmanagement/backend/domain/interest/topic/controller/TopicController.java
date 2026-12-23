@@ -35,26 +35,26 @@ public class TopicController {
 
     @PostMapping
     public ResponseEntity<TopicResponse> createTopic(
-            @Valid @RequestBody CreateTopicRequest request
+            @Valid @RequestBody CreateTopicRequest createTopicRequest
     ) {
-        TopicResponse response = topicService.createTopic(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        TopicResponse topicResponse = topicService.createTopic(createTopicRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(topicResponse);
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<TopicResponse> updateTopic(
             @PathVariable("id") Long id,
-            @Valid @RequestBody UpdateTopicRequest request
+            @Valid @RequestBody UpdateTopicRequest updateTopicRequest
     ) {
-        TopicResponse response = topicService.updateTopic(id, request);
-        return ResponseEntity.ok(response);
+        TopicResponse topicResponse = topicService.updateTopic(id, updateTopicRequest);
+        return ResponseEntity.ok(topicResponse);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<TopicIdResponse> deleteTopic(
             @PathVariable("id") Long id
     ) {
-        TopicIdResponse response = topicService.deleteTopic(id);
-        return ResponseEntity.ok(response);
+        TopicIdResponse topicIdResponse = topicService.deleteTopic(id);
+        return ResponseEntity.ok(topicIdResponse);
     }
 }

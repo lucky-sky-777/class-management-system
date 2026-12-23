@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.embedding.util;
 
-import com.google.common.util.concurrent.AtomicDouble;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.exception.message.EmbeddingExceptionMessage;
 import com.mezon.classmanagement.backend.domain.recommendation.dto.DistanceFromUserToClusterCenter;
 
 import java.util.ArrayList;
@@ -14,8 +14,8 @@ public class EmbeddingUtils {
 	public static float[] toFloatArray(double[] vector) {
 		float[] result = new float[vector.length];
 
-		for (int i = 0; i < vector.length; i++) {
-			result[i] = (float) vector[i];
+		for (int index = 0; index < vector.length; index++) {
+			result[index] = (float) vector[index];
 		}
 
 		return result;
@@ -24,8 +24,8 @@ public class EmbeddingUtils {
 	public static double[] toDoubleArray(float[] vector) {
 		double[] result = new double[vector.length];
 
-		for (int i = 0; i < vector.length; i++) {
-			result[i] = vector[i];
+		for (int index = 0; index < vector.length; index++) {
+			result[index] = vector[index];
 		}
 
 		return result;
@@ -46,10 +46,10 @@ public class EmbeddingUtils {
 	}
 
 	public static float cosinePercent(
-			float[] a,
-			float[] b
+			float[] firstVector,
+			float[] secondVector
 	) {
-		return cosine(a, b) * 100.0f;
+		return cosine(firstVector, secondVector) * 100.0f;
 	}
 
 	public static float cosineDistance(float cosine) {
@@ -57,10 +57,10 @@ public class EmbeddingUtils {
 	}
 
 	public static float cosineDistance(
-			float[] a,
-			float[] b
+			float[] firstVector,
+			float[] secondVector
 	) {
-		return 1.0f - cosine(a, b);
+		return 1.0f - cosine(firstVector, secondVector);
 	}
 
 	public static float cosinePercentWithRound(float cosine) {
@@ -69,10 +69,10 @@ public class EmbeddingUtils {
 	}
 
 	public static float cosinePercentWithRound(
-			float[] a,
-			float[] b
+			float[] firstVector,
+			float[] secondVector
 	) {
-		float percent = cosine(a, b) * 100.0f;
+		float percent = cosine(firstVector, secondVector) * 100.0f;
 		return Math.round(percent * 100.0f) / 100.0f;
 	}
 
@@ -93,47 +93,47 @@ public class EmbeddingUtils {
 	}
 
 	public static parallel_com parallel(
-			float[] a,
-			float[] b
+			float[] firstVector,
+			float[] secondVector
 	) {
-		ensureLength(a, b);
+		ensureLength(firstVector, secondVector);
 
 		final double[] dotProduct = new double[1];
-		final double[] normA = new double[1];
-		final double[] normB = new double[2];
+		final double[] firstNorm = new double[1];
+		final double[] secondNorm = new double[2];
 
 		IntStream
-				.range(0, a.length)
+				.range(0, firstVector.length)
 				.parallel()
-				.forEach(i -> {
-					double x = a[i];
-					double y = b[i];
+				.forEach(index -> {
+					double firstValue = firstVector[index];
+					double secondValue = secondVector[index];
 
-					dotProduct[0] += x * y;
-					normA[0] += x * x;
-					normB[0] += y * y;
+					dotProduct[0] += firstValue * secondValue;
+					firstNorm[0] += firstValue * firstValue;
+					secondNorm[0] += secondValue * secondValue;
 				});
 
-		return new parallel_com(dotProduct[0], normA[0], normB[0]);
+		return new parallel_com(dotProduct[0], firstNorm[0], secondNorm[0]);
 	}
 
-	private static double simi(parallel_com com) {
-		return com.dotProduct() / (Math.sqrt(com.normA()) * Math.sqrt(com.normB()));
+	private static double simi(parallel_com parallelCom) {
+		return parallelCom.dotProduct() / (Math.sqrt(parallelCom.normA()) * Math.sqrt(parallelCom.normB()));
 	}
 
 	public static float cosine(
-			float[] a,
-			float[] b
+			float[] firstVector,
+			float[] secondVector
 	) {
-		ensureLength(a, b);
+		ensureLength(firstVector, secondVector);
 
-		parallel_com com = parallel(a, b);
+		parallel_com parallelCom = parallel(firstVector, secondVector);
 
-		if (com.normA() == 0.0 || com.normB() == 0.0) {
+		if (parallelCom.normA() == 0.0 || parallelCom.normB() == 0.0) {
 			return 0.0f;
 		}
 
-		double similarity = simi(com);
+		double similarity = simi(parallelCom);
 
 		return (float) Math.clamp(similarity, -1.0, 1.0);
 	}
@@ -143,7 +143,7 @@ public class EmbeddingUtils {
 			float[] vectorB
 	) {
 		if (vectorA.length != vectorB.length) {
-			throw new RuntimeException("vectorA.length != vectorB.length");
+			throw new RuntimeException(EmbeddingExceptionMessage.VECTOR_LENGTH_MISMATCH);
 		}
 	}
 
@@ -161,38 +161,38 @@ public class EmbeddingUtils {
 			boolean applyL2Norm
 	) {
 		if (embeddingList == null || embeddingList.isEmpty()) {
-			throw new IllegalArgumentException("Danh sách chunk embeddings không được rỗng.");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.EMPTY_CHUNK_EMBEDDINGS);
 		}
 		if (weights == null || embeddingList.size() != weights.size()) {
-			throw new IllegalArgumentException("Số lượng trọng số phải khớp với số lượng chunk.");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.WEIGHT_COUNT_MISMATCH);
 		}
 
-		int n = embeddingList.size();
+		int embeddingCount = embeddingList.size();
 		int dimension = embeddingList.get(0).length;
 		double[] weightedSum = new double[dimension];
 		double totalWeight = 0.0;
 
-		for (int j = 0; j < n; j++) {
-			float[] e_j = embeddingList.get(j);
-			if (e_j.length != dimension) {
-				throw new IllegalArgumentException("Tất cả vector embedding phải có cùng số chiều.");
+		for (int innerIndex = 0; innerIndex < embeddingCount; innerIndex++) {
+			float[] chunkEmbedding = embeddingList.get(innerIndex);
+			if (chunkEmbedding.length != dimension) {
+				throw new IllegalArgumentException(EmbeddingExceptionMessage.INCONSISTENT_DIMENSIONS);
 			}
-			double w_j = weights.get(j);
-			totalWeight += w_j;
+			double chunkWeight = weights.get(innerIndex);
+			totalWeight += chunkWeight;
 
-			for (int i = 0; i < dimension; i++) {
-				weightedSum[i] += w_j * e_j[i];
+			for (int index = 0; index < dimension; index++) {
+				weightedSum[index] += chunkWeight * chunkEmbedding[index];
 			}
 		}
 
 		if (totalWeight == 0.0) {
-			throw new ArithmeticException("Tổng trọng số bằng 0, không thể chia.");
+			throw new ArithmeticException(EmbeddingExceptionMessage.ZERO_TOTAL_WEIGHT);
 		}
 
 		// 2. Chia cho tổng trọng số để lấy vector trung bình
 		float[] meanVector = new float[dimension];
-		for (int i = 0; i < dimension; i++) {
-			meanVector[i] = (float) (weightedSum[i] / totalWeight);
+		for (int index = 0; index < dimension; index++) {
+			meanVector[index] = (float) (weightedSum[index] / totalWeight);
 		}
 
 		// 3. Chuẩn hóa L2 (nếu áp dụng)
@@ -228,9 +228,9 @@ public class EmbeddingUtils {
 		}
 
 		float[] normalized = new float[vector.length];
-		for (int i = 0; i < vector.length; i++) {
-			double vector_i = vector[i];
-			normalized[i] = (float) (vector_i / norm);
+		for (int index = 0; index < vector.length; index++) {
+			double vector_i = vector[index];
+			normalized[index] = (float) (vector_i / norm);
 		}
 
 		return normalized;
@@ -243,30 +243,31 @@ public class EmbeddingUtils {
 	public static double[] computeWeightedNormalizedDocumentVector(
 			List<double[]> chunkEmbeddings, List<Double> weights) {
 		if (chunkEmbeddings == null || chunkEmbeddings.isEmpty()) {
-			throw new IllegalArgumentException("Danh sách chunk embedding không được rỗng");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.MISSING_CHUNK_EMBEDDING);
 		}
-		int dim = chunkEmbeddings.get(0).length;
-		double[] sumVector = new double[dim];
+		int dimension = chunkEmbeddings.get(0).length;
+		double[] sumVector = new double[dimension];
 		double totalWeight = 0.0;
 
-		for (int j = 0; j < chunkEmbeddings.size(); j++) {
-			double[] e_j = chunkEmbeddings.get(j);
-			if (e_j.length != dim) {
-				throw new IllegalArgumentException("Các vector không cùng số chiều D");
+		for (int innerIndex = 0; innerIndex < chunkEmbeddings.size(); innerIndex++) {
+			double[] chunkEmbedding = chunkEmbeddings.get(innerIndex);
+			if (chunkEmbedding.length != dimension) {
+				throw new IllegalArgumentException(EmbeddingExceptionMessage.DIFFERENT_DIMENSIONS);
 			}
 			// Nếu không truyền trọng số, mặc định trọng số bằng nhau = 1.0
-			double w_j = (weights != null && j < weights.size()) ? weights.get(j) : 1.0;
-			totalWeight += w_j;
-			for (int d = 0; d < dim; d++) {
-				sumVector[d] += w_j * e_j[d];
+			double chunkWeight = (weights != null && innerIndex < weights.size()) ? weights.get(innerIndex) : 1.0;
+			totalWeight += chunkWeight;
+			for (int dimensionIndex = 0; dimensionIndex < dimension; dimensionIndex++) {
+				sumVector[dimensionIndex] += chunkWeight * chunkEmbedding[dimensionIndex];
 			}
 		}
 
 		if (totalWeight > 0) {
-			for (int d = 0; d < dim; d++) {
-				sumVector[d] /= totalWeight;
+			for (int dimensionIndex = 0; dimensionIndex < dimension; dimensionIndex++) {
+				sumVector[dimensionIndex] /= totalWeight;
 			}
 		}
+
 		return normalizeL2(sumVector);
 	}
 
@@ -275,8 +276,8 @@ public class EmbeddingUtils {
 	 */
 	public static double[] normalizeL2(double[] vector) {
 		double norm = 0.0;
-		for (double v : vector) {
-			norm += v * v;
+		for (double value : vector) {
+			norm += value * value;
 		}
 		norm = Math.sqrt(norm);
 		return (norm > 1e-12) ? divide(vector, norm) : new double[vector.length];
@@ -288,8 +289,8 @@ public class EmbeddingUtils {
 	) {
 		double[] result = new double[vector.length];
 
-		for (int i = 0; i < vector.length; i++) {
-			result[i] = ((double) vector[i]) * value;
+		for (int index = 0; index < vector.length; index++) {
+			result[index] = ((double) vector[index]) * value;
 		}
 
 		return result;
@@ -301,8 +302,8 @@ public class EmbeddingUtils {
 	) {
 		double[] result = new double[vector.length];
 
-		for (int i = 0; i < vector.length; i++) {
-			result[i] = vector[i] * value;
+		for (int index = 0; index < vector.length; index++) {
+			result[index] = vector[index] * value;
 		}
 
 		return result;
@@ -314,20 +315,21 @@ public class EmbeddingUtils {
 	) {
 		double[] result = new double[vector.length];
 
-		for (int i = 0; i < vector.length; i++) {
-			result[i] = vector[i] / value;
+		for (int index = 0; index < vector.length; index++) {
+			result[index] = vector[index] / value;
 		}
 
 		return result;
 	}
 
 	// ||x_i - v_k||
-	public static double euclideanDistance(double[] a, double[] b) {
+	public static double euclideanDistance(double[] firstVector, double[] secondVector) {
 		double sum = 0.0;
-		for (int i = 0; i < a.length; i++) {
-			double diff = a[i] - b[i];
+		for (int index = 0; index < firstVector.length; index++) {
+			double diff = firstVector[index] - secondVector[index];
 			sum += diff * diff;
 		}
+
 		return Math.sqrt(sum);
 	}
 
@@ -338,13 +340,13 @@ public class EmbeddingUtils {
 	 */
 	public static float euclideanDistance(float[] a, float[] b) {
 		if (a.length != b.length) {
-			throw new IllegalArgumentException("Vectors must have the same dimension");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.VECTOR_DIMENSION_MISMATCH);
 		}
 
 		double sum = 0.0;
 
-		for (int i = 0; i < a.length; i++) {
-			double diff = ((double) a[i]) - ((double) b[i]);
+		for (int index = 0; index < a.length; index++) {
+			double diff = ((double) a[index]) - ((double) b[index]);
 			sum += diff * diff;
 		}
 
@@ -359,30 +361,30 @@ public class EmbeddingUtils {
 	 * @return
 	 */
 	public static float membership(List<DistanceFromUserToClusterCenter> distances, int k, double m) {
-		float d_k = -1.0f;
+		float clusterDistance = -1.0f;
 		boolean foundK = false;
 
 		// Bước 1: Tìm d_k và kiểm tra trường hợp đặc biệt (distance == 0)
-		for (DistanceFromUserToClusterCenter d : distances) {
-			if (d.clusterIndex() == k) {
-				d_k = d.distance();
+		for (DistanceFromUserToClusterCenter distanceFromUserToClusterCenter : distances) {
+			if (distanceFromUserToClusterCenter.clusterIndex() == k) {
+				clusterDistance = distanceFromUserToClusterCenter.distance();
 				foundK = true;
 			}
 
 			// Nếu có bất kỳ cụm nào có khoảng cách = 0
-			if (d.distance() == 0.0f) {
-				return d.clusterIndex() == k ? 1.0f : 0.0f;
+			if (distanceFromUserToClusterCenter.distance() == 0.0f) {
+				return distanceFromUserToClusterCenter.clusterIndex() == k ? 1.0f : 0.0f;
 			}
 		}
 
 		if (!foundK) {
-			throw new IllegalArgumentException("Không tìm thấy clusterIndex = " + k + " trong danh sách.");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.CLUSTER_NOT_FOUND.formatted(k));
 		}
 
 		// Bước 2: Tính tổng sum khi tất cả khoảng cách đều > 0
 		double sum = 0.0;
-		for (DistanceFromUserToClusterCenter d : distances) {
-			double ratio = (double) d_k / (double) d.distance();
+		for (DistanceFromUserToClusterCenter distanceFromUserToClusterCenter : distances) {
+			double ratio = (double) clusterDistance / (double) distanceFromUserToClusterCenter.distance();
 			sum += Math.pow(ratio, 2.0 / (m - 1.0));
 		}
 

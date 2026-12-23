@@ -66,9 +66,9 @@ public class UserVectorService {
 			);
 
 			double sum = 0.0d;
-			for (ClusterPreference p : clusterPreferenceList) {
-				sum += p.preference();
-				System.out.println(p.clusterIndex() + ": " + p.preference());
+			for (ClusterPreference clusterPreference : clusterPreferenceList) {
+				sum += clusterPreference.preference();
+				System.out.println(clusterPreference.clusterIndex() + ": " + clusterPreference.preference());
 			}
 			System.out.println(sum);
 		};
@@ -86,8 +86,8 @@ public class UserVectorService {
 		int finalLimit = Math.min(limit, sort.size());
 
 		List<ClusterPreference> top = new ArrayList<>(finalLimit);
-		for (int i = 0; i < finalLimit; i++) {
-			top.add(sort.get(i));
+		for (int index = 0; index < finalLimit; index++) {
+			top.add(sort.get(index));
 		}
 
 		return top;
@@ -209,7 +209,6 @@ public class UserVectorService {
 	) {
 	}
 
-
 	public List<LongTermDocumentInteraction> getLongTermDocumentInteractionList(
 			Long userId
 	) {
@@ -222,14 +221,14 @@ public class UserVectorService {
 
 		List<LongTermDocumentInteraction> historyList = new ArrayList<>();
 
-		for (DocumentActionWithEmbeddingProjection documentView : documentViewList) {
+		for (DocumentActionWithEmbeddingProjection documentActionWithEmbeddingProjection : documentViewList) {
 			historyList.add(
 					new LongTermDocumentInteraction(
 							WeightConstant.VIEW,
-							documentView.getCreatedAt(),
+							documentActionWithEmbeddingProjection.getCreatedAt(),
 							new DocumentEmbedding(
-									documentView.getDocumentId(),
-									documentView.getDocumentEmbedding()
+									documentActionWithEmbeddingProjection.getDocumentId(),
+									documentActionWithEmbeddingProjection.getDocumentEmbedding()
 							)
 					)
 			);

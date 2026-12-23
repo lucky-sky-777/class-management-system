@@ -1,7 +1,5 @@
 package com.mezon.classmanagement.backend.infrastructure.user_vector;
 
-import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-
 public final class WeightConstant {
 
 	public static final int VIEW = 1;

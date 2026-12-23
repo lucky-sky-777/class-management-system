@@ -1,24 +1,15 @@
 package com.mezon.classmanagement.backend.infrastructure.split.strategy.impl.paragraph;
 
-import com.mezon.classmanagement.backend.common.util.FileUtils;
-import com.mezon.classmanagement.backend.config.SplitConfig;
 import com.mezon.classmanagement.backend.infrastructure.chunk.builder.ChunkListBuilder;
 import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
 import com.mezon.classmanagement.backend.infrastructure.split.DocumentSplitterService;
-import com.mezon.classmanagement.backend.infrastructure.split.service.SplitService;
 import com.mezon.classmanagement.backend.infrastructure.split.strategy.SplitStrategy;
 import com.mezon.classmanagement.backend.infrastructure.split.strategy.document_splitter.impl.DocumentSplitterByParagraphWithoutOverlapStrategy;
-import dev.langchain4j.data.document.Document;
-import dev.langchain4j.data.document.DocumentSplitter;
-import dev.langchain4j.data.document.splitter.DocumentByParagraphSplitter;
-import dev.langchain4j.data.segment.TextSegment;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)

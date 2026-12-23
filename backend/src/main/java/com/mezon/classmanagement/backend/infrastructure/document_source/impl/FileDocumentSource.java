@@ -3,7 +3,6 @@ package com.mezon.classmanagement.backend.infrastructure.document_source.impl;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
 import dev.langchain4j.data.document.Document;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 

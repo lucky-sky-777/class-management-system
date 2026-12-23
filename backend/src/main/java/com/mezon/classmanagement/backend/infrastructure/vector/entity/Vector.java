@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.vector.entity;
 
+import com.mezon.classmanagement.backend.common.exception.message.EmbeddingExceptionMessage;
 import lombok.Getter;
 
 import java.util.Arrays;
@@ -14,8 +15,7 @@ public abstract class Vector {
 	protected Vector(float[] values, short dimension) {
 		if (values.length != dimension) {
 			throw new IllegalArgumentException(
-					"Expected dimension " + dimension
-							+ " but got " + values.length
+					EmbeddingExceptionMessage.DIMENSION_MISMATCH.formatted(dimension, values.length)
 			);
 		}
 

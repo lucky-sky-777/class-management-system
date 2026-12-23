@@ -14,8 +14,8 @@ public class VnCoreNLPConfig {
 	public VnCoreNLP vnCoreNLP()  {
 		try {
 			return new VnCoreNLP(VnCoreNLPConstant.ANNOTATORS);
-		} catch (Exception e) {
-			throw new RuntimeException(e);
+		} catch (Exception exception) {
+			throw new RuntimeException(exception);
 		}
 	}
 
@@ -23,8 +23,8 @@ public class VnCoreNLPConfig {
 	public CharArraySet VIETNAMESE_STOP_WORDS() {
 		try {
 			return StopWordLoader.loadStopWords2("nlp/stopword/github/Tarrasch/vietnamese-stopwords/stopwords.txt");
-		} catch (Exception e) {
-			throw new RuntimeException(e);
+		} catch (Exception exception) {
+			throw new RuntimeException(exception);
 		}
 	}
 

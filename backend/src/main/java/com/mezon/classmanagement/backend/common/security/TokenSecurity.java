@@ -2,9 +2,10 @@ package com.mezon.classmanagement.backend.common.security;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
-import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.InvalidatedAccessTokenService;
+import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,7 +31,7 @@ public class TokenSecurity {
 
 	private boolean isValid(String jti) {
 		if (invalidatedAccessTokenService.isInvalidated(jti)) {
-			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Unauthorized");
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.UNAUTHORIZED);
 		}
 
 		return true;

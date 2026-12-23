@@ -2,7 +2,6 @@ package com.mezon.classmanagement.backend.domain.auth.dto.user.request;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;

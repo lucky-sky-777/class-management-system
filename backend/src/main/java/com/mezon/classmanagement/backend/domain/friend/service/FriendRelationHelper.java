@@ -65,6 +65,7 @@ public class FriendRelationHelper {
                 result.put(targetId, FriendshipStatus.NONE);
             }
         }
+
         return result;
     }
 
@@ -86,12 +87,13 @@ public class FriendRelationHelper {
         Map<Long, Long> counts = new HashMap<>();
         List<MutualFriendCountProjection> rows = friendRepository.countMutualFriendsInBatch(clientUserId, distinctIds);
         if (rows != null) {
-            for (MutualFriendCountProjection row : rows) {
-                if (row != null && row.getCandidateId() != null && row.getMutualCount() != null) {
-                    counts.put(row.getCandidateId(), row.getMutualCount());
+            for (MutualFriendCountProjection mutualFriendCountProjection : rows) {
+                if (mutualFriendCountProjection != null && mutualFriendCountProjection.getCandidateId() != null && mutualFriendCountProjection.getMutualCount() != null) {
+                    counts.put(mutualFriendCountProjection.getCandidateId(), mutualFriendCountProjection.getMutualCount());
                 }
             }
         }
+
         return counts;
     }
 

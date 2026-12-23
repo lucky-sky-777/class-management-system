@@ -2,7 +2,6 @@ package com.mezon.classmanagement.backend.domain.moderation.extractor;
 
 //import org.apache.poi.xwpf.usermodel.XWPFDocument;
 //import org.apache.poi.xwpf.usermodel.XWPFParagraph;
-import org.springframework.boot.json.JsonWriter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -14,8 +13,8 @@ public class DocxTextExtractor implements FileTextExtractor {
 
     //Docx -> apache POI -> String
     @Override
-    public String extract(MultipartFile file) throws IOException {
-        StringBuilder text = new StringBuilder();
+    public String extract(MultipartFile multipartFile) throws IOException {
+        StringBuilder stringBuilder = new StringBuilder();
 
 //        try (XWPFDocument document = new XWPFDocument(file.getInputStream())) {
 //            for (XWPFParagraph paragraph : document.getParagraphs()) {
@@ -28,6 +27,6 @@ public class DocxTextExtractor implements FileTextExtractor {
 //            }
 //        }
 
-        return text.toString();
+        return stringBuilder.toString();
     }
 }

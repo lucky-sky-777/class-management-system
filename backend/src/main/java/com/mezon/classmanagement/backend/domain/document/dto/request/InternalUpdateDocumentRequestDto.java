@@ -1,6 +1,5 @@
 package com.mezon.classmanagement.backend.domain.document.dto.request;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;

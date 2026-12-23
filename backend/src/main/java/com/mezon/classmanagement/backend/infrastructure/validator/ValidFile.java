@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.validator;
 
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 
@@ -15,7 +16,7 @@ import java.lang.annotation.*;
 @Documented
 public @interface ValidFile {
 
-	String message() default "Invalid file";
+	String message() default CommonExceptionMessage.INVALID_FILE;
 
 	Class<?>[] groups() default {};
 

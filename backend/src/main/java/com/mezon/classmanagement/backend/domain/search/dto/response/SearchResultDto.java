@@ -42,32 +42,32 @@ public class SearchResultDto implements SearchResultProjection {
     String matchType;
 
     public static SearchResultDto from(
-            DocumentDetailProjection doc,
-            SearchMatchProjection match,
+            DocumentDetailProjection documentDetailProjection,
+            SearchMatchProjection searchMatchProjection,
             Double finalScore
     ) {
         return SearchResultDto.builder()
-                .id(doc.getId())
-                .title(doc.getTitle())
-                .description(doc.getDescription())
-                .fileName(doc.getFileName())
-                .viewCount(doc.getViewCount())
-                .downloadCount(doc.getDownloadCount())
-                .bookmarkCount(doc.getBookmarkCount())
-                .isBookmarked(doc.getIsBookmarked())
-                .creatorUserId(doc.getCreatorUserId())
-                .creatorDisplayName(doc.getCreatorDisplayName())
-                .creatorAvatarUrl(doc.getCreatorAvatarUrl())
-                .createdAt(doc.getCreatedAt())
-                .status(doc.getStatus())
-                .classId(match.getClassId())
-                .className(match.getClassName())
-                .directoryId(match.getDirectoryId())
-                .directoryName(match.getDirectoryName())
-                .chunkIndex(match.getChunkIndex())
-                .chunkText(truncateSnippet(match.getChunkText(), 300))
+                .id(documentDetailProjection.getId())
+                .title(documentDetailProjection.getTitle())
+                .description(documentDetailProjection.getDescription())
+                .fileName(documentDetailProjection.getFileName())
+                .viewCount(documentDetailProjection.getViewCount())
+                .downloadCount(documentDetailProjection.getDownloadCount())
+                .bookmarkCount(documentDetailProjection.getBookmarkCount())
+                .isBookmarked(documentDetailProjection.getIsBookmarked())
+                .creatorUserId(documentDetailProjection.getCreatorUserId())
+                .creatorDisplayName(documentDetailProjection.getCreatorDisplayName())
+                .creatorAvatarUrl(documentDetailProjection.getCreatorAvatarUrl())
+                .createdAt(documentDetailProjection.getCreatedAt())
+                .status(documentDetailProjection.getStatus())
+                .classId(searchMatchProjection.getClassId())
+                .className(searchMatchProjection.getClassName())
+                .directoryId(searchMatchProjection.getDirectoryId())
+                .directoryName(searchMatchProjection.getDirectoryName())
+                .chunkIndex(searchMatchProjection.getChunkIndex())
+                .chunkText(truncateSnippet(searchMatchProjection.getChunkText(), 300))
                 .score(finalScore)
-                .matchType(match.getMatchType())
+                .matchType(searchMatchProjection.getMatchType())
                 .build();
     }
 
@@ -75,6 +75,7 @@ public class SearchResultDto implements SearchResultProjection {
         if (text == null || text.length() <= maxLength) {
             return text;
         }
+
         return text.substring(0, maxLength).trim() + "...";
     }
 

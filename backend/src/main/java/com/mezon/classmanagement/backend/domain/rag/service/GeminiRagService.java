@@ -25,6 +25,8 @@ import java.util.List;
 @Service
 public class GeminiRagService {
 
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+
 	private static final String GEMINI_API_URL =
 			"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=";
 
@@ -37,7 +39,7 @@ public class GeminiRagService {
 	public GeminiRagService(GeminiEnv geminiEnv, GeminiChatService geminiChatService) {
 		this(
 				geminiEnv.apiKey,
-				HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
+				HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build(),
 				geminiChatService
 		);
 	}
@@ -114,31 +116,31 @@ public class GeminiRagService {
 	}
 
 	private static String getContext(List<? extends DocumentChunkWithDocumentProjection> chunks) {
-		StringBuilder contextBuilder = new StringBuilder();
+		StringBuilder stringBuilder = new StringBuilder();
 
 		if (chunks != null && !chunks.isEmpty()) {
-			for (int i = 0; i < chunks.size(); i++) {
-				DocumentChunkWithDocumentProjection chunk = chunks.get(i);
+			for (int index = 0; index < chunks.size(); index++) {
+				DocumentChunkWithDocumentProjection documentChunkWithDocumentProjection = chunks.get(index);
 				String docTitle =
-						chunk.getDocumentTitle() != null
-								? chunk.getDocumentTitle()
+						documentChunkWithDocumentProjection.getDocumentTitle() != null
+								? documentChunkWithDocumentProjection.getDocumentTitle()
 								: "Tài liệu nội bộ";
 
 				// Đính kèm tên tài liệu vào từng đoạn để Gemini phân biệt được nguồn khi hỏi cấp Lớp/Hệ thống
-				contextBuilder.append(
+				stringBuilder.append(
 						String.format(
 								"[Đoạn %d | Nguồn: %s]:\n%s\n\n",
-								i + 1,
+								index + 1,
 								docTitle,
-								chunk.getContent().trim()
+								documentChunkWithDocumentProjection.getContent().trim()
 						)
 				);
 			}
 		} else {
-			contextBuilder.append("(Không có tài liệu / No documents)\n");
+			stringBuilder.append("(Không có tài liệu / No documents)\n");
 		}
 
-		return contextBuilder.toString().trim();
+		return stringBuilder.toString().trim();
 	}
 
 	private String formatChatHistory(List<? extends RagChatTurnProjection> history) {
@@ -146,17 +148,18 @@ public class GeminiRagService {
 			return "(Chưa có lịch sử trò chuyện)";
 		}
 
-		StringBuilder sb = new StringBuilder();
-		for (int i = 0; i < history.size(); i++) {
-			RagChatTurnProjection turn = history.get(i);
-			String q = sanitizeInput(turn.getQuestion());
-			String a = sanitizeInput(turn.getAnswer());
-			if (a.length() > 1500) {
-				a = a.substring(0, 1500) + "...";
+		StringBuilder stringBuilder = new StringBuilder();
+		for (int index = 0; index < history.size(); index++) {
+			RagChatTurnProjection ragChatTurnProjection = history.get(index);
+			String q = sanitizeInput(ragChatTurnProjection.getQuestion());
+			String firstValue = sanitizeInput(ragChatTurnProjection.getAnswer());
+			if (firstValue.length() > 1500) {
+				firstValue = firstValue.substring(0, 1500) + "...";
 			}
-			sb.append(String.format("[Lượt %d]\nNgười dùng: %s\nTrợ lý AI: %s\n\n", i + 1, q, a));
+			stringBuilder.append(String.format("[Lượt %d]\nNgười dùng: %s\nTrợ lý AI: %s\n\n", index + 1, q, firstValue));
 		}
-		return sb.toString().trim();
+
+		return stringBuilder.toString().trim();
 	}
 
 	/**
@@ -176,25 +179,25 @@ public class GeminiRagService {
 	}
 
 	private String buildRequestBody(String userPrompt) throws IOException {
-		ObjectNode root = objectMapper.createObjectNode();
+		ObjectNode objectNode = objectMapper.createObjectNode();
 
 		// System Instruction
-		ObjectNode sysNode = root.putObject("system_instruction");
-		ArrayNode sysParts = sysNode.putArray("parts");
-		sysParts.addObject().put("text", RagConstant.SYSTEM_INSTRUCTION);
+		ObjectNode systemInstructionNode = objectNode.putObject("system_instruction");
+		ArrayNode arrayNode = systemInstructionNode.putArray("parts");
+		arrayNode.addObject().put("text", RagConstant.SYSTEM_INSTRUCTION);
 
 		// Contents
-		ArrayNode contents = root.putArray("contents");
-		ObjectNode contentObj = contents.addObject();
-		contentObj.put("role", "user");
-		ArrayNode contentParts = contentObj.putArray("parts");
+		ArrayNode contents = objectNode.putArray("contents");
+		ObjectNode contentObject = contents.addObject();
+		contentObject.put("role", "user");
+		ArrayNode contentParts = contentObject.putArray("parts");
 		contentParts.addObject().put("text", userPrompt);
 
 		// Generation Config
-		ObjectNode genConfig = root.putObject("generationConfig");
-		genConfig.put("temperature", 0.0);
-		genConfig.put("topP", 0.8);
+		ObjectNode generationConfig = objectNode.putObject("generationConfig");
+		generationConfig.put("temperature", 0.0);
+		generationConfig.put("topP", 0.8);
 
-		return objectMapper.writeValueAsString(root);
+		return objectMapper.writeValueAsString(objectNode);
 	}
 }

@@ -1,9 +1,6 @@
 package com.mezon.classmanagement.backend.common.exception.custom;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
@@ -22,20 +19,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 			@NonNull HttpServletResponse httpServletResponse,
 			@NonNull AccessDeniedException accessDeniedException
 	) throws IOException {
-		ObjectMapper objectMapper = JsonMapper.builder()
-				.addModule(new JavaTimeModule())
-				.build();
-
-		httpServletResponse.setStatus(HttpServletResponse.SC_FORBIDDEN);
-		httpServletResponse.setContentType("application/json;charset=UTF-8");
-		httpServletResponse.setCharacterEncoding("UTF-8");
-
-		ResponseDTO<?> responseDTO = ResponseDTO.fail(
-				httpServletResponse.getStatus(),
-				"Access denied"
-		);
-
-		httpServletResponse.getWriter().write(objectMapper.writeValueAsString(responseDTO));
+		SecurityResponseWriter.write(httpServletResponse, HttpServletResponse.SC_FORBIDDEN,
+				CommonExceptionMessage.ACCESS_DENIED);
 	}
-
 }

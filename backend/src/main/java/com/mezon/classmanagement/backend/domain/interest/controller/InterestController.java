@@ -3,6 +3,7 @@ package com.mezon.classmanagement.backend.domain.interest.controller;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.interest.dto.request.UpdateInterestRequest;
@@ -32,26 +33,26 @@ public class InterestController {
     public ResponseDTO<InterestDetailProjection> getUserInterests(
             @PathVariable("userId") Long userId
     ) {
-        InterestDetailProjection response = interestService.getUserInterests(userId);
-        return ResponseDTO.ok("Get user interests successful", response);
+        InterestDetailProjection interestDetailProjection = interestService.getUserInterests(userId);
+        return ResponseDTO.ok("Get user interests successful", interestDetailProjection);
     }
 
     @PutMapping("/users/{userId}")
     public ResponseEntity<InterestResponse> registerOrUpdateInterests(
             @PathVariable("userId") Long userId,
-            @Valid @RequestBody UpdateInterestRequest request
+            @Valid @RequestBody UpdateInterestRequest updateInterestRequest
     ) {
         Authentication authentication = authService.getAuthentication();
         Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
         if (!clientUserId.equals(userId)) {
             throw new GlobalException(
                     GlobalException.Type.PERMISSION_DENIED,
-                    "Cannot update another user's interests"
+                    InterestExceptionMessage.CANNOT_UPDATE_INTERESTS
             );
         }
 
-        InterestResponse response = interestService.registerOrUpdateInterests(userId, request);
-        return ResponseEntity.ok(response);
+        InterestResponse interestResponse = interestService.registerOrUpdateInterests(userId, updateInterestRequest);
+        return ResponseEntity.ok(interestResponse);
     }
 
 }

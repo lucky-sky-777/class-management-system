@@ -4,7 +4,6 @@ import org.hibernate.annotations.DynamicUpdate;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.infrastructure.vector.converter.impl.Vector1536Converter;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain.directory.document.entity.DirectoryDocument;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -26,9 +25,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.generator.EventType;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;

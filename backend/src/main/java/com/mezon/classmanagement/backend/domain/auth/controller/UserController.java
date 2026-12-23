@@ -2,6 +2,7 @@ package com.mezon.classmanagement.backend.domain.auth.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserProfileResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserSearchItemResponseDto;
@@ -42,21 +43,21 @@ public class UserController {
     @PatchMapping("/{userId}")
     public ResponseDTO<UserResponseDto> update(
             @PathVariable Long userId,
-            @RequestBody UpdateUserRequestDto request
+            @RequestBody UpdateUserRequestDto updateUserRequestDto
     ) {
         Long clientUserId = getClientUserId();
         if (!clientUserId.equals(userId)) {
             throw new GlobalException(
                     GlobalException.Type.PERMISSION_DENIED,
-                    "Cannot update another user's profile"
+                    AuthenticationExceptionMessage.CANNOT_UPDATE_PROFILE
             );
         }
 
-        UserResponseDto response = userService.update(userId, request);
+        UserResponseDto userResponseDto = userService.update(userId, updateUserRequestDto);
 
         return ResponseDTO.ok(
                 "Update user successful",
-                response
+                userResponseDto
         );
     }
 
@@ -76,9 +77,9 @@ public class UserController {
             @PathVariable Long userId
     ) {
         Long clientUserId = getClientUserId();
-        UserProfileResponseDto response = userProfileFacadeService.getUserProfile(clientUserId, userId);
+        UserProfileResponseDto userProfileResponseDto = userProfileFacadeService.getUserProfile(clientUserId, userId);
 
-        return ResponseDTO.ok("Get user profile successful", response);
+        return ResponseDTO.ok("Get user profile successful", userProfileResponseDto);
     }
 
     @GetMapping("/{userId}/documents")

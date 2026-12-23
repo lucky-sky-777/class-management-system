@@ -21,7 +21,7 @@ public class GeminiTokenCountEstimator implements TokenCountEstimator {
 	}
 
 	@Override
-	public int estimateTokenCountInMessage(ChatMessage message) {
+	public int estimateTokenCountInMessage(ChatMessage chatMessage) {
 		throw new UnsupportedOperationException();
 	}
 

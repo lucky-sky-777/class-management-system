@@ -17,9 +17,9 @@ public class FileConsumer {
 	IngestService ingestService;
 
 	@RabbitListener(queues = RabbitConfig.FILE_QUEUE)
-	public void receive(RabbitIngestRequest message) {
+	public void receive(RabbitIngestRequest rabbitIngestRequest) {
 
-		ingestService.ingestFromRabbit(message);
+		ingestService.ingestFromRabbit(rabbitIngestRequest);
 
 	}
 

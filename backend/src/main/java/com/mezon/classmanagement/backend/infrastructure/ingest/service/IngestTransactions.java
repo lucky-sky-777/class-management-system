@@ -18,35 +18,35 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class IngestTransactions {
-	private final JdbcTemplate jdbc;
-	private final DocumentService documents;
-	private final DocumentChunkService chunks;
-	private final TagService tags;
+	private final JdbcTemplate jdbcTemplate;
+	private final DocumentService documentService;
+	private final DocumentChunkService documentChunkService;
+	private final TagService tagService;
 
 	// Each upload creates a new document and immutable object key. Redeliveries share this identity.
 	@Transactional
-	public boolean claim(RabbitIngestRequest request) {
-		return jdbc.update("""
+	public boolean claim(RabbitIngestRequest rabbitIngestRequest) {
+		return jdbcTemplate.update("""
 				UPDATE documents SET ingest_started_at = now()
 				WHERE id = ? AND storage_path = ? AND status = 'UPLOADING' AND ingest_started_at IS NULL
-				""", request.documentId(), request.filePathInS3()) == 1;
+				""", rabbitIngestRequest.documentId(), rabbitIngestRequest.filePathInS3()) == 1;
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public void complete(Long id, List<DocumentChunk> rows, List<String> text, Vector1536 header) throws Exception {
-		var pending = jdbc.queryForList("""
+	public void complete(Long id, List<DocumentChunk> rows, List<String> text, Vector1536 vector1536) throws Exception {
+		var pending = jdbcTemplate.queryForList("""
 				SELECT id FROM documents WHERE id = ? AND status = 'UPLOADING'
 					AND ingest_started_at IS NOT NULL FOR UPDATE
 				""", Long.class, id);
 		if (pending.isEmpty()) return;
-		jdbc.update("DELETE FROM document_chunks WHERE document_id = ?", id);
-		chunks.insertBatch(rows);
-		tags.autoTag(id, text);
-		documents.updateInternal(id, new InternalUpdateDocumentRequestDto(Document.Status.UPLOADED, header));
+		jdbcTemplate.update("DELETE FROM document_chunks WHERE document_id = ?", id);
+		documentChunkService.insertBatch(rows);
+		tagService.autoTag(id, text);
+		documentService.updateInternal(id, new InternalUpdateDocumentRequestDto(Document.Status.UPLOADED, vector1536));
 	}
 
 	@Transactional
 	public void fail(Long id) {
-		jdbc.update("UPDATE documents SET status = 'ERROR' WHERE id = ? AND status = 'UPLOADING'", id);
+		jdbcTemplate.update("UPDATE documents SET status = 'ERROR' WHERE id = ? AND status = 'UPLOADING'", id);
 	}
 }

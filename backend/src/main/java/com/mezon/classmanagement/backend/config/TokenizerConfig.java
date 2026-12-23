@@ -15,8 +15,8 @@ public class TokenizerConfig {
 	public SpTokenizer spTokenizer() {
 		try (InputStream inputStream = new ClassPathResource("tokenizer.model").getInputStream()) {
 			return new SpTokenizer(inputStream.readAllBytes());
-		} catch (IOException e) {
-			throw new RuntimeException(e);
+		} catch (IOException iOException) {
+			throw new RuntimeException(iOException);
 		}
 	}
 

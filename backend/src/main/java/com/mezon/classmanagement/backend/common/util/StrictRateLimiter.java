@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.common.util;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -111,27 +112,27 @@ public class StrictRateLimiter implements AutoCloseable {
 	}
 
 	/** Dành cho test: cho phép thay đồng hồ và cách "ngủ" bằng bản giả lập. */
-	public StrictRateLimiter(int maxCalls, Duration window, TimeSource time) {
+	public StrictRateLimiter(int maxCalls, Duration window, TimeSource timeSource) {
 		if (maxCalls < 1) {
-			throw new IllegalArgumentException("maxCalls phải tối thiểu 1, nhận được: " + maxCalls);
+			throw new IllegalArgumentException(CommonExceptionMessage.INVALID_CALL_LIMIT.formatted(maxCalls));
 		}
 		Objects.requireNonNull(window, "window");
 		if (window.isZero() || window.isNegative()) {
-			throw new IllegalArgumentException("window phải lớn hơn 0, nhận được: " + window);
+			throw new IllegalArgumentException(CommonExceptionMessage.INVALID_WINDOW.formatted(window));
 		}
 		final long nanos;
 		try {
 			nanos = window.toNanos();
-		} catch (ArithmeticException e) {
-			throw new IllegalArgumentException("window quá lớn: " + window, e);
+		} catch (ArithmeticException arithmeticException) {
+			throw new IllegalArgumentException(CommonExceptionMessage.WINDOW_TOO_LARGE.formatted(window), arithmeticException);
 		}
 		this.maxCalls = maxCalls;
 		this.window = window;
 		this.windowNanos = nanos;
-		this.time = Objects.requireNonNull(time, "time");
+		this.time = Objects.requireNonNull(timeSource, "time");
 		this.slots = new long[maxCalls];
 		// Mọi slot "đã hết hạn" ngay từ đầu, nên burst đầu tiên được dùng đủ maxCalls lượt.
-		Arrays.fill(slots, time.nanoTime() - nanos);
+		Arrays.fill(slots, timeSource.nanoTime() - nanos);
 	}
 
 	// ================================================================ lấy lượt (chặn)
@@ -185,13 +186,13 @@ public class StrictRateLimiter implements AutoCloseable {
 	 * Chờ tối đa {@code timeout} để lấy một lượt. Nếu biết trước phải chờ lâu hơn thì trả về
 	 * {@code false} ngay, không ngủ và không tốn lượt nào.
 	 */
-	public boolean tryAcquire(long timeout, TimeUnit unit) throws InterruptedException {
-		return tryAcquire(1, timeout, unit);
+	public boolean tryAcquire(long timeout, TimeUnit timeUnit) throws InterruptedException {
+		return tryAcquire(1, timeout, timeUnit);
 	}
 
 	/** Như {@link #tryAcquire(long, TimeUnit)} nhưng lấy {@code permits} lượt cùng lúc. */
-	public boolean tryAcquire(int permits, long timeout, TimeUnit unit) throws InterruptedException {
-		return acquireInternal(permits, Math.max(0L, unit.toNanos(timeout)));
+	public boolean tryAcquire(int permits, long timeout, TimeUnit timeUnit) throws InterruptedException {
+		return acquireInternal(permits, Math.max(0L, timeUnit.toNanos(timeout)));
 	}
 
 	// ===================================================================== quan sát
@@ -235,6 +236,7 @@ public class StrictRateLimiter implements AutoCloseable {
 		} finally {
 			lock.unlock();
 		}
+
 		return new Stats(
 				maxCalls,
 				window,
@@ -279,8 +281,8 @@ public class StrictRateLimiter implements AutoCloseable {
 	@Override
 	public void close() {
 		closed = true;
-		for (Thread t : waiters) {
-			LockSupport.unpark(t);
+		for (Thread thread : waiters) {
+			LockSupport.unpark(thread);
 		}
 	}
 
@@ -325,14 +327,14 @@ public class StrictRateLimiter implements AutoCloseable {
 	}
 
 	/** Ngủ ngoài lock đến đúng thời điểm đã đặt chỗ. Nếu không thành công thì trả lại lượt. */
-	private void awaitGrant(Reservation r) throws InterruptedException {
-		final Thread self = Thread.currentThread();
+	private void awaitGrant(Reservation reservation) throws InterruptedException {
+		final Thread thread = Thread.currentThread();
 		boolean success = false;
-		waiters.add(self);
+		waiters.add(thread);
 		waiting.incrementAndGet();
 		try {
 			for (;;) {
-				final long remaining = r.grantAt - time.nanoTime();
+				final long remaining = reservation.grantAt - time.nanoTime();
 				if (remaining <= 0L) {
 					success = true;
 					break;
@@ -347,14 +349,14 @@ public class StrictRateLimiter implements AutoCloseable {
 			}
 		} finally {
 			waiting.decrementAndGet();
-			waiters.remove(self);
+			waiters.remove(thread);
 			if (!success) {
-				refund(r);
+				refund(reservation);
 			}
 		}
-		grantedPermits.add(r.permits);
+		grantedPermits.add(reservation.permits);
 		throttledCalls.increment();
-		waitedNanos.add(Math.max(0L, time.nanoTime() - r.requestedAt));
+		waitedNanos.add(Math.max(0L, time.nanoTime() - reservation.requestedAt));
 	}
 
 	/**
@@ -363,54 +365,55 @@ public class StrictRateLimiter implements AutoCloseable {
 	 */
 	private long earliestGrant(int permits, long now) {
 		long grantAt = now;
-		int idx = head;
-		for (int i = 0; i < permits; i++) {
-			final long free = slots[idx] + windowNanos;
+		int index = head;
+		for (int permitIndex = 0; permitIndex < permits; permitIndex++) {
+			final long free = slots[index] + windowNanos;
 			if (free - grantAt > 0L) {
 				grantAt = free;
 			}
-			if (++idx == maxCalls) {
-				idx = 0;
+			if (++index == maxCalls) {
+				index = 0;
 			}
 		}
+
 		return grantAt;
 	}
 
 	/** Ghi {@code grantAt} vào {@code permits} slot cũ nhất. Có {@code undo} thì lưu giá trị cũ để hoàn trả. */
-	private void commit(int permits, long grantAt, Reservation undo) {
-		int idx = head;
-		for (int i = 0; i < permits; i++) {
-			if (undo != null) {
-				undo.previous[i] = slots[idx];
+	private void commit(int permits, long grantAt, Reservation reservation) {
+		int index = head;
+		for (int permitIndex = 0; permitIndex < permits; permitIndex++) {
+			if (reservation != null) {
+				reservation.previous[permitIndex] = slots[index];
 			}
-			slots[idx] = grantAt;
-			if (++idx == maxCalls) {
-				idx = 0;
+			slots[index] = grantAt;
+			if (++index == maxCalls) {
+				index = 0;
 			}
 		}
-		head = idx;
+		head = index;
 		sequence += permits;
-		if (undo != null) {
-			undo.sequenceAfter = sequence;
+		if (reservation != null) {
+			reservation.sequenceAfter = sequence;
 		}
 	}
 
 	/** Trả lại lượt đã đặt chỗ, nhưng chỉ khi đó vẫn là lượt mới nhất (chưa ai đặt chỗ sau). */
-	private void refund(Reservation r) {
+	private void refund(Reservation reservation) {
 		lock.lock();
 		try {
-			if (sequence != r.sequenceAfter) {
+			if (sequence != reservation.sequenceAfter) {
 				return; // đã có người đặt chỗ sau: giữ nguyên, chỉ làm limiter thận trọng hơn
 			}
-			int idx = head;
-			for (int i = r.permits - 1; i >= 0; i--) {
-				if (--idx < 0) {
-					idx = maxCalls - 1;
+			int index = head;
+			for (int permitIndex = reservation.permits - 1; permitIndex >= 0; permitIndex--) {
+				if (--index < 0) {
+					index = maxCalls - 1;
 				}
-				slots[idx] = r.previous[i];
+				slots[index] = reservation.previous[permitIndex];
 			}
-			head = idx;
-			sequence -= r.permits;
+			head = index;
+			sequence -= reservation.permits;
 		} finally {
 			lock.unlock();
 		}
@@ -419,20 +422,21 @@ public class StrictRateLimiter implements AutoCloseable {
 	/** Các slot đã hết hạn luôn nằm thành một đoạn liền ngay từ {@code head}. */
 	private int countAvailable(long now) {
 		int count = 0;
-		int idx = head;
-		while (count < maxCalls && slots[idx] + windowNanos - now <= 0L) {
+		int index = head;
+		while (count < maxCalls && slots[index] + windowNanos - now <= 0L) {
 			count++;
-			if (++idx == maxCalls) {
-				idx = 0;
+			if (++index == maxCalls) {
+				index = 0;
 			}
 		}
+
 		return count;
 	}
 
 	private void checkPermits(int permits) {
 		if (permits < 1 || permits > maxCalls) {
 			throw new IllegalArgumentException(
-					"permits phải nằm trong khoảng [1, " + maxCalls + "], nhận được: " + permits);
+					CommonExceptionMessage.INVALID_PERMITS.formatted(maxCalls, permits));
 		}
 	}
 
@@ -443,7 +447,7 @@ public class StrictRateLimiter implements AutoCloseable {
 	}
 
 	private static IllegalStateException closedException() {
-		return new IllegalStateException("StrictRateLimiter đã bị đóng");
+		return new IllegalStateException(CommonExceptionMessage.LIMITER_CLOSED);
 	}
 
 	/** Một lần đặt chỗ phải chờ; chỉ được tạo ở đường chậm nên đường nhanh không cấp phát gì. */

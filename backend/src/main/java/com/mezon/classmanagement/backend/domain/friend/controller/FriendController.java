@@ -67,17 +67,17 @@ public class FriendController {
             @PathVariable Long targetUserId
     ) {
         Long clientUserId = getClientUserId();
-        FriendshipStatusResponseDto response = friendService.getFriendshipStatus(clientUserId, targetUserId);
+        FriendshipStatusResponseDto friendshipStatusResponseDto = friendService.getFriendshipStatus(clientUserId, targetUserId);
 
-        return ResponseDTO.ok("Fetch friendship status successfully", response);
+        return ResponseDTO.ok("Fetch friendship status successfully", friendshipStatusResponseDto);
     }
 
     @PostMapping("/status/batch")
     public ResponseDTO<Map<Long, FriendshipStatus>> getBatchFriendshipStatus(
-            @RequestBody BatchFriendshipStatusRequestDto request
+            @RequestBody BatchFriendshipStatusRequestDto batchFriendshipStatusRequestDto
     ) {
         Long clientUserId = getClientUserId();
-        List<Long> userIds = request != null ? request.getUserIds() : List.of();
+        List<Long> userIds = batchFriendshipStatusRequestDto != null ? batchFriendshipStatusRequestDto.getUserIds() : List.of();
         Map<Long, FriendshipStatus> response = friendService.getBatchFriendshipStatus(clientUserId, userIds);
 
         return ResponseDTO.ok("Fetch batch friendship status successfully", response);
@@ -86,18 +86,18 @@ public class FriendController {
     @GetMapping("/summary")
     public ResponseDTO<FriendSummaryResponseDto> getSummary() {
         Long clientUserId = getClientUserId();
-        FriendSummaryResponseDto response = friendService.getSummary(clientUserId);
+        FriendSummaryResponseDto friendSummaryResponseDto = friendService.getSummary(clientUserId);
 
-        return ResponseDTO.ok("Fetch friend summary successfully", response);
+        return ResponseDTO.ok("Fetch friend summary successfully", friendSummaryResponseDto);
     }
 
     @GetMapping("/summary/users/{userId}")
     public ResponseDTO<FriendSummaryResponseDto> getUserSummary(
             @PathVariable Long userId
     ) {
-        FriendSummaryResponseDto response = friendService.getSummary(userId);
+        FriendSummaryResponseDto friendSummaryResponseDto = friendService.getSummary(userId);
 
-        return ResponseDTO.ok("Fetch user friend summary successfully", response);
+        return ResponseDTO.ok("Fetch user friend summary successfully", friendSummaryResponseDto);
     }
 
     @GetMapping("/mutual/{targetUserId}")
@@ -105,9 +105,9 @@ public class FriendController {
             @PathVariable Long targetUserId
     ) {
         Long clientUserId = getClientUserId();
-        MutualFriendResponseDto response = friendService.getMutualFriends(clientUserId, targetUserId);
+        MutualFriendResponseDto mutualFriendResponseDto = friendService.getMutualFriends(clientUserId, targetUserId);
 
-        return ResponseDTO.ok("Fetch mutual friends successfully", response);
+        return ResponseDTO.ok("Fetch mutual friends successfully", mutualFriendResponseDto);
     }
 
     @DeleteMapping("/{targetUserId}")

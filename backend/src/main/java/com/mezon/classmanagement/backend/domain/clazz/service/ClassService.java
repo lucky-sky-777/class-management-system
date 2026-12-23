@@ -2,6 +2,8 @@ package com.mezon.classmanagement.backend.domain.clazz.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -59,14 +61,14 @@ public class ClassService {
     ClassUserRequestService classUserRequestService;
 
     @Transactional
-    public ClassResponseDto createClass(Long clientUserId, CreateAndUpdateClassRequestDto request) {
+    public ClassResponseDto createClass(Long clientUserId, CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto) {
         userService.throwIfNotExistsById(clientUserId);
 
         User owner = User.builder()
                 .id(clientUserId)
                 .build();
 
-        Class newClass = classMapper.toClass(request);
+        Class newClass = classMapper.toClass(createAndUpdateClassRequestDto);
         newClass.setOwner(owner);
 
         Class responseClass = save(newClass);
@@ -82,10 +84,10 @@ public class ClassService {
 
     @RequireClassSecurity
     @Transactional
-    public ClassResponseDto updateClass(Long classId, CreateAndUpdateClassRequestDto request) {
+    public ClassResponseDto updateClass(Long classId, CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto) {
         Class currentClass = findByIdOrThrow(classId);
 
-        classMapper.updateClassFromRequestDto(request, currentClass);
+        classMapper.updateClassFromRequestDto(createAndUpdateClassRequestDto, currentClass);
 
         Class responseClass = save(currentClass);
 
@@ -108,26 +110,26 @@ public class ClassService {
     @Transactional
     public ClassUserResponseDto createClassUser(
             Long classId,
-            CreateClassUserRequestDto request,
-            ClassRole role
+            CreateClassUserRequestDto createClassUserRequestDto,
+            ClassRole classRole
     ) {
         Class currentClass = findByIdOrThrow(classId);
 
-        return classUserService.createClassUser(classId, request, role);
+        return classUserService.createClassUser(classId, createClassUserRequestDto, classRole);
     }
 
     @Transactional
-    public CreateClassUserResponseDto joinClass(Long clientUserId, JoinClassRequestDto request) {
-        ClassIdAndPrivacyProjection currentClass = findByCodeOrThrow(request.getClassCode());
+    public CreateClassUserResponseDto joinClass(Long clientUserId, JoinClassRequestDto joinClassRequestDto) {
+        ClassIdAndPrivacyProjection classIdAndPrivacyProjection = findByCodeOrThrow(joinClassRequestDto.getClassCode());
 
-        classUserService.throwIfExistsByClassIdAndUserId(currentClass.getId(), clientUserId);
+        classUserService.throwIfExistsByClassIdAndUserId(classIdAndPrivacyProjection.getId(), clientUserId);
 
-        if (isPrivate(currentClass.getPrivacy())) {
+        if (isPrivate(classIdAndPrivacyProjection.getPrivacy())) {
             classUserRequestService.create(
-                    currentClass.getId(),
+                    classIdAndPrivacyProjection.getId(),
                     clientUserId,
                     CreateClassUserRequestRequestDto.builder()
-                            .message(request.getMessage())
+                            .message(joinClassRequestDto.getMessage())
                             .build()
             );
 
@@ -135,9 +137,9 @@ public class ClassService {
                     .type(CreateClassUserResponseDto.Type.REQUESTED)
                     .build();
         }
-        if (isPublic(currentClass.getPrivacy())) {
-            ClassUserResponseDto response = createClassUser(
-                    currentClass.getId(),
+        if (isPublic(classIdAndPrivacyProjection.getPrivacy())) {
+            ClassUserResponseDto classUserResponseDto = createClassUser(
+                    classIdAndPrivacyProjection.getId(),
                     CreateClassUserRequestDto.builder()
                             .userId(clientUserId)
                             .build(),
@@ -146,11 +148,11 @@ public class ClassService {
 
             return CreateClassUserResponseDto.builder()
                     .type(CreateClassUserResponseDto.Type.JOINED)
-                    .classId(response.getClassId())
+                    .classId(classUserResponseDto.getClassId())
                     .build();
         }
 
-        throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
+        throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, CommonExceptionMessage.INTERNAL_SERVER_ERROR);
     }
 
     @RequireClassSecurity
@@ -178,11 +180,11 @@ public class ClassService {
 
     @Transactional(readOnly = true)
     public ClassPrivacyResponseDto getPrivacy(Long classId) {
-        ClassIdAndPrivacyProjection currentClass = findPrivacyByIdOrThrow(classId);
+        ClassIdAndPrivacyProjection classIdAndPrivacyProjection = findPrivacyByIdOrThrow(classId);
 
         return ClassPrivacyResponseDto.builder()
-                .classId(currentClass.getId())
-                .classPrivacy(currentClass.getPrivacy())
+                .classId(classIdAndPrivacyProjection.getId())
+                .classPrivacy(classIdAndPrivacyProjection.getPrivacy())
                 .build();
     }
 
@@ -209,7 +211,7 @@ public class ClassService {
 		return classRepository
 				.findById(id)
 				.orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found")
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND)
                 );
     }
 
@@ -218,7 +220,7 @@ public class ClassService {
         return classRepository
                 .findPrivacyById(id)
                 .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found")
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND)
                 );
     }
 
@@ -227,7 +229,7 @@ public class ClassService {
         return classRepository
                 .findDetailById(id)
                 .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found")
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND)
                 );
     }
 
@@ -236,7 +238,7 @@ public class ClassService {
         return classRepository
                 .findByCode(code)
                 .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found")
+                        new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND)
                 );
     }
 
@@ -252,7 +254,7 @@ public class ClassService {
     @Transactional(readOnly = true)
     public void throwIfNotExistsById(Long id) {
         if (!existsById(id)) {
-            throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found");
+            throw new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND);
         }
     }
 
@@ -262,8 +264,8 @@ public class ClassService {
 
     @Transactional(readOnly = true)
     public boolean isPublic(Long id) {
-        ClassIdAndPrivacyProjection clazz = findPrivacyByIdOrThrow(id);
-        return Class.Privacy.PUBLIC == clazz.getPrivacy();
+        ClassIdAndPrivacyProjection classIdAndPrivacyProjection = findPrivacyByIdOrThrow(id);
+        return Class.Privacy.PUBLIC == classIdAndPrivacyProjection.getPrivacy();
     }
 
     public boolean isPublic(Class.Privacy privacy) {
@@ -276,8 +278,8 @@ public class ClassService {
 
     @Transactional(readOnly = true)
     public boolean isPrivate(Long id) {
-        ClassIdAndPrivacyProjection clazz = findPrivacyByIdOrThrow(id);
-        return Class.Privacy.PRIVATE.equals(clazz.getPrivacy());
+        ClassIdAndPrivacyProjection classIdAndPrivacyProjection = findPrivacyByIdOrThrow(id);
+        return Class.Privacy.PRIVATE.equals(classIdAndPrivacyProjection.getPrivacy());
     }
 
     public boolean isPrivate(Class.Privacy privacy) {

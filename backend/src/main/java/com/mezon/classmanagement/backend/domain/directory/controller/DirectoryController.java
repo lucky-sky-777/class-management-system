@@ -41,16 +41,16 @@ public class DirectoryController {
 	//@PostMapping("/classes/{classId}")
 	public ResponseDTO<DirectoryResponseDto> create(
 			@PathVariable Long classId,
-			@RequestBody CreateDirectoryRequestDto request
+			@RequestBody CreateDirectoryRequestDto createDirectoryRequestDto
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DirectoryResponseDto response = directoryService.create(classId, userId, request);
+		DirectoryResponseDto directoryResponseDto = directoryService.create(classId, userId, createDirectoryRequestDto);
 
 		return ResponseDTO.ok(
 				"Create directory successful",
-				response
+				directoryResponseDto
 		);
 	}
 
@@ -59,16 +59,16 @@ public class DirectoryController {
 	public ResponseDTO<DirectoryResponseDto> update(
 			@PathVariable Long classId,
 			@PathVariable Long directoryId,
-			@RequestBody UpdateDirectoryRequestDto request
+			@RequestBody UpdateDirectoryRequestDto updateDirectoryRequestDto
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DirectoryResponseDto response = directoryService.update(classId, directoryId, userId, request);
+		DirectoryResponseDto directoryResponseDto = directoryService.update(classId, directoryId, userId, updateDirectoryRequestDto);
 
 		return ResponseDTO.ok(
 				"Update directory successful",
-				response
+				directoryResponseDto
 		);
 	}
 

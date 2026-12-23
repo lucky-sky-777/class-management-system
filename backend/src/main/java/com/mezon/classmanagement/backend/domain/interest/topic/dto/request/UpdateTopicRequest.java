@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.topic.dto.request;
 
+import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AccessLevel;
 import lombok.Data;
@@ -8,8 +9,8 @@ import lombok.experimental.FieldDefaults;
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UpdateTopicRequest {
-    @NotBlank(message = "Tên topic không được để trống")
+    @NotBlank(message = InterestExceptionMessage.BLANK_TOPIC_NAME)
     String name;
-    @NotBlank(message = "Slug không được để trống")
+    @NotBlank(message = InterestExceptionMessage.BLANK_SLUG)
     String slug;
 }

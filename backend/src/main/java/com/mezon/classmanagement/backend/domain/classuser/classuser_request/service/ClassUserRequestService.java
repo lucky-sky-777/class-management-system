@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.classuser.classuser_request.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -49,20 +50,20 @@ public class ClassUserRequestService {
 	public void create(
 			Long classId,
 			Long creatorUserId,
-			CreateClassUserRequestRequestDto request
+			CreateClassUserRequestRequestDto createClassUserRequestRequestDto
 	) {
 		classUserService.lockClass(classId);
 		classUserService.throwIfExistsByClassIdAndUserId(classId, creatorUserId);
 		throwIfExistsByClassIdAndCreatorUserIdAndStatus(classId, creatorUserId, ClassUserRequest.Status.PENDING);
 
 		Class clazz = Class.create(classId);
-		User creator = User.create(creatorUserId);
+		User user = User.create(creatorUserId);
 
-		ClassUserRequest newClassUserRequest = classUserRequestMapper.toClassUserRequest(request);
-		newClassUserRequest.setClazz(clazz);
-		newClassUserRequest.setCreator(creator);
+		ClassUserRequest classUserRequest = classUserRequestMapper.toClassUserRequest(createClassUserRequestRequestDto);
+		classUserRequest.setClazz(clazz);
+		classUserRequest.setCreator(user);
 
-		save(newClassUserRequest);
+		save(classUserRequest);
 	}
 
 	@RequireClassSecurity
@@ -73,18 +74,18 @@ public class ClassUserRequestService {
 			Long classUserRequestId
 	) {
 		classUserService.lockClass(classId);
-		ClassUserRequest currentClassUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
+		ClassUserRequest classUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
 
-		User actor = User.create(actorUserId);
+		User user = User.create(actorUserId);
 
-		currentClassUserRequest.setStatus(ClassUserRequest.Status.APPROVED);
-		currentClassUserRequest.setActor(actor);
-		currentClassUserRequest.setActedAt(Instant.now());
+		classUserRequest.setStatus(ClassUserRequest.Status.APPROVED);
+		classUserRequest.setActor(user);
+		classUserRequest.setActedAt(Instant.now());
 
-		ClassUserRequest responseClassUserRequest = save(currentClassUserRequest);
+		ClassUserRequest responseClassUserRequest = save(classUserRequest);
 
 		classUserService.createClassUser(classId, CreateClassUserRequestDto.builder()
-				.userId(currentClassUserRequest.getCreator().getId()).build(), ClassRole.CLASS_MEMBER);
+				.userId(classUserRequest.getCreator().getId()).build(), ClassRole.CLASS_MEMBER);
 
 		return new ClassUserRequestIdResponseDto(
 				responseClassUserRequest.getId()
@@ -99,15 +100,15 @@ public class ClassUserRequestService {
 			Long classUserRequestId
 	) {
 		classUserService.lockClass(classId);
-		ClassUserRequest currentClassUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
+		ClassUserRequest classUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
 
-		User actor = User.create(actorUserId);
+		User user = User.create(actorUserId);
 
-		currentClassUserRequest.setStatus(ClassUserRequest.Status.REJECTED);
-		currentClassUserRequest.setActor(actor);
-		currentClassUserRequest.setActedAt(Instant.now());
+		classUserRequest.setStatus(ClassUserRequest.Status.REJECTED);
+		classUserRequest.setActor(user);
+		classUserRequest.setActedAt(Instant.now());
 
-		ClassUserRequest responseClassUserRequest = save(currentClassUserRequest);
+		ClassUserRequest responseClassUserRequest = save(classUserRequest);
 
 		return new ClassUserRequestIdResponseDto(
 				responseClassUserRequest.getId()
@@ -121,15 +122,15 @@ public class ClassUserRequestService {
 			Long classUserRequestId
 	) {
 		classUserService.lockClass(classId);
-		ClassUserRequest currentClassUserRequest = findByClassIdAndCreatorUserIdAndClassUserRequestIdOrThrow(classId, actorUserId, classUserRequestId);
+		ClassUserRequest classUserRequest = findByClassIdAndCreatorUserIdAndClassUserRequestIdOrThrow(classId, actorUserId, classUserRequestId);
 
-		User actor = User.create(actorUserId);
+		User user = User.create(actorUserId);
 
-		currentClassUserRequest.setStatus(ClassUserRequest.Status.CANCELLED);
-		currentClassUserRequest.setActor(actor);
-		currentClassUserRequest.setActedAt(Instant.now());
+		classUserRequest.setStatus(ClassUserRequest.Status.CANCELLED);
+		classUserRequest.setActor(user);
+		classUserRequest.setActedAt(Instant.now());
 
-		ClassUserRequest responseClassUserRequest = save(currentClassUserRequest);
+		ClassUserRequest responseClassUserRequest = save(classUserRequest);
 
 		return new ClassUserRequestIdResponseDto(
 				responseClassUserRequest.getId()
@@ -210,13 +211,13 @@ public class ClassUserRequestService {
 
 	private void throwIfEmptyList(List<ClassUserRequest> classUserRequestList) {
 		if (classUserRequestList.isEmpty()) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Join class request not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.JOIN_REQUEST_NOT_FOUND);
 		}
 	}
 
 	private void throwIfNotPending(ClassUserRequest classUserRequest) {
 		if (!isPending(classUserRequest.getStatus())) {
-			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Not a pending request");
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, ClassExceptionMessage.REQUEST_NOT_PENDING);
 		}
 	}
 
@@ -240,7 +241,7 @@ public class ClassUserRequestService {
 			ClassUserRequest.Status status
 	) {
 		if (existsByClassIdAndCreatorUserIdAndStatus(classId, creatorUserId, status)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Join class request exists");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, ClassExceptionMessage.JOIN_REQUEST_EXISTS);
 		}
 	}
 

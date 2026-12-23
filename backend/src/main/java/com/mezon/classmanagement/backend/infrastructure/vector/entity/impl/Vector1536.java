@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.vector.entity.impl;
 
+import com.mezon.classmanagement.backend.common.exception.message.EmbeddingExceptionMessage;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.BaseVector;
 
 public class Vector1536 extends BaseVector {
@@ -16,13 +17,14 @@ public class Vector1536 extends BaseVector {
 
 	private static float[] validatedCopy(float[] values) {
 		if (values == null || values.length != DIMENSION) {
-			throw new IllegalArgumentException("Expected 1536 dimensions");
+			throw new IllegalArgumentException(EmbeddingExceptionMessage.EXPECTED_1536);
 		}
 		for (float value : values) {
 			if (!Float.isFinite(value)) {
-				throw new IllegalArgumentException("Embedding must contain finite values");
+				throw new IllegalArgumentException(EmbeddingExceptionMessage.NON_FINITE_VALUES);
 			}
 		}
+
 		return values.clone();
 	}
 

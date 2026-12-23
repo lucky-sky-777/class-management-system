@@ -25,11 +25,11 @@ public class DocumentMetadataController {
             @PathVariable
             Long documentId
     ) {
-        DocumentMetadataProjection data = documentMetadataService
+        DocumentMetadataProjection documentMetadataProjection = documentMetadataService
                 .getMetadata(documentId)
                 .orElse(null);
 
-        if (data == null) {
+        if (documentMetadataProjection == null) {
             return ResponseDTO.ok(
                     "No metadata found",
                     null
@@ -38,7 +38,7 @@ public class DocumentMetadataController {
 
         return ResponseDTO.ok(
                 "Get metadata successful",
-                data
+                documentMetadataProjection
         );
     }
 
@@ -58,8 +58,5 @@ public class DocumentMetadataController {
                 null
         );
     }
-
-
-
 
 }

@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.cmeans.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.exception.message.RecommendationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.cmeans.config.CMeansConfig;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.FcmTrainingResult;
 import elki.clustering.kmeans.FuzzyCMeans;
@@ -20,7 +21,6 @@ import elki.datasource.DatabaseConnection;
 import elki.result.Metadata;
 import elki.utilities.datastructures.iterator.It;
 import elki.utilities.random.RandomFactory;
-
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -41,8 +41,8 @@ public class FuzzyCMeansService {
 	 * @param embeddingList danh sách các vector cần phân cụm
 	 * @return {@code FcmTrainingResult} - record kết quả phân cụm
 	 */
-	public FcmTrainingResult train(List<double[]> embeddingList, int C) {
-		validate(embeddingList, C);
+	public FcmTrainingResult train(List<double[]> embeddingList, int clusterCount) {
+		validate(embeddingList, clusterCount);
 
 		/*
 		 * [0.1, 0.5, 0.9]
@@ -74,14 +74,14 @@ public class FuzzyCMeansService {
 		/*
 		 * trích xuất danh sách các vector từ database EKLI
 		 */
-		Relation<NumberVector> vectorRelation =
+		Relation<NumberVector> relation =
 				database.getRelation(TypeUtil.NUMBER_VECTOR_FIELD);
 
 		/*
 		 * khởi tạo mô hình Fuzzy C-Means
 		 */
-		FuzzyCMeans<NumberVector> fcm = new FuzzyCMeans<>(
-				C,
+		FuzzyCMeans<NumberVector> fuzzyCMeans = new FuzzyCMeans<>(
+				clusterCount,
 				CMeansConfig.MIN_ITERATIONS,
 				CMeansConfig.MAX_ITERATIONS,
 				CMeansConfig.DELTA,
@@ -95,7 +95,7 @@ public class FuzzyCMeansService {
 		/*
 		 * chạy C-Means trên danh sách vector và trả về đối tượng chứa kết quả phân cụm
 		 */
-		Clustering<MeanModel> clustering = fcm.run(vectorRelation);
+		Clustering<MeanModel> clustering = fuzzyCMeans.run(relation);
 
 		/*
 		 * trích xuất danh sách các mảng membership từ kết quả phân cụm
@@ -116,7 +116,7 @@ public class FuzzyCMeansService {
 		 *
 		 * => ids = [0, 1, 2, ..., n]
 		 */
-		DBIDRange ids = (DBIDRange) vectorRelation.getDBIDs();
+		DBIDRange dBIDRange = (DBIDRange) relation.getDBIDs();
 
 		/*
 		 * khởi tạo ma trận membership
@@ -138,7 +138,7 @@ public class FuzzyCMeansService {
 		 * - tổng các giá trị trên mỗi hàng bằng 1
 		 * - giá trị U_i_j biểu thị mức độ vector i thuộc về cụm j
 		 */
-		double[][] membershipMatrix = initializeMembershipMatrix(embeddingList.size(), vectorRelation, clustering, C);
+		double[][] membershipMatrix = initializeMembershipMatrix(embeddingList.size(), relation, clustering, clusterCount);
 
 		/*
 		 * khởi tạo danh sách tâm cụm
@@ -167,7 +167,7 @@ public class FuzzyCMeansService {
 		 *
 		 * dominantCluster = [1, 2, 3, 1]
 		 */
-		int[] dominantCluster = findDominantClusters(membershipMatrix, C);
+		int[] dominantCluster = findDominantClusters(membershipMatrix, clusterCount);
 
 		return new FcmTrainingResult(
 				List.copyOf(centerList),
@@ -178,11 +178,11 @@ public class FuzzyCMeansService {
 
 	private double[][] initializeMembershipMatrix(
 			int embeddingCount,
-			Relation<NumberVector> vectorRelation,
+			Relation<NumberVector> relation,
 			Clustering<MeanModel> clustering,
-			int c
+			int clusterCount
 	) {
-		double[][] membershipMatrix = new double[embeddingCount][c];
+		double[][] membershipMatrix = new double[embeddingCount][clusterCount];
 
 		/*
 		 * trích xuất danh sách các mảng membership từ kết quả phân cụm
@@ -203,11 +203,11 @@ public class FuzzyCMeansService {
 		 *
 		 * => ids = [0, 1, 2, ..., n]
 		 */
-		DBIDRange ids = (DBIDRange) vectorRelation.getDBIDs();
+		DBIDRange dBIDRange = (DBIDRange) relation.getDBIDs();
 
-		for (DBIDIter it = vectorRelation.iterDBIDs(); it.valid(); it.advance()) {
-			int row = ids.getOffset(it);
-			membershipMatrix[row] = membershipRelation.get(it).clone();
+		for (DBIDIter dBIDIter = relation.iterDBIDs(); dBIDIter.valid(); dBIDIter.advance()) {
+			int row = dBIDRange.getOffset(dBIDIter);
+			membershipMatrix[row] = membershipRelation.get(dBIDIter).clone();
 		}
 
 		return membershipMatrix;
@@ -225,9 +225,10 @@ public class FuzzyCMeansService {
 
 		double[][] embeddingMatrix = new double[embeddingCount][dimensionCount];
 
-		for (int i = 0; i < embeddingCount; i++) {
-			embeddingMatrix[i] = Arrays.stream(embeddingList.get(i)).toArray();
+		for (int index = 0; index < embeddingCount; index++) {
+			embeddingMatrix[index] = Arrays.stream(embeddingList.get(index)).toArray();
 		}
+
 		return embeddingMatrix;
 	}
 
@@ -239,20 +240,20 @@ public class FuzzyCMeansService {
 	 */
 	private int[] findDominantClusters(
 			double[][] membershipMatrix,
-			int c
+			int clusterCount
 	) {
 		int[] result = new int[membershipMatrix.length];
 
-		for (int i = 0; i < result.length; i++) {
+		for (int index = 0; index < result.length; index++) {
 			int best = 0;
 
-			for (int j = 1; j < c; j++) {
-				if (membershipMatrix[i][j] > membershipMatrix[i][best]) {
-					best = j;
+			for (int innerIndex = 1; innerIndex < clusterCount; innerIndex++) {
+				if (membershipMatrix[index][innerIndex] > membershipMatrix[index][best]) {
+					best = innerIndex;
 				}
 			}
 
-			result[i] = best;
+			result[index] = best;
 		}
 
 		return result;
@@ -268,38 +269,36 @@ public class FuzzyCMeansService {
 	private Relation<double[]> findMembershipRelation(
 			Clustering<MeanModel> clustering
 	) {
-		It<Object> children = Metadata
+		It<Object> it = Metadata
 				.hierarchyOf(clustering)
 				.iterChildren();
 
-		while (children.valid()) {
-			Object child = children.get();
+		while (it.valid()) {
+			Object child = it.get();
 
 			if (child instanceof Relation<?> relation && "FCM Cluster Probabilities".equals(relation.getLongName())) {
 
 				return (Relation<double[]>) relation;
 			}
 
-			children.advance();
+			it.advance();
 		}
 
 		throw new IllegalStateException(
-				"ELKI không trả về ma trận membership."
+				RecommendationExceptionMessage.MISSING_MEMBERSHIP_MATRIX
 		);
 	}
 
-
-
-	private void validate(List<double[]> input, int c) {
-		if (input == null || input.size() < c) {
+	private void validate(List<double[]> input, int clusterCount) {
+		if (input == null || input.size() < clusterCount) {
 			throw new IllegalArgumentException(
-					"Số embedding phải lớn hơn hoặc bằng số cụm."
+					RecommendationExceptionMessage.INSUFFICIENT_EMBEDDINGS
 			);
 		}
 
 		if (input.getFirst() == null || input.getFirst().length == 0) {
 			throw new IllegalArgumentException(
-					"Embedding không được rỗng."
+					RecommendationExceptionMessage.EMPTY_EMBEDDING
 			);
 		}
 
@@ -308,14 +307,14 @@ public class FuzzyCMeansService {
 		for (double[] vector : input) {
 			if (vector == null || vector.length != dimensions) {
 				throw new IllegalArgumentException(
-						"Các embedding phải cùng số chiều."
+						RecommendationExceptionMessage.DIFFERENT_DIMENSIONS
 				);
 			}
 
 			for (double value : vector) {
 				if (!Double.isFinite(value)) {
 					throw new IllegalArgumentException(
-							"Embedding chứa giá trị không hợp lệ."
+							RecommendationExceptionMessage.INVALID_EMBEDDING_VALUES
 					);
 				}
 			}

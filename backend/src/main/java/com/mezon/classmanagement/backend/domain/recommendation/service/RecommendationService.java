@@ -34,6 +34,12 @@ import java.util.stream.Stream;
 @Service
 public class RecommendationService {
 
+	private static final int CLASS_RESULT_LIMIT = 20;
+	private static final int TOP_CLUSTER_COUNT = 2;
+	private static final int DOCUMENTS_PER_CLUSTER = 2;
+	private static final int HISTORY_RESULT_LIMIT = 20;
+	private static final double TIME_DECAY_LAMBDA = 0.1;
+
 	DocumentService documentService;
 	RecommendationModelService recommendationModelService;
 	UserVectorService userVectorService;
@@ -43,7 +49,7 @@ public class RecommendationService {
 	DocumentRepository documentRepository;
 
 	public List<DocumentDetailProjection> recommendInClass(Long userId, Long classId) {
-		return documentRepository.recommendInClass(userId, classId, PageRequest.of(0, 20));
+		return documentRepository.recommendInClass(userId, classId, PageRequest.of(0, CLASS_RESULT_LIMIT));
 	}
 
 	/**
@@ -62,15 +68,15 @@ public class RecommendationService {
 	}
 
 	@SafeVarargs
-	public final List<DocumentRecommendationProjection> merge(List<DocumentRecommendationProjection>... src) {
+	public final List<DocumentRecommendationProjection> merge(List<DocumentRecommendationProjection>... sources) {
 		return new ArrayList<>(
-				Stream.of(src)
+				Stream.of(sources)
 						.flatMap(List::stream)
 						.collect(
 								Collectors.toMap(
 										DocumentRecommendationProjection::getId,
 										Function.identity(),
-										(a, b) -> a,
+										(firstDocument, duplicateDocument) -> firstDocument,
 										LinkedHashMap::new
 								))
 						.values()
@@ -83,38 +89,38 @@ public class RecommendationService {
 	public List<DocumentRecommendationProjection> getCandidateSource1(
 			Long userId
 	) {
-		RecommendationModelProjection latestModel = recommendationModelService
+		RecommendationModelProjection recommendationModelProjection = recommendationModelService
 				.findLatestReadyModelOrThrow();
-		System.out.println("model id: " + latestModel.getId());
+		System.out.println("model id: " + recommendationModelProjection.getId());
 
 		List<DocumentRecommendationProjection> result = new ArrayList<>();
 
 		// 1. Lấy danh sách mức độ quan tâm của người dùng với mỗi cụm
 		Optional<List<ClusterPreference>> optionalClusterPreferenceList =
-				userVectorService.getPreferencePerCluster(userId, latestModel.getId());
+				userVectorService.getPreferencePerCluster(userId, recommendationModelProjection.getId());
 
-		Consumer<List<ClusterPreference>> c = clusterPreferenceList -> {
+		Consumer<List<ClusterPreference>> clusterPreferenceConsumer = clusterPreferenceList -> {
 			// 2. Lấy Top-2 cụm được người dùng quan tâm nhất.
-			List<ClusterPreference> top2Cluster = userVectorService.getTopClusterPreferenceList(
+			List<ClusterPreference> topClusters = userVectorService.getTopClusterPreferenceList(
 					clusterPreferenceList,
-					2
+					TOP_CLUSTER_COUNT
 			);
 
 			// 3. Với mỗi cụm, lấy Top-2 tài liệu có membership cao nhất.
-			for (ClusterPreference cluster : top2Cluster) {
+			for (ClusterPreference clusterPreference : topClusters) {
 				result.addAll(
 						documentService
 								.findTopPublicDocumentInClusterIndexByModelId(
 										userId,
-										cluster.clusterIndex(),
-										latestModel.getId(),
-										2
+										clusterPreference.clusterIndex(),
+										recommendationModelProjection.getId(),
+										DOCUMENTS_PER_CLUSTER
 								)
 				);
 			}
 		};
 
-		optionalClusterPreferenceList.ifPresent(c);
+		optionalClusterPreferenceList.ifPresent(clusterPreferenceConsumer);
 
 		return result;
 	}
@@ -133,7 +139,7 @@ public class RecommendationService {
 		Optional<UserVectorService.LongTermPreference> longTermPreference =
 				preferenceCalculator.calculateUserPreferenceWithOverall(
 						longTermDocumentInteractionList,
-						0.1,
+						TIME_DECAY_LAMBDA,
 						Instant.now()
 				);
 
@@ -141,7 +147,7 @@ public class RecommendationService {
 				documentService.findAllByEmbeddingCompare(
 						userId,
 						EmbeddingUtils.toFloatArray(longTermPreference1.preference()),
-						20
+						HISTORY_RESULT_LIMIT
 				)
 		);
 

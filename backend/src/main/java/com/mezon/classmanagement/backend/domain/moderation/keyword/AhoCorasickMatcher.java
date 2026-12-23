@@ -39,18 +39,18 @@ public class AhoCorasickMatcher {
                 continue;
             }
 
-            Node current = root;
+            Node node = root;
 
             for (char character : keyword.toCharArray()) {
 
-                current = current.children.computeIfAbsent(
+                node = node.children.computeIfAbsent(
                         character,
                         key -> new Node()
                 );
             }
 
-            current.isEnd = true;
-            current.word = keyword;
+            node.isEnd = true;
+            node.word = keyword;
         }
     }
 
@@ -66,10 +66,10 @@ public class AhoCorasickMatcher {
 
         // Các node con trực tiếp của root
         // có failure link trỏ về root.
-        for (Node child : root.children.values()) {
+        for (Node node : root.children.values()) {
 
-            child.failure = root;
-            queue.add(child);
+            node.failure = root;
+            queue.add(node);
         }
 
         while (!queue.isEmpty()) {
@@ -80,7 +80,7 @@ public class AhoCorasickMatcher {
                     : current.children.entrySet()) {
 
                 char character = entry.getKey();
-                Node child = entry.getValue();
+                Node node = entry.getValue();
 
                 Node failure = current.failure;
 
@@ -100,26 +100,26 @@ public class AhoCorasickMatcher {
                  * thì failure của child trỏ tới node đó.
                  */
                 if (failure.children.containsKey(character)
-                        && failure.children.get(character) != child) {
+                        && failure.children.get(character) != node) {
 
-                    child.failure = failure.children.get(character);
+                    node.failure = failure.children.get(character);
 
                 } else {
 
-                    child.failure = root;
+                    node.failure = root;
                 }
 
                 /*
                  * Nếu failure node là kết thúc của keyword
                  * thì node hiện tại cũng được xem là match.
                  */
-                if (child.failure.isEnd) {
-                    child.output.add(child.failure.word);
+                if (node.failure.isEnd) {
+                    node.output.add(node.failure.word);
                 }
 
-                child.output.addAll(child.failure.output);
+                node.output.addAll(node.failure.output);
 
-                queue.add(child);
+                queue.add(node);
             }
         }
     }
@@ -130,32 +130,32 @@ public class AhoCorasickMatcher {
             return null;
         }
 
-        Node current = root;
+        Node node = root;
 
-        for (int i = 0; i < text.length(); i++) {
+        for (int index = 0; index < text.length(); index++) {
 
-            char character = text.charAt(i);
+            char character = text.charAt(index);
 
             // Dùng failure link khi không match
             while (
-                    current != root
-                            && !current.children.containsKey(character)
+                    node != root
+                            && !node.children.containsKey(character)
             ) {
-                current = current.failure;
+                node = node.failure;
             }
 
             // Di chuyển sang node tiếp theo
-            if (current.children.containsKey(character)) {
-                current = current.children.get(character);
+            if (node.children.containsKey(character)) {
+                node = node.children.get(character);
             }
 
             // Tìm thấy keyword
-            if (current.isEnd) {
+            if (node.isEnd) {
 
-                String word = current.word;
+                String word = node.word;
 
-                int start = i - word.length() + 1;
-                int end = i + 1;
+                int start = index - word.length() + 1;
+                int end = index + 1;
 
                 boolean leftBoundary =
                         start == 0
@@ -182,32 +182,32 @@ public class AhoCorasickMatcher {
             return matches;
         }
 
-        Node current = root;
+        Node node = root;
 
-        for (int i = 0; i < text.length(); i++) {
+        for (int index = 0; index < text.length(); index++) {
 
-            char character = text.charAt(i);
+            char character = text.charAt(index);
 
             // Dùng failure link khi không match
             while (
-                    current != root
-                            && !current.children.containsKey(character)
+                    node != root
+                            && !node.children.containsKey(character)
             ) {
-                current = current.failure;
+                node = node.failure;
             }
 
             // Di chuyển sang node tiếp theo
-            if (current.children.containsKey(character)) {
-                current = current.children.get(character);
+            if (node.children.containsKey(character)) {
+                node = node.children.get(character);
             }
 
             // Keyword kết thúc tại node hiện tại
-            if (current.isEnd) {
+            if (node.isEnd) {
 
-                String word = current.word;
+                String word = node.word;
 
-                int start = i - word.length() + 1;
-                int end = i + 1;
+                int start = index - word.length() + 1;
+                int end = index + 1;
 
                 boolean leftBoundary =
                         start == 0
@@ -227,10 +227,10 @@ public class AhoCorasickMatcher {
             }
 
             // Các keyword kết thúc qua failure link
-            for (String word : current.output) {
+            for (String word : node.output) {
 
-                int start = i - word.length() + 1;
-                int end = i + 1;
+                int start = index - word.length() + 1;
+                int end = index + 1;
 
                 boolean leftBoundary =
                         start == 0
@@ -253,7 +253,6 @@ public class AhoCorasickMatcher {
         return matches;
     }
 
-
     /**
      * Kiểm tra text có chứa ít nhất một keyword bị cấm hay không.
      *
@@ -266,7 +265,7 @@ public class AhoCorasickMatcher {
             return false;
         }
 
-        Node current = root;
+        Node node = root;
 
         for (char character : text.toCharArray()) {
 
@@ -274,23 +273,23 @@ public class AhoCorasickMatcher {
              * Không có đường đi thì đi theo failure link.
              */
             while (
-                    current != root
-                            && !current.children.containsKey(character)
+                    node != root
+                            && !node.children.containsKey(character)
             ) {
-                current = current.failure;
+                node = node.failure;
             }
 
             /*
              * Nếu có đường đi thì đi sang node tiếp theo.
              */
-            if (current.children.containsKey(character)) {
-                current = current.children.get(character);
+            if (node.children.containsKey(character)) {
+                node = node.children.get(character);
             }
 
             /*
              * Đã gặp keyword bị cấm.
              */
-            if (current.isEnd) {
+            if (node.isEnd) {
                 return true;
             }
         }

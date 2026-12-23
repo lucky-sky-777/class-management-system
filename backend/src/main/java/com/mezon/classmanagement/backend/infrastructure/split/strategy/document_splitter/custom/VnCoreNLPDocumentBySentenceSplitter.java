@@ -1,11 +1,10 @@
 package com.mezon.classmanagement.backend.infrastructure.split.strategy.document_splitter.custom;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import dev.langchain4j.data.document.DocumentSplitter;
 import dev.langchain4j.data.document.splitter.DocumentByWordSplitter;
 import dev.langchain4j.data.document.splitter.HierarchicalDocumentSplitter;
 import dev.langchain4j.model.TokenCountEstimator;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 import vn.pipeline.Annotation;
 import vn.pipeline.Sentence;
 import vn.pipeline.VnCoreNLP;
@@ -24,9 +23,9 @@ public class VnCoreNLPDocumentBySentenceSplitter extends HierarchicalDocumentSpl
 	public VnCoreNLPDocumentBySentenceSplitter(
 			int maxSegmentSizeInChars,
 			int maxOverlapSizeInChars,
-			DocumentSplitter subSplitter
+			DocumentSplitter documentSplitter
 	) {
-		super(maxSegmentSizeInChars, maxOverlapSizeInChars, null, subSplitter);
+		super(maxSegmentSizeInChars, maxOverlapSizeInChars, null, documentSplitter);
 	}
 
 	public VnCoreNLPDocumentBySentenceSplitter(
@@ -43,9 +42,9 @@ public class VnCoreNLPDocumentBySentenceSplitter extends HierarchicalDocumentSpl
 			int maxSegmentSizeInTokens,
 			int maxOverlapSizeInTokens,
 			TokenCountEstimator tokenCountEstimator,
-			DocumentSplitter subSplitter
+			DocumentSplitter documentSplitter
 	) {
-		super(maxSegmentSizeInTokens, maxOverlapSizeInTokens, tokenCountEstimator, subSplitter);
+		super(maxSegmentSizeInTokens, maxOverlapSizeInTokens, tokenCountEstimator, documentSplitter);
 	}
 
 	@Override
@@ -53,8 +52,8 @@ public class VnCoreNLPDocumentBySentenceSplitter extends HierarchicalDocumentSpl
 		Annotation annotation = new Annotation(text);
 		try {
 			vnCoreNLP.annotate(annotation);
-		} catch (Exception e) {
-			throw new RuntimeException("Lỗi khi xử lý ngắt câu bằng VnCoreNLP", e);
+		} catch (Exception exception) {
+			throw new RuntimeException(DocumentExceptionMessage.SENTENCE_SPLIT_FAILED, exception);
 		}
 
 		String[] sentences = annotation.getSentences().stream()

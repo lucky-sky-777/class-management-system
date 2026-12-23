@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.common.mapper;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 
 import java.util.HashMap;
@@ -21,7 +22,7 @@ public final class UserProviderMapper {
 		User.Provider provider = mappings.getOrDefault(userProvider.toLowerCase(Locale.ROOT), null);
 
 		if (provider == null) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "User provider not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.PROVIDER_NOT_FOUND);
 		}
 
 		return provider;

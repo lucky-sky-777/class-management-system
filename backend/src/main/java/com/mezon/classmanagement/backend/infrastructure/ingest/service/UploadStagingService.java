@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.ingest.service;
 
+import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest;
@@ -16,34 +18,34 @@ import java.io.InputStream;
 @RequiredArgsConstructor
 public class UploadStagingService {
 	static final int PART_SIZE = 1024 * 1024;
-	private final DocumentService documents;
-	private final JdbcTemplate jdbc;
+	private final DocumentService documentService;
+	private final JdbcTemplate jdbcTemplate;
 
 	// Commit the document, directory link, job and bytes together before acknowledging this file.
 	@Transactional(rollbackFor = Exception.class)
-	public Long stage(IngestRequest request) throws Exception {
-		var file = request.multipartFile();
+	public Long stage(IngestRequest ingestRequest) throws Exception {
+		var multipartFile = ingestRequest.multipartFile();
 		var metadata = new Metadata()
-				.put("fileName", file.getOriginalFilename())
-				.put("fileExtension", FileUtils.getExtension(file));
-		var document = documents.create(request.creatorUserId(), request.classId(), request.directoryId(), metadata);
-		Long jobId = jdbc.queryForObject("""
+				.put(DocumentMetadataKey.FILE_NAME, multipartFile.getOriginalFilename())
+				.put(DocumentMetadataKey.FILE_EXTENSION, FileUtils.getExtension(multipartFile));
+		var document = documentService.create(ingestRequest.creatorUserId(), ingestRequest.classId(), ingestRequest.directoryId(), metadata);
+		Long jobId = jdbcTemplate.queryForObject("""
 				INSERT INTO document_outbox(document_id, storage_path, operation, class_id, file_name, mime_type, file_size)
 				VALUES (?, ?, 'UPLOAD', ?, ?, ?, ?) RETURNING id
-				""", Long.class, document.getId(), document.getStoragePath(), request.classId(),
-				document.getFileName(), FileUtils.detectMimeTypeFromMultipartFile(file), file.getSize());
+				""", Long.class, document.getId(), document.getStoragePath(), ingestRequest.classId(),
+				document.getFileName(), FileUtils.detectMimeTypeFromMultipartFile(multipartFile), multipartFile.getSize());
 
 		long total = 0;
-		try (InputStream input = file.getInputStream()) {
+		try (InputStream inputStream = multipartFile.getInputStream()) {
 			for (int part = 0; ; part++) {
-				byte[] bytes = input.readNBytes(PART_SIZE);
+				byte[] bytes = inputStream.readNBytes(PART_SIZE);
 				if (bytes.length == 0) break;
-				jdbc.update("INSERT INTO document_upload_parts(job_id, part_number, payload) VALUES (?, ?, ?)",
+				jdbcTemplate.update("INSERT INTO document_upload_parts(job_id, part_number, payload) VALUES (?, ?, ?)",
 						jobId, part, bytes);
 				total += bytes.length;
 			}
 		}
-		if (total == 0 || total != file.getSize()) throw new IOException("Incomplete upload");
+		if (total == 0 || total != multipartFile.getSize()) throw new IOException(DocumentExceptionMessage.INCOMPLETE_UPLOAD);
 		return document.getId();
 	}
 }

@@ -4,8 +4,8 @@ import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain.rag.dto.response.RagAnswerResponseDto;
 import com.mezon.classmanagement.backend.domain.rag.dto.request.RagAskRequestDto;
+import com.mezon.classmanagement.backend.domain.rag.dto.response.RagAnswerResponseDto;
 import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
 import com.mezon.classmanagement.backend.domain.rag.projection.RagChatDetailProjection;
 import com.mezon.classmanagement.backend.domain.rag.service.RagChatService;
@@ -16,10 +16,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -54,14 +54,14 @@ public class RagController {
 	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping("/global")
 	public ResponseEntity<RagAnswerResponseDto> askGlobal(
-			@Valid @RequestBody RagAskRequestDto request
+			@Valid @RequestBody RagAskRequestDto ragAskRequestDto
 	) {
 		try {
 			Long userId = getCurrentUserId();
-			RagAnswerResponseDto response = ragService.askGlobal(userId, request.getQuestion(), request.isUseHyde());
-			return ResponseEntity.ok(response);
-		} catch (Exception e) {
-			log.error("Error in askGlobal ({})", e.getClass().getSimpleName());
+			RagAnswerResponseDto ragAnswerResponseDto = ragService.askGlobal(userId, ragAskRequestDto.getQuestion(), ragAskRequestDto.isUseHyde());
+			return ResponseEntity.ok(ragAnswerResponseDto);
+		} catch (Exception exception) {
+			log.error("Error in askGlobal ({})", exception.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -74,14 +74,14 @@ public class RagController {
 	@PostMapping("/classes/{classId}")
 	public ResponseEntity<RagAnswerResponseDto> askInClass(
 			@PathVariable Long classId,
-			@Valid @RequestBody RagAskRequestDto request
+			@Valid @RequestBody RagAskRequestDto ragAskRequestDto
 	) {
 		try {
 			Long userId = getCurrentUserId();
-			RagAnswerResponseDto response = ragService.askInClass(userId, classId, request.getQuestion(), request.isUseHyde());
-			return ResponseEntity.ok(response);
-		} catch (Exception e) {
-			log.error("Error in askInClass classId={} ({})", classId, e.getClass().getSimpleName());
+			RagAnswerResponseDto ragAnswerResponseDto = ragService.askInClass(userId, classId, ragAskRequestDto.getQuestion(), ragAskRequestDto.isUseHyde());
+			return ResponseEntity.ok(ragAnswerResponseDto);
+		} catch (Exception exception) {
+			log.error("Error in askInClass classId={} ({})", classId, exception.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
 		}
 	}
@@ -95,14 +95,14 @@ public class RagController {
 	public ResponseEntity<RagAnswerResponseDto> askInDocument(
 			@PathVariable Long classId,
 			@PathVariable Long documentId,
-			@Valid @RequestBody RagAskRequestDto request
+			@Valid @RequestBody RagAskRequestDto ragAskRequestDto
 	) {
 		try {
 			Long userId = getCurrentUserId();
-			RagAnswerResponseDto response = ragService.askInDocument(userId, classId, documentId, request.getQuestion(), request.isUseHyde());
-			return ResponseEntity.ok(response);
-		} catch (Exception e) {
-			log.error("Error in askInDocument classId={}, documentId={} ({})", classId, documentId, e.getClass().getSimpleName());
+			RagAnswerResponseDto ragAnswerResponseDto = ragService.askInDocument(userId, classId, documentId, ragAskRequestDto.getQuestion(), ragAskRequestDto.isUseHyde());
+			return ResponseEntity.ok(ragAnswerResponseDto);
+		} catch (Exception exception) {
+			log.error("Error in askInDocument classId={}, documentId={} ({})", classId, documentId, exception.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
 		}
 	}

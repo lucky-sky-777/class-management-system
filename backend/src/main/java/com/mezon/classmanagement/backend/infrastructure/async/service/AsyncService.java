@@ -18,8 +18,8 @@ public class AsyncService {
 	UserService userService;
 
 	@Async
-	public void updateUserEmbedding(String username, BaseVector embedding) {
-		userService.updateEmbedding(username, embedding);
+	public void updateUserEmbedding(String username, BaseVector baseVector) {
+		userService.updateEmbedding(username, baseVector);
 	}
 
 }

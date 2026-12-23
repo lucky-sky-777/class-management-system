@@ -52,15 +52,15 @@ public class UserProfileFacadeService {
 
     @Transactional(readOnly = true)
     public UserProfileResponseDto getUserProfile(Long clientUserId, Long targetUserId) {
-        UserProfileProjection targetUser = userService.findProfileByIdOrThrow(targetUserId);
+        UserProfileProjection userProfileProjection = userService.findProfileByIdOrThrow(targetUserId);
 
         Map<Long, FriendshipStatus> statusMap = friendRelationHelper.resolveStatuses(clientUserId, List.of(targetUserId));
-        FriendshipStatus status = statusMap.getOrDefault(targetUserId, FriendshipStatus.NONE);
+        FriendshipStatus friendshipStatus = statusMap.getOrDefault(targetUserId, FriendshipStatus.NONE);
 
-        UserResponseDto userDto = userMapper.toUserResponseDto(targetUser);
-        if (!clientUserId.equals(targetUserId) && status != FriendshipStatus.FRIEND) {
-            userDto.setPhone(null);
-            userDto.setEmail(null);
+        UserResponseDto userResponseDto = userMapper.toUserResponseDto(userProfileProjection);
+        if (!clientUserId.equals(targetUserId) && friendshipStatus != FriendshipStatus.FRIEND) {
+            userResponseDto.setPhone(null);
+            userResponseDto.setEmail(null);
         }
 
         long friendCount = friendRepository.countByUser1_IdOrUser2_Id(targetUserId, targetUserId);
@@ -76,7 +76,7 @@ public class UserProfileFacadeService {
 
         List<TopicResponse> topics = resolveUserTopics(targetUserId);
 
-        UserProfileStatsDto stats = UserProfileStatsDto.builder()
+        UserProfileStatsDto userProfileStatsDto = UserProfileStatsDto.builder()
                 .friendCount(friendCount)
                 .followerCount(followerCount)
                 .followingCount(followingCount)
@@ -87,9 +87,9 @@ public class UserProfileFacadeService {
                 .build();
 
         return UserProfileResponseDto.builder()
-                .user(userDto)
-                .relationshipStatus(status)
-                .stats(stats)
+                .user(userResponseDto)
+                .relationshipStatus(friendshipStatus)
+                .stats(userProfileStatsDto)
                 .topics(topics)
                 .build();
     }
@@ -116,15 +116,16 @@ public class UserProfileFacadeService {
         Map<Long, Long> mutualCountMap = friendRelationHelper.resolveMutualFriendCounts(clientUserId, userIds);
 
         return usersPage.map(user -> {
-            FriendshipStatus status = statusMap.getOrDefault(user.getId(), FriendshipStatus.NONE);
-            UserResponseDto dto = userMapper.toUserResponseDto(user);
-            if (!clientUserId.equals(user.getId()) && status != FriendshipStatus.FRIEND) {
-                dto.setPhone(null);
-                dto.setEmail(null);
+            FriendshipStatus friendshipStatus = statusMap.getOrDefault(user.getId(), FriendshipStatus.NONE);
+            UserResponseDto userResponseDto = userMapper.toUserResponseDto(user);
+            if (!clientUserId.equals(user.getId()) && friendshipStatus != FriendshipStatus.FRIEND) {
+                userResponseDto.setPhone(null);
+                userResponseDto.setEmail(null);
             }
+
             return UserSearchItemResponseDto.builder()
-                    .user(dto)
-                    .relationshipStatus(status)
+                    .user(userResponseDto)
+                    .relationshipStatus(friendshipStatus)
                     .mutualFriendCount(mutualCountMap.getOrDefault(user.getId(), 0L))
                     .build();
         });

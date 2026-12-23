@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.document.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
@@ -42,22 +43,22 @@ final class DocumentAccessHelper {
 		if (!hasManageDocumentPermission(classUserRepository, clientUserId, classId)) {
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Bạn không có quyền thao tác với tài liệu này"
+					DocumentExceptionMessage.ACCESS_DENIED
 			);
 		}
 	}
 
 	static String formatIdList(List<Long> ids) {
-		StringBuilder sb = new StringBuilder();
-		sb.append("[");
-		for (int i = 0; i < ids.size(); i++) {
-			if (i > 0) {
-				sb.append(", ");
+		StringBuilder stringBuilder = new StringBuilder();
+		stringBuilder.append("[");
+		for (int index = 0; index < ids.size(); index++) {
+			if (index > 0) {
+				stringBuilder.append(", ");
 			}
-			sb.append(ids.get(i));
+			stringBuilder.append(ids.get(index));
 		}
-		sb.append("]");
-		return sb.toString();
+		stringBuilder.append("]");
+		return stringBuilder.toString();
 	}
 
 }

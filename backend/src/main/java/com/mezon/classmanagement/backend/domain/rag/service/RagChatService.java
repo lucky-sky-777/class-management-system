@@ -88,7 +88,7 @@ public class RagChatService {
 		Long normalizedClassId = normalizeClass(classId);
 		Long normalizedDocId = (documentId != null && documentId > 0) ? documentId : null;
 
-		RagChat chat = RagChat.builder()
+		RagChat ragChat = RagChat.builder()
 				.creator(User.create(userId))
 				.scope(scope)
 				.classId(normalizedClassId)
@@ -97,7 +97,7 @@ public class RagChatService {
 				.answer(answer)
 				.build();
 
-		return ragChatRepository.save(chat);
+		return ragChatRepository.save(ragChat);
 	}
 
 	@Transactional

@@ -1,29 +1,31 @@
 package com.mezon.classmanagement.backend.domain.document.controller;
 
-import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService.UploadResult;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest;
-import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService;
-import com.mezon.classmanagement.backend.infrastructure.validator.ValidFile;
 import com.mezon.classmanagement.backend.domain.document.dto.request.DeleteDocumentRequestDto;
-import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain.document.dto.request.UpdateDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentStorageProjection;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
+import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest;
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService.UploadResult;
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService;
+import com.mezon.classmanagement.backend.infrastructure.validator.ValidFile;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import jakarta.validation.constraints.Size;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -60,6 +62,7 @@ public class DocumentController {
 	DocumentDownloadService documentDownloadService;
 	IngestService ingestService;
 
+	private static final int MAX_FILES_PER_UPLOAD = 2000;
 	private static final long MAX_UPLOAD_BYTES = 500L * 1024 * 1024;
 
 	private void ensureFileSizePerRequest(List<MultipartFile> multipartFileList) {
@@ -70,7 +73,7 @@ public class DocumentController {
 		if (totalFileSize > MAX_UPLOAD_BYTES) {
 			throw new GlobalException(
 					GlobalException.Type.INVALID_REQUEST,
-					"Chỉ nhận tối đa 500 MB mỗi yêu cầu"
+					DocumentExceptionMessage.UPLOAD_TOO_LARGE
 			);
 		}
 	}
@@ -91,7 +94,7 @@ public class DocumentController {
 	public ResponseEntity<ResponseDTO<List<UploadResult>>> upload(
 			@PathVariable Long classId,
 			@PathVariable Long directoryId,
-			@RequestPart("files") @Size(min = 1, max = 2000)
+			@RequestPart("files") @Size(min = 1, max = MAX_FILES_PER_UPLOAD)
 			List<@ValidFile(maxSize = MAX_UPLOAD_BYTES) MultipartFile> multipartFileList
 	) {
 		ensureFileSizePerRequest(multipartFileList);
@@ -105,8 +108,14 @@ public class DocumentController {
 			);
 		}
 		List<UploadResult> results = ingestService.ingestMultiple(ingestRequestList);
+		return buildUploadResponse(results);
+	}
+
+	private ResponseEntity<ResponseDTO<List<UploadResult>>> buildUploadResponse(List<UploadResult> results) {
 		long accepted = results.stream().filter(UploadResult::accepted).count();
-		int status = accepted == 0 ? 503 : accepted == results.size() ? 202 : 207;
+		int status = accepted == 0 ? HttpStatus.SERVICE_UNAVAILABLE.value()
+				: accepted == results.size() ? HttpStatus.ACCEPTED.value() : HttpStatus.MULTI_STATUS.value();
+
 		return ResponseEntity.status(status).body(ResponseDTO.<List<UploadResult>>builder()
 				.success(accepted > 0)
 				.code(status)
@@ -129,33 +138,32 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentStorageProjection document = documentService.findStorageByIdOrThrow(documentId);
+		DocumentStorageProjection documentStorageProjection = documentService.findStorageByIdOrThrow(documentId);
 
-		StreamingResponseBody body = outputStream -> {
+		StreamingResponseBody streamingResponseBody = outputStream -> {
 			try (InputStream inputStream =
-						 documentService.openStream(clientUserId, document)) {
+						 documentService.openStream(clientUserId, documentStorageProjection)) {
 				inputStream.transferTo(outputStream);
 				outputStream.flush();
 			}
 			documentDownloadService.create(clientUserId, documentId);
 		};
 
-		ContentDisposition disposition =
+		ContentDisposition contentDisposition =
 				ContentDisposition.attachment()
 						.filename(
-								document.getFileName(),
+								documentStorageProjection.getFileName(),
 								StandardCharsets.UTF_8
 						)
 						.build();
-
 
 		return ResponseEntity.ok()
 				.contentType(MediaType.APPLICATION_OCTET_STREAM)
 				.header(
 						HttpHeaders.CONTENT_DISPOSITION,
-						disposition.toString()
+						contentDisposition.toString()
 				)
-				.body(body);
+				.body(streamingResponseBody);
 	}
 
 	/**
@@ -199,11 +207,11 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentDetailProjection response = documentService.update(clientUserId, documentId, request);
+		DocumentDetailProjection documentDetailProjection = documentService.update(clientUserId, documentId, request);
 
 		return ResponseDTO.ok(
 				"Update document successful",
-				response
+				documentDetailProjection
 		);
 	}
 
@@ -243,11 +251,11 @@ public class DocumentController {
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
 		documentViewService.create(clientUserId, documentId);
-		DocumentDetailProjection response = documentService.get(clientUserId, documentId);
+		DocumentDetailProjection documentDetailProjection = documentService.get(clientUserId, documentId);
 
 		return ResponseDTO.ok(
 				"Get document successful",
-				response
+				documentDetailProjection
 		);
 	}
 
@@ -297,33 +305,33 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentStorageProjection document = documentService.findStorageByIdOrThrow(documentId);
+		DocumentStorageProjection documentStorageProjection = documentService.findStorageByIdOrThrow(documentId);
 
-		StreamingResponseBody body = outputStream -> {
+		StreamingResponseBody streamingResponseBody = outputStream -> {
 			try (InputStream inputStream =
-						 documentService.openStream(clientUserId, document)) {
+						 documentService.openStream(clientUserId, documentStorageProjection)) {
 				inputStream.transferTo(outputStream);
 			}
 		};
 
-		ContentDisposition disposition =
+		ContentDisposition contentDisposition =
 				ContentDisposition.inline()
 						.filename(
-								document.getFileName(),
+								documentStorageProjection.getFileName(),
 								StandardCharsets.UTF_8
 						)
 						.build();
 
 		return ResponseEntity.ok()
 				.contentType(
-						MediaType.parseMediaType(FileUtils.detectMimeType(document.getFileExtension()))
+						MediaType.parseMediaType(FileUtils.detectMimeType(documentStorageProjection.getFileExtension()))
 				)
 				.header(
 						HttpHeaders.CONTENT_DISPOSITION,
-						disposition.toString()
+						contentDisposition.toString()
 				)
 				//.contentLength(file.size())
-				.body(body);
+				.body(streamingResponseBody);
 	}
 
 	/**
@@ -340,11 +348,11 @@ public class DocumentController {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentPreviewUrlResponseDto response = documentService.getPreviewUrl(clientUserId, documentId);
+		DocumentPreviewUrlResponseDto documentPreviewUrlResponseDto = documentService.getPreviewUrl(clientUserId, documentId);
 
 		return ResponseDTO.ok(
 				"Get document preview URL successful",
-				response
+				documentPreviewUrlResponseDto
 		);
 	}
 

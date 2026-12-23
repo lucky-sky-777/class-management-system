@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.aimodel.service.chat;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
+import com.mezon.classmanagement.backend.common.exception.message.EmbeddingExceptionMessage;
 import com.mezon.classmanagement.backend.domain.rag.assistant.RagAssistant;
 import com.mezon.classmanagement.backend.domain.rag.constant.RagConstant;
 import dev.langchain4j.exception.HttpException;
@@ -40,12 +41,12 @@ public class GeminiChatService {
 
 			System.out.println("[NO_RESPONSE]");
 			return RagConstant.DOCUMENT_NOT_MENTION;
-		} catch (LangChain4jException e) {
-			if (e.getCause() instanceof HttpException httpEx) {
+		} catch (LangChain4jException langChain4jException) {
+			if (langChain4jException.getCause() instanceof HttpException httpException) {
 				throw new RuntimeException(
-						"Lỗi gọi Gemini API (HTTP " + httpEx.statusCode() + "): " + httpEx.getMessage(), e);
+						EmbeddingExceptionMessage.GEMINI_STATUS_ERROR.formatted(httpException.statusCode(), httpException.getMessage()), langChain4jException);
 			}
-			throw new RuntimeException("Lỗi gọi Gemini API: " + e.getMessage(), e);
+			throw new RuntimeException(EmbeddingExceptionMessage.GEMINI_REQUEST_FAILED.formatted(langChain4jException.getMessage()), langChain4jException);
 		}
 	}
 

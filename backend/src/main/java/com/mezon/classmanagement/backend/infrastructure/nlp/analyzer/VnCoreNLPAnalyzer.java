@@ -26,12 +26,12 @@ public class VnCoreNLPAnalyzer extends Analyzer {
 	protected TokenStreamComponents createComponents(String fieldName) {
 		VnCoreNLPTokenizer vnCoreNLPTokenizer = new VnCoreNLPTokenizer(vnCoreNLP);
 
-		TokenStream filter = new LowerCaseFilter(vnCoreNLPTokenizer);
+		TokenStream tokenStream = new LowerCaseFilter(vnCoreNLPTokenizer);
 
-		filter = new UrlFilter(filter);
-		filter = new StopFilter(filter, VIETNAMESE_STOP_WORDS);
+		tokenStream = new UrlFilter(tokenStream);
+		tokenStream = new StopFilter(tokenStream, VIETNAMESE_STOP_WORDS);
 
-		return new TokenStreamComponents(vnCoreNLPTokenizer, filter);
+		return new TokenStreamComponents(vnCoreNLPTokenizer, tokenStream);
 	}
 
 }

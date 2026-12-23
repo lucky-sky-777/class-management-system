@@ -1,26 +1,31 @@
 package com.mezon.classmanagement.backend.domain.document.service;
 
+import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.projection.IdProjection;
+import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
-import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
-import com.mezon.classmanagement.backend.domain.aimodel.gemini.config.GeminiConfig;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.DocumentEmbeddingList;
+import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySlugProjection;
 import com.mezon.classmanagement.backend.domain.directory.service.DirectoryService;
-import com.mezon.classmanagement.backend.domain.directory.document.service.DirectoryDocumentService;
 import com.mezon.classmanagement.backend.domain.document.dto.request.DeleteDocumentRequestDto;
 import com.mezon.classmanagement.backend.domain.document.dto.request.InternalUpdateDocumentRequestDto;
-import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain.document.dto.request.UpdateDocumentRequestDto;
+import com.mezon.classmanagement.backend.domain.document.dto.response.DocumentPreviewUrlResponseDto;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentEmbeddingProjection;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentRecommendationProjection;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentStorageProjection;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
+import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
 import dev.langchain4j.data.document.Metadata;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +49,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Service
 public class DocumentService {
+
+	private static final Duration PREVIEW_URL_DURATION = Duration.ofMinutes(15);
 
 	ApplicationEventPublisher applicationEventPublisher;
 
@@ -80,7 +87,7 @@ public class DocumentService {
 		if (isPrivate(userId, documentId)) {
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Đây là tài liệu riêng tư hoặc không tồn tại"
+					DocumentExceptionMessage.PRIVATE_OR_MISSING
 			);
 		}
 	}
@@ -95,26 +102,27 @@ public class DocumentService {
 				.findAllByEmbeddingCompare(userId, embedding, limit);
 	}
 
-	private String buildDocumentS3Path(DocumentStorageProjection document) {
-		if (document.getStoragePath() == null) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Document storage path missing");
+	private String buildDocumentS3Path(DocumentStorageProjection documentStorageProjection) {
+		if (documentStorageProjection.getStoragePath() == null) {
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, DocumentExceptionMessage.MISSING_STORAGE_PATH);
 		}
-		return document.getStoragePath();
+
+		return documentStorageProjection.getStoragePath();
 	}
 
 	@Transactional
 	public InputStream openStream(
 			Long clientUserId,
-			DocumentStorageProjection document
+			DocumentStorageProjection documentStorageProjection
 	) {
-		if (isPrivate(clientUserId, document.getId())) {
+		if (isPrivate(clientUserId, documentStorageProjection.getId())) {
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Permission denied"
+					CommonExceptionMessage.PERMISSION_DENIED
 			);
 		}
 
-		return s3Service.getFile(buildDocumentS3Path(document));
+		return s3Service.getFile(buildDocumentS3Path(documentStorageProjection));
 	}
 
 	@Transactional(readOnly = true)
@@ -122,23 +130,23 @@ public class DocumentService {
 			Long clientUserId,
 			Long documentId
 	) {
-		DocumentStorageProjection document = findStorageByIdOrThrow(documentId);
+		DocumentStorageProjection documentStorageProjection = findStorageByIdOrThrow(documentId);
 
-		if (isPrivate(clientUserId, document.getId())) {
+		if (isPrivate(clientUserId, documentStorageProjection.getId())) {
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Permission denied"
+					CommonExceptionMessage.PERMISSION_DENIED
 			);
 		}
 
-		Duration duration = Duration.ofMinutes(15);
-		String url = s3Service.generatePresignedGetUrl(buildDocumentS3Path(document), duration);
+		Duration duration = PREVIEW_URL_DURATION;
+		String url = s3Service.generatePresignedGetUrl(buildDocumentS3Path(documentStorageProjection), duration);
 
 		return new DocumentPreviewUrlResponseDto(
 				url,
 				duration.toSeconds(),
-				document.getFileName(),
-				document.getFileExtension()
+				documentStorageProjection.getFileName(),
+				documentStorageProjection.getFileExtension()
 		);
 	}
 
@@ -149,7 +157,7 @@ public class DocumentService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"Directory not exists"
+								DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 						)
 				);
 	}
@@ -161,7 +169,7 @@ public class DocumentService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"Class not exists"
+								ClassExceptionMessage.CLASS_NOT_EXISTS
 						)
 				);
 	}
@@ -175,18 +183,18 @@ public class DocumentService {
 	) {
 		var directory = directoryService.findByClassIdAndIdOrThrow(classId, directoryId);
 
-		Document newDocument = new Document();
+		Document document = new Document();
 
-		newDocument.setKey(UUID.randomUUID().toString());
-		newDocument.setTitle(metadata.getString("fileName"));
-		newDocument.setFileName(metadata.getString("fileName"));
-		newDocument.setFileExtension(metadata.getString("fileExtension"));
-		newDocument.setStoragePath(DocumentStorageHelper.buildClassDocumentPath(
-				classId, directory.getSlug(), newDocument.getKey(), newDocument.getFileExtension()));
-		newDocument.setCreator(User.create(creatorUserId));
-		newDocument.setStatus(Document.Status.UPLOADING);
+		document.setKey(UUID.randomUUID().toString());
+		document.setTitle(metadata.getString(DocumentMetadataKey.FILE_NAME));
+		document.setFileName(metadata.getString(DocumentMetadataKey.FILE_NAME));
+		document.setFileExtension(metadata.getString(DocumentMetadataKey.FILE_EXTENSION));
+		document.setStoragePath(DocumentStorageHelper.buildClassDocumentPath(
+				classId, directory.getSlug(), document.getKey(), document.getFileExtension()));
+		document.setCreator(User.create(creatorUserId));
+		document.setStatus(Document.Status.UPLOADING);
 
-		Document responseDocument = save(newDocument);
+		Document responseDocument = save(document);
 
 		applicationEventPublisher.publishEvent(
 				new DocumentCreatedEvent(
@@ -202,20 +210,9 @@ public class DocumentService {
 			Long clientUserId,
 			Long classId,
 			Long directoryId,
-			DeleteDocumentRequestDto request
+			DeleteDocumentRequestDto deleteDocumentRequestDto
 	) {
-		List<Long> documentIdList = request == null || request.getDocumentIdList() == null
-				? List.of()
-				: request.getDocumentIdList().stream()
-						.filter(Objects::nonNull)
-						.distinct()
-						.toList();
-		if (documentIdList.isEmpty()) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"Danh sách tài liệu cần xóa không được để trống"
-			);
-		}
+		List<Long> documentIdList = requireDocumentIds(deleteDocumentRequestDto);
 
 		directoryService.findAccessByClassIdAndIdOrThrow(classId, directoryId);
 
@@ -234,8 +231,7 @@ public class DocumentService {
 
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Bạn không có quyền xóa các file với các ID sau: "
-							+ DocumentAccessHelper.formatIdList(invalidDocumentIdList)
+					DocumentExceptionMessage.DELETE_DENIED.formatted(DocumentAccessHelper.formatIdList(invalidDocumentIdList))
 			);
 		}
 
@@ -247,21 +243,9 @@ public class DocumentService {
 	public DocumentDetailProjection update(
 			Long clientUserId,
 			Long documentId,
-			UpdateDocumentRequestDto request
+			UpdateDocumentRequestDto updateDocumentRequestDto
 	) {
-		if (request == null || (request.getTitle() == null && request.getDescription() == null)) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"Yêu cầu không hợp lệ"
-			);
-		}
-
-		if (request.getTitle() != null && request.getTitle().isBlank()) {
-			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
-					"Tiêu đề tài liệu không được để trống"
-			);
-		}
+		validateUpdate(updateDocumentRequestDto);
 
 		Document document = findByIdOrThrow(documentId);
 		Long classId = documentRepository.findClassByDocumentId(documentId)
@@ -270,16 +254,7 @@ public class DocumentService {
 
 		ensureCanManageDocument(clientUserId, document, classId);
 
-		if (request.getTitle() != null) {
-			document.setTitle(request.getTitle().trim());
-		}
-
-		if (request.getDescription() != null) {
-			String normalizedDescription = request.getDescription().isBlank()
-					? null
-					: request.getDescription().trim();
-			document.setDescription(normalizedDescription);
-		}
+		applyUpdate(document, updateDocumentRequestDto);
 
 		documentRepository.saveAndFlush(document);
 
@@ -292,14 +267,60 @@ public class DocumentService {
 			Long documentId
 	) {
 		Document document = findByIdOrThrow(documentId);
-		IdProjection clazz = documentRepository.findClassByDocumentId(documentId).orElse(null);
-		Long classId = clazz != null ? clazz.getId() : null;
+		IdProjection idProjection = documentRepository.findClassByDocumentId(documentId).orElse(null);
+		Long classId = idProjection != null ? idProjection.getId() : null;
 
 		ensureCanManageDocument(clientUserId, document, classId);
 
 		documentRepository.delete(document);
 		documentRepository.flush();
 
+	}
+
+	private List<Long> requireDocumentIds(DeleteDocumentRequestDto deleteDocumentRequestDto) {
+		List<Long> documentIdList = deleteDocumentRequestDto == null || deleteDocumentRequestDto.getDocumentIdList() == null
+				? List.of()
+				: deleteDocumentRequestDto.getDocumentIdList().stream()
+						.filter(Objects::nonNull)
+						.distinct()
+						.toList();
+		if (documentIdList.isEmpty()) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					DocumentExceptionMessage.EMPTY_DELETE_LIST
+			);
+		}
+
+		return documentIdList;
+	}
+
+	private void validateUpdate(UpdateDocumentRequestDto updateDocumentRequestDto) {
+		if (updateDocumentRequestDto == null || (updateDocumentRequestDto.getTitle() == null && updateDocumentRequestDto.getDescription() == null)) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					DocumentExceptionMessage.INVALID_REQUEST
+			);
+		}
+
+		if (updateDocumentRequestDto.getTitle() != null && updateDocumentRequestDto.getTitle().isBlank()) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST,
+					DocumentExceptionMessage.BLANK_TITLE
+			);
+		}
+	}
+
+	private void applyUpdate(Document document, UpdateDocumentRequestDto updateDocumentRequestDto) {
+		if (updateDocumentRequestDto.getTitle() != null) {
+			document.setTitle(updateDocumentRequestDto.getTitle().trim());
+		}
+
+		if (updateDocumentRequestDto.getDescription() != null) {
+			String normalizedDescription = updateDocumentRequestDto.getDescription().isBlank()
+					? null
+					: updateDocumentRequestDto.getDescription().trim();
+			document.setDescription(normalizedDescription);
+		}
 	}
 
 	private boolean hasManageDocumentPermission(
@@ -320,15 +341,15 @@ public class DocumentService {
 	@Transactional
 	public void updateInternal(
 			Long id,
-			InternalUpdateDocumentRequestDto request
+			InternalUpdateDocumentRequestDto internalUpdateDocumentRequestDto
 	) {
-		Document currentDocument = findByIdOrThrow(id);
+		Document document = findByIdOrThrow(id);
 
-		if (request.getEmbedding() != null) {
-			currentDocument.setEmbedding(request.getEmbedding());
+		if (internalUpdateDocumentRequestDto.getEmbedding() != null) {
+			document.setEmbedding(internalUpdateDocumentRequestDto.getEmbedding());
 		}
-		if (request.getStatus() != null) {
-			currentDocument.setStatus(request.getStatus());
+		if (internalUpdateDocumentRequestDto.getStatus() != null) {
+			document.setStatus(internalUpdateDocumentRequestDto.getStatus());
 		}
 	}
 
@@ -347,7 +368,7 @@ public class DocumentService {
 		return documentRepository.findByKey(key).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Document not exists"
+						DocumentExceptionMessage.DOCUMENT_NOT_EXISTS
 				)
 		);
 	}
@@ -357,7 +378,7 @@ public class DocumentService {
 		return documentRepository.findStorageById(id).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Document not exists"
+						DocumentExceptionMessage.DOCUMENT_NOT_EXISTS
 				)
 		);
 	}
@@ -367,29 +388,28 @@ public class DocumentService {
 		List<DocumentEmbeddingProjection> documentList = getAllByUploaded();
 
 		if (documentList.isEmpty()) {
-			throw new IllegalStateException("Không có tài liệu để huấn luyện");
+			throw new IllegalStateException(DocumentExceptionMessage.NO_TRAINING_DOCUMENTS);
 		}
 
 		List<Long> idList = new ArrayList<>();
 		List<float[]> embeddingList = new ArrayList<>();
 
-		for (DocumentEmbeddingProjection document : documentList) {
-			if (document.getEmbedding() == null || document.getEmbedding().getValues() == null) {
+		for (DocumentEmbeddingProjection documentEmbeddingProjection : documentList) {
+			if (documentEmbeddingProjection.getEmbedding() == null || documentEmbeddingProjection.getEmbedding().getValues() == null) {
 				throw new IllegalStateException(
-						"Tài liệu chưa có embedding: " + document.getId()
+						DocumentExceptionMessage.MISSING_EMBEDDING.formatted(documentEmbeddingProjection.getId())
 				);
 			}
 
-			float[] embedding = document.getEmbedding().getValues();
+			float[] embedding = documentEmbeddingProjection.getEmbedding().getValues();
 
 			if (embedding.length != GeminiConfig.Embedding.DIMENSION) {
 				throw new IllegalStateException(
-						"Embedding không đúng 1536 chiều, documentId: "
-								+ document.getId()
+						DocumentExceptionMessage.INVALID_EMBEDDING_DIMENSION.formatted(documentEmbeddingProjection.getId())
 				);
 			}
 
-			idList.add(document.getId());
+			idList.add(documentEmbeddingProjection.getId());
 			embeddingList.add(embedding);
 		}
 
@@ -409,7 +429,7 @@ public class DocumentService {
 		if (isPrivate(clientUserId, documentId)) {
 			throw new GlobalException(
 					GlobalException.Type.PERMISSION_DENIED,
-					"Permission denied"
+					CommonExceptionMessage.PERMISSION_DENIED
 			);
 		}
 
@@ -431,7 +451,7 @@ public class DocumentService {
 		return documentRepository.findById(id).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Document not exists"
+						DocumentExceptionMessage.DOCUMENT_NOT_EXISTS
 				)
 		);
 	}
@@ -444,7 +464,7 @@ public class DocumentService {
 		return documentRepository.getById(id, clientUserId).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Document not exists"
+						DocumentExceptionMessage.DOCUMENT_NOT_EXISTS
 				)
 		);
 	}
@@ -459,7 +479,7 @@ public class DocumentService {
 		if (!existsById(id)) {
 			throw new GlobalException(
 					GlobalException.Type.NOT_EXISTS,
-					"Document not exists"
+					DocumentExceptionMessage.DOCUMENT_NOT_EXISTS
 			);
 		}
 	}

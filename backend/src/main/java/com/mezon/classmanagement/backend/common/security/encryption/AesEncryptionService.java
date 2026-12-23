@@ -1,8 +1,10 @@
 package com.mezon.classmanagement.backend.common.security.encryption;
 
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+
 import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -22,7 +24,7 @@ public final class AesEncryptionService {
 
 		if (key.length != KEY_LENGTH) {
 			throw new IllegalArgumentException(
-					"AES-256 key must be exactly 32 bytes"
+					CommonExceptionMessage.INVALID_KEY_LENGTH
 			);
 		}
 
@@ -31,14 +33,14 @@ public final class AesEncryptionService {
 
 	public String encrypt(String plaintext) {
 		try {
-			byte[] iv = new byte[IV_LENGTH];
-			secureRandom.nextBytes(iv);
+			byte[] initializationVector = new byte[IV_LENGTH];
+			secureRandom.nextBytes(initializationVector);
 
 			Cipher cipher = Cipher.getInstance(ALGORITHM);
 			cipher.init(
 					Cipher.ENCRYPT_MODE,
 					secretKey,
-					new GCMParameterSpec(TAG_LENGTH, iv)
+					new GCMParameterSpec(TAG_LENGTH, initializationVector)
 			);
 
 			byte[] ciphertext = cipher.doFinal(
@@ -47,15 +49,15 @@ public final class AesEncryptionService {
 
 			// Format: IV (12 bytes) + ciphertext + authentication tag
 			byte[] result = ByteBuffer
-					.allocate(iv.length + ciphertext.length)
-					.put(iv)
+					.allocate(initializationVector.length + ciphertext.length)
+					.put(initializationVector)
 					.put(ciphertext)
 					.array();
 
 			return Base64.getEncoder().encodeToString(result);
 
-		} catch (Exception e) {
-			throw new IllegalStateException("Encryption failed", e);
+		} catch (Exception exception) {
+			throw new IllegalStateException(CommonExceptionMessage.ENCRYPTION_FAILED, exception);
 		}
 	}
 
@@ -65,23 +67,23 @@ public final class AesEncryptionService {
 
 			if (data.length < IV_LENGTH + TAG_LENGTH / 8) {
 				throw new IllegalArgumentException(
-						"Invalid encrypted data"
+						CommonExceptionMessage.INVALID_ENCRYPTED_DATA
 				);
 			}
 
-			ByteBuffer buffer = ByteBuffer.wrap(data);
+			ByteBuffer byteBuffer = ByteBuffer.wrap(data);
 
-			byte[] iv = new byte[IV_LENGTH];
-			buffer.get(iv);
+			byte[] initializationVector = new byte[IV_LENGTH];
+			byteBuffer.get(initializationVector);
 
-			byte[] ciphertext = new byte[buffer.remaining()];
-			buffer.get(ciphertext);
+			byte[] ciphertext = new byte[byteBuffer.remaining()];
+			byteBuffer.get(ciphertext);
 
 			Cipher cipher = Cipher.getInstance(ALGORITHM);
 			cipher.init(
 					Cipher.DECRYPT_MODE,
 					secretKey,
-					new GCMParameterSpec(TAG_LENGTH, iv)
+					new GCMParameterSpec(TAG_LENGTH, initializationVector)
 			);
 
 			byte[] plaintext = cipher.doFinal(ciphertext);
@@ -91,9 +93,9 @@ public final class AesEncryptionService {
 					java.nio.charset.StandardCharsets.UTF_8
 			);
 
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new IllegalStateException(
-					"Decryption failed; key or data may be invalid", e
+					CommonExceptionMessage.DECRYPTION_FAILED, exception
 			);
 		}
 	}

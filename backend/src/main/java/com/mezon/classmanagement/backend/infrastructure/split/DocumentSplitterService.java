@@ -1,6 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.split;
 
-import com.mezon.classmanagement.backend.infrastructure.split.strategy.SplitStrategy;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.infrastructure.split.strategy.document_splitter.DocumentSplitterStrategy;
 import dev.langchain4j.data.document.DocumentSplitter;
 import lombok.AccessLevel;
@@ -21,7 +21,7 @@ public class DocumentSplitterService {
 		DocumentSplitterStrategy strategy = strategies.getOrDefault(documentSplitterStrategy.getName(), null);
 
 		if (strategy == null) {
-			throw new RuntimeException("SplitStrategy không được hỗ trợ");
+			throw new RuntimeException(DocumentExceptionMessage.UNSUPPORTED_SPLIT_STRATEGY);
 		}
 
 		return strategy.getSplitter();

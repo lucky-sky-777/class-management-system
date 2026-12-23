@@ -29,9 +29,9 @@ public class TagController {
 
 	@PostMapping
 	public ResponseDTO<Void> create(
-			@RequestBody TagCreateRequest request
+			@RequestBody TagCreateRequest tagCreateRequest
 	) {
-		tagService.create(request.getName());
+		tagService.create(tagCreateRequest.getName());
 		return ResponseDTO.ok(
 				"Create tag successful",
 				null

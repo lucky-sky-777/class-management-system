@@ -35,9 +35,9 @@ public class FollowingController {
             @PathVariable Long targetUserId
     ) {
         Long clientUserId = getClientUserId();
-        FriendshipStatusResponseDto response = followingService.follow(clientUserId, targetUserId);
+        FriendshipStatusResponseDto friendshipStatusResponseDto = followingService.follow(clientUserId, targetUserId);
 
-        return ResponseDTO.ok("Followed successfully", response);
+        return ResponseDTO.ok("Followed successfully", friendshipStatusResponseDto);
     }
 
     @DeleteMapping("/{targetUserId}")

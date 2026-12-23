@@ -84,13 +84,13 @@ public class DocumentViewService {
 	}
 
 	@Transactional
-	public DocumentView save(DocumentView documentBookmark) {
-		return documentViewRepository.save(documentBookmark);
+	public DocumentView save(DocumentView documentView) {
+		return documentViewRepository.save(documentView);
 	}
 
 	@Transactional
-	public void delete(DocumentView documentBookmark) {
-		documentViewRepository.delete(documentBookmark);
+	public void delete(DocumentView documentView) {
+		documentViewRepository.delete(documentView);
 	}
 
 }

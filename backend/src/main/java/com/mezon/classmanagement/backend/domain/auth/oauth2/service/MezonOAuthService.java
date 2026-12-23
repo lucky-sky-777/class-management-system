@@ -1,8 +1,9 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.service;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
-import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
+import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.env.MezonEnv;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -30,47 +31,47 @@ public class MezonOAuthService {
 
 	public String exchangeCodeForToken(String code, String state) {
 		RestTemplate restTemplate = new RestTemplate();
-		HttpHeaders headers = new HttpHeaders();
-		headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+		HttpHeaders httpHeaders = new HttpHeaders();
+		httpHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
-		MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-		body.add("grant_type", "authorization_code");
-		body.add("code", code);
-		body.add("state", state);
-		body.add("client_id", mezonEnv.CLIENT_ID);
-		body.add("client_secret", mezonEnv.CLIENT_SECRET);
-		body.add("redirect_uri", mezonEnv.REDIRECT_URI);
+		MultiValueMap<String, String> multiValueMap = new LinkedMultiValueMap<>();
+		multiValueMap.add("grant_type", "authorization_code");
+		multiValueMap.add("code", code);
+		multiValueMap.add("state", state);
+		multiValueMap.add("client_id", mezonEnv.CLIENT_ID);
+		multiValueMap.add("client_secret", mezonEnv.CLIENT_SECRET);
+		multiValueMap.add("redirect_uri", mezonEnv.REDIRECT_URI);
 
-		HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
+		HttpEntity<MultiValueMap<String, String>> httpEntity = new HttpEntity<>(multiValueMap, httpHeaders);
 
-		ResponseEntity<Map> response = restTemplate.postForEntity(
+		ResponseEntity<Map> responseEntity = restTemplate.postForEntity(
 				mezonEnv.TOKEN_URL,
-				request,
+				httpEntity,
 				Map.class
 		);
 
-		if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-			return (String) response.getBody().get("access_token");
+		if (responseEntity.getStatusCode().is2xxSuccessful() && responseEntity.getBody() != null) {
+			return (String) responseEntity.getBody().get("access_token");
 		}
 
-		throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, "Sign in with Mezon failed");
+		throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.MEZON_SIGN_IN_FAILED);
 	}
 
 	public MezonUser getUserInfo(String accessToken) {
 		RestTemplate restTemplate = new RestTemplate();
-		HttpHeaders headers = new HttpHeaders();
-		headers.setBearerAuth(accessToken);
+		HttpHeaders httpHeaders = new HttpHeaders();
+		httpHeaders.setBearerAuth(accessToken);
 
-		HttpEntity<String> request = new HttpEntity<>(headers);
+		HttpEntity<String> httpEntity = new HttpEntity<>(httpHeaders);
 
-		ResponseEntity<MezonUser> response = restTemplate.exchange(
+		ResponseEntity<MezonUser> responseEntity = restTemplate.exchange(
 				mezonEnv.USER_INFO_URL,
 				HttpMethod.GET,
-				request,
+				httpEntity,
 				MezonUser.class
 		);
 
-		return response.getBody();
+		return responseEntity.getBody();
 	}
 
 	public String generate11CharState() {

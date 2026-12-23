@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.common.util;
 
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
+
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.infrastructure.parser.impl.TikaV4XDocumentParser;
@@ -36,11 +38,11 @@ public final class FileUtils {
 	//private static final ApacheTikaDocumentParser APACHE_TIKA_DOCUMENT_PARSER = new ApacheTikaDocumentParser();
 
 	public static Path createTempFile(MultipartFile multipartFile) throws IOException {
-		Path tmp = Files.createTempFile("upload-", ".tmp");
+		Path path = Files.createTempFile("upload-", ".tmp");
 
-		multipartFile.transferTo(tmp);
+		multipartFile.transferTo(path);
 
-		return tmp;
+		return path;
 	}
 
 //	public static String createS3TempFile(
@@ -118,9 +120,9 @@ public final class FileUtils {
 		return detectMimeType(inputStream, metadata);
 	}
 
-	public static String detectMimeTypeFromMultipartFile(MultipartFile file) throws Exception {
-		Metadata metadata = setOriginalFileName(file);
-		return detectMimeType(file.getInputStream(), metadata);
+	public static String detectMimeTypeFromMultipartFile(MultipartFile multipartFile) throws Exception {
+		Metadata metadata = setOriginalFileName(multipartFile);
+		return detectMimeType(multipartFile.getInputStream(), metadata);
 	}
 
 //	public static String detectMimeType(String extension) {
@@ -143,10 +145,10 @@ public final class FileUtils {
 			return MimeTypes.getDefaultMimeTypes()
 					.detect(null, metadata, new ParseContext())
 					.toString();
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new GlobalException(
 					GlobalException.Type.INTERNAL_SERVER_ERROR,
-					"detect mime type"
+					CommonExceptionMessage.MIME_DETECTION_FAILED
 			);
 		}
 	}
@@ -158,13 +160,13 @@ public final class FileUtils {
 		Detector detector = TikaLoader.loadDefault().loadDetectors();
 
 		try (TikaInputStream tikaInputStream = TikaInputStream.get(inputStream)) {
-			MediaType type = detector.detect(
+			MediaType mediaType = detector.detect(
 					tikaInputStream,
 					metadata,
 					new ParseContext()
 			);
 
-			return type.toString();
+			return mediaType.toString();
 		}
 	}
 
@@ -215,7 +217,7 @@ public final class FileUtils {
 		try {
 			TIKA.setMaxStringLength(1000000);
 			return TIKA.parseToString(new ClassPathResource(path).getInputStream());
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new RuntimeException();
 		}
 	}
@@ -280,21 +282,21 @@ public final class FileUtils {
 
 	public static String readResourceFile(String path) {
 		try {
-			ClassPathResource resource = new ClassPathResource(path);
-			return new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			throw new RuntimeException("Cannot read resource: " + path, e);
+			ClassPathResource classPathResource = new ClassPathResource(path);
+			return new String(classPathResource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+		} catch (IOException iOException) {
+			throw new RuntimeException(CommonExceptionMessage.RESOURCE_READ_FAILED.formatted(path), iOException);
 		}
 	}
 
 	public static String buildPath(String... args) {
 		StringBuilder stringBuilder = new StringBuilder();
 
-		for (int i = 0; i < args.length; i++) {
-			if (i == 0) {
-				stringBuilder.append(args[i]);
+		for (int index = 0; index < args.length; index++) {
+			if (index == 0) {
+				stringBuilder.append(args[index]);
 			} else {
-				stringBuilder.append("/").append(args[i]);
+				stringBuilder.append("/").append(args[index]);
 			}
 		}
 

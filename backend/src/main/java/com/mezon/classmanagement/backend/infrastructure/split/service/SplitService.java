@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.split.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.infrastructure.document_source.DocumentSource;
 import com.mezon.classmanagement.backend.infrastructure.split.strategy.SplitStrategy;
 import lombok.AccessLevel;
@@ -22,13 +23,13 @@ public class SplitService {
 		SplitStrategy strategy = splitStrategyMap.getOrDefault(splitStrategy.getName(), null);
 
 		if (strategy == null) {
-			throw new RuntimeException("SplitStrategy không được hỗ trợ");
+			throw new RuntimeException(DocumentExceptionMessage.UNSUPPORTED_SPLIT_STRATEGY);
 		}
 
 		try {
 			return strategy.getTextList(documentSource);
-		} catch (Exception e) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, e.getMessage());
+		} catch (Exception exception) {
+			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, exception.getMessage());
 		}
 	}
 

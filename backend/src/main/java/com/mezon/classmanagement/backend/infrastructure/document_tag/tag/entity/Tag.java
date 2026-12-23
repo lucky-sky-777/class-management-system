@@ -1,6 +1,5 @@
 package com.mezon.classmanagement.backend.infrastructure.document_tag.tag.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
 import com.mezon.classmanagement.backend.infrastructure.vector.converter.impl.Vector1536Converter;
 import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
@@ -53,7 +52,6 @@ public class Tag {
 
 	@Column(name = "slug", nullable = false)
 	String slug;
-
 
 	@JdbcTypeCode(value = SqlTypes.VECTOR)
 	@Convert(converter = Vector1536Converter.class)

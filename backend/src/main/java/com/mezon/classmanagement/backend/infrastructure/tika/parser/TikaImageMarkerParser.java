@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.tika.parser;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.infrastructure.tika.handler.ImageMarkerContentHandler;
 import dev.langchain4j.data.document.Document;
 import dev.langchain4j.data.document.DocumentParser;
@@ -14,18 +15,18 @@ public class TikaImageMarkerParser implements DocumentParser {
 	@Override
 	public Document parse(InputStream inputStream) {
 		try {
-			AutoDetectParser parser = new AutoDetectParser();
+			AutoDetectParser autoDetectParser = new AutoDetectParser();
 			org.apache.tika.metadata.Metadata tikaMetadata = new org.apache.tika.metadata.Metadata();
-			ParseContext context = new ParseContext();
+			ParseContext parseContext = new ParseContext();
 
 			// Sử dụng Handler chúng ta vừa viết
-			ImageMarkerContentHandler handler = new ImageMarkerContentHandler();
+			ImageMarkerContentHandler imageMarkerContentHandler = new ImageMarkerContentHandler();
 
 			// Tika bắt đầu đọc file và kích hoạt các sự kiện cho Handler xử lý
-			parser.parse(TikaInputStream.get(inputStream), handler, tikaMetadata, context);
+			autoDetectParser.parse(TikaInputStream.get(inputStream), imageMarkerContentHandler, tikaMetadata, parseContext);
 
 			// Lấy nội dung đã được chèn thẻ [[IMAGE_ID:...]]
-			String finalContent = handler.getParsedText();
+			String finalContent = imageMarkerContentHandler.getParsedText();
 
 			// Lấy Metadata (tuỳ chọn)
 			Metadata metadata = new Metadata();
@@ -35,8 +36,8 @@ public class TikaImageMarkerParser implements DocumentParser {
 			}
 
 			return Document.from(finalContent, metadata);
-		} catch (Exception e) {
-			throw new RuntimeException("Lỗi khi parse tài liệu qua Tika", e);
+		} catch (Exception exception) {
+			throw new RuntimeException(DocumentExceptionMessage.PARSE_FAILED, exception);
 		}
 	}
 }

@@ -20,13 +20,13 @@ public interface FriendMapper {
         if (friend == null) {
             return null;
         }
-        User friendUser = (friend.getUser1() != null && friend.getUser1().getId().equals(clientUserId))
+        User user = (friend.getUser1() != null && friend.getUser1().getId().equals(clientUserId))
                 ? friend.getUser2()
                 : friend.getUser1();
 
         return FriendResponseDto.builder()
                 .id(friend.getId())
-                .friend(toUserResponseDto(friendUser))
+                .friend(toUserResponseDto(user))
                 .friendedAt(friend.getFriendedAt())
                 .build();
     }
@@ -35,7 +35,7 @@ public interface FriendMapper {
         if (projection == null) {
             return null;
         }
-        UserResponseDto friendUser = UserResponseDto.builder()
+        UserResponseDto userResponseDto = UserResponseDto.builder()
                 .id(projection.getFriendId())
                 .provider(projection.getFriendProvider())
                 .username(projection.getFriendUsername())
@@ -49,7 +49,7 @@ public interface FriendMapper {
                 .build();
         return FriendResponseDto.builder()
                 .id(projection.getId())
-                .friend(friendUser)
+                .friend(userResponseDto)
                 .friendedAt(projection.getFriendedAt())
                 .build();
     }

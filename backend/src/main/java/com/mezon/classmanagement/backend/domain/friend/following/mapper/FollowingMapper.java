@@ -22,7 +22,7 @@ public interface FollowingMapper {
         if (projection == null) {
             return null;
         }
-        UserResponseDto targetUser = UserResponseDto.builder()
+        UserResponseDto userResponseDto = UserResponseDto.builder()
                 .id(projection.getFollowingId())
                 .provider(projection.getFollowingProvider())
                 .username(projection.getFollowingUsername())
@@ -36,7 +36,7 @@ public interface FollowingMapper {
                 .build();
         return FollowingResponseDto.builder()
                 .id(projection.getId())
-                .targetUser(targetUser)
+                .targetUser(userResponseDto)
                 .sentAt(projection.getSentAt())
                 .build();
     }

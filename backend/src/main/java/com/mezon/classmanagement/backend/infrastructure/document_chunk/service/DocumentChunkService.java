@@ -44,23 +44,23 @@ public class DocumentChunkService {
 			SqlParameterSource[] batch =
 					new SqlParameterSource[end - start];
 
-			for (int i = start; i < end; i++) {
-				DocumentChunk chunk = chunks.get(i);
+			for (int index = start; index < end; index++) {
+				DocumentChunk documentChunk = chunks.get(index);
 
-				batch[i - start] = new MapSqlParameterSource()
+				batch[index - start] = new MapSqlParameterSource()
 						.addValue(
 								"document_id",
-								chunk.getDocument().getId()
+								documentChunk.getDocument().getId()
 						)
 						.addValue(
 								"index",
-								chunk.getIndex(),
+								documentChunk.getIndex(),
 								Types.SMALLINT
 						)
-						.addValue("content", chunk.getContent())
+						.addValue("content", documentChunk.getContent())
 						.addValue(
 								"embedding",
-								new PGvector(chunk.getEmbedding().getValues())
+								new PGvector(documentChunk.getEmbedding().getValues())
 						);
 			}
 

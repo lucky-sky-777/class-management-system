@@ -40,12 +40,12 @@ public class ClassUserRequestController {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassUserRequestIdResponseDto response = classUserRequestService.approve(classId, userId, requestId);
+		ClassUserRequestIdResponseDto classUserRequestIdResponseDto = classUserRequestService.approve(classId, userId, requestId);
 
 		return ResponseDTO.<ClassUserRequestIdResponseDto>builder()
 				.success(true)
 				.message("Approve join class request successful")
-				.data(response)
+				.data(classUserRequestIdResponseDto)
 				.build();
 	}
 
@@ -58,12 +58,12 @@ public class ClassUserRequestController {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassUserRequestIdResponseDto response = classUserRequestService.reject(classId, userId, requestId);
+		ClassUserRequestIdResponseDto classUserRequestIdResponseDto = classUserRequestService.reject(classId, userId, requestId);
 
 		return ResponseDTO.<ClassUserRequestIdResponseDto>builder()
 				.success(true)
 				.message("Reject join class request successful")
-				.data(response)
+				.data(classUserRequestIdResponseDto)
 				.build();
 	}
 
@@ -76,12 +76,12 @@ public class ClassUserRequestController {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassUserRequestIdResponseDto response = classUserRequestService.cancel(classId, userId, requestId);
+		ClassUserRequestIdResponseDto classUserRequestIdResponseDto = classUserRequestService.cancel(classId, userId, requestId);
 
 		return ResponseDTO.<ClassUserRequestIdResponseDto>builder()
 				.success(true)
 				.message("Cancel join class request successful")
-				.data(response)
+				.data(classUserRequestIdResponseDto)
 				.build();
 	}
 

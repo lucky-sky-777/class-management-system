@@ -22,13 +22,13 @@ import java.util.List;
 @Service
 public class RecommendationClusterService {
 
-	RecommendationClusterRepository repository;
+	RecommendationClusterRepository recommendationClusterRepository;
 
 	@Transactional
 	public List<RecommendationCluster> createList(
 			int clusterCount,
 			List<double[]> centerList,
-			RecommendationModel model
+			RecommendationModel recommendationModel
 	) {
 		List<RecommendationCluster> clusterList =
 				new ArrayList<>(clusterCount);
@@ -39,34 +39,34 @@ public class RecommendationClusterService {
 
 			CMeansUtils.validateCenter(center, clusterIndex);
 
-			RecommendationCluster cluster =
+			RecommendationCluster recommendationCluster =
 					RecommendationCluster.builder()
-							.model(model)
+							.model(recommendationModel)
 							.clusterIndex(clusterIndex)
 							.centerEmbedding(
 									new Vector1536(EmbeddingUtils.toFloatArray(center))
 							)
 							.build();
 
-			clusterList.add(cluster);
+			clusterList.add(recommendationCluster);
 		}
 
 		List<RecommendationCluster> savedClusters =
-				repository.saveAllAndFlush(clusterList);
+				recommendationClusterRepository.saveAllAndFlush(clusterList);
 
 		return savedClusters;
 	}
 
 	@Transactional(readOnly = true)
 	public List<RecommendationClusterBaseProjection> getList() {
-		return repository.findAllProjected();
+		return recommendationClusterRepository.findAllProjected();
 	}
 
 	@Transactional(readOnly = true)
 	public List<RecommendationClusterBaseProjection> findAllByRecommendationModelId(
 			Long recommendationModelId
 	) {
-		return repository
+		return recommendationClusterRepository
 				.findAllByModel_IdOrderByClusterIndexAsc(recommendationModelId);
 	}
 
@@ -75,7 +75,7 @@ public class RecommendationClusterService {
 			Long recommendationModelId,
 			Integer clusterIndex
 	) {
-		return repository
+		return recommendationClusterRepository
 				.findByModel_IdAndClusterIndexOrderByClusterIndexAsc(
 						recommendationModelId,
 						clusterIndex

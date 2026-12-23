@@ -1,19 +1,10 @@
 package com.mezon.classmanagement.backend.domain.directory.entity;
 
-import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
-import com.mezon.classmanagement.backend.common.util.CodeGenerator;
-import com.mezon.classmanagement.backend.common.util.DateTimeUtils;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
-import com.mezon.classmanagement.backend.infrastructure.vector.converter.impl.Vector1536Converter;
-import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
-import com.mezon.classmanagement.backend.domain.directory.document.entity.DirectoryDocument;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -31,9 +22,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.Generated;
-import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.generator.EventType;
-import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 

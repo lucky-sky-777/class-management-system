@@ -1,14 +1,13 @@
 package com.mezon.classmanagement.backend.domain.classuser.service;
 
-import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
-import com.mezon.classmanagement.backend.domain.classuser.classuser_request.repository.ClassUserRequestRepository;
-import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
-import java.time.Instant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.entity.ClassUserRequest;
+import com.mezon.classmanagement.backend.domain.classuser.classuser_request.repository.ClassUserRequestRepository;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserIdResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
@@ -21,12 +20,14 @@ import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAc
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
+import com.mezon.classmanagement.backend.domain.clazz.repository.ClassRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -40,19 +41,19 @@ public class ClassUserService {
 
 	ClassUserRepository classUserRepository;
 	ClassRepository classRepository;
-	ClassUserRequestRepository requestRepository;
+	ClassUserRequestRepository classUserRequestRepository;
 
 	// All membership transitions take this lock before reading members or pending requests.
 	@Transactional
 	public Class lockClass(Long classId) {
 		return classRepository.findLockedById(classId)
-				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Class not found"));
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.CLASS_NOT_FOUND));
 	}
 
-	private void ensureRemovable(Class clazz, ClassUser member) {
-		if (clazz.getOwner().getId().equals(member.getUser().getId())
-				|| (isAdmin(member) && classUserRepository.countByClazz_IdAndRole(clazz.getId(), ClassRole.CLASS_ADMIN) <= 1)) {
-			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, "Cannot remove owner or last administrator");
+	private void ensureRemovable(Class clazz, ClassUser classUser) {
+		if (clazz.getOwner().getId().equals(classUser.getUser().getId())
+				|| (isAdmin(classUser) && classUserRepository.countByClazz_IdAndRole(clazz.getId(), ClassRole.CLASS_ADMIN) <= 1)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, ClassExceptionMessage.CANNOT_REMOVE_ADMIN);
 		}
 	}
 
@@ -64,72 +65,72 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
-	public ClassUserResponseDto createClassUser(Long classId, CreateClassUserRequestDto request, ClassRole role) {
+	public ClassUserResponseDto createClassUser(Long classId, CreateClassUserRequestDto createClassUserRequestDto, ClassRole classRole) {
 		Class clazz = lockClass(classId);
-		throwIfExistsByClassIdAndUserId(classId, request.getUserId());
+		throwIfExistsByClassIdAndUserId(classId, createClassUserRequestDto.getUserId());
 
-		for (ClassUserRequest pending : requestRepository.findAllByClazz_IdAndCreator_IdAndStatus(
-				classId, request.getUserId(), ClassUserRequest.Status.PENDING)) {
-			pending.setStatus(ClassUserRequest.Status.APPROVED);
-			pending.setActedAt(Instant.now());
+		for (ClassUserRequest classUserRequest : classUserRequestRepository.findAllByClazz_IdAndCreator_IdAndStatus(
+				classId, createClassUserRequestDto.getUserId(), ClassUserRequest.Status.PENDING)) {
+			classUserRequest.setStatus(ClassUserRequest.Status.APPROVED);
+			classUserRequest.setActedAt(Instant.now());
 		}
 
 		User user = User.builder()
-				.id(request.getUserId())
+				.id(createClassUserRequestDto.getUserId())
 				.build();
 
-		ClassUser newClassUser = ClassUser.builder()
+		ClassUser classUser = ClassUser.builder()
 				.clazz(clazz)
 				.user(user)
-				.role(role)
+				.role(classRole)
 				.build();
 
-		ClassUser responseClassUser = save(newClassUser);
+		ClassUser responseClassUser = save(classUser);
 
 		return classUserMapper.toClassUserResponseDto(responseClassUser);
 	}
 
 	@RequireClassSecurity
 	@Transactional
-	public ClassUserResponseDto updateClassUserRoleAndPermission(Long classId, Long userId, UpdateClassUserRoleAndPermissionRequestDto request) {
+	public ClassUserResponseDto updateClassUserRoleAndPermission(Long classId, Long userId, UpdateClassUserRoleAndPermissionRequestDto updateClassUserRoleAndPermissionRequestDto) {
 		Class clazz = lockClass(classId);
-		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
-		if (request.getRole() != null && request.getRole() != ClassRole.CLASS_ADMIN) {
-			ensureRemovable(clazz, currentClassUser);
+		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		if (updateClassUserRoleAndPermissionRequestDto.getRole() != null && updateClassUserRoleAndPermissionRequestDto.getRole() != ClassRole.CLASS_ADMIN) {
+			ensureRemovable(clazz, classUser);
 		}
 
-		classUserMapper.updateClassUserFromRoleAndPermissionRequestDto(request, currentClassUser);
+		classUserMapper.updateClassUserFromRoleAndPermissionRequestDto(updateClassUserRoleAndPermissionRequestDto, classUser);
 
-		ClassUser responseClassUser = save(currentClassUser);
+		ClassUser responseClassUser = save(classUser);
 
 		return classUserMapper.toClassUserResponseDto(responseClassUser);
 	}
 
 	@RequireClassSecurity
 	@Transactional
-	public ClassUserResponseDto updateClassUserRole(Long classId, Long userId, UpdateClassUserRoleRequestDto request) {
+	public ClassUserResponseDto updateClassUserRole(Long classId, Long userId, UpdateClassUserRoleRequestDto updateClassUserRoleRequestDto) {
 		Class clazz = lockClass(classId);
-		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
-		if (request.getRole() != null && request.getRole() != ClassRole.CLASS_ADMIN) {
-			ensureRemovable(clazz, currentClassUser);
+		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		if (updateClassUserRoleRequestDto.getRole() != null && updateClassUserRoleRequestDto.getRole() != ClassRole.CLASS_ADMIN) {
+			ensureRemovable(clazz, classUser);
 		}
 
-		classUserMapper.updateClassUserFromRoleRequestDto(request, currentClassUser);
+		classUserMapper.updateClassUserFromRoleRequestDto(updateClassUserRoleRequestDto, classUser);
 
-		ClassUser responseClassUser = save(currentClassUser);
+		ClassUser responseClassUser = save(classUser);
 
 		return classUserMapper.toClassUserResponseDto(responseClassUser);
 	}
 
 	@RequireClassSecurity
 	@Transactional
-	public ClassUserResponseDto updateClassUserPermissions(Long classId, Long userId, UpdateClassUserPermissionsRequestDto request) {
+	public ClassUserResponseDto updateClassUserPermissions(Long classId, Long userId, UpdateClassUserPermissionsRequestDto updateClassUserPermissionsRequestDto) {
 		lockClass(classId);
-		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
 
-		classUserMapper.updateClassUserFromPermissionsRequestDto(request, currentClassUser);
+		classUserMapper.updateClassUserFromPermissionsRequestDto(updateClassUserPermissionsRequestDto, classUser);
 
-		ClassUser responseClassUser = save(currentClassUser);
+		ClassUser responseClassUser = save(classUser);
 
 		return classUserMapper.toClassUserResponseDto(responseClassUser);
 	}
@@ -138,12 +139,12 @@ public class ClassUserService {
 	@Transactional
 	public ClassUserIdResponseDto deleteClassUser(Long classId, Long userId) {
 		Class clazz = lockClass(classId);
-		ClassUser currentClassUser = findByClassIdAndUserIdOrThrow(classId, userId);
-		ensureRemovable(clazz, currentClassUser);
-		classUserRepository.delete(currentClassUser);
+		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		ensureRemovable(clazz, classUser);
+		classUserRepository.delete(classUser);
 
 		return ClassUserIdResponseDto.builder()
-				.classUserId(currentClassUser.getId())
+				.classUserId(classUser.getId())
 				.build();
 	}
 
@@ -180,12 +181,12 @@ public class ClassUserService {
 	@Transactional
 	public void leave(Long classId, Long userId) {
 		Class clazz = lockClass(classId);
-		ClassUser member = findByClassIdAndUserIdOrThrow(classId, userId);
-		if (!isMember(member)) {
-			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, "Only members can leave a class");
+		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
+		if (!isMember(classUser)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, ClassExceptionMessage.MEMBERSHIP_REQUIRED);
 		}
-		ensureRemovable(clazz, member);
-		classUserRepository.delete(member);
+		ensureRemovable(clazz, classUser);
+		classUserRepository.delete(classUser);
 	}
 
 	/**
@@ -202,14 +203,14 @@ public class ClassUserService {
 	public ClassUserAccessProjection findAccessByClassIdAndUserIdOrThrow(Long classId, Long userId) {
 		return classUserRepository
 				.findAccessByClazz_IdAndUser_Id(classId, userId)
-				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Class user not found"));
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.USER_NOT_FOUND));
 	}
 
 	@Transactional(readOnly = true)
 	public ClassUser findByClassIdAndUserIdOrThrow(Long classId, Long userId) {
 		return classUserRepository
 				.findByClazz_IdAndUser_Id(classId, userId)
-				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, "Class user not found"));
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, ClassExceptionMessage.USER_NOT_FOUND));
 	}
 
 	/**
@@ -224,7 +225,7 @@ public class ClassUserService {
 	@Transactional(readOnly = true)
 	public void throwIfExistsByClassIdAndUserId(Long classId, Long userId) {
 		if (existsByClassIdAndUserId(classId, userId)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "Class user exists");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, ClassExceptionMessage.USER_EXISTS);
 		}
 	}
 
@@ -246,24 +247,24 @@ public class ClassUserService {
 		return ClassRole.CLASS_ADMIN.name().equals(classUser.getRole().name());
 	}
 
-	public boolean isAdmin(ClassUserAccessProjection classUser) {
-		return ClassRole.CLASS_ADMIN.name().equals(classUser.getRole().name());
+	public boolean isAdmin(ClassUserAccessProjection classUserAccessProjection) {
+		return ClassRole.CLASS_ADMIN.name().equals(classUserAccessProjection.getRole().name());
 	}
 
 	public boolean isMember(ClassUser classUser) {
 		return ClassRole.CLASS_MEMBER.name().equals(classUser.getRole().name());
 	}
 
-	public boolean isMember(ClassUserAccessProjection classUser) {
-		return ClassRole.CLASS_MEMBER.name().equals(classUser.getRole().name());
+	public boolean isMember(ClassUserAccessProjection classUserAccessProjection) {
+		return ClassRole.CLASS_MEMBER.name().equals(classUserAccessProjection.getRole().name());
 	}
 
 	public boolean hasPermission(ClassUser classUser, ClassPermission classPermission) {
 		return classUser.getPermissions() != null && classUser.getPermissions().contains(classPermission);
 	}
 
-	public boolean hasPermission(ClassUserAccessProjection classUser, ClassPermission classPermission) {
-		return classUser.getPermissions() != null && classUser.getPermissions().contains(classPermission);
+	public boolean hasPermission(ClassUserAccessProjection classUserAccessProjection, ClassPermission classPermission) {
+		return classUserAccessProjection.getPermissions() != null && classUserAccessProjection.getPermissions().contains(classPermission);
 	}
 
 }

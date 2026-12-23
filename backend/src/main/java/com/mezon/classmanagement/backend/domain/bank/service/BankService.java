@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.bank.service;
 
+import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
+
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.bank.dto.request.GetBankQrCodeRequestDto;
 import com.mezon.classmanagement.backend.domain.bank.dto.response.BankQrCodeUrlResponseDto;
@@ -22,18 +24,18 @@ public class BankService {
 	WebClient vietQrWebClient;
 
 	public List<VietQrBankResponseDto> getBankList() {
-		VietQrBankListResponseDto response = vietQrWebClient
+		VietQrBankListResponseDto vietQrBankListResponseDto = vietQrWebClient
 				.get()
 				.uri("/v2/banks")
 				.retrieve()
 				.bodyToMono(VietQrBankListResponseDto.class)
 				.block();
 
-		if (response == null) {
-			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, "Internal server error");
+		if (vietQrBankListResponseDto == null) {
+			throw new GlobalException(GlobalException.Type.INTERNAL_SERVER_ERROR, CommonExceptionMessage.INTERNAL_SERVER_ERROR);
 		}
 
-		return response.getData();
+		return vietQrBankListResponseDto.getData();
 	}
 
 	@Deprecated

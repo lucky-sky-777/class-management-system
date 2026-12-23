@@ -1,14 +1,12 @@
 package com.mezon.classmanagement.backend.domain.rag.rag_toolcalling;
 
 import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
-import com.mezon.classmanagement.backend.infrastructure.document_chunk.service.DocumentChunkService;
 import com.mezon.classmanagement.backend.domain.search.service.SearchService;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -45,7 +43,7 @@ public class KnowledgeBaseTools {
 		return IntStream.range(0, documentChunks.size())
 				.mapToObj(index -> {
 
-					DocumentChunkSearchProjection document = documentChunks.get(index);
+					DocumentChunkSearchProjection documentChunkSearchProjection = documentChunks.get(index);
 
 					return """
 							Tài liệu %d
@@ -54,8 +52,8 @@ public class KnowledgeBaseTools {
 							%s
 							""".formatted(
 							index + 1,
-							document.getDocumentFileName(),
-							document.getContent()
+							documentChunkSearchProjection.getDocumentFileName(),
+							documentChunkSearchProjection.getContent()
 					);
 
 				})

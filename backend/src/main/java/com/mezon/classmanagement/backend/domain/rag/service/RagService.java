@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -44,9 +43,9 @@ public class RagService {
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
 		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(
 				userId, classId != null && classId == 0 ? null : classId, documentId, searchQuery, limit);
-		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
-		ragChatService.saveTurn(userId, RagChat.Scope.DOCUMENT, classId, documentId, question, response.getAnswer());
-		return response;
+		RagAnswerResponseDto ragAnswerResponseDto = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, RagChat.Scope.DOCUMENT, classId, documentId, question, ragAnswerResponseDto.getAnswer());
+		return ragAnswerResponseDto;
 	}
 
 	public RagAnswerResponseDto askInClass(
@@ -60,9 +59,9 @@ public class RagService {
 		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
 		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(userId, classId, null, searchQuery, limit);
-		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
-		ragChatService.saveTurn(userId, RagChat.Scope.CLASS, classId, null, question, response.getAnswer());
-		return response;
+		RagAnswerResponseDto ragAnswerResponseDto = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, RagChat.Scope.CLASS, classId, null, question, ragAnswerResponseDto.getAnswer());
+		return ragAnswerResponseDto;
 	}
 
 	public RagAnswerResponseDto askGlobal(
@@ -75,9 +74,9 @@ public class RagService {
 		);
 		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
 		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(userId, null, null, searchQuery, limit);
-		RagAnswerResponseDto response = processChunksAndCallGemini(chunks, question, history);
-		ragChatService.saveTurn(userId, RagChat.Scope.GLOBAL, null, null, question, response.getAnswer());
-		return response;
+		RagAnswerResponseDto ragAnswerResponseDto = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, RagChat.Scope.GLOBAL, null, null, question, ragAnswerResponseDto.getAnswer());
+		return ragAnswerResponseDto;
 	}
 
 	private RagAnswerResponseDto ofEmpty(String question) {

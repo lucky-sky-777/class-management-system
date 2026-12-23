@@ -19,8 +19,8 @@ public class DocumentEventListener {
 	DirectoryDocumentService directoryDocumentService;
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
-	public void handleDirectoryCreated(DocumentService.DocumentCreatedEvent event) {
-		directoryDocumentService.create(event.directoryId(), event.documentId());
+	public void handleDirectoryCreated(DocumentService.DocumentCreatedEvent documentCreatedEvent) {
+		directoryDocumentService.create(documentCreatedEvent.directoryId(), documentCreatedEvent.documentId());
 	}
 
 }

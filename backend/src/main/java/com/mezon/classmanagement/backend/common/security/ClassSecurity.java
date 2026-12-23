@@ -2,10 +2,13 @@ package com.mezon.classmanagement.backend.common.security;
 
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.projection.IdProjection;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
-import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
@@ -47,10 +50,10 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassUserAccessProjection classUser = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
+		ClassUserAccessProjection classUserAccessProjection = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
 
-		if (!classUserService.isAdmin(classUser)) {
-			throw new AccessDeniedException("Chỉ Admin được phép làm việc này");
+		if (!classUserService.isAdmin(classUserAccessProjection)) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.ADMIN_ONLY);
 		}
 
 		return true;
@@ -58,13 +61,13 @@ public class ClassSecurity {
 
 	public boolean exceptAdmin(Long classId) {
 		Long userId = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
-		ClassUserAccessProjection member = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
-		return classUserService.isMember(member);
+		ClassUserAccessProjection classUserAccessProjection = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
+		return classUserService.isMember(classUserAccessProjection);
 	}
 
 	public boolean manageMember(Long classId) {
 		if (!hasClassAccess(classId, ClassPermission.MANAGE_MEMBER)) {
-			throw new AccessDeniedException("Yêu cầu quyền: " + ClassPermission.MANAGE_MEMBER.getLabel());
+			throw new AccessDeniedException(AuthenticationExceptionMessage.PERMISSION_REQUIRED.formatted(ClassPermission.MANAGE_MEMBER.getLabel()));
 		}
 
 		return true;
@@ -72,7 +75,7 @@ public class ClassSecurity {
 
 	public boolean manageDirectory(Long classId) {
 		if (!hasClassAccess(classId, ClassPermission.MANAGE_DIRECTORY)) {
-			throw new AccessDeniedException("Yêu cầu quyền: " + ClassPermission.MANAGE_DIRECTORY.getLabel());
+			throw new AccessDeniedException(AuthenticationExceptionMessage.PERMISSION_REQUIRED.formatted(ClassPermission.MANAGE_DIRECTORY.getLabel()));
 		}
 
 		return true;
@@ -85,12 +88,12 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DirectoryAccessProjection directory = directoryRepository.findAccessByClazz_IdAndId(classId, directoryId).orElse(null);
-		if (directory == null) {
+		DirectoryAccessProjection directoryAccessProjection = directoryRepository.findAccessByClazz_IdAndId(classId, directoryId).orElse(null);
+		if (directoryAccessProjection == null) {
 			return false;
 		}
-		if (directory.getCreatorUserId() != null
-				&& directory.getCreatorUserId().equals(userId)) {
+		if (directoryAccessProjection.getCreatorUserId() != null
+				&& directoryAccessProjection.getCreatorUserId().equals(userId)) {
 			return true;
 		}
 
@@ -99,7 +102,7 @@ public class ClassSecurity {
 
 	public boolean manageDocument(Long classId) {
 		if (!hasClassAccess(classId, ClassPermission.MANAGE_DOCUMENT)) {
-			throw new AccessDeniedException("Yêu cầu quyền: " + ClassPermission.MANAGE_DOCUMENT.getLabel());
+			throw new AccessDeniedException(AuthenticationExceptionMessage.PERMISSION_REQUIRED.formatted(ClassPermission.MANAGE_DOCUMENT.getLabel()));
 		}
 
 		return true;
@@ -109,14 +112,14 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		DocumentCreatorProjection document = documentRepository.findCreatorById(documentId).orElseThrow(() ->
+		DocumentCreatorProjection documentCreatorProjection = documentRepository.findCreatorById(documentId).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Document not exists"
+						DocumentExceptionMessage.DOCUMENT_NOT_EXISTS
 				)
 		);
 
-		if (document.getCreatorUserId() != null && document.getCreatorUserId().equals(userId)) {
+		if (documentCreatorProjection.getCreatorUserId() != null && documentCreatorProjection.getCreatorUserId().equals(userId)) {
 			return true;
 		}
 
@@ -127,12 +130,12 @@ public class ClassSecurity {
 			return true;
 		}
 
-		throw new AccessDeniedException("Yêu cầu quyền: " + ClassPermission.MANAGE_DOCUMENT.getLabel());
+		throw new AccessDeniedException(AuthenticationExceptionMessage.PERMISSION_REQUIRED.formatted(ClassPermission.MANAGE_DOCUMENT.getLabel()));
 	}
 
 	public boolean canViewClass(Long classId) {
-		ClassIdAndPrivacyProjection clazz = classService.findPrivacyByIdOrThrow(classId);
-		if (clazz.getPrivacy() == Class.Privacy.PUBLIC) {
+		ClassIdAndPrivacyProjection classIdAndPrivacyProjection = classService.findPrivacyByIdOrThrow(classId);
+		if (classIdAndPrivacyProjection.getPrivacy() == Class.Privacy.PUBLIC) {
 			return true;
 		}
 
@@ -140,14 +143,14 @@ public class ClassSecurity {
 	}
 
 	public boolean canViewDirectory(Long directoryId) {
-		DirectorySlugProjection directory = directoryRepository.findSlugById(directoryId).orElseThrow(() ->
+		DirectorySlugProjection directorySlugProjection = directoryRepository.findSlugById(directoryId).orElseThrow(() ->
 				new GlobalException(
 						GlobalException.Type.NOT_EXISTS,
-						"Directory not exists"
+						DirectoryExceptionMessage.DIRECTORY_NOT_EXISTS
 				)
 		);
 
-		return canViewClass(directory.getClassId());
+		return canViewClass(directorySlugProjection.getClassId());
 	}
 
 	public boolean canViewDocumentInClass(Long classId, Long documentId) {
@@ -168,7 +171,7 @@ public class ClassSecurity {
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
 		if (!documentRepository.isPublicOrInAnyClassJoinedByUser(documentId, userId)) {
-			throw new AccessDeniedException("Bạn không có quyền truy cập tài liệu này");
+			throw new AccessDeniedException(AuthenticationExceptionMessage.DOCUMENT_ACCESS_DENIED);
 		}
 
 		return true;
@@ -179,7 +182,7 @@ public class ClassSecurity {
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
 		if (!classUserService.existsByClassIdAndUserId(classId, userId)) {
-			throw new AccessDeniedException("Chỉ thành viên lớp được phép làm việc này");
+			throw new AccessDeniedException(AuthenticationExceptionMessage.CLASS_MEMBERS_ONLY);
 		}
 
 		return true;
@@ -200,13 +203,13 @@ public class ClassSecurity {
 
 		userService.throwIfNotExistsById(userId);
 
-		ClassUserAccessProjection classUser = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
+		ClassUserAccessProjection classUserAccessProjection = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
 
-		if (classUserService.isAdmin(classUser)) {
+		if (classUserService.isAdmin(classUserAccessProjection)) {
 			return true;
 		}
-		if (classUserService.isMember(classUser)) {
-			return classUserService.hasPermission(classUser, classPermission);
+		if (classUserService.isMember(classUserAccessProjection)) {
+			return classUserService.hasPermission(classUserAccessProjection, classPermission);
 		}
 
 		return false;

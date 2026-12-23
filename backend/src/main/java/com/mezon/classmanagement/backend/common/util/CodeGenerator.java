@@ -9,17 +9,17 @@ public final class CodeGenerator {
 	//private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 	public static String generate(int length) {
-		StringBuilder code = new StringBuilder(length);
+		StringBuilder stringBuilder = new StringBuilder(length);
 
-		for (int i = 0; i < length; i++) {
-			code.append(
+		for (int index = 0; index < length; index++) {
+			stringBuilder.append(
 					CHARACTERS.charAt(
 							RANDOM.nextInt(CHARACTERS.length())
 					)
 			);
 		}
 
-		return code.toString();
+		return stringBuilder.toString();
 	}
 
 }

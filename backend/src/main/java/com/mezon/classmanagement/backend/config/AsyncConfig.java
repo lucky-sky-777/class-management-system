@@ -15,48 +15,48 @@ public class AsyncConfig {
 
 	@Bean(name = "embedding")
 	public Executor embeddingExecutor() {
-		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-		executor.setCorePoolSize(2);
-		executor.setMaxPoolSize(5);
-		executor.setQueueCapacity(50);
-		executor.setThreadNamePrefix("embedding-");
-		executor.initialize();
-		return executor;
+		ThreadPoolTaskExecutor threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
+		threadPoolTaskExecutor.setCorePoolSize(2);
+		threadPoolTaskExecutor.setMaxPoolSize(5);
+		threadPoolTaskExecutor.setQueueCapacity(50);
+		threadPoolTaskExecutor.setThreadNamePrefix("embedding-");
+		threadPoolTaskExecutor.initialize();
+		return threadPoolTaskExecutor;
 	}
 
 	@Bean(name = "emailExecutor")
 	public Executor emailExecutor() {
-		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-		executor.setCorePoolSize(2);
-		executor.setMaxPoolSize(5);
-		executor.setQueueCapacity(50);
-		executor.setThreadNamePrefix("email-");
-		executor.initialize();
-		return executor;
+		ThreadPoolTaskExecutor threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
+		threadPoolTaskExecutor.setCorePoolSize(2);
+		threadPoolTaskExecutor.setMaxPoolSize(5);
+		threadPoolTaskExecutor.setQueueCapacity(50);
+		threadPoolTaskExecutor.setThreadNamePrefix("email-");
+		threadPoolTaskExecutor.initialize();
+		return threadPoolTaskExecutor;
 	}
 
 	@Bean(name = "apiExecutor")
 	public Executor apiExecutor() {
-		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-		executor.setCorePoolSize(5);
-		executor.setMaxPoolSize(15);
-		executor.setQueueCapacity(100);
-		executor.setThreadNamePrefix("api-");
-		executor.initialize();
-		return executor;
+		ThreadPoolTaskExecutor threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
+		threadPoolTaskExecutor.setCorePoolSize(5);
+		threadPoolTaskExecutor.setMaxPoolSize(15);
+		threadPoolTaskExecutor.setQueueCapacity(100);
+		threadPoolTaskExecutor.setThreadNamePrefix("api-");
+		threadPoolTaskExecutor.initialize();
+		return threadPoolTaskExecutor;
 	}
 
 	@Bean("documentExecutor")
 	public Executor documentExecutor() {
-		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+		ThreadPoolTaskExecutor threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
 
-		executor.setCorePoolSize(2);
-		executor.setMaxPoolSize(5);
-		executor.setQueueCapacity(500);
-		executor.setThreadNamePrefix("document-");
-		executor.initialize();
+		threadPoolTaskExecutor.setCorePoolSize(2);
+		threadPoolTaskExecutor.setMaxPoolSize(5);
+		threadPoolTaskExecutor.setQueueCapacity(500);
+		threadPoolTaskExecutor.setThreadNamePrefix("document-");
+		threadPoolTaskExecutor.initialize();
 
-		return executor;
+		return threadPoolTaskExecutor;
 	}
 
 }

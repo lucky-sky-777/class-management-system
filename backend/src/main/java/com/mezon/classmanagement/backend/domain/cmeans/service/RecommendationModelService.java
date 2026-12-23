@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.cmeans.service;
 
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.RecommendationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.cmeans.dto.RecommendationModelRequestDto;
 import com.mezon.classmanagement.backend.domain.cmeans.entity.RecommendationModel;
 import com.mezon.classmanagement.backend.domain.cmeans.projection.RecommendationModelProjection;
@@ -21,12 +22,12 @@ public class RecommendationModelService {
 	RecommendationModelRepository recommendationModelRepository;
 
 	@Transactional
-	public RecommendationModel create(RecommendationModelRequestDto request) {
+	public RecommendationModel create(RecommendationModelRequestDto recommendationModelRequestDto) {
 		return save(
 				RecommendationModel
 						.builder()
-						.clusterCount(request.clusterCount())
-						.status(request.status())
+						.clusterCount(recommendationModelRequestDto.clusterCount())
+						.status(recommendationModelRequestDto.status())
 						.build()
 		);
 	}
@@ -52,7 +53,7 @@ public class RecommendationModelService {
 				.orElseThrow(() ->
 						new GlobalException(
 								GlobalException.Type.NOT_EXISTS,
-								"RecommedationModel not exists"
+								RecommendationExceptionMessage.MODEL_NOT_EXISTS
 						)
 				);
 	}

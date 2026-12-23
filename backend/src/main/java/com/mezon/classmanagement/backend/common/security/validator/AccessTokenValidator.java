@@ -17,16 +17,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class AccessTokenValidator implements OAuth2TokenValidator<Jwt> {
 
-	InvalidatedAccessTokenService invalidatedTokens;
+	InvalidatedAccessTokenService invalidatedAccessTokenService;
 
 	@NullMarked
 	@Override
 	public OAuth2TokenValidatorResult validate(Jwt jwt) {
 		if (!JwtConstant.TYPE_ACCESS.equals(jwt.getClaims().get(JwtConstant.CLAIM_TYPE))
 				|| jwt.getId() == null || jwt.getSubject() == null || jwt.getExpiresAt() == null
-				|| invalidatedTokens.isInvalidated(jwt.getId())) {
+				|| invalidatedAccessTokenService.isInvalidated(jwt.getId())) {
 			return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
 		}
+
 		return OAuth2TokenValidatorResult.success();
 	}
 

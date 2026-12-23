@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.nlp.tokenizer;
 
+import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.apache.commons.validator.routines.UrlValidator;
@@ -100,10 +101,10 @@ public final class VnCoreNLPTokenizer extends Tokenizer {
 		try {
 			vnCoreNLP.annotate(annotation);
 			tokenIterator = annotation.getWords().iterator();
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			throw new IOException(
-					"Failed to process text with VnCoreNLP",
-					e
+					DocumentExceptionMessage.TEXT_PROCESSING_FAILED,
+					exception
 			);
 		}
 	}
@@ -141,17 +142,17 @@ public final class VnCoreNLPTokenizer extends Tokenizer {
 	}
 
 	private String readInput() throws IOException {
-		StringWriter writer = new StringWriter();
+		StringWriter stringWriter = new StringWriter();
 
 		char[] buffer = new char[BUFFER_SIZE];
 
 		int length;
 
 		while ((length = input.read(buffer)) != -1) {
-			writer.write(buffer, 0, length);
+			stringWriter.write(buffer, 0, length);
 		}
 
-		return writer.toString();
+		return stringWriter.toString();
 	}
 
 }

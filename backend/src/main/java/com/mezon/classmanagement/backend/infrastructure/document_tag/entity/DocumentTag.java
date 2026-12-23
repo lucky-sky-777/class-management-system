@@ -1,6 +1,5 @@
 package com.mezon.classmanagement.backend.infrastructure.document_tag.entity;
 
-import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.entity.Tag;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -1,9 +1,7 @@
 package com.mezon.classmanagement.backend.domain.rag.config;
 
-import com.mezon.classmanagement.backend.common.env.GeminiEnv;
 import com.mezon.classmanagement.backend.domain.rag.assistant.RagAssistant;
 import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.service.AiServices;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

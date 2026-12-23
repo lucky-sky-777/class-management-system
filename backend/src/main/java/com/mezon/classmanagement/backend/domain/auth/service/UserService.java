@@ -1,10 +1,11 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.request.UpdateUserRequestDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
-import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.auth.mapper.UserMapper;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserAuthProjection;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
@@ -45,22 +46,22 @@ public class UserService {
 	PasswordEncoder passwordEncoder;
 
 	@Transactional
-	public User createUser(SignUpRequestDto request) {
-		throwIfExistsByUsername(request.getUsername());
+	public User createUser(SignUpRequestDto signUpRequestDto) {
+		throwIfExistsByUsername(signUpRequestDto.getUsername());
 
-		User user = userMapper.toUser(request);
-		user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+		User user = userMapper.toUser(signUpRequestDto);
+		user.setPasswordHash(passwordEncoder.encode(signUpRequestDto.getPassword()));
 
 		return save(user);
 	}
 
 	@Transactional
-	public UserResponseDto update(Long userId, UpdateUserRequestDto request) {
-		User currentUser = findByIdOrThrow(userId);
+	public UserResponseDto update(Long userId, UpdateUserRequestDto updateUserRequestDto) {
+		User user = findByIdOrThrow(userId);
 
-		userMapper.updateUserFromRequestDto(request, currentUser);
+		userMapper.updateUserFromRequestDto(updateUserRequestDto, user);
 
-		User responseUser = save(currentUser);
+		User responseUser = save(user);
 
 		return userMapper.toUserResponseDto(responseUser);
 	}
@@ -75,10 +76,10 @@ public class UserService {
 	}
 
 	@Transactional
-	public void updateEmbedding(String username, BaseVector embedding) {
+	public void updateEmbedding(String username, BaseVector baseVector) {
 		User user = findByUsernameOrThrow(username);
 
-		user.setEmbedding(new Vector1536(embedding.getValues()));
+		user.setEmbedding(new Vector1536(baseVector.getValues()));
 
 		save(user);
 	}
@@ -98,7 +99,7 @@ public class UserService {
 		return userRepository
 				.findById(userId)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
 				);
 	}
 
@@ -107,7 +108,7 @@ public class UserService {
 		return userRepository
 				.findByUsername(username)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
 				);
 	}
 
@@ -116,7 +117,7 @@ public class UserService {
 		return userRepository
 				.findAuthByUsername(username)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
 				);
 	}
 
@@ -125,7 +126,7 @@ public class UserService {
 		return userRepository
 				.findProfileById(userId)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
 				);
 	}
 
@@ -134,7 +135,7 @@ public class UserService {
 		return userRepository
 				.findSuggestionContextById(userId)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
 				);
 	}
 
@@ -143,7 +144,7 @@ public class UserService {
 		return userRepository
 				.findByProviderId(providerId)
 				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found")
+						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
 				);
 	}
 
@@ -164,33 +165,33 @@ public class UserService {
 	@Transactional
 	public void throwIfExistsByUsername(String username) {
 		if (existsByUsername(username)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "User exists");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, AuthenticationExceptionMessage.USER_EXISTS);
 		}
 	}
 
 	@Transactional(readOnly = true)
 	public void throwIfExistsByProviderId(String providerId) {
 		if (existsByProviderId(providerId)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "User exists");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, AuthenticationExceptionMessage.USER_EXISTS);
 		}
 	}
 
 	@Transactional
 	public void throwIfNotExistsByUsername(String username) {
 		if (!existsByUsername(username)) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND);
 		}
 	}
 
 	public void throwIfExistsById(Long id) {
 		if (existsById(id)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, "User exists");
+			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, AuthenticationExceptionMessage.USER_EXISTS);
 		}
 	}
 
 	public void throwIfNotExistsById(Long id) {
 		if (!existsById(id)) {
-			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "User not found");
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND);
 		}
 	}
 
@@ -198,6 +199,5 @@ public class UserService {
 	public Optional<UserAuthProjection> findByEmail(String email) {
 		return userRepository.findByEmail(email);
 	}
-
 
 }
