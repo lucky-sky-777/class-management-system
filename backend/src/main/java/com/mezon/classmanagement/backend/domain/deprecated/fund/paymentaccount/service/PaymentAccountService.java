@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.fund.paymentaccount.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.bank.util.BankQrCodeUrlGenerator;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.clazz.entity.Class;
@@ -34,6 +35,7 @@ public class PaymentAccountService {
 	PaymentAccountMapper paymentAccountMapper;
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.adminOnly(#classId)")
 	public PaymentAccountDetailProjection creatorOrUpdate(
 			Long classId,
 			Long creatorUserId,
@@ -72,6 +74,7 @@ public class PaymentAccountService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public PaymentAccountDetailProjection getByClass(Long classId) {
 		return getByClassIdOrNew(classId);
 	}

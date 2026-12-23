@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.topic.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
@@ -35,6 +36,7 @@ public class TopicService {
     }
 
     @Transactional
+    @PreAuthorize("@TopicAccess.canManage()")
     public TopicResponse createTopic(CreateTopicRequest createTopicRequest) {
         // Lấy trực tiếp slug từ request
         String slug = createTopicRequest.getSlug();
@@ -57,6 +59,7 @@ public class TopicService {
     }
 
     @Transactional
+    @PreAuthorize("@TopicAccess.canManage()")
     public TopicResponse updateTopic(Long topicId, UpdateTopicRequest updateTopicRequest){
         Topic topic = findByIdOrThrow(topicId);
 
@@ -78,6 +81,7 @@ public class TopicService {
     }
 
     @Transactional
+    @PreAuthorize("@TopicAccess.canManage()")
     public TopicIdResponse deleteTopic(Long topicId) {
         Topic topic = topicRepository.findLockedById(topicId)
                 .orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, InterestExceptionMessage.TOPIC_NOT_FOUND));

@@ -64,7 +64,11 @@ public interface AbsenceRequestRepository extends JpaRepository<AbsenceRequest, 
     JOIN absenceRequest.clazz class
     LEFT JOIN absenceRequest.creator creator
     LEFT JOIN absenceRequest.actor actor
-    WHERE class.id = :classId AND creator.id = :creatorUserId
+    WHERE creator.id = :creatorUserId AND (class.id = :classId OR (
+        :classId IS NULL AND EXISTS (
+            SELECT cu.id FROM ClassUser cu WHERE cu.clazz.id = class.id AND cu.user.id = :creatorUserId
+        )
+    ))
     ORDER BY absenceRequest.createdAt DESC
     """)
     List<AbsenceRequestDetailProjection> getByClazz_IdAndCreator_IdOrderByCreatedAtDesc(

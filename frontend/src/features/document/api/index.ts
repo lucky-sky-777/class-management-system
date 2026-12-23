@@ -295,6 +295,7 @@ export const classDocumentsAPI = {
       name: resolvedName,
       size: resolvedSize,
       fileExtension: resolvedExtension,
+      uploaderId: detailData?.creator_user_id ?? baseFile?.uploaderId,
       uploader:
         detailData?.creator_display_name || baseFile?.uploader || "Người dùng",
       uploadDate: detailData?.created_at || baseFile?.uploadDate || "--",

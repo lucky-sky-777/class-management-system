@@ -27,6 +27,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.time.Instant;
 import java.util.List;
 
@@ -65,6 +67,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.canAddMember(#classId, #createClassUserRequestDto.userId, #classRole)")
 	public ClassUserResponseDto createClassUser(Long classId, CreateClassUserRequestDto createClassUserRequestDto, ClassRole classRole) {
 		Class clazz = lockClass(classId);
 		throwIfExistsByClassIdAndUserId(classId, createClassUserRequestDto.getUserId());
@@ -92,6 +95,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ClassUserResponseDto updateClassUserRoleAndPermission(Long classId, Long userId, UpdateClassUserRoleAndPermissionRequestDto updateClassUserRoleAndPermissionRequestDto) {
 		Class clazz = lockClass(classId);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
@@ -108,6 +112,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ClassUserResponseDto updateClassUserRole(Long classId, Long userId, UpdateClassUserRoleRequestDto updateClassUserRoleRequestDto) {
 		Class clazz = lockClass(classId);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
@@ -124,6 +129,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ClassUserResponseDto updateClassUserPermissions(Long classId, Long userId, UpdateClassUserPermissionsRequestDto updateClassUserPermissionsRequestDto) {
 		lockClass(classId);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
@@ -137,6 +143,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.canRemoveMember(#classId, #userId)")
 	public ClassUserIdResponseDto deleteClassUser(Long classId, Long userId) {
 		Class clazz = lockClass(classId);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
@@ -150,6 +157,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<ClassUserDetailProjection> getClassUsers(Long classId) {
 
 		return classUserRepository.getClassUsers(classId);
@@ -157,6 +165,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<ClassUserDetailProjection> getUngroupedClassUsers(Long classId) {
 
 		return classUserRepository.getUngroupedClassUsers(classId);
@@ -164,6 +173,7 @@ public class ClassUserService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<ClassUserDetailProjection> getUnseatedClassUsers(Long classId) {
 
 		return classUserRepository.getUnseatedClassUsers(classId);
@@ -179,6 +189,7 @@ public class ClassUserService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.exceptAdmin(#classId)")
 	public void leave(Long classId, Long userId) {
 		Class clazz = lockClass(classId);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
@@ -197,6 +208,11 @@ public class ClassUserService {
 	public List<ClassUserDetailProjection> findByClassId(Long classId) {
 		return classUserRepository
 				.findByClazz_Id(classId);
+	}
+
+	@Transactional(readOnly = true)
+	public ClassUserAccessProjection findAccessByClassIdAndUserId(Long classId, Long userId) {
+		return classUserRepository.findAccessByClazz_IdAndUser_Id(classId, userId).orElse(null);
 	}
 
 	@Transactional(readOnly = true)
@@ -248,7 +264,7 @@ public class ClassUserService {
 	}
 
 	public boolean isAdmin(ClassUserAccessProjection classUserAccessProjection) {
-		return ClassRole.CLASS_ADMIN.name().equals(classUserAccessProjection.getRole().name());
+		return classUserAccessProjection != null && classUserAccessProjection.getRole() == ClassRole.CLASS_ADMIN;
 	}
 
 	public boolean isMember(ClassUser classUser) {
@@ -256,7 +272,7 @@ public class ClassUserService {
 	}
 
 	public boolean isMember(ClassUserAccessProjection classUserAccessProjection) {
-		return ClassRole.CLASS_MEMBER.name().equals(classUserAccessProjection.getRole().name());
+		return classUserAccessProjection != null && classUserAccessProjection.getRole() == ClassRole.CLASS_MEMBER;
 	}
 
 	public boolean hasPermission(ClassUser classUser, ClassPermission classPermission) {

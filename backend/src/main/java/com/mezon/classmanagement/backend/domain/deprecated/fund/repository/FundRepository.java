@@ -13,6 +13,8 @@ import java.util.Optional;
 
 @Repository
 public interface FundRepository extends JpaRepository<Fund, Long> {
+
+	boolean existsByClazz_IdAndId(Long classId, Long id);
 	@Query("""
 	SELECT
 		fund.id AS id,

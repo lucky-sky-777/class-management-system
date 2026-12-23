@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.friend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.FriendExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
@@ -43,11 +44,13 @@ public class FriendService {
     FriendMapper friendMapper;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public Page<FriendResponseDto> getFriendList(Long userId, String query, Pageable pageable) {
         return getFriendList(userId, userId, query, pageable);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public Page<FriendResponseDto> getFriendList(Long clientUserId, Long targetUserId, String query, Pageable pageable) {
         userService.throwIfNotExistsById(targetUserId);
 
@@ -78,6 +81,7 @@ public class FriendService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public FriendshipStatusResponseDto getFriendshipStatus(Long clientUserId, Long targetUserId) {
         if (clientUserId.equals(targetUserId)) {
             return FriendshipStatusResponseDto.builder()
@@ -95,6 +99,7 @@ public class FriendService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public Map<Long, FriendshipStatus> getBatchFriendshipStatus(Long clientUserId, List<Long> targetUserIds) {
         if (targetUserIds == null || targetUserIds.isEmpty()) {
             return Map.of();
@@ -125,6 +130,7 @@ public class FriendService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public MutualFriendResponseDto getMutualFriends(Long clientUserId, Long targetUserId) {
         userService.throwIfNotExistsById(targetUserId);
 
@@ -140,6 +146,7 @@ public class FriendService {
     }
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and #clientUserId != #friendUserId")
     public void unfriend(Long clientUserId, Long friendUserId) {
         friendRepository.lockPair(clientUserId, friendUserId);
         Long minimumUserId = Math.min(clientUserId, friendUserId);

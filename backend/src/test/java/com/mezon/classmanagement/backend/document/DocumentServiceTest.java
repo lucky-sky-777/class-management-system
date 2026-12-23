@@ -113,6 +113,13 @@ public class DocumentServiceTest {
 		};
 	}
 
+	private void givenCreatorIsMember() {
+		var access = mock(ClassUserAccessProjection.class);
+		when(access.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, CREATOR_ID))
+				.thenReturn(Optional.of(access));
+	}
+
 	private ClassUserAccessProjection mockAccess(ClassRole role, List<ClassPermission> permissions) {
 		ClassUserAccessProjection projection = mock(ClassUserAccessProjection.class);
 		when(projection.getRole()).thenReturn(role);
@@ -124,6 +131,7 @@ public class DocumentServiceTest {
 
 	@Test
 	void update_titleAndDescription_byCreator_succeeds() {
+		givenCreatorIsMember();
 		UpdateDocumentRequestDto request = UpdateDocumentRequestDto.builder()
 				.title("  New Title  ")
 				.description("  New Description  ")
@@ -150,6 +158,7 @@ public class DocumentServiceTest {
 
 	@Test
 	void update_onlyTitle_preservesExistingDescription() {
+		givenCreatorIsMember();
 		document.setDescription("Existing Description");
 		UpdateDocumentRequestDto request = UpdateDocumentRequestDto.builder()
 				.title("  New Title  ")
@@ -175,6 +184,7 @@ public class DocumentServiceTest {
 
 	@Test
 	void update_onlyDescription_preservesExistingTitle() {
+		givenCreatorIsMember();
 		UpdateDocumentRequestDto request = UpdateDocumentRequestDto.builder()
 				.description("  New Description  ")
 				.build();
@@ -199,6 +209,7 @@ public class DocumentServiceTest {
 
 	@Test
 	void update_blankDescription_clearsToNull() {
+		givenCreatorIsMember();
 		document.setDescription("Existing Description");
 		UpdateDocumentRequestDto request = UpdateDocumentRequestDto.builder()
 				.description("   ")
@@ -296,6 +307,7 @@ public class DocumentServiceTest {
 
 	@Test
 	void deleteById_byCreator_deletesRowWithoutSynchronousS3() {
+		givenCreatorIsMember();
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
 

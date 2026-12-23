@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.absencerequest.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.deprecated.absencerequest.dto.request.CreateAbsenceRequestRequestDto;
@@ -39,6 +40,7 @@ public class AbsenceRequestService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId)")
 	public AbsenceRequestResponseDto create(
 			Long classId,
 			Long creatorUserId,
@@ -60,6 +62,7 @@ public class AbsenceRequestService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId)")
 	public AbsenceRequestIdResponseDto approve(
 			Long classId,
 			Long actorUserId,
@@ -82,6 +85,7 @@ public class AbsenceRequestService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId)")
 	public AbsenceRequestIdResponseDto reject(
 			Long classId,
 			Long actorUserId,
@@ -104,6 +108,7 @@ public class AbsenceRequestService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.everyoneInClass(#classId)")
 	public AbsenceRequestIdResponseDto cancel(
 			Long classId,
 			Long actorUserId,
@@ -126,12 +131,14 @@ public class AbsenceRequestService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<AbsenceRequestDetailProjection> getListByClass(Long classId) {
 		return getListByClassId(classId);
 	}
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("#classId == null ? @TokenSecurity.isSelf(#creatorUserId) : (@ClassSecurity.everyoneInClass(#classId) and (@TokenSecurity.isSelf(#creatorUserId) or @ClassSecurity.adminOnly(#classId)))")
 	public List<AbsenceRequestDetailProjection> getListByClassAndCreator(
 			Long classId,
 			Long creatorUserId

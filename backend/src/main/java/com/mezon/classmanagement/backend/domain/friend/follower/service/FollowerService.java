@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.friend.follower.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.FriendExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
@@ -37,6 +38,7 @@ public class FollowerService {
     FollowerMapper followerMapper;
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and #clientUserId != #followerUserId")
     public void removeFollower(Long clientUserId, Long followerUserId) {
         friendRepository.lockPair(clientUserId, followerUserId);
         Follower follower = followerRepository.findByUser_IdAndFollower_Id(clientUserId, followerUserId)
@@ -54,11 +56,13 @@ public class FollowerService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public Page<FollowerResponseDto> getFollowerList(Long userId, Pageable pageable) {
         return getFollowerList(userId, userId, pageable);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public Page<FollowerResponseDto> getFollowerList(Long clientUserId, Long userId, Pageable pageable) {
         userService.throwIfNotExistsById(userId);
         Page<FollowerWithUserProjection> page = followerRepository.findByUser_Id(userId, pageable);

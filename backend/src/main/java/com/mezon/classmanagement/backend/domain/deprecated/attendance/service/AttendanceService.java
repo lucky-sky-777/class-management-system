@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.attendance.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.deprecated.attendance.dto.AttendanceRequestDto;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
 import com.mezon.classmanagement.backend.domain.deprecated.groupuser.service.GroupUserService;
@@ -24,6 +25,7 @@ public class AttendanceService {
 	SeatService seatService;
 
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.group(#classId, #groupId) and @ClassResourceAccess.member(#classId, #request.userId)")
 	public ClassSeatResponseDto attend(Long classId, Long groupId, AttendanceRequestDto request) {
 		GroupUser currentGroupUser = groupUserService.findByClassIdAndGroupIdAndUserIdOrThrow(classId, groupId, request.getUserId());
 

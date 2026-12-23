@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.clazz.suggestion.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.util.SuggestionUtils;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserSuggestionContextProjection;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
@@ -50,6 +51,7 @@ public class ClassSuggestionService {
     PreferenceCalculator preferenceCalculator;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public List<ClassSuggestionResponseDto> getSuggestions(Long clientUserId, Integer limit) {
         int size = (limit == null) ? DEFAULT_LIMIT : Math.clamp(limit, 1, MAX_LIMIT);
         UserSuggestionContextProjection userSuggestionContextProjection = userService.findSuggestionContextByIdOrThrow(clientUserId);

@@ -2,6 +2,15 @@ package com.mezon.classmanagement.backend.config;
 
 import com.mezon.classmanagement.backend.common.exception.custom.CustomAccessDeniedHandler;
 import com.mezon.classmanagement.backend.common.exception.custom.CustomAuthenticationEntryPoint;
+import com.mezon.classmanagement.backend.common.security.ClassSecurity;
+import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
+import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
+import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
+import com.mezon.classmanagement.backend.domain.classuser.controller.ClassUserController;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
+import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
+import com.mezon.classmanagement.backend.common.security.ClassResourceAccess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +41,11 @@ class HttpSecurityRegressionTest {
 	@Configuration
 	@EnableWebMvc
 	static class Fixture {
+		@Bean("ClassSecurity") ClassSecurity classSecurity() { return mock(ClassSecurity.class); }
+		@Bean ClassResourceAccess resources() { return mock(ClassResourceAccess.class); }
+		@Bean ClassUserService members() { return mock(ClassUserService.class); }
+		@Bean AuthService auth() { return mock(AuthService.class); }
+		@Bean JwtService tokens() { return mock(JwtService.class); }
 		@Bean CorsConfig corsConfig() { return new CorsConfig(List.of("https://class.test")); }
 		@Bean JwtConfig jwtConfig() {
 			JwtConfig config = mock(JwtConfig.class);
@@ -52,7 +66,7 @@ class HttpSecurityRegressionTest {
 	@BeforeEach
 	void init() {
 		context.setServletContext(new MockServletContext());
-		context.register(Fixture.class, SecurityConfig.class, Probe.class,
+		context.register(Fixture.class, SecurityConfig.class, Probe.class, ClassUserController.class,
 				CustomAccessDeniedHandler.class, CustomAuthenticationEntryPoint.class);
 		context.refresh();
 		mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
@@ -70,6 +84,36 @@ class HttpSecurityRegressionTest {
 		mvc.perform(post("/api/auth/reset-password")).andExpect(status().isOk());
 		mvc.perform(get("/actuator/health")).andExpect(status().isOk());
 		mvc.perform(get("/actuator/mappings").with(jwt())).andExpect(status().isForbidden());
+	}
+
+	@Test
+	void accessSummaryRequiresAuthenticationAndClassVisibility() throws Exception {
+		String url = "/api/classes/3/members/me/access";
+		mvc.perform(get(url)).andExpect(status().isUnauthorized());
+		mvc.perform(get(url).with(jwt())).andExpect(status().isForbidden());
+		verifyNoInteractions(context.getBean(ClassUserService.class));
+	}
+
+	@Test
+	void accessSummaryReflectsMembershipChanges() throws Exception {
+		when(context.getBean(ClassSecurity.class).canViewClass(3L)).thenReturn(true);
+		when(context.getBean(JwtService.class).extractUserIdFromAuthentication(any())).thenReturn(7L);
+		var access = mock(ClassUserAccessProjection.class);
+		when(access.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(access.getPermissions()).thenReturn(List.of(ClassPermission.MANAGE_DOCUMENT));
+		when(context.getBean(ClassUserService.class).findAccessByClassIdAndUserId(3L, 7L))
+				.thenReturn(access).thenReturn(null);
+		String url = "/api/classes/3/members/me/access";
+		mvc.perform(get(url).with(jwt())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.user_id").value(7))
+				.andExpect(jsonPath("$.data.manage_document").value(true))
+				.andExpect(jsonPath("$.data.class_admin").value(false))
+				.andExpect(jsonPath("$.data.led_group_ids").isEmpty())
+				.andExpect(jsonPath("$.data.manage_directory").value(false))
+				.andExpect(jsonPath("$.data.manage_member").value(false));
+		mvc.perform(get(url).with(jwt())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.user_id").doesNotExist())
+				.andExpect(jsonPath("$.data.manage_document").value(false));
 	}
 
 	@Test

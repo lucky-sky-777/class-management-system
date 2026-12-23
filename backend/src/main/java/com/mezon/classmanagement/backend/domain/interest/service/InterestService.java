@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.interest.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.InterestExceptionMessage;
@@ -27,6 +28,7 @@ public class InterestService {
     TopicRepository topicRepository;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public InterestDetailProjection getUserInterests(Long userId) {
         return interestRepository.findProjectedByUserId(userId)
                 .map(interest -> (InterestDetailProjection) InterestResponse.builder()
@@ -41,6 +43,7 @@ public class InterestService {
     }
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public InterestResponse registerOrUpdateInterests(Long clientUserId, UpdateInterestRequest updateInterestRequest) {
         List<Long> requestedTopicIds = updateInterestRequest.getTopicIds();
 

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.point.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.common.util.DateTimeUtils;
@@ -47,6 +48,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.group(#classId, #groupId)")
 	public PointResponseDto create(
 			Long classId,
 			Long groupId,
@@ -75,6 +77,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public PointIdResponseDto delete(
 			Long classId,
 			Long pointId
@@ -90,6 +93,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<PointDetailProjection> getByClass(
 			Long classId,
 			GetPointRequestDto request
@@ -105,6 +109,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.group(#classId, #groupId)")
 	public List<PointDetailProjection> getByGroup(
 			Long classId,
 			Long groupId,
@@ -121,6 +126,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<WeekPointRankingResponseDto> getWeekRanking(
 			Long classId,
 			GetPointRequestDto request
@@ -157,6 +163,7 @@ public class PointService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<MonthPointRankingResponseDto> getMonthRanking(
 			Long classId,
 			GetPointRequestDto request

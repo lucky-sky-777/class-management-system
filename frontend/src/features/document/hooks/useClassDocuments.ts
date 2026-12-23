@@ -194,6 +194,7 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
       });
       const folderData = res.data;
       const newFolder: FolderItem = {
+        creator_user_id: folderData.creator_user_id,
         id: folderData.id,
         name: folderData.name,
         itemCount: 0,

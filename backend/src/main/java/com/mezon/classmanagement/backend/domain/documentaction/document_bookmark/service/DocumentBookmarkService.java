@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.document.entity.Document;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
@@ -24,6 +25,7 @@ public class DocumentBookmarkService {
 	DocumentService documentService;
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and @ClassSecurity.canViewDocument(#documentId)")
 	public void saveOrUnsave(
 			Long clientUserId,
 			Long documentId
@@ -50,6 +52,7 @@ public class DocumentBookmarkService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public List<DocumentActionProjection> getListByUser(Long clientUserId) {
 		return documentBookmarkRepository
 				.findAllByCreator_IdOrderByCreatedAtDesc(clientUserId);
@@ -68,6 +71,7 @@ public class DocumentBookmarkService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	public List<DocumentActionProjection> getListByDocument(Long documentId) {
 		return documentBookmarkRepository
 				.findAllByDocument_IdAndClassIsPublic(documentId);

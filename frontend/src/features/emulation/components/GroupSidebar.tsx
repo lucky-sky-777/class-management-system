@@ -25,6 +25,8 @@ function formatJoinedDate(raw?: string): string {
 }
 
 export const GroupSidebar = ({
+  isAdmin,
+  ledGroups,
   groups,
   selectedTeam,
   setSelectedTeam,
@@ -37,6 +39,8 @@ export const GroupSidebar = ({
   removeMemberFromGroup,
 }: {
   classId: string;
+  isAdmin: boolean;
+  ledGroups: number[];
   groups: GroupItem[];
   selectedTeam: number;
   setSelectedTeam: (id: number) => void;
@@ -67,6 +71,9 @@ export const GroupSidebar = ({
   }>({ isOpen: false, userId: null, name: "" });
   const [isRemoving, setIsRemoving] = useState(false);
 
+  const canManage = (id: number) => isAdmin || ledGroups.includes(id);
+  const canEditMembers = activeGroup != null && canManage(activeGroup.id);
+
   const handleSaveGroupName = async (id: number) => {
     const trimmed = editGroupName.trim();
     if (!trimmed) {
@@ -94,7 +101,7 @@ export const GroupSidebar = ({
     try {
       const [groupMembers, ungrouped] = await Promise.all([
         fetchGroupMembers(group.id),
-        fetchUngroupedMembers(),
+        canManage(group.id) ? fetchUngroupedMembers() : [],
       ]);
       setMembers(groupMembers);
       setAvailableMembers(ungrouped);
@@ -106,7 +113,7 @@ export const GroupSidebar = ({
   };
 
   const handleAddMember = async () => {
-    if (!activeGroup?.id || !newUserId) {
+    if (!canEditMembers || !activeGroup?.id || !newUserId) {
       showToast("Vui lòng chọn học sinh.", ToastType.WARNING);
       return;
     }
@@ -130,7 +137,7 @@ export const GroupSidebar = ({
   };
 
   const executeRemoveMember = async () => {
-    if (!confirmDelete.userId || !activeGroup?.id) return;
+    if (!canEditMembers || !confirmDelete.userId || !activeGroup?.id) return;
     setIsRemoving(true);
     try {
       const ok = await removeMemberFromGroup(
@@ -171,26 +178,28 @@ export const GroupSidebar = ({
           Danh sách tổ
         </span>
 
-        <div className="inline-flex items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => setShowDeleteModal(true)}
-            aria-label="Xóa tổ"
-            title="Xóa tổ"
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
-          >
-            <Icons.Minus size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={addGroup}
-            aria-label="Thêm tổ mới"
-            title="Thêm tổ mới"
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink"
-          >
-            <Icons.Plus size={14} />
-          </button>
-        </div>
+        {isAdmin && (
+          <div className="inline-flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              aria-label="Xóa tổ"
+              title="Xóa tổ"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger/[0.12] hover:text-danger-text"
+            >
+              <Icons.Minus size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={addGroup}
+              aria-label="Thêm tổ mới"
+              title="Thêm tổ mới"
+              className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink"
+            >
+              <Icons.Plus size={14} />
+            </button>
+          </div>
+        )}
       </div>
 
       <nav
@@ -199,7 +208,7 @@ export const GroupSidebar = ({
       >
         {groups.map((group) => {
           const isSelected = selectedTeam === group.id;
-          const isEditing = editingGroupId === group.id;
+          const isEditing = canManage(group.id) && editingGroupId === group.id;
 
           return (
             <div
@@ -271,18 +280,20 @@ export const GroupSidebar = ({
                     >
                       <Icons.Users size={13} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingGroupId(group.id);
-                        setEditGroupName(group.name);
-                      }}
-                      aria-label={`Đổi tên ${group.name}`}
-                      title="Đổi tên tổ"
-                      className="inline-flex size-6 cursor-pointer items-center justify-center rounded text-ink-3 hover:bg-surface hover:text-ink"
-                    >
-                      <Icons.Edit size={13} />
-                    </button>
+                    {canManage(group.id) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingGroupId(group.id);
+                          setEditGroupName(group.name);
+                        }}
+                        aria-label={`Đổi tên ${group.name}`}
+                        title="Đổi tên tổ"
+                        className="inline-flex size-6 cursor-pointer items-center justify-center rounded text-ink-3 hover:bg-surface hover:text-ink"
+                      >
+                        <Icons.Edit size={13} />
+                      </button>
+                    )}
                   </div>
                 </>
               )}
@@ -299,30 +310,32 @@ export const GroupSidebar = ({
         title={activeGroup?.name || "Thành viên tổ"}
       >
         <div className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Select
-              aria-label="Chọn học sinh để thêm vào tổ"
-              value={newUserId}
-              onChange={(e) => setNewUserId(e.target.value)}
-              wrapperClassName="flex-1"
-            >
-              <option value="">Chọn học sinh…</option>
-              {availableMembers.map((m) => (
-                <option key={m.user_id || m.id} value={m.user_id || m.id}>
-                  {m.user_display_name || m.display_name || "Học sinh"}
-                </option>
-              ))}
-            </Select>
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!newUserId}
-              onClick={handleAddMember}
-              leftIcon={<Icons.Plus size={15} />}
-            >
-              Thêm
-            </Button>
-          </div>
+          {canEditMembers && (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Select
+                aria-label="Chọn học sinh để thêm vào tổ"
+                value={newUserId}
+                onChange={(e) => setNewUserId(e.target.value)}
+                wrapperClassName="flex-1"
+              >
+                <option value="">Chọn học sinh…</option>
+                {availableMembers.map((m) => (
+                  <option key={m.user_id || m.id} value={m.user_id || m.id}>
+                    {m.user_display_name || m.display_name || "Học sinh"}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={!newUserId}
+                onClick={handleAddMember}
+                leftIcon={<Icons.Plus size={15} />}
+              >
+                Thêm
+              </Button>
+            </div>
+          )}
 
           {isLoadingMembers ? (
             <LoadingState size="sm" label="Đang tải thành viên…" />
@@ -366,20 +379,22 @@ export const GroupSidebar = ({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfirmDelete({
-                          isOpen: true,
-                          userId: memberId,
-                          name: studentName,
-                        })
-                      }
-                      aria-label={`Xóa ${studentName} khỏi tổ`}
-                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 hover:bg-danger/[0.12] hover:text-danger-text"
-                    >
-                      <Icons.Trash size={15} />
-                    </button>
+                    {canEditMembers && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmDelete({
+                            isOpen: true,
+                            userId: memberId,
+                            name: studentName,
+                          })
+                        }
+                        aria-label={`Xóa ${studentName} khỏi tổ`}
+                        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 hover:bg-danger/[0.12] hover:text-danger-text"
+                      >
+                        <Icons.Trash size={15} />
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -389,7 +404,7 @@ export const GroupSidebar = ({
       </Modal>
 
       <ConfirmModal
-        isOpen={confirmDelete.isOpen}
+        isOpen={canEditMembers && confirmDelete.isOpen}
         onClose={() =>
           !isRemoving && setConfirmDelete({ isOpen: false, userId: null, name: "" })
         }

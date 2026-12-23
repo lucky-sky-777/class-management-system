@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.group.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
@@ -39,6 +40,7 @@ public class GroupService {
 
     @RequireClassSecurity
     @Transactional
+    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
     public GroupResponseDto createGroup(Long classId, CreateAndUpdateGroupRequestDto request) {
         Class clazz = Class.builder()
                 .id(classId)
@@ -54,6 +56,7 @@ public class GroupService {
 
     @RequireClassSecurity
     @Transactional
+    @PreAuthorize("@ClassResourceAccess.manageGroup(#classId, #groupId)")
     public GroupResponseDto updateGroup(Long classId, Long groupId, CreateAndUpdateGroupRequestDto request) {
         Group currentGroup = findByClassIdAndGroupIdOrThrow(classId, groupId);
 
@@ -66,6 +69,7 @@ public class GroupService {
 
     @RequireClassSecurity
     @Transactional
+    @PreAuthorize("@ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.group(#classId, #groupId)")
     public GroupIdResponseDto deleteGroup(Long classId, Long groupId) {
         Group currentGroup = findByClassIdAndGroupIdOrThrow(classId, groupId);
 
@@ -78,6 +82,7 @@ public class GroupService {
 
     @RequireClassSecurity
     @Transactional(readOnly = true)
+    @PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
     public List<GroupDetailProjection> getGroups(Long classId) {
         return getByClassId(classId);
     }

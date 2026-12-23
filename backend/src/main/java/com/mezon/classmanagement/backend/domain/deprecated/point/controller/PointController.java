@@ -38,7 +38,7 @@ public class PointController {
 
 	PointService pointService;
 
-	@PreAuthorize("@ClassSecurity.managePoint(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PostMapping("/groups/{groupId}")
 	public ResponseDTO<PointResponseDto> create(
 			@PathVariable Long classId,
@@ -57,7 +57,7 @@ public class PointController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.managePoint(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@DeleteMapping("/{pointId}")
 	public ResponseDTO<PointIdResponseDto> delete(
 			@PathVariable Long classId,

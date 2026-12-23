@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.clazz.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -67,6 +68,9 @@ public final class ClassResponseDto implements ClassDetailProjection {
 
 	@JsonProperty(value = "privacy")
 	Class.Privacy privacy;
+
+	@JsonProperty("my_role")
+	ClassRole myRole;
 
 	@JsonProperty(value = "status")
 	String status;

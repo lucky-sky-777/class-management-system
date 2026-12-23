@@ -40,7 +40,7 @@ public class SeatController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.manageGroup(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/seating")
 	public ResponseDTO<ClassSeatResponseDto> create(
 			@PathVariable Long classId,
@@ -55,7 +55,7 @@ public class SeatController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.manageGroup(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping
 	public ResponseDTO<ClassSeatResponseDto> update(
 			@PathVariable Long classId,

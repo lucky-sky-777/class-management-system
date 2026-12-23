@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.groupuser.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
@@ -37,6 +38,7 @@ public class GroupUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassResourceAccess.manageGroup(#classId, #groupId) and @ClassResourceAccess.member(#classId, #request.userId)")
 	public GroupUserResponseDto createGroupUser(Long classId, Long groupId, CreateGroupUserRequestDto request) {
 		throwIfExistsByClassIdAndGroupIdAndUserId(classId, groupId, request.getUserId());
 
@@ -63,6 +65,7 @@ public class GroupUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.group(#classId, #groupId)")
 	public GroupUserResponseDto updateGroupUser(Long classId, Long groupId, Long userId, UpdateGroupUserRoleRequestDto request) {
 		GroupUser currentGroupUser = findByClassIdAndGroupIdAndUserIdOrThrow(classId, groupId, userId);
 
@@ -75,6 +78,7 @@ public class GroupUserService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassResourceAccess.manageGroup(#classId, #groupId)")
 	public GroupUserIdResponseDto deleteGroupUser(Long classId, Long groupId, Long userId) {
 		GroupUser currentGroupUser = findByClassIdAndGroupIdAndUserIdOrThrow(classId, groupId, userId);
 
@@ -87,6 +91,7 @@ public class GroupUserService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.group(#classId, #groupId)")
 	public List<GroupUserDetailProjection> getByClassAndGroup(Long classId, Long groupId) {
 		return getByClassIdAndGroupId(classId, groupId);
 	}

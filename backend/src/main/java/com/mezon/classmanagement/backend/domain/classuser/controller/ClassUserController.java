@@ -2,11 +2,16 @@ package com.mezon.classmanagement.backend.domain.classuser.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
+import com.mezon.classmanagement.backend.common.security.ClassAccessPolicy;
+import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
+import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserIdResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.ClassUserResponseDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserDetailProjection;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
+import com.mezon.classmanagement.backend.common.security.ClassResourceAccess;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -28,6 +33,27 @@ import java.util.List;
 public class ClassUserController {
 
 	ClassUserService classUserService;
+	AuthService authService;
+	JwtService jwtService;
+	ClassResourceAccess resources;
+
+	public record MyAccess(Long user_id, boolean manage_document, boolean manage_directory, boolean manage_member,
+						   boolean class_admin, List<Long> led_group_ids) {}
+
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
+	@GetMapping("/me/access")
+	public ResponseDTO<MyAccess> myAccess(@PathVariable Long classId) {
+		Long userId = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
+		var access = classUserService.findAccessByClassIdAndUserId(classId, userId);
+		return ResponseDTO.<MyAccess>builder().success(true).data(new MyAccess(
+				ClassAccessPolicy.active(access) ? userId : null,
+				ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DOCUMENT),
+				ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DIRECTORY),
+				ClassAccessPolicy.grants(access, ClassPermission.MANAGE_MEMBER),
+				access != null && access.getRole() == ClassRole.CLASS_ADMIN,
+				access != null && access.getRole() == ClassRole.CLASS_MEMBER ? resources.ledGroups(classId, userId) : List.of()
+		)).build();
+	}
 
 	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	@PostMapping

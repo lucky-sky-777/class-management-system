@@ -12,11 +12,14 @@ export const useMembers = (
   const [members, setMembers] = useState<Member[]>([]);
   const [classInfo, setClassInfo] = useState<ClassInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const fetchTracker = useRef<string | null>(null);
+  const fetchVersion = useRef(0);
+  const [loadedFor, setLoadedFor] = useState("");
+  const scope = JSON.stringify([classId, currentUserId]);
 
   const fetchData = useCallback(
     async (silent = false) => {
       if (!classId) return;
+      const version = ++fetchVersion.current;
 
       try {
         if (!silent) setIsLoading(true);
@@ -37,21 +40,21 @@ export const useMembers = (
         const foundClass = classes.find(
           (c) => String(c.id) === String(classId),
         );
-        if (foundClass) setClassInfo(foundClass);
+        if (version !== fetchVersion.current) return;
 
         // Định danh vai trò của user hiện tại từ danh sách chính thức
         const currentUserInOfficial = officialData.find(
           (m) => String(m.userId) === String(currentUserId),
         );
 
-        const isAdminOrOwner =
+        const canReview =
           currentUserInOfficial?.role === "OWNER" ||
-          currentUserInOfficial?.role === "CLASS_ADMIN";
+          currentUserInOfficial?.role === "CLASS_ADMIN" ||
+          currentUserInOfficial?.permissions?.includes(PermissionCode.MANAGE_MEMBER);
 
         let allMembers = [...officialData];
 
-        // Bước 2: Chỉ gọi API pending nếu thực sự có quyền Admin/Owner
-        if (isAdminOrOwner) {
+        if (canReview) {
           try {
             const pendingData = await memberAPI.getPendingRequests(classId);
             allMembers = [...allMembers, ...pendingData];
@@ -59,30 +62,31 @@ export const useMembers = (
             console.error("Lỗi khi tải danh sách chờ duyệt:", pendingError);
           }
         }
+        if (version !== fetchVersion.current) return;
+        setClassInfo(foundClass ?? null);
         setMembers(allMembers);
+        setLoadedFor(scope);
       } catch (error) {
+        if (version !== fetchVersion.current) return;
+        setLoadedFor("");
         console.error("Lỗi tải dữ liệu trang thành viên:", error);
       } finally {
-        setIsLoading(false);
+        if (version === fetchVersion.current) setIsLoading(false);
       }
     },
-    [classId, currentUserId],
+    [classId, currentUserId, scope],
   );
 
   useEffect(() => {
-    // Tạo mã phiên độc nhất dựa trên classId và currentUserId hiện tại
-    const currentFetchKey = `${classId}-${currentUserId || "guest"}`;
+    void fetchData();
+    const refresh = () => void fetchData(true);
+    window.addEventListener("focus", refresh);
+    return () => {
+      fetchVersion.current++;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [fetchData]);
 
-    // Nếu phiên này đã được gọi chạy thành công rồi -> CẤM TUYỆT ĐỐI không gọi lại nữa
-    if (fetchTracker.current === currentFetchKey) return;
-
-    // Sập khóa lại ngay lập tức trước khi luồng bất đồng bộ kịp chạy
-    fetchTracker.current = currentFetchKey;
-
-    fetchData();
-  }, [classId, currentUserId, fetchData]);
-
-  // Hàm ép đồng bộ thủ công dành riêng cho các nút bấm tương tác (Duyệt, từ chối, kick...)
   const handleRefresh = useCallback(
     async (silent?: boolean) => {
       // Khi chủ động click refresh từ nút bấm, ta cho phép đục thủng Tracker để lấy data mới
@@ -107,13 +111,16 @@ export const useMembers = (
     }
   };
 
-  const currentUser = members.find(
+  const visibleMembers = loadedFor === scope ? members : [];
+  const currentUser = visibleMembers.find(
     (m) => String(m.userId) === String(currentUserId),
   );
 
   return {
-    classInfo,
-    members,
+    classInfo: loadedFor === scope ? classInfo : null,
+    members: visibleMembers,
+    canManageMembers: currentUser?.role === "OWNER" || currentUser?.role === "CLASS_ADMIN" ||
+      currentUser?.permissions?.includes(PermissionCode.MANAGE_MEMBER) === true,
     isLoading,
     myRole: currentUser?.role || "CLASS_MEMBER",
     refresh: handleRefresh, // Trả về hàm refresh an toàn đã được bọc lại

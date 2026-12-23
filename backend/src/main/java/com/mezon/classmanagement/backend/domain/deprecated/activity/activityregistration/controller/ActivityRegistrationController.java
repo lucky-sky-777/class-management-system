@@ -103,7 +103,7 @@ public class ActivityRegistrationController {
 		);
 	}
 
-	@PreAuthorize("@ClassSecurity.manageActivity(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/{activityRegistrationId}/approve")
 	public ResponseDTO<ActivityRegistrationIdResponseDto> approve(
 			@PathVariable Long classId,
@@ -121,7 +121,7 @@ public class ActivityRegistrationController {
 		);
 	}
 
-	@PreAuthorize("@ClassSecurity.manageActivity(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/{activityRegistrationId}/reject")
 	public ResponseDTO<ActivityRegistrationIdResponseDto> reject(
 			@PathVariable Long classId,

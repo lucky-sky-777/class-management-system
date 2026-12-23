@@ -16,8 +16,10 @@ export const leaveAPI = {
     /**
      * Lấy danh sách đơn nghỉ phép của bản thân
      */
-    getLeavesByUser: async (userId: ID): Promise<ApiResponse<LeaveRequest[]>> => {
-        return await apiClient.get(`/absence-requests/users/${userId}/requests`);
+    getLeavesByUser: async (userId: ID, classId?: ID): Promise<ApiResponse<LeaveRequest[]>> => {
+        return await apiClient.get(classId == null
+            ? `/absence-requests/users/${userId}/requests`
+            : `/absence-requests/classes/${classId}/users/${userId}/requests`);
     },
 
     /**

@@ -7,6 +7,7 @@ import type { FolderItem } from "@features/document/types";
 
 interface FolderCardProps {
   folder: FolderItem;
+  canManage: boolean;
   to: To;
   onEdit: (id: string | number, newName: string) => void;
   onDelete: (id: string | number) => void;
@@ -15,6 +16,7 @@ interface FolderCardProps {
 
 export const FolderCard: React.FC<FolderCardProps> = ({
   folder,
+  canManage,
   to,
   onEdit,
   onDelete,
@@ -34,7 +36,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
 
   const handleSave = () => {
     const trimmed = editName.trim();
-    if (trimmed && trimmed !== folder.name) {
+    if (canManage && trimmed && trimmed !== folder.name) {
       onEdit(folder.id, trimmed);
     } else {
       setEditName(folder.name);
@@ -57,7 +59,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
       onClose={() => setIsConfirmOpen(false)}
       onConfirm={() => {
         setIsConfirmOpen(false);
-        onDelete(folder.id);
+        if (canManage) onDelete(folder.id);
       }}
       variant="danger"
       title="Xóa thư mục?"
@@ -74,7 +76,7 @@ export const FolderCard: React.FC<FolderCardProps> = ({
     />
   );
 
-  const actionButtons = !isEditing && (
+  const actionButtons = canManage && !isEditing && (
     <div className="relative z-10 flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
       <button
         type="button"

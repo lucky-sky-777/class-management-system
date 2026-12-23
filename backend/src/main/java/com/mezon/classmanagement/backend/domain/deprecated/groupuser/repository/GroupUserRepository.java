@@ -13,6 +13,14 @@ import java.util.Optional;
 @Repository
 public interface GroupUserRepository extends JpaRepository<GroupUser, Long> {
 
+	@Query("""
+		SELECT gu.group.id FROM GroupUser gu
+		WHERE gu.clazz.id = :classId AND gu.group.clazz.id = :classId
+			AND gu.user.id = :userId AND gu.role = :role
+		""")
+	List<Long> findGroupIds(@Param("classId") Long classId, @Param("userId") Long userId,
+							@Param("role") GroupUser.Role role);
+
 	boolean existsByClazz_IdAndGroup_IdAndUser_Id(Long classId, Long groupId, Long userId);
 	boolean existsByClazz_IdAndGroup_IdAndDeskAndDeskPosition(Long classId, Long groupId, Short desk, Short deskPosition);
 

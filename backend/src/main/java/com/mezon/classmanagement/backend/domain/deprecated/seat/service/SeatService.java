@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.seat.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.GroupConstant;
 import com.mezon.classmanagement.backend.domain.deprecated.group.entity.Group;
 import com.mezon.classmanagement.backend.domain.deprecated.group.projection.GroupDetailProjection;
@@ -42,6 +43,7 @@ public class SeatService {
 	GroupUserService groupUserService;
 
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.member(#classId, #request.userId)")
 	public ClassSeatResponseDto create(
 			Long classId,
 			CreateGroupUserSeatRequestDto request
@@ -72,6 +74,7 @@ public class SeatService {
 	}
 
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ClassSeatResponseDto update(
 			Long classId,
 			UpdateGroupUserSeatRequestDto request
@@ -121,6 +124,7 @@ public class SeatService {
 	}
 
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ClassSeatResponseDto shuffle(Long classId) {
 		return shuffleRoundRobin2(classId);
 	}
@@ -310,6 +314,7 @@ public class SeatService {
 //	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public ClassSeatResponseDto get(Long classId) {
 		List<GroupDetailProjection> groupList = groupService.getByClassId(classId);
 		List<GroupUserDetailProjection> groupUserList = groupUserService.getByClassId(classId);

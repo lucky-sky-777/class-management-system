@@ -7,7 +7,7 @@ interface EmulationHistoryProps {
   selectedTeam: number;
   selectedTeamName?: string;
   history: CompetitionHistory[];
-  onOpenPointModal: () => void;
+  onOpenPointModal?: () => void;
 }
 
 export const HistoryTable = ({
@@ -34,15 +34,17 @@ export const HistoryTable = ({
             {filteredHistory.length} ghi nhận
           </p>
         </div>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={!selectedTeam}
-          onClick={onOpenPointModal}
-          leftIcon={<Icons.Plus size={15} />}
-        >
-          Ghi điểm
-        </Button>
+        {onOpenPointModal && (
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!selectedTeam}
+            onClick={onOpenPointModal}
+            leftIcon={<Icons.Plus size={15} />}
+          >
+            Ghi điểm
+          </Button>
+        )}
       </CardHeader>
 
       <div className="lg-table__scroll custom-scrollbar md:max-h-96 md:overflow-y-auto">

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.activity.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.dto.request.CreateAndUpdateActivityRequestDto;
@@ -40,6 +41,7 @@ public class ActivityService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ActivityResponseDto create(
 			Long classId,
 			CreateAndUpdateActivityRequestDto request
@@ -56,6 +58,7 @@ public class ActivityService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ActivityResponseDto update(
 			Long classId,
 			Long activityId,
@@ -72,6 +75,7 @@ public class ActivityService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public ActivityIdResponseDto delete(
 			Long classId,
 			Long activityId
@@ -87,11 +91,13 @@ public class ActivityService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<ActivityDetailProjection> getByClass(Long classId) {
 		return getByClassId(classId);
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<ActivitySummaryResponseDto> getSummaries(Long classId) {
 		List<ActivitySummaryBaseProjection> rawList = activityRepository.getSummaries(classId);
 		List<ActivitySummaryResponseDto> responseList = new ArrayList<>(rawList.size());

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.fund.fundpayment.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -39,6 +40,7 @@ public class FundPaymentService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.fund(#classId, #fundId)")
 	public FundPaymentResponseDto create(
 			Long classId,
 			Long fundId,
@@ -74,6 +76,7 @@ public class FundPaymentService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.fund(#classId, #fundId)")
 	public FundPaymentIdResponseDto approve(
 			Long classId,
 			Long fundId,
@@ -98,6 +101,7 @@ public class FundPaymentService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.fund(#classId, #fundId)")
 	public FundPaymentIdResponseDto reject(
 			Long classId,
 			Long fundId,
@@ -122,6 +126,7 @@ public class FundPaymentService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.fund(#classId, #fundId)")
 	public FundPaymentIdResponseDto cancel(
 			Long classId,
 			Long fundId,
@@ -146,6 +151,7 @@ public class FundPaymentService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.fund(#classId, #fundId)")
 	public List<FundPaymentDetailProjection> getByClassAndFund(Long classId, Long fundId) {
 		return getByClassIdAndFundId(classId, fundId);
 	}

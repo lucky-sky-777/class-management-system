@@ -1,6 +1,7 @@
 import type { ClassPrivacy, ClassRole, ClassStatus } from "@shared/domain/enums";
 
 export interface ClassItems {
+    my_role?: ClassRole;
     id: number;
     name: string;
     owner_user_id: number;

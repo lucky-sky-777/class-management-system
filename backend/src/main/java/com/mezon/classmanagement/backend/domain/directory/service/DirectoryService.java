@@ -3,7 +3,9 @@ package com.mezon.classmanagement.backend.domain.directory.service;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.DirectoryExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
-import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
+import com.mezon.classmanagement.backend.common.security.ClassAccessPolicy;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
+import java.util.HashSet;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.classuser.repository.ClassUserRepository;
@@ -146,10 +148,15 @@ public class DirectoryService {
 			Long clientUserId
 	) {
 		Directory directory = findByClassIdAndIdOrThrow(classId, directoryId);
-		ensureCanManageDirectory(classId, clientUserId, directory);
+		var access = ensureCanManageDirectory(classId, clientUserId, directory);
 
 		List<Long> documentIdList = directoryDocumentService.getDocumentIdListByDirectoryId(directoryId);
 		if (!documentIdList.isEmpty()) {
+			if (!ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DOCUMENT)
+					&& !new HashSet<>(documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(
+							clientUserId, classId, directoryId)).containsAll(documentIdList)) {
+				throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
+			}
 			documentRepository.deleteAllByIdInBatch(documentIdList);
 		}
 
@@ -160,27 +167,17 @@ public class DirectoryService {
 		);
 	}
 
-	private void ensureCanManageDirectory(
+	private ClassUserAccessProjection ensureCanManageDirectory(
 			Long classId,
 			Long clientUserId,
 			Directory directory
 	) {
-		boolean isCreator = directory.getCreator() != null
-				&& directory.getCreator().getId().equals(clientUserId);
-		if (isCreator) {
-			return;
+		var access = classUserRepository.findAccessByClazz_IdAndUser_Id(classId, clientUserId).orElse(null);
+		Long creator = directory.getCreator() == null ? null : directory.getCreator().getId();
+		if (!ClassAccessPolicy.canManageItem(access, clientUserId, creator, ClassPermission.MANAGE_DIRECTORY)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
 		}
-
-		boolean hasManagePermission = classUserRepository.findAccessByClazz_IdAndUser_Id(classId, clientUserId)
-				.map(cu -> ClassRole.CLASS_ADMIN == cu.getRole()
-						|| (cu.getPermissions() != null && cu.getPermissions().contains(ClassPermission.MANAGE_DIRECTORY)))
-				.orElse(false);
-		if (!hasManagePermission) {
-			throw new GlobalException(
-					GlobalException.Type.PERMISSION_DENIED,
-					DirectoryExceptionMessage.ACCESS_DENIED
-			);
-		}
+		return access;
 	}
 
 	@Transactional

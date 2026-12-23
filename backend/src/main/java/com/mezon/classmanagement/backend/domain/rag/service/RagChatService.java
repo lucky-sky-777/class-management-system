@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.rag.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
 import com.mezon.classmanagement.backend.domain.rag.projection.RagChatDetailProjection;
@@ -28,6 +29,7 @@ public class RagChatService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canUseChat(#scope, #classId, #documentId)")
 	public List<RagChatDetailProjection> getRecentHistory(
 			Long userId,
 			RagChat.Scope scope,
@@ -66,6 +68,7 @@ public class RagChatService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canUseChat(#scope, #classId, #documentId)")
 	public List<RagChatDetailProjection> getHistoryDtos(
 			Long userId,
 			RagChat.Scope scope,
@@ -77,6 +80,7 @@ public class RagChatService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canUseChat(#scope, #classId, #documentId)")
 	public RagChat saveTurn(
 			Long userId,
 			RagChat.Scope scope,
@@ -101,6 +105,7 @@ public class RagChatService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#userId)")
 	public void clearHistory(
 			Long userId,
 			RagChat.Scope scope,

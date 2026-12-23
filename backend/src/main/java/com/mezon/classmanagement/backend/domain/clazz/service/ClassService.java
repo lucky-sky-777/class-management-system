@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.clazz.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
@@ -61,6 +62,7 @@ public class ClassService {
     ClassUserRequestService classUserRequestService;
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public ClassResponseDto createClass(Long clientUserId, CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto) {
         userService.throwIfNotExistsById(clientUserId);
 
@@ -84,6 +86,7 @@ public class ClassService {
 
     @RequireClassSecurity
     @Transactional
+    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
     public ClassResponseDto updateClass(Long classId, CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto) {
         Class currentClass = findByIdOrThrow(classId);
 
@@ -96,6 +99,7 @@ public class ClassService {
 
     @RequireClassSecurity
     @Transactional
+    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
     public ClassIdResponseDto deleteClass(Long classId) {
         Class currentClass = findByIdOrThrow(classId);
 
@@ -119,6 +123,7 @@ public class ClassService {
     }
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public CreateClassUserResponseDto joinClass(Long clientUserId, JoinClassRequestDto joinClassRequestDto) {
         ClassIdAndPrivacyProjection classIdAndPrivacyProjection = findByCodeOrThrow(joinClassRequestDto.getClassCode());
 
@@ -157,6 +162,7 @@ public class ClassService {
 
     @RequireClassSecurity
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and @ClassSecurity.exceptAdmin(#classId)")
     public ClassIdResponseDto leaveClass(Long clientUserId, Long classId) {
         classUserService.leave(classId, clientUserId);
 
@@ -166,6 +172,7 @@ public class ClassService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public List<ClassDetailProjection> getJoinedClasses(Long clientUserId) {
         userService.throwIfNotExistsById(clientUserId);
 
@@ -174,6 +181,7 @@ public class ClassService {
 
     @RequireClassSecurity
     @Transactional(readOnly = true)
+    @PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
     public ClassBaseProjection getClassData(Long classId) {
         return findDetailByIdOrThrow(classId);
     }

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
 import com.mezon.classmanagement.backend.domain.deprecated.activity.activityregistration.dto.request.UpdateActivityRegistrationRequestDto;
@@ -39,6 +40,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public ActivityRegistrationResponseDto create(
 			Long classId,
 			Long activityId,
@@ -68,6 +70,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public ActivityRegistrationResponseDto unproof(
 			Long classId,
 			Long activityId,
@@ -87,6 +90,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public ActivityRegistrationResponseDto proof(
 			Long classId,
 			Long activityId,
@@ -113,6 +117,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public ActivityRegistrationIdResponseDto approve(
 			Long classId,
 			Long activityId,
@@ -139,6 +144,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.adminOnly(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public ActivityRegistrationIdResponseDto reject(
 			Long classId,
 			Long activityId,
@@ -165,6 +171,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public ActivityRegistrationIdResponseDto cancel(
 			Long classId,
 			Long activityId,
@@ -192,6 +199,7 @@ public class ActivityRegistrationService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId) and @ClassResourceAccess.activity(#classId, #activityId)")
 	public List<ActivityRegistrationDetailProjection> getByClassAndActivity(Long classId, Long activityId) {
 		return getByClassIdAndActivityId(classId, activityId);
 	}

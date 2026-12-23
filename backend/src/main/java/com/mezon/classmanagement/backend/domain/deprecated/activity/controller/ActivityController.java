@@ -30,7 +30,7 @@ public class ActivityController {
 
 	ActivityService activityService;
 
-	@PreAuthorize("@ClassSecurity.manageActivity(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PostMapping
 	public ResponseDTO<ActivityResponseDto> create(
 			@PathVariable Long classId,
@@ -44,7 +44,7 @@ public class ActivityController {
 		);
 	}
 
-	@PreAuthorize("@ClassSecurity.manageActivity(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/{activityId}")
 	public ResponseDTO<ActivityResponseDto> update(
 			@PathVariable Long classId,
@@ -59,7 +59,7 @@ public class ActivityController {
 		);
 	}
 
-	@PreAuthorize("@ClassSecurity.manageActivity(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@DeleteMapping("/{activityId}")
 	public ResponseDTO<ActivityIdResponseDto> delete(
 			@PathVariable Long classId,

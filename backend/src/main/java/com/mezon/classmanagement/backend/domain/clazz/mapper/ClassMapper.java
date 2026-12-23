@@ -27,5 +27,6 @@ public interface ClassMapper {
 	 */
 
 	@Mapping(source = "owner.id", target = "ownerUserId")
+	@Mapping(target = "myRole", ignore = true)
 	ClassResponseDto toClassResponseDto(Class clazz);
 }

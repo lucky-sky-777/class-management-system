@@ -1,3 +1,4 @@
+import { useClassAccess } from "@shared/hooks/useClassAccess";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Icons } from "@shared/components/icons";
@@ -20,6 +21,8 @@ import { ToastType } from "@shared/domain/enums";
 
 export const Emulation = () => {
   const { classId } = useParams<{ classId: string }>();
+  const access = useClassAccess(classId);
+  const isAdmin = access?.class_admin === true;
   const showToast = useToastStore((state) => state.showToast);
 
   const {
@@ -169,6 +172,8 @@ export const Emulation = () => {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="lg:col-span-3">
           <GroupSidebar
+            isAdmin={isAdmin}
+            ledGroups={access?.led_group_ids ?? []}
             classId={classId!}
             groups={groups}
             selectedTeam={selectedTeam}
@@ -188,7 +193,7 @@ export const Emulation = () => {
             selectedTeam={selectedTeam}
             selectedTeamName={selectedTeamName}
             history={data.history}
-            onOpenPointModal={() => setShowPointModal(true)}
+            onOpenPointModal={isAdmin ? () => setShowPointModal(true) : undefined}
           />
         </div>
       </div>
@@ -207,7 +212,7 @@ export const Emulation = () => {
       </div>
 
       <Modal
-        isOpen={showPointModal}
+        isOpen={isAdmin && showPointModal}
         onClose={
           isSubmitting
             ? () => {}
@@ -291,7 +296,7 @@ export const Emulation = () => {
       </Modal>
 
       <Modal
-        isOpen={showDeleteModal}
+        isOpen={isAdmin && showDeleteModal}
         onClose={
           isDeletingGroup
             ? () => {}

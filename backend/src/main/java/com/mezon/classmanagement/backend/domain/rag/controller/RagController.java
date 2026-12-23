@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -60,6 +62,8 @@ public class RagController {
 			Long userId = getCurrentUserId();
 			RagAnswerResponseDto ragAnswerResponseDto = ragService.askGlobal(userId, ragAskRequestDto.getQuestion(), ragAskRequestDto.isUseHyde());
 			return ResponseEntity.ok(ragAnswerResponseDto);
+		} catch (AccessDeniedException | GlobalException denied) {
+			throw denied;
 		} catch (Exception exception) {
 			log.error("Error in askGlobal ({})", exception.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
@@ -80,6 +84,8 @@ public class RagController {
 			Long userId = getCurrentUserId();
 			RagAnswerResponseDto ragAnswerResponseDto = ragService.askInClass(userId, classId, ragAskRequestDto.getQuestion(), ragAskRequestDto.isUseHyde());
 			return ResponseEntity.ok(ragAnswerResponseDto);
+		} catch (AccessDeniedException | GlobalException denied) {
+			throw denied;
 		} catch (Exception exception) {
 			log.error("Error in askInClass classId={} ({})", classId, exception.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();
@@ -101,6 +107,8 @@ public class RagController {
 			Long userId = getCurrentUserId();
 			RagAnswerResponseDto ragAnswerResponseDto = ragService.askInDocument(userId, classId, documentId, ragAskRequestDto.getQuestion(), ragAskRequestDto.isUseHyde());
 			return ResponseEntity.ok(ragAnswerResponseDto);
+		} catch (AccessDeniedException | GlobalException denied) {
+			throw denied;
 		} catch (Exception exception) {
 			log.error("Error in askInDocument classId={}, documentId={} ({})", classId, documentId, exception.getClass().getSimpleName());
 			return ResponseEntity.internalServerError().build();

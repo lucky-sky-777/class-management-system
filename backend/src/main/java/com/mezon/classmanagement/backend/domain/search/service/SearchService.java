@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.search.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.SearchExceptionMessage;
@@ -61,6 +62,7 @@ public class SearchService {
 	SearchRepository searchRepository;
 	TagService tagService;
 
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canSearch(#classId, #directoryId, #documentId)")
 	public List<SearchResultProjection> searchForUser(
 			Long userId,
 			String rawQuery,
@@ -265,6 +267,7 @@ public class SearchService {
 		return searchVisibleChunks(null, null, null, query, limit);
 	}
 
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canSearch(#classId, null, #documentId)")
 	public List<DocumentChunkSearchProjection> searchVisibleChunks(
 			Long userId, Long classId, Long documentId, String query, int limit
 	) {

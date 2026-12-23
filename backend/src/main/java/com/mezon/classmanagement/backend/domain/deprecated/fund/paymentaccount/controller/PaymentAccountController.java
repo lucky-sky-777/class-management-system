@@ -29,7 +29,7 @@ public class PaymentAccountController {
 
 	PaymentAccountService paymentAccountService;
 
-	@PreAuthorize("@ClassSecurity.manageFund(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PutMapping
 	public ResponseDTO<PaymentAccountDetailProjection> createOrUpdate(
 			@PathVariable Long classId,

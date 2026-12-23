@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserProfileResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserProfileStatsDto;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
@@ -51,6 +52,7 @@ public class UserProfileFacadeService {
     TopicRepository topicRepository;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public UserProfileResponseDto getUserProfile(Long clientUserId, Long targetUserId) {
         UserProfileProjection userProfileProjection = userService.findProfileByIdOrThrow(targetUserId);
 
@@ -95,12 +97,14 @@ public class UserProfileFacadeService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public List<DocumentDetailProjection> getUserVisibleDocuments(Long clientUserId, Long targetUserId) {
         userService.throwIfNotExistsById(targetUserId);
         return documentRepository.findVisibleDocumentsByCreator(targetUserId, clientUserId);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public Page<UserSearchItemResponseDto> searchUsers(Long clientUserId, String query, Pageable pageable) {
         String trimmed = query == null ? "" : query.trim();
         if (trimmed.isEmpty()) {

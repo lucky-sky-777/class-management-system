@@ -23,7 +23,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
+import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
+import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -41,6 +45,46 @@ class DomainSecurityRegressionTest {
 		var principal = mock(Authentication.class);
 		when(auth.getAuthentication()).thenReturn(principal);
 		when(tokens.extractUserIdFromAuthentication(principal)).thenReturn(7L);
+	}
+
+	@Test
+	void delegatedManagerCanAddMembersButCannotGrantOrRemoveAdmin() {
+		signIn();
+		var delegated = mock(ClassUserAccessProjection.class);
+		when(delegated.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(delegated.getPermissions()).thenReturn(List.of(ClassPermission.MANAGE_MEMBER));
+		when(members.findAccessByClassIdAndUserId(3L, 7L)).thenReturn(delegated);
+		var target = mock(ClassUserAccessProjection.class);
+		when(members.findAccessByClassIdAndUserId(3L, 8L)).thenReturn(target);
+		when(members.isMember(target)).thenReturn(true, false);
+		assertTrue(security.canAddMember(3L, 8L, ClassRole.CLASS_MEMBER));
+		assertTrue(security.canRemoveMember(3L, 8L));
+		assertThrows(AccessDeniedException.class, () -> security.canAddMember(3L, 8L, ClassRole.CLASS_ADMIN));
+		assertThrows(AccessDeniedException.class, () -> security.canRemoveMember(3L, 8L));
+		assertThrows(AccessDeniedException.class, () -> security.manageMember(4L));
+	}
+
+	@Test
+	void directSelfJoinRequiresAPublicClass() {
+		signIn();
+		var classroom = mock(ClassIdAndPrivacyProjection.class);
+		when(classes.findPrivacyByIdOrThrow(3L)).thenReturn(classroom);
+		when(classroom.getPrivacy()).thenReturn(Privacy.PUBLIC, Privacy.PRIVATE);
+		assertTrue(security.canAddMember(3L, 7L, ClassRole.CLASS_MEMBER));
+		assertFalse(security.canAddMember(3L, 7L, ClassRole.CLASS_MEMBER));
+	}
+
+	@Test
+	void chatAndSearchRespectSelectedScope() {
+		signIn();
+		assertTrue(security.canUseChat(RagChat.Scope.GLOBAL, null, null));
+		assertFalse(security.canUseChat(RagChat.Scope.GLOBAL, 3L, null));
+		assertFalse(security.canUseChat(RagChat.Scope.CLASS, 3L, 4L));
+		assertFalse(security.canUseChat(RagChat.Scope.DOCUMENT, 3L, null));
+		when(documents.isPublicOrInAnyClassJoinedByUser(42L, 7L)).thenReturn(true);
+		assertTrue(security.canUseChat(RagChat.Scope.DOCUMENT, 0L, 42L));
+		assertTrue(security.canSearch(null, null, 42L));
+		assertThrows(AccessDeniedException.class, () -> security.canSearch(null, null, 43L));
 	}
 
 	@Test

@@ -21,6 +21,14 @@ public interface DocumentBookmarkRepository extends JpaRepository<DocumentBookma
 		db.createdAt AS createdAt
 	FROM DocumentBookmark db
 	WHERE db.creator.id = :creatorUserId
+		AND EXISTS (
+			SELECT link.id FROM DirectoryDocument link
+			WHERE link.document.id = db.document.id
+				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+					SELECT cu.id FROM ClassUser cu
+					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
+				))
+		)
 	ORDER BY db.createdAt DESC
 	""")
 	List<DocumentActionProjection> findAllByCreator_IdOrderByCreatedAtDesc(@Param("creatorUserId") Long creatorUserId);
@@ -33,6 +41,14 @@ public interface DocumentBookmarkRepository extends JpaRepository<DocumentBookma
 		db.document.embedding AS documentEmbedding
 	FROM DocumentBookmark db
 	WHERE db.creator.id = :creatorUserId
+		AND EXISTS (
+			SELECT link.id FROM DirectoryDocument link
+			WHERE link.document.id = db.document.id
+				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+					SELECT cu.id FROM ClassUser cu
+					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
+				))
+		)
 	ORDER BY db.createdAt DESC
 	""")
 	List<DocumentActionWithEmbeddingProjection> findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(

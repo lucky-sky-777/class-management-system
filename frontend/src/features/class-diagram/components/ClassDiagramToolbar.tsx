@@ -2,6 +2,7 @@ import { Badge, Card, Tabs, type BadgeVariant, type TabItem } from "@shared/comp
 import type { ClassDiagramData } from "@features/class-diagram/types";
 
 interface ClassDiagramToolbarProps {
+  canEdit: boolean;
   mode: "view" | "attendance" | "setup";
   onModeChange: (mode: "view" | "attendance" | "setup") => void;
   data: ClassDiagramData;
@@ -14,6 +15,7 @@ const MODE_TABS: TabItem<"view" | "attendance" | "setup">[] = [
 ];
 
 export const ClassDiagramToolbar = ({
+  canEdit,
   mode,
   onModeChange,
   data,
@@ -38,7 +40,7 @@ export const ClassDiagramToolbar = ({
         className="flex flex-col items-start justify-between gap-3 p-3 md:flex-row md:items-center"
       >
         <Tabs
-          items={MODE_TABS}
+          items={canEdit ? MODE_TABS : MODE_TABS.slice(0, 1)}
           value={mode}
           onChange={onModeChange}
           variant="segmented"

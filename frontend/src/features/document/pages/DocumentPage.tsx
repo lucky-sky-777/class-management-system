@@ -1,3 +1,4 @@
+import { useClassAccess } from "@shared/hooks/useClassAccess";
 import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { classDocumentsPath, classFolderPath } from "@app/router/paths";
@@ -30,6 +31,10 @@ function ClassDocuments({ classId }: { classId: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const fileIdFromUrl = readFileId(searchParams);
   const showToast = useToastStore((state) => state.showToast);
+
+  const access = useClassAccess(classId);
+  const owns = (id?: number) => access?.user_id != null && String(access.user_id) === String(id);
+  const canManageFile = (file: FileItem) => access?.manage_document || owns(file.uploaderId);
 
   const [isClassAIOpen, setIsClassAIOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -222,8 +227,8 @@ function ClassDocuments({ classId }: { classId: string }) {
         onGoToRoot={handleToolbarGoToRoot}
         onBackToFolder={clearFileFromUrl}
         onSearch={handleSearch}
-        onCreateFolder={handleCreateFolder}
-        onUploadDocument={handleUploadDocument}
+        onCreateFolder={access?.manage_directory ? handleCreateFolder : undefined}
+        onUploadDocument={access?.user_id != null ? handleUploadDocument : undefined}
         onOpenAIChat={() => setIsClassAIOpen(true)}
         isViewingFile={Boolean(activeFile)}
         viewMode={viewMode}
@@ -247,7 +252,7 @@ function ClassDocuments({ classId }: { classId: string }) {
             classId={classId}
             onDownload={handleDownloadFile}
             onToggleLike={handleToggleActiveFileLike}
-            onDelete={() => setConfirmDeleteFile(activeFile)}
+            onDelete={canManageFile(activeFile) ? () => setConfirmDeleteFile(activeFile) : undefined}
           />
         </div>
       ) : isSearching ? (
@@ -275,8 +280,8 @@ function ClassDocuments({ classId }: { classId: string }) {
                     file={file}
                     viewMode="grid"
                     onClick={() => handleOpenFile(file)}
-                    onEdit={handleRenameFile}
-                    onDelete={handleDeleteFile}
+                    onEdit={canManageFile(file) ? handleRenameFile : undefined}
+                    onDelete={canManageFile(file) ? handleDeleteFile : undefined}
                     onToggleLike={handleToggleFileLike}
                   />
                 ))}
@@ -289,8 +294,8 @@ function ClassDocuments({ classId }: { classId: string }) {
                     file={file}
                     viewMode="list"
                     onClick={() => handleOpenFile(file)}
-                    onEdit={handleRenameFile}
-                    onDelete={handleDeleteFile}
+                    onEdit={canManageFile(file) ? handleRenameFile : undefined}
+                    onDelete={canManageFile(file) ? handleDeleteFile : undefined}
                     onToggleLike={handleToggleFileLike}
                   />
                 ))}
@@ -324,6 +329,7 @@ function ClassDocuments({ classId }: { classId: string }) {
                     key={folder.id}
                     folder={folder}
                     to={{ pathname: classFolderPath(classId, folder.id), search }}
+                    canManage={Boolean(access?.manage_directory || owns(folder.creator_user_id))}
                     onEdit={handleRenameFolder}
                     onDelete={handleDeleteFolder}
                     viewMode="grid"
@@ -337,6 +343,7 @@ function ClassDocuments({ classId }: { classId: string }) {
                     key={folder.id}
                     folder={folder}
                     to={{ pathname: classFolderPath(classId, folder.id), search }}
+                    canManage={Boolean(access?.manage_directory || owns(folder.creator_user_id))}
                     onEdit={handleRenameFolder}
                     onDelete={handleDeleteFolder}
                     viewMode="list"
@@ -367,8 +374,8 @@ function ClassDocuments({ classId }: { classId: string }) {
                     file={file}
                     viewMode="grid"
                     onClick={() => handleOpenFile(file)}
-                    onEdit={handleRenameFile}
-                    onDelete={handleDeleteFile}
+                    onEdit={canManageFile(file) ? handleRenameFile : undefined}
+                    onDelete={canManageFile(file) ? handleDeleteFile : undefined}
                     onToggleLike={handleToggleFileLike}
                   />
                 ))}
@@ -381,8 +388,8 @@ function ClassDocuments({ classId }: { classId: string }) {
                     file={file}
                     viewMode="list"
                     onClick={() => handleOpenFile(file)}
-                    onEdit={handleRenameFile}
-                    onDelete={handleDeleteFile}
+                    onEdit={canManageFile(file) ? handleRenameFile : undefined}
+                    onDelete={canManageFile(file) ? handleDeleteFile : undefined}
                     onToggleLike={handleToggleFileLike}
                   />
                 ))}

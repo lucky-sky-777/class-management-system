@@ -5,6 +5,7 @@ import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.dto.Tag
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.projection.TagProjection;
 import java.util.List;
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -27,6 +28,7 @@ public class TagController {
 		);
 	}
 
+	@PreAuthorize("@TopicAccess.canManage()")
 	@PostMapping
 	public ResponseDTO<Void> create(
 			@RequestBody TagCreateRequest tagCreateRequest
@@ -38,6 +40,7 @@ public class TagController {
 		);
 	}
 
+	@PreAuthorize("@TopicAccess.canManage()")
 	@DeleteMapping("/{tagId}")
 	public ResponseDTO<Void> delete(
 			@PathVariable

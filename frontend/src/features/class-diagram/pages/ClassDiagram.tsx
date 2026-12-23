@@ -1,3 +1,4 @@
+import { useClassAccess } from "@shared/hooks/useClassAccess";
 import { useState, useMemo, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { Icons } from "@shared/components/icons";
@@ -13,7 +14,9 @@ import { cn } from "@/lib/cn";
 
 export const ClassDiagram = () => {
   const { classId } = useParams();
-  const [mode, setMode] = useState<"view" | "attendance" | "setup">("view");
+  const canEdit = useClassAccess(classId)?.class_admin === true;
+  const [requestedMode, setMode] = useState<"view" | "attendance" | "setup">("view");
+  const mode = canEdit ? requestedMode : "view";
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [perspective, setPerspective] = useState<"student" | "teacher">("student");
   const isTeacherView = perspective === "teacher";
@@ -146,7 +149,7 @@ export const ClassDiagram = () => {
         }
       />
 
-      <ClassDiagramToolbar mode={mode} onModeChange={handleModeChange} data={data} />
+      <ClassDiagramToolbar canEdit={canEdit} mode={mode} onModeChange={handleModeChange} data={data} />
 
       {mode === "setup" && (
         <div onClick={(e) => e.stopPropagation()}>

@@ -91,6 +91,7 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 				THEN 'JOINED'
 			ELSE 'PENDING_REQUEST'
 		END AS status,
+		classUser.role AS myRole,
 		clazz.createdAt AS createdAt
 	FROM Class clazz
 	LEFT JOIN ClassUser classUser
@@ -124,6 +125,7 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 				THEN 'JOINED'
 			ELSE 'PENDING_REQUEST'
 		END AS status,
+		classUser.role AS myRole,
 		clazz.createdAt AS createdAt
 	FROM Class clazz
 	LEFT JOIN ClassUser classUser

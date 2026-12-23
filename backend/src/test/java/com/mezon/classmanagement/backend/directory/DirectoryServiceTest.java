@@ -82,6 +82,7 @@ public class DirectoryServiceTest {
 
 	@Test
 	void update_byCreator_renamesDirectoryAndPublishesEvent() {
+		givenCreatorIsMember();
 		UpdateDirectoryRequestDto request = new UpdateDirectoryRequestDto("  New Folder  ");
 		DirectoryResponseDto expectedDto = DirectoryResponseDto.builder()
 				.id(DIRECTORY_ID)
@@ -112,6 +113,13 @@ public class DirectoryServiceTest {
 		verify(applicationEventPublisher).publishEvent(eventCaptor.capture());
 		assertThat(eventCaptor.getValue())
 				.isEqualTo(new DirectoryService.DirectoryRenamedEvent(CLASS_ID, "old-folder", "new-folder"));
+	}
+
+	private void givenCreatorIsMember() {
+		var access = mock(ClassUserAccessProjection.class);
+		when(access.getRole()).thenReturn(ClassRole.CLASS_MEMBER);
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, CREATOR_ID))
+				.thenReturn(Optional.of(access));
 	}
 
 	private ClassUserAccessProjection mockAccess(ClassRole role, List<ClassPermission> permissions) {
@@ -166,6 +174,7 @@ public class DirectoryServiceTest {
 
 	@Test
 	void update_duplicateSlug_throwsAlreadyExists() {
+		givenCreatorIsMember();
 		UpdateDirectoryRequestDto request = new UpdateDirectoryRequestDto("Existing Folder");
 
 		when(directoryRepository.findByClazz_IdAndId(CLASS_ID, DIRECTORY_ID))
@@ -201,7 +210,10 @@ public class DirectoryServiceTest {
 
 	@Test
 	void delete_byCreator_deletesDocumentsDirectoryAndPublishesEvent() {
+		givenCreatorIsMember();
 		List<Long> docIds = List.of(1L, 2L);
+		when(documentRepository.getDocumentIdListByCreatorAndClassAndDirectory(CREATOR_ID, CLASS_ID, DIRECTORY_ID))
+				.thenReturn(docIds);
 
 		when(directoryRepository.findByClazz_IdAndId(CLASS_ID, DIRECTORY_ID))
 				.thenReturn(Optional.of(directory));

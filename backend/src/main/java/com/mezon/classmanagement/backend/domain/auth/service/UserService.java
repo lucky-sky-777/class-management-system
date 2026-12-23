@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.dto.signup.SignUpRequestDto;
@@ -56,6 +57,7 @@ public class UserService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#userId)")
 	public UserResponseDto update(Long userId, UpdateUserRequestDto updateUserRequestDto) {
 		User user = findByIdOrThrow(userId);
 

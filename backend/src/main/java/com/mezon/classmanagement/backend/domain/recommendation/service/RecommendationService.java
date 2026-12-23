@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.recommendation.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentDetailProjection;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
 import org.springframework.data.domain.PageRequest;
@@ -48,6 +49,7 @@ public class RecommendationService {
 	PreferenceCalculator preferenceCalculator;
 	DocumentRepository documentRepository;
 
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canViewClass(#classId)")
 	public List<DocumentDetailProjection> recommendInClass(Long userId, Long classId) {
 		return documentRepository.recommendInClass(userId, classId, PageRequest.of(0, CLASS_RESULT_LIMIT));
 	}
@@ -128,6 +130,7 @@ public class RecommendationService {
 	/**
 	 * Lấy danh sách ứng viên dựa vào lịch sử tương tác
 	 */
+	@PreAuthorize("@TokenSecurity.isSelf(#userId)")
 	public List<DocumentRecommendationProjection> getCandidateSource2(Long userId) {
 		List<DocumentRecommendationProjection> result = new ArrayList<>();
 

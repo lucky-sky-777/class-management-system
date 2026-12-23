@@ -14,6 +14,8 @@ import java.util.Optional;
 @Repository
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
+	boolean existsByClazz_IdAndId(Long classId, Long id);
+
 	Optional<Activity> findByClazz_IdAndId(Long classId, Long activityId);
 
 	@Query("""

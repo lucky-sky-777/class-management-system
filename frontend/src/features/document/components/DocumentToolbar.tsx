@@ -14,7 +14,7 @@ interface DocumentToolbarProps {
   onGoToRoot: () => void;
   onBackToFolder?: () => void;
   onSearch: (term: string) => void;
-  onCreateFolder: (name: string) => void | Promise<void>;
+  onCreateFolder?: (name: string) => void | Promise<void>;
   onUploadDocument?: (
     folderId: string,
     files: File[],
@@ -144,15 +144,17 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
             />
           )}
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsCreateFolderModalOpen(true)}
-            leftIcon={<Icons.Plus size={15} />}
-          >
-            <span className="hidden sm:inline">Thư mục mới</span>
-            <span className="sm:hidden">Thư mục</span>
-          </Button>
+          {onCreateFolder && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsCreateFolderModalOpen(true)}
+              leftIcon={<Icons.Plus size={15} />}
+            >
+              <span className="hidden sm:inline">Thư mục mới</span>
+              <span className="sm:hidden">Thư mục</span>
+            </Button>
+          )}
 
           {!isViewingFile && onOpenAIChat && (
             <Button
@@ -166,30 +168,36 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
             </Button>
           )}
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsUploadModalOpen(true)}
-            leftIcon={<Icons.Upload size={15} />}
-          >
-            Tải lên
-          </Button>
+          {onUploadDocument && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsUploadModalOpen(true)}
+              leftIcon={<Icons.Upload size={15} />}
+            >
+              Tải lên
+            </Button>
+          )}
         </div>
       </div>
 
-      <UploadDocumentModal
-        isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
-        folders={folders}
-        defaultFolderId={currentFolder?.id}
-        onUpload={onUploadDocument}
-      />
+      {onUploadDocument && (
+        <UploadDocumentModal
+          isOpen={isUploadModalOpen}
+          onClose={() => setIsUploadModalOpen(false)}
+          folders={folders}
+          defaultFolderId={currentFolder?.id}
+          onUpload={onUploadDocument}
+        />
+      )}
 
-      <CreateFolderModal
-        isOpen={isCreateFolderModalOpen}
-        onClose={() => setIsCreateFolderModalOpen(false)}
-        onSubmit={onCreateFolder}
-      />
+      {onCreateFolder && (
+        <CreateFolderModal
+          isOpen={isCreateFolderModalOpen}
+          onClose={() => setIsCreateFolderModalOpen(false)}
+          onSubmit={onCreateFolder}
+        />
+      )}
     </>
   );
 };

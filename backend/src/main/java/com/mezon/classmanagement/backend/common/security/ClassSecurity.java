@@ -7,6 +7,7 @@ import com.mezon.classmanagement.backend.common.exception.message.DirectoryExcep
 import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.projection.IdProjection;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
+import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
@@ -20,6 +21,7 @@ import com.mezon.classmanagement.backend.domain.directory.projection.DirectorySl
 import com.mezon.classmanagement.backend.domain.directory.repository.DirectoryRepository;
 import com.mezon.classmanagement.backend.domain.document.projection.DocumentCreatorProjection;
 import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepository;
+import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -50,9 +52,8 @@ public class ClassSecurity {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);
 
-		ClassUserAccessProjection classUserAccessProjection = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
-
-		if (!classUserService.isAdmin(classUserAccessProjection)) {
+		var access = classUserService.findAccessByClassIdAndUserId(classId, userId);
+		if (access == null || !classUserService.isAdmin(access)) {
 			throw new AccessDeniedException(AuthenticationExceptionMessage.ADMIN_ONLY);
 		}
 
@@ -63,6 +64,26 @@ public class ClassSecurity {
 		Long userId = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
 		ClassUserAccessProjection classUserAccessProjection = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
 		return classUserService.isMember(classUserAccessProjection);
+	}
+
+	public boolean canRemoveMember(Long classId, Long userId) {
+		manageMember(classId);
+		var target = classUserService.findAccessByClassIdAndUserId(classId, userId);
+		return target != null && (classUserService.isMember(target) || adminOnly(classId));
+	}
+
+	public boolean canAddMember(Long classId, Long targetId, ClassRole role) {
+		if (role == ClassRole.CLASS_ADMIN) {
+			return adminOnly(classId);
+		}
+		if (role != ClassRole.CLASS_MEMBER || targetId == null) {
+			return false;
+		}
+		Long actor = jwtService.extractUserIdFromAuthentication(authService.getAuthentication());
+		if (targetId.equals(actor)) {
+			return classService.findPrivacyByIdOrThrow(classId).getPrivacy() == Class.Privacy.PUBLIC;
+		}
+		return manageMember(classId);
 	}
 
 	public boolean manageMember(Long classId) {
@@ -92,12 +113,9 @@ public class ClassSecurity {
 		if (directoryAccessProjection == null) {
 			return false;
 		}
-		if (directoryAccessProjection.getCreatorUserId() != null
-				&& directoryAccessProjection.getCreatorUserId().equals(userId)) {
-			return true;
-		}
-
-		return manageDirectory(classId);
+		return classId != null && ClassAccessPolicy.canManageItem(
+				classUserService.findAccessByClassIdAndUserId(classId, userId),
+				userId, directoryAccessProjection.getCreatorUserId(), ClassPermission.MANAGE_DIRECTORY);
 	}
 
 	public boolean manageDocument(Long classId) {
@@ -119,18 +137,10 @@ public class ClassSecurity {
 				)
 		);
 
-		if (documentCreatorProjection.getCreatorUserId() != null && documentCreatorProjection.getCreatorUserId().equals(userId)) {
-			return true;
-		}
-
-		Long classId = documentRepository.findClassByDocumentId(documentId)
-				.map(IdProjection::getId)
-				.orElse(null);
-		if (classId != null && hasClassAccess(classId, ClassPermission.MANAGE_DOCUMENT)) {
-			return true;
-		}
-
-		throw new AccessDeniedException(AuthenticationExceptionMessage.PERMISSION_REQUIRED.formatted(ClassPermission.MANAGE_DOCUMENT.getLabel()));
+		Long classId = documentRepository.findClassByDocumentId(documentId).map(IdProjection::getId).orElse(null);
+		return classId != null && ClassAccessPolicy.canManageItem(
+				classUserService.findAccessByClassIdAndUserId(classId, userId),
+				userId, documentCreatorProjection.getCreatorUserId(), ClassPermission.MANAGE_DOCUMENT);
 	}
 
 	public boolean canViewClass(Long classId) {
@@ -140,6 +150,24 @@ public class ClassSecurity {
 		}
 
 		return everyoneInClass(classId);
+	}
+
+	public boolean canUseChat(RagChat.Scope scope, Long classId, Long documentId) {
+		return scope != null && switch (scope) {
+			case GLOBAL -> classId == null && documentId == null;
+			case CLASS -> classId != null && classId > 0 && documentId == null && canViewClass(classId);
+			case DOCUMENT -> documentId != null && documentId > 0 && canViewDocumentInClass(classId, documentId);
+		};
+	}
+
+	public boolean canSearch(Long classId, Long directoryId, Long documentId) {
+		if (classId != null && (classId <= 0 || !canViewClass(classId))) {
+			return false;
+		}
+		if (directoryId != null && !(classId == null ? canViewDirectory(directoryId) : directoryInClass(classId, directoryId))) {
+			return false;
+		}
+		return documentId == null || (classId == null ? canViewDocument(documentId) : canViewDocumentInClass(classId, documentId));
 	}
 
 	public boolean canViewDirectory(Long directoryId) {
@@ -203,16 +231,7 @@ public class ClassSecurity {
 
 		userService.throwIfNotExistsById(userId);
 
-		ClassUserAccessProjection classUserAccessProjection = classUserService.findAccessByClassIdAndUserIdOrThrow(classId, userId);
-
-		if (classUserService.isAdmin(classUserAccessProjection)) {
-			return true;
-		}
-		if (classUserService.isMember(classUserAccessProjection)) {
-			return classUserService.hasPermission(classUserAccessProjection, classPermission);
-		}
-
-		return false;
+		return ClassAccessPolicy.grants(classUserService.findAccessByClassIdAndUserId(classId, userId), classPermission);
 	}
 
 }

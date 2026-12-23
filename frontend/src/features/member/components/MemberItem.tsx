@@ -87,10 +87,9 @@ export const MemberItem = ({
     }
   };
 
-  const canManage =
-    !isPending &&
-    (myRole === "OWNER" || myRole === "CLASS_ADMIN") &&
-    member.role !== "OWNER";
+  const canGrant = myRole === "OWNER" || myRole === "CLASS_ADMIN";
+  const canManage = !isPending && member.role !== "OWNER" &&
+    (canGrant || (onKick != null && member.role === "CLASS_MEMBER"));
 
   return (
     <>
@@ -171,15 +170,17 @@ export const MemberItem = ({
             </div>
           ) : canManage ? (
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onManagePermissions?.(member)}
-                aria-label={`Phân quyền cho ${name}`}
-                title="Phân quyền chi tiết"
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-surface-3 hover:text-ink"
-              >
-                <Icons.Shield size={16} />
-              </button>
+              {canGrant && (
+                <button
+                  type="button"
+                  onClick={() => onManagePermissions?.(member)}
+                  aria-label={`Phân quyền cho ${name}`}
+                  title="Phân quyền chi tiết"
+                  className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 transition-colors hover:bg-surface-3 hover:text-ink"
+                >
+                  <Icons.Shield size={16} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onKick?.(member.userId)}

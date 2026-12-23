@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.deprecated.fund.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.bank.util.BankQrCodeUrlGenerator;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
@@ -48,6 +49,7 @@ public class FundService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.adminOnly(#classId)")
 	public FundResponseDto create(
 			Long classId,
 			Long creatorUserId,
@@ -81,6 +83,7 @@ public class FundService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	public FundIdResponseDto delete(Long classId, Long fundId) {
 		Fund currentFund = findByClassIdAndFundIdOrThrow(classId, fundId);
 
@@ -93,6 +96,7 @@ public class FundService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public List<FundResponseDto> getByClass(Long classId) {
 		List<FundBaseProjection> rawList = getByClassId(classId);
 		PaymentAccountBankProjection paymentAccount = paymentAccountService.findBankInfoByClassIdOrNew(classId);
@@ -125,6 +129,7 @@ public class FundService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
 	public FundSummaryProjection getSummaryByClass(Long classId) {
 		return getSummaryByClassIdOrThrow(classId);
 	}

@@ -19,7 +19,7 @@ INSERT INTO documents(key,file_extension,title,file_name) VALUES ('a','pdf','Bai
 CREATE TABLE directory_documents (id bigserial PRIMARY KEY, directory_id bigint, document_id bigint REFERENCES documents ON DELETE CASCADE, created_at timestamptz);
 INSERT INTO directory_documents(directory_id,document_id) VALUES (1,1),(1,2),(2,3);
 CREATE TABLE document_chunks (id bigserial PRIMARY KEY, document_id bigint, "index" smallint, content text);
-CREATE TABLE document_bookmarks (id bigserial PRIMARY KEY, document_id bigint, creator_user_id bigint);
+CREATE TABLE document_bookmarks (id bigserial PRIMARY KEY, document_id bigint, creator_user_id bigint, created_at timestamptz DEFAULT now());
 CREATE TABLE document_views (LIKE document_bookmarks);
 CREATE TABLE document_downloads (LIKE document_bookmarks);
 CREATE TABLE document_tags (document_id bigint, tag_ids bigint[]);

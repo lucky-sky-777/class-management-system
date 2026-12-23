@@ -51,7 +51,7 @@ public class AbsenceRequestController {
 		);
 	}
 
-	@PreAuthorize("@ClassSecurity.manageAbsenceRequest(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PostMapping("/classes/{classId}/requests/{requestId}/approve")
 	public ResponseDTO<AbsenceRequestIdResponseDto> approve(
 			@PathVariable Long classId,
@@ -68,7 +68,7 @@ public class AbsenceRequestController {
 		);
 	}
 
-	@PreAuthorize("@ClassSecurity.manageAbsenceRequest(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PostMapping("/classes/{classId}/requests/{requestId}/reject")
 	public ResponseDTO<AbsenceRequestIdResponseDto> reject(
 			@PathVariable Long classId,
@@ -112,17 +112,16 @@ public class AbsenceRequestController {
 				.build();
 	}
 
-	@Deprecated
-	@PreAuthorize("@ClassSecurity.everyoneInClass(#classId)")
-	@GetMapping("/users/{userId}/requests")
+	@PreAuthorize("#classId == null ? @TokenSecurity.isSelf(#userId) : @ClassSecurity.everyoneInClass(#classId)")
+	@GetMapping({"/classes/{classId}/users/{userId}/requests", "/users/{userId}/requests"})
 	public ResponseDTO<List<AbsenceRequestDetailProjection>> getListByClassAndCreator(
-			@PathVariable Long classId,
+			@PathVariable(required = false) Long classId,
 			@PathVariable Long userId
 	) {
 		return ResponseDTO.<List<AbsenceRequestDetailProjection>>builder()
 				.success(true)
 				.message("Get absence request list by class and creator successful")
-				.data(absenceRequestService.getListByClassAndCreator(1L, userId))
+				.data(absenceRequestService.getListByClassAndCreator(classId, userId))
 				.build();
 	}
 

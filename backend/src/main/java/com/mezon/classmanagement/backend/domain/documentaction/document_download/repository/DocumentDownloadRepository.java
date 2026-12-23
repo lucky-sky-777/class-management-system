@@ -21,6 +21,14 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
 		dd.createdAt AS createdAt
 	FROM DocumentDownload dd
 	WHERE dd.creator.id = :creatorUserId
+		AND EXISTS (
+			SELECT link.id FROM DirectoryDocument link
+			WHERE link.document.id = dd.document.id
+				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+					SELECT cu.id FROM ClassUser cu
+					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
+				))
+		)
 	ORDER BY dd.createdAt DESC
 	""")
 	List<DocumentActionProjection> findAllByCreator_IdOrderByCreatedAtDesc(@Param("creatorUserId") Long creatorUserId);
@@ -33,6 +41,14 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
 		dd.document.embedding AS documentEmbedding
 	FROM DocumentDownload dd
 	WHERE dd.creator.id = :creatorUserId
+		AND EXISTS (
+			SELECT link.id FROM DirectoryDocument link
+			WHERE link.document.id = dd.document.id
+				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+					SELECT cu.id FROM ClassUser cu
+					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
+				))
+		)
 	ORDER BY dd.createdAt DESC
 	""")
 	List<DocumentActionWithEmbeddingProjection> findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.history.search_history.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.SearchExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
@@ -40,6 +41,7 @@ public class SearchHistoryService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public List<SearchHistoryProjection> getRecent(Long userId, Integer limit) {
         int size = (limit == null) ? DEFAULT_HISTORY_LIMIT : limit;
         if (size < 1 || size > MAX_HISTORY_LIMIT) {
@@ -53,6 +55,7 @@ public class SearchHistoryService {
     }
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public void deleteOne(Long userId, Long historyId) {
         long deleted = searchHistoryRepository.deleteKeyword(historyId, userId);
         if (deleted == 0) {
@@ -64,6 +67,7 @@ public class SearchHistoryService {
     }
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public void deleteAll(Long userId) {
         searchHistoryRepository.deleteAllByUser_Id(userId);
     }

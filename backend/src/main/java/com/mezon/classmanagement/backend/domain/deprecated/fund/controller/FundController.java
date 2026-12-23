@@ -34,7 +34,7 @@ public class FundController {
 
 	FundService fundService;
 
-	@PreAuthorize("@ClassSecurity.manageFund(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PostMapping
 	public ResponseDTO<FundResponseDto> create(
 			@PathVariable Long classId,
@@ -52,7 +52,7 @@ public class FundController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.manageFund(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@DeleteMapping("/{fundId}")
 	public ResponseDTO<FundIdResponseDto> delete(
 			@PathVariable Long classId,

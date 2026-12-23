@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.classuser.classuser_request.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
@@ -47,6 +48,7 @@ public class ClassUserRequestService {
 	ClassUserService classUserService;
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId)")
 	public void create(
 			Long classId,
 			Long creatorUserId,
@@ -68,6 +70,7 @@ public class ClassUserRequestService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.manageMember(#classId)")
 	public ClassUserRequestIdResponseDto approve(
 			Long classId,
 			Long actorUserId,
@@ -94,6 +97,7 @@ public class ClassUserRequestService {
 
 	@RequireClassSecurity
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId) and @ClassSecurity.manageMember(#classId)")
 	public ClassUserRequestIdResponseDto reject(
 			Long classId,
 			Long actorUserId,
@@ -116,6 +120,7 @@ public class ClassUserRequestService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#actorUserId)")
 	public ClassUserRequestIdResponseDto cancel(
 			Long classId,
 			Long actorUserId,
@@ -139,11 +144,13 @@ public class ClassUserRequestService {
 
 	@RequireClassSecurity
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	public List<ClassUserRequestDetailProjection> getListByClass(Long classId) {
 		return getListByClassId(classId);
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId)")
 	public List<ClassUserRequestDetailProjection> getListByCreator(Long creatorUserId) {
 		return getListByCreatorUserId(creatorUserId);
 	}
@@ -174,6 +181,7 @@ public class ClassUserRequestService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId)")
 	public List<ClassUserRequestDetailProjection> getListByCreator(Long creatorUserId, Long classId) {
 		return classUserRequestRepository.findByCreator(creatorUserId, classId);
 	}

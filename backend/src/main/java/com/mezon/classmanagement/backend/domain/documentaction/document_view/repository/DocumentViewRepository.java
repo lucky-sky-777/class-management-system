@@ -21,6 +21,14 @@ public interface DocumentViewRepository extends JpaRepository<DocumentView, Long
 		dv.createdAt AS createdAt
 	FROM DocumentView dv
 	WHERE dv.creator.id = :creatorUserId
+		AND EXISTS (
+			SELECT link.id FROM DirectoryDocument link
+			WHERE link.document.id = dv.document.id
+				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+					SELECT cu.id FROM ClassUser cu
+					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
+				))
+		)
 	ORDER BY dv.createdAt DESC
 	""")
 	List<DocumentActionProjection> findAllByCreator_IdOrderByCreatedAtDesc(@Param("creatorUserId") Long creatorUserId);
@@ -33,6 +41,14 @@ public interface DocumentViewRepository extends JpaRepository<DocumentView, Long
 		dv.document.embedding AS documentEmbedding
 	FROM DocumentView dv
 	WHERE dv.creator.id = :creatorUserId
+		AND EXISTS (
+			SELECT link.id FROM DirectoryDocument link
+			WHERE link.document.id = dv.document.id
+				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
+					SELECT cu.id FROM ClassUser cu
+					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
+				))
+		)
 	ORDER BY dv.createdAt DESC
 	""")
 	List<DocumentActionWithEmbeddingProjection> findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(

@@ -2,6 +2,7 @@
 // Entities UI
 // ==========================================
 export interface FolderItem {
+  creator_user_id?: number;
   id: string | number;
   name: string;
   itemCount: number;

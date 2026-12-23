@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.rag.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
 import com.mezon.classmanagement.backend.domain.rag.dto.response.DocumentSourceDto;
 import com.mezon.classmanagement.backend.domain.rag.dto.response.RagAnswerResponseDto;
@@ -30,6 +31,7 @@ public class RagService {
 	RagChatService ragChatService;
 	int limit = 4;
 
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canViewDocumentInClass(#classId, #documentId)")
 	public RagAnswerResponseDto askInDocument(
 			Long userId,
 			Long classId,
@@ -48,6 +50,7 @@ public class RagService {
 		return ragAnswerResponseDto;
 	}
 
+	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canViewClass(#classId)")
 	public RagAnswerResponseDto askInClass(
 			Long userId,
 			Long classId,
@@ -64,6 +67,7 @@ public class RagService {
 		return ragAnswerResponseDto;
 	}
 
+	@PreAuthorize("@TokenSecurity.isSelf(#userId)")
 	public RagAnswerResponseDto askGlobal(
 			Long userId,
 			String question,

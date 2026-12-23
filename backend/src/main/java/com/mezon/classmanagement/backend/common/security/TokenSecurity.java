@@ -22,6 +22,10 @@ public class TokenSecurity {
 	JwtService jwtService;
 	InvalidatedAccessTokenService invalidatedAccessTokenService;
 
+	public boolean isSelf(Long userId) {
+		return userId != null && userId.equals(jwtService.extractUserIdFromAuthentication(authService.getAuthentication()));
+	}
+
 	public boolean isValid() {
 		Authentication authentication = authService.getAuthentication();
 		String jti = jwtService.extractJtiFromAuthentication(authentication);

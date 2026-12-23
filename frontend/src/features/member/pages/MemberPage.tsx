@@ -35,7 +35,7 @@ export const MemberPage = () => {
   const [activeTab, setActiveTab] = useState<MemberTabKey>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { classInfo, members, isLoading, myRole, refresh } = useMembers(
+  const { classInfo, members, isLoading, myRole, canManageMembers, refresh } = useMembers(
     classId!,
     user?.id,
   );
@@ -150,7 +150,7 @@ export const MemberPage = () => {
 
   const isPrivateClass =
     classInfo?.type === "PRIVATE" || classInfo?.privacy === "PRIVATE";
-  const canApproveRequests = myRole === "OWNER" || myRole === "CLASS_ADMIN";
+  const canApproveRequests = canManageMembers;
 
   const tabs: TabItem<MemberTabKey>[] = [
     { id: "ALL", label: "Tất cả", count: activeMembers.length },
@@ -255,7 +255,7 @@ export const MemberPage = () => {
                 title="Chủ sở hữu"
                 data={ownerMembers}
                 myRole={myRole}
-                onKick={handleKick}
+                onKick={canManageMembers ? handleKick : undefined}
                 onManagePermissions={handleManagePermissionsClick}
                 onRefresh={refresh}
                 friendStatusMap={friendStatusMap}
@@ -266,7 +266,7 @@ export const MemberPage = () => {
                 title="Quản trị viên"
                 data={adminMembers}
                 myRole={myRole}
-                onKick={handleKick}
+                onKick={canManageMembers ? handleKick : undefined}
                 onManagePermissions={handleManagePermissionsClick}
                 onRefresh={refresh}
                 friendStatusMap={friendStatusMap}
@@ -280,7 +280,7 @@ export const MemberPage = () => {
               title="Thành viên"
               data={regularMembers}
               myRole={myRole}
-              onKick={handleKick}
+              onKick={canManageMembers ? handleKick : undefined}
               onManagePermissions={handleManagePermissionsClick}
               onRefresh={refresh}
               friendStatusMap={friendStatusMap}

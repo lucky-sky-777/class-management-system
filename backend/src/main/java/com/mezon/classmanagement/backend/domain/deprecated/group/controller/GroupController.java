@@ -29,7 +29,7 @@ public class GroupController {
 
     GroupService groupService;
 
-    @PreAuthorize("@ClassSecurity.manageGroup(#classId)")
+    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
     @PostMapping
     public ResponseDTO<GroupResponseDto> createGroup(
             @PathVariable Long classId,
@@ -44,7 +44,7 @@ public class GroupController {
                 .build();
     }
 
-    @PreAuthorize("@ClassSecurity.manageGroupData(#classId, #groupId)")
+    @PreAuthorize("@ClassResourceAccess.manageGroup(#classId, #groupId)")
     @PatchMapping("/{groupId}")
     public ResponseDTO<GroupResponseDto> updateGroup(
             @PathVariable Long classId,
@@ -60,7 +60,7 @@ public class GroupController {
                 .build();
     }
 
-    @PreAuthorize("@ClassSecurity.manageGroup(#classId)")
+    @PreAuthorize("@ClassSecurity.adminOnly(#classId)")
     @DeleteMapping("/{groupId}")
     public ResponseDTO<GroupIdResponseDto> deleteGroup(
             @PathVariable Long classId,

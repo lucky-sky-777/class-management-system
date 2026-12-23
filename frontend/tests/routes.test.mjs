@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { generatePath, matchRoutes } from "react-router-dom";
 import { createServer } from "vite";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 
 // Load the application's actual route objects with the same TSX and aliases as Vite.
 const vite = await createServer({
@@ -114,4 +117,36 @@ test("a shared folder link resolves on a fresh visit with or without a file", ()
     assert.equal(route.id, "class-folder");
     assert.deepEqual(params, { classId: "7", folderId: "12" });
   }
+});
+
+test("only class administrators see attendance and seating controls", async () => {
+  const { ClassDiagramToolbar } = await vite.ssrLoadModule("/src/features/class-diagram/components/ClassDiagramToolbar.tsx");
+  const render = (canEdit) => renderToStaticMarkup(createElement(ClassDiagramToolbar, {
+    mode: "view", canEdit, data: {}, onModeChange() {},
+  }));
+  assert.doesNotMatch(render(false), /Điểm danh|Xếp chỗ/);
+  assert.match(render(true), /Điểm danh/);
+  assert.match(render(true), /Xếp chỗ/);
+});
+
+test("recording points requires a granted action", async () => {
+  const { HistoryTable } = await vite.ssrLoadModule("/src/features/emulation/components/HistoryTable.tsx");
+  const render = (onOpenPointModal) => renderToStaticMarkup(createElement(HistoryTable, {
+    selectedTeam: 1, history: [], onOpenPointModal,
+  }));
+  assert.doesNotMatch(render(undefined), /Ghi điểm/);
+  assert.match(render(() => {}), /Ghi điểm/);
+});
+
+test("delegated membership management cannot assign roles or remove an administrator", async () => {
+  const { MemberItem } = await vite.ssrLoadModule("/src/features/member/components/MemberItem.tsx");
+  const render = (myRole, role, onKick) => renderToStaticMarkup(createElement(MemoryRouter, {},
+    createElement(MemberItem, { member: { userId: 8, displayName: "An", role }, myRole, onKick })));
+  const kick = () => {};
+  assert.doesNotMatch(render("CLASS_MEMBER", "CLASS_MEMBER"), /Mời ra khỏi nhóm/);
+  assert.match(render("CLASS_MEMBER", "CLASS_MEMBER", kick), /Mời ra khỏi nhóm/);
+  assert.doesNotMatch(render("CLASS_MEMBER", "CLASS_MEMBER", kick), /Phân quyền chi tiết/);
+  assert.doesNotMatch(render("CLASS_MEMBER", "CLASS_ADMIN", kick), /Mời ra khỏi nhóm/);
+  assert.match(render("CLASS_ADMIN", "CLASS_MEMBER", kick), /Phân quyền chi tiết/);
+  assert.doesNotMatch(render("CLASS_ADMIN", "OWNER", kick), /Mời ra khỏi nhóm/);
 });

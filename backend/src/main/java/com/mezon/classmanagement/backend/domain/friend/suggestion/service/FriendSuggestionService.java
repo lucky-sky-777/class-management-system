@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.friend.suggestion.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.util.SuggestionUtils;
 import com.mezon.classmanagement.backend.domain.auth.dto.user.UserResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -64,6 +65,7 @@ public class FriendSuggestionService {
     TopicRepository topicRepository;
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and (#classId == null or @ClassSecurity.everyoneInClass(#classId))")
     public List<FriendSuggestionResponseDto> getSuggestions(Long clientUserId, Long classId, Integer limit) {
         int size = (limit == null) ? DEFAULT_LIMIT : Math.clamp(limit, 1, MAX_LIMIT);
         User user = userService.findByIdOrThrow(clientUserId);

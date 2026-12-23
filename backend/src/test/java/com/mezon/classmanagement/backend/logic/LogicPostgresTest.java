@@ -7,6 +7,11 @@ import com.mezon.classmanagement.backend.domain.documentaction.document_download
 import com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.service.DocumentBookmarkService;
 import com.mezon.classmanagement.backend.domain.documentaction.projection.DocumentActionProjection;
 import com.mezon.classmanagement.backend.infrastructure.user_vector.UserVectorService;
+import com.mezon.classmanagement.backend.domain.documentaction.document_view.repository.DocumentViewRepository;
+import com.mezon.classmanagement.backend.domain.documentaction.document_download.repository.DocumentDownloadRepository;
+import com.mezon.classmanagement.backend.domain.documentaction.document_bookmark.repository.DocumentBookmarkRepository;
+import com.mezon.classmanagement.backend.domain.deprecated.groupuser.repository.GroupUserRepository;
+import com.mezon.classmanagement.backend.domain.deprecated.groupuser.entity.GroupUser;
 import org.hibernate.SessionFactory;
 import java.util.Map;
 import java.util.Collections;
@@ -167,6 +172,7 @@ class LogicPostgresTest {
 		run(() -> members.leave(1L, 2L));
 		assertThat(count("classuser_requests WHERE creator_user_id=2 AND status='PENDING'")).isOne();
 		assertThat(count("classuser_requests WHERE id=10 AND status='APPROVED'")).isOne();
+		assertThat(classes.getJoinedClasses(1L)).allMatch(c -> c.getMyRole() == ClassRole.CLASS_ADMIN);
 		assertThat(classes.getJoinedClasses(2L)).singleElement().satisfies(c -> assertThat(c.getId()).isEqualTo(2L));
 		assertThatThrownBy(() -> run(() -> members.deleteClassUser(1L, 1L))).isInstanceOf(GlobalException.class);
 		assertThat(concurrent(() -> joins.approve(1L, 1L, 12L), () -> joins.approve(1L, 1L, 12L))).isOne();
@@ -374,5 +380,41 @@ class LogicPostgresTest {
 		assertThat(history).hasSize(1001);
 		assertThat(history.getFirst().membership().getFirst().membership()).isEqualTo(0.75);
 		assertThat(history.getLast().behaviorWeight()).isEqualTo(2);
+	}
+
+	@Test
+	void actionsFollowMembershipAndDocumentVisibility() {
+		var views = repositories.getRepository(DocumentViewRepository.class);
+		var downloads = repositories.getRepository(DocumentDownloadRepository.class);
+		var bookmarks = repositories.getRepository(DocumentBookmarkRepository.class);
+		tx.executeWithoutResult(status -> {
+			status.setRollbackOnly();
+			jdbc.update("INSERT INTO class_users(user_id,class_id,role) VALUES (6,2,'CLASS_MEMBER')");
+			for (String table : List.of("document_views", "document_downloads", "document_bookmarks")) {
+				jdbc.update("INSERT INTO " + table + "(id, document_id, creator_user_id) VALUES (61,3,6),(62,2,6),(63,2,5)");
+			}
+			assertThat(views.findAllByCreator_IdOrderByCreatedAtDesc(6L))
+					.extracting(DocumentActionProjection::getDocumentId).containsExactlyInAnyOrder(2L, 3L);
+			jdbc.update("DELETE FROM class_users WHERE user_id=6 AND class_id=2");
+			for (var actions : List.of(views.findAllByCreator_IdOrderByCreatedAtDesc(6L),
+					downloads.findAllByCreator_IdOrderByCreatedAtDesc(6L),
+					bookmarks.findAllByCreator_IdOrderByCreatedAtDesc(6L))) {
+				assertThat(actions).extracting(DocumentActionProjection::getDocumentId).containsExactly(2L);
+			}
+			assertThat(bookmarks.findAllWithEmbeddingByCreator_IdOrderByCreatedAtDesc(6L)).hasSize(1);
+		});
+	}
+
+	@Test
+	void ledGroupsBelongToRequestedClass() {
+		var groups = repositories.getRepository(GroupUserRepository.class);
+		tx.executeWithoutResult(status -> {
+			status.setRollbackOnly();
+			jdbc.execute("CREATE TABLE groups(id bigint PRIMARY KEY, class_id bigint)");
+			jdbc.execute("CREATE TABLE group_users(id bigint PRIMARY KEY, class_id bigint, group_id bigint, user_id bigint, role text)");
+			jdbc.update("INSERT INTO groups VALUES (10,1),(20,2)");
+			jdbc.update("INSERT INTO group_users VALUES (1,1,10,1,'GROUP_LEADER'),(2,2,20,1,'GROUP_LEADER')");
+			assertThat(groups.findGroupIds(1L, 1L, GroupUser.Role.GROUP_LEADER)).containsExactly(10L);
+		});
 	}
 }

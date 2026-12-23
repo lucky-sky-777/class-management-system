@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.friend.following.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.FriendExceptionMessage;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -42,6 +43,7 @@ public class FollowingService {
     FollowingMapper followingMapper;
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and #clientUserId != #targetUserId")
     public FriendshipStatusResponseDto follow(Long clientUserId, Long targetUserId) {
         friendRepository.lockPair(clientUserId, targetUserId);
         if (clientUserId.equals(targetUserId)) {
@@ -105,6 +107,7 @@ public class FollowingService {
     }
 
     @Transactional
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and #clientUserId != #targetUserId")
     public void unfollow(Long clientUserId, Long targetUserId) {
         friendRepository.lockPair(clientUserId, targetUserId);
         friendRepository.lockPair(clientUserId, targetUserId);
@@ -123,11 +126,13 @@ public class FollowingService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#userId)")
     public Page<FollowingResponseDto> getFollowingList(Long userId, Pageable pageable) {
         return getFollowingList(userId, userId, pageable);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
     public Page<FollowingResponseDto> getFollowingList(Long clientUserId, Long userId, Pageable pageable) {
         userService.throwIfNotExistsById(userId);
         Page<FollowingWithUserProjection> page = followingRepository.findByUser_Id(userId, pageable);

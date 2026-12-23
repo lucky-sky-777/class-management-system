@@ -58,7 +58,7 @@ public class FundPaymentController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.manageFund(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/{fundPaymentId}/approve")
 	public ResponseDTO<FundPaymentIdResponseDto> approve(
 			@PathVariable Long classId,
@@ -77,7 +77,7 @@ public class FundPaymentController {
 				.build();
 	}
 
-	@PreAuthorize("@ClassSecurity.manageFund(#classId)")
+	@PreAuthorize("@ClassSecurity.adminOnly(#classId)")
 	@PatchMapping("/{fundPaymentId}/reject")
 	public ResponseDTO<FundPaymentIdResponseDto> reject(
 			@PathVariable Long classId,

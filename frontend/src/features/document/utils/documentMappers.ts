@@ -23,6 +23,8 @@ export interface FlexibleDocumentDto {
   is_bookmarked?: boolean;
   isLiked?: boolean;
   isBookmarked?: boolean;
+  creator_user_id?: number;
+  uploaderId?: number;
   creator_display_name?: string;
   uploader?: string;
   creator_avatar_url?: string;
@@ -77,6 +79,7 @@ export const mapDtoToFileItem = (
     status: flexible.status,
     size: formattedSize,
     directoryId: extractedDirectoryId,
+    uploaderId: flexible.creator_user_id ?? flexible.uploaderId,
     uploader: flexible.creator_display_name || flexible.uploader || "Người dùng",
     uploaderAvatar: flexible.creator_avatar_url,
     uploadDate: flexible.created_at || flexible.createdAt || "Vừa xong",
