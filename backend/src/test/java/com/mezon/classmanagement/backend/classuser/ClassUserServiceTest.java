@@ -1,5 +1,12 @@
 package com.mezon.classmanagement.backend.classuser;
 
+import com.mezon.classmanagement.backend.TestActor;
+import com.mezon.classmanagement.backend.domain.classuser.projection.ClassUserAccessProjection;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import static org.mockito.Mockito.mock;
+
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
@@ -59,8 +66,34 @@ class ClassUserServiceTest {
 		clazz = Class.create(10L);
 	}
 
+	@AfterEach
+	void logout() {
+		SecurityContextHolder.clearContext();
+	}
+
+	private void loginAdmin(long id) {
+		TestActor.login(id);
+		var admin = mock(ClassUserAccessProjection.class);
+		when(admin.getRole()).thenReturn(ClassRole.CLASS_ADMIN);
+		when(classUserRepository.findAccessByClazz_IdAndUser_Id(10L, id)).thenReturn(Optional.of(admin));
+	}
+
+	@Test
+	void selfJoinRequiresPublicClassAtCommitAndMatchingIdentity() {
+		TestActor.login(20);
+		clazz.setPrivacy(Class.Privacy.PRIVATE);
+		when(classRepository.findLockedById(10L)).thenReturn(Optional.of(clazz));
+		var request = new CreateClassUserRequestDto(20L);
+		assertThatThrownBy(() -> classUserService.createClassUser(10L, request, ClassRole.CLASS_MEMBER))
+				.isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> classUserService.createClassUser(10L, request, ClassRole.CLASS_MEMBER, 1L))
+				.isInstanceOf(AccessDeniedException.class);
+		verify(classUserRepository, never()).save(any());
+	}
+
 	@Test
 	void createClassUser_withoutPendingRequest_isRejected() {
+		loginAdmin(1);
 		when(classRepository.findLockedById(10L)).thenReturn(Optional.of(clazz));
 		when(userRepository.findStatusById(20L)).thenReturn(Optional.of(User.Status.NORMAL));
 		when(classUserRepository.existsByClazz_IdAndUser_Id(10L, 20L)).thenReturn(false);
@@ -77,6 +110,7 @@ class ClassUserServiceTest {
 
 	@Test
 	void createClassUser_bannedTarget_isRejectedEvenWithPendingRequest() {
+		loginAdmin(1);
 		when(classRepository.findLockedById(10L)).thenReturn(Optional.of(clazz));
 		when(userRepository.findStatusById(20L)).thenReturn(Optional.of(User.Status.BANNED));
 
@@ -90,6 +124,7 @@ class ClassUserServiceTest {
 
 	@Test
 	void createClassUser_missingTarget_isRejected() {
+		loginAdmin(1);
 		when(classRepository.findLockedById(10L)).thenReturn(Optional.of(clazz));
 		when(userRepository.findStatusById(20L)).thenReturn(Optional.empty());
 
@@ -103,6 +138,7 @@ class ClassUserServiceTest {
 
 	@Test
 	void createClassUser_withPendingRequest_recordsActorAndTimestamp() {
+		loginAdmin(7);
 		ClassUserRequest pending = ClassUserRequest.builder()
 				.id(50L)
 				.clazz(clazz)
@@ -132,6 +168,8 @@ class ClassUserServiceTest {
 
 	@Test
 	void createClassUser_selfJoin_succeedsWithoutPendingRequest() {
+		TestActor.login(20);
+		clazz.setPrivacy(Class.Privacy.PUBLIC);
 		ClassUser saved = ClassUser.builder().id(101L).clazz(clazz).user(User.create(20L)).role(ClassRole.CLASS_MEMBER).build();
 		ClassUserResponseDto expected = ClassUserResponseDto.builder().classId(10L).build();
 

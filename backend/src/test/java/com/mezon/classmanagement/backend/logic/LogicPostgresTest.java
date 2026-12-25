@@ -1,5 +1,12 @@
 package com.mezon.classmanagement.backend.logic;
 
+import com.mezon.classmanagement.backend.TestActor;
+import com.mezon.classmanagement.backend.domain.classuser.dto.UpdateClassUserRoleRequestDto;
+import com.mezon.classmanagement.backend.domain.classuser.dto.UpdateClassUserPermissionsRequestDto;
+import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
+import org.springframework.security.access.AccessDeniedException;
+import java.util.concurrent.TimeUnit;
+
 import com.mezon.classmanagement.backend.domain.cmeans.repository.DocumentClusterMembershipRepository;
 import com.mezon.classmanagement.backend.domain.cmeans.service.DocumentClusterMembershipService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
@@ -54,6 +61,7 @@ import com.mezon.classmanagement.backend.domain.rag.service.RagChatService;
 import com.mezon.classmanagement.backend.domain.search.repository.SearchRepository;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.RabbitIngestRequest;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.DocumentOutbox;
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.DocumentJobScheduler;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestTransactions;
 import com.mezon.classmanagement.backend.infrastructure.rabbitmq.FileProducer;
 import com.mezon.classmanagement.backend.infrastructure.s3.service.S3Service;
@@ -95,9 +103,7 @@ class LogicPostgresTest {
 		jdbc = new JdbcTemplate(source);
 		jdbc.execute("CREATE SCHEMA " + schema);
 		source.setSchema(schema);
-		for (String name : List.of("logic_fixture.sql", "db/backend_logic_review.sql")) {
-			jdbc.execute(new ClassPathResource(name).getContentAsString(StandardCharsets.UTF_8));
-		}
+		jdbc.execute(new ClassPathResource("logic_fixture.sql").getContentAsString(StandardCharsets.UTF_8));
 		factory.setDataSource(source);
 		factory.setJpaPropertyMap(Map.of("hibernate.generate_statistics", true));
 		factory.setPackagesToScan("com.mezon.classmanagement.backend");
@@ -152,7 +158,7 @@ class LogicPostgresTest {
 				.hasStackTraceContaining("class_users_user_id_check");
 		assertThat(count("classes WHERE name='rollback'")).isZero();
 		jdbc.update("INSERT INTO classuser_requests(id,class_id,creator_user_id) VALUES (99,1,99)");
-		assertThatThrownBy(() -> run(() -> joins.approve(1L, 1L, 99L)))
+		assertThatThrownBy(() -> TestActor.as(1, () -> run(() -> joins.approve(1L, 1L, 99L))))
 				.hasStackTraceContaining("class_users_user_id_check");
 		assertThat(count("classuser_requests WHERE id=99 AND status='PENDING'")).isOne();
 	}
@@ -167,24 +173,80 @@ class LogicPostgresTest {
 		jdbc.update("INSERT INTO classuser_requests(id,class_id,creator_user_id) VALUES (10,1,2),(11,2,2),(12,1,3),(13,1,4)");
 		assertThat(joins.getListByCreator(2L, 1L)).singleElement().satisfies(r -> assertThat(r.getId()).isEqualTo(10L));
 		assertThat(joins.getListByCreator(2L)).hasSize(2);
-		run(() -> members.createClassUser(1L, new CreateClassUserRequestDto(2L), ClassRole.CLASS_MEMBER));
-		run(() -> members.leave(1L, 2L));
+		TestActor.as(1, () -> run(() -> members.createClassUser(1L, new CreateClassUserRequestDto(2L), ClassRole.CLASS_MEMBER)));
+		TestActor.as(2, () -> run(() -> members.leave(1L, 2L)));
 		assertThat(count("classuser_requests WHERE creator_user_id=2 AND status='PENDING'")).isOne();
 		assertThat(count("classuser_requests WHERE id=10 AND status='APPROVED'")).isOne();
 		assertThat(classes.getJoinedClasses(1L)).allMatch(c -> c.getMyRole() == ClassRole.CLASS_ADMIN);
 		assertThat(classes.getJoinedClasses(2L)).singleElement().satisfies(c -> assertThat(c.getId()).isEqualTo(2L));
-		assertThatThrownBy(() -> run(() -> members.deleteClassUser(1L, 1L))).isInstanceOf(GlobalException.class);
-		assertThat(concurrent(() -> joins.approve(1L, 1L, 12L), () -> joins.approve(1L, 1L, 12L))).isOne();
+		assertThatThrownBy(() -> TestActor.as(1, () -> run(() -> members.deleteClassUser(1L, 1L)))).isInstanceOf(GlobalException.class);
+		Runnable approve = () -> TestActor.as(1, () -> joins.approve(1L, 1L, 12L));
+		assertThat(concurrent(approve, approve)).isOne();
 		assertThat(count("class_users WHERE class_id=1 AND user_id=3")).isOne();
-		run(() -> members.leave(1L, 3L));
+		TestActor.as(3, () -> run(() -> members.leave(1L, 3L)));
 		assertThat(classes.getJoinedClasses(3L)).isEmpty();
-		assertThat(concurrent(() -> joins.approve(1L, 1L, 13L), () -> joins.cancel(1L, 4L, 13L))).isOne();
+		assertThat(concurrent(() -> TestActor.as(1, () -> joins.approve(1L, 1L, 13L)),
+				() -> TestActor.as(4, () -> joins.cancel(1L, 4L, 13L)))).isOne();
 		assertThat(count("class_users WHERE class_id=1 AND user_id=4"))
 				.isEqualTo(count("classuser_requests WHERE id=13 AND status='APPROVED'"));
 		jdbc.update("INSERT INTO classes(id,owner_user_id) VALUES (50,1)");
-		jdbc.update("INSERT INTO class_users(user_id,class_id,role) VALUES (5,50,'CLASS_ADMIN'),(6,50,'CLASS_ADMIN')");
-		assertThat(concurrent(() -> members.deleteClassUser(50L, 5L), () -> members.deleteClassUser(50L, 6L))).isOne();
+		jdbc.update("INSERT INTO class_users(user_id,class_id,role) VALUES (1,50,'CLASS_ADMIN'),(6,50,'CLASS_ADMIN')");
+		assertThat(concurrent(() -> TestActor.as(1, () -> members.deleteClassUser(50L, 1L)),
+				() -> TestActor.as(1, () -> members.deleteClassUser(50L, 6L)))).isOne();
 		assertThat(count("class_users WHERE class_id=50")).isOne();
+	}
+
+	@Test
+	void revokingMemberManagementLeavesPendingRequestsUntouched() {
+		var requests = repositories.getRepository(ClassUserRequestRepository.class);
+		var members = new ClassUserService(repositories.getRepository(ClassUserRepository.class),
+				repositories.getRepository(ClassRepository.class), requests,
+				repositories.getRepository(UserRepository.class), new ClassUserMapperImpl());
+		var joins = new ClassUserRequestService(requests, null, members);
+		jdbc.update("INSERT INTO classes(id,owner_user_id) VALUES (52,1)");
+		jdbc.update("INSERT INTO class_users(user_id,class_id,role) VALUES (1,52,'CLASS_ADMIN'),(5,52,'CLASS_MEMBER')");
+		jdbc.update("INSERT INTO classuser_requests(id,class_id,creator_user_id) VALUES (52,52,3),(53,52,4)");
+		TestActor.as(1, () -> run(() -> members.updateClassUserPermissions(52L, 5L,
+				new UpdateClassUserPermissionsRequestDto(List.of(ClassPermission.MANAGE_MEMBER)))));
+		TestActor.as(5, () -> run(() -> joins.reject(52L, 5L, 52L)));
+		TestActor.as(1, () -> run(() -> members.updateClassUserPermissions(52L, 5L,
+				new UpdateClassUserPermissionsRequestDto(List.of()))));
+		TestActor.as(5, () -> {
+			assertThatThrownBy(() -> run(() -> joins.reject(52L, 5L, 53L))).isInstanceOf(AccessDeniedException.class);
+			assertThatThrownBy(() -> run(() -> joins.approve(52L, 5L, 53L))).isInstanceOf(AccessDeniedException.class);
+		});
+		assertThat(count("classuser_requests WHERE id=52 AND status='REJECTED' AND actor_user_id=5")).isOne();
+		assertThat(count("classuser_requests WHERE id=53 AND status='PENDING' AND actor_user_id IS NULL")).isOne();
+		assertThat(count("class_users WHERE class_id=52 AND user_id=4")).isZero();
+	}
+
+	@Test
+	void managerWaitingForClassLockUsesCommittedRole() throws Exception {
+		var members = new ClassUserService(repositories.getRepository(ClassUserRepository.class),
+				repositories.getRepository(ClassRepository.class), repositories.getRepository(ClassUserRequestRepository.class),
+				repositories.getRepository(UserRepository.class), new ClassUserMapperImpl());
+		jdbc.update("INSERT INTO classes(id,owner_user_id) VALUES (51,1)");
+		jdbc.update("INSERT INTO class_users(user_id,class_id,role) VALUES (1,51,'CLASS_ADMIN'),(5,51,'CLASS_ADMIN'),(6,51,'CLASS_MEMBER')");
+		var ready = new CountDownLatch(1);
+		try (var pool = Executors.newSingleThreadExecutor()) {
+			var result = tx.execute(status -> {
+				TestActor.as(1, () -> members.updateClassUserRole(51L, 5L, new UpdateClassUserRoleRequestDto(ClassRole.CLASS_MEMBER)));
+				var pending = pool.submit(() -> TestActor.as(5, () -> run(() -> {
+					assertThat(members.findAccessByClassIdAndUserId(51L, 5L).getRole()).isEqualTo(ClassRole.CLASS_ADMIN);
+					ready.countDown();
+					members.deleteClassUser(51L, 6L);
+				})));
+				try {
+					assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					throw new AssertionError(e);
+				}
+				return pending;
+			});
+			assertThatThrownBy(() -> result.get(10, TimeUnit.SECONDS)).hasCauseInstanceOf(AccessDeniedException.class);
+		}
+		assertThat(count("class_users WHERE class_id=51 AND role='CLASS_MEMBER'")).isEqualTo(2);
 	}
 
 	@Test
@@ -276,16 +338,88 @@ class LogicPostgresTest {
 
 	@Test
 	void duplicateMessageCanClaimOnlyOnce() throws Exception {
-		jdbc.update("INSERT INTO documents(id,status,storage_path,embedding) VALUES (42,'UPLOADING','key42','unchanged')");
+		jdbc.update("INSERT INTO documents(id,status,storage_path,embedding,file_name) VALUES (42,'UPLOADING','key42','unchanged','x')");
+		jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,42)");
 		var ingest = new IngestTransactions(jdbc, null, null, null);
+		assertThat(ingest.claim(new RabbitIngestRequest(2L, 42L, "key42", "x"))).isEmpty();
+		assertThat(ingest.claim(new RabbitIngestRequest(1L, 42L, "key42", "y"))).isEmpty();
 		var message = new RabbitIngestRequest(1L, 42L, "key42", "x");
 		var claimed = new java.util.concurrent.atomic.AtomicInteger();
-		Runnable claim = () -> { if (ingest.claim(message)) claimed.incrementAndGet(); };
+		Runnable claim = () -> { if (ingest.claim(message).isPresent()) claimed.incrementAndGet(); };
 		concurrent(claim, claim);
 		assertThat(claimed.get()).isOne();
-		run(() -> ingest.fail(42L));
-		assertThat(ingest.claim(message)).isFalse();
+		var startedAt = jdbc.queryForObject("SELECT ingest_started_at FROM documents WHERE id=42", java.sql.Timestamp.class);
+		run(() -> ingest.fail(42L, startedAt));
+		assertThat(ingest.claim(message)).isEmpty();
 		assertThat(count("documents WHERE id=42 AND status='ERROR' AND embedding='unchanged'")).isOne();
+	}
+
+	@Test
+	void concurrentRetriesRepublishOnceAndIgnoreTheExpiredWorker() throws Exception {
+		var storage = mock(S3Service.class);
+		var producer = mock(FileProducer.class);
+		var outbox = new DocumentOutbox(jdbc, storage, producer);
+		var ingest = new IngestTransactions(jdbc, null, null, null);
+		var message = new RabbitIngestRequest(1L, 61L, "key61", "x.txt");
+		jdbc.update("""
+				INSERT INTO documents(id,status,storage_path,file_name,created_at)
+				VALUES (61,'UPLOADING','key61','x.txt',now() - interval '1 day')
+				""");
+		jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,61)");
+		var expired = ingest.claim(message).orElseThrow();
+		run(() -> ingest.fail(61L, expired));
+		when(storage.documentExists("key61")).thenReturn(true);
+		Runnable retry = () -> outbox.retry(61L);
+		assertThat(concurrent(retry, retry)).isOne();
+		assertThat(count("document_outbox WHERE document_id=61 AND operation='PUBLISH'")).isOne();
+		new DocumentJobScheduler(outbox, jdbc, Runnable::run).expireAbandonedUploads();
+		run(outbox::processNext);
+		verify(producer).send(message);
+		var current = ingest.claim(message).orElseThrow();
+		ingest.fail(61L, expired);
+		ingest.complete(61L, expired, List.of(), List.of(), new Vector1536());
+		assertThat(count("documents WHERE id=61 AND status='UPLOADING'")).isOne();
+		ingest.fail(61L, current);
+		assertThat(count("documents WHERE id=61 AND status='ERROR'")).isOne();
+		assertThatThrownBy(() -> run(() -> outbox.retry(1L))).isInstanceOf(GlobalException.class);
+	}
+
+	@Test
+	void failedStorageUploadRetainsBytesUntilManualRetryOrExpiry() throws Exception {
+		var storage = mock(S3Service.class);
+		var producer = mock(FileProducer.class);
+		var outbox = new DocumentOutbox(jdbc, storage, producer);
+		for (long id : List.of(62L, 63L)) {
+			String path = "key" + id;
+			jdbc.update("INSERT INTO documents(id,status,storage_path,file_name) VALUES (?,'UPLOADING',?,'x.txt')", id, path);
+			jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,?)", id);
+			var job = jdbc.queryForObject("""
+					INSERT INTO document_outbox(document_id,storage_path,operation,class_id,file_name,mime_type,file_size,attempts)
+					VALUES (?,?,'UPLOAD',1,'x.txt','text/plain',1,2) RETURNING id
+					""", Long.class, id, path);
+			jdbc.update("INSERT INTO document_upload_parts VALUES (?,0,?)", job, new byte[] {42});
+			doThrow(new IOException("S3")).doAnswer(invocation -> {
+				InputStream input = invocation.getArgument(2);
+				assertThat(input.readAllBytes()).containsExactly(42);
+				return null;
+			}).when(storage).createFile(anyString(), eq(path), any(), any());
+			run(outbox::processNext);
+			assertThat(count("document_upload_parts WHERE job_id=" + job)).isOne();
+			assertThat(count("documents WHERE status='ERROR' AND id=" + id)).isOne();
+			assertThat(outbox.processNext()).isFalse();
+			if (id == 62L) {
+				run(() -> outbox.retry(id));
+				run(outbox::processNext);
+				run(outbox::processNext);
+				verify(producer).send(new RabbitIngestRequest(1L, id, path, "x.txt"));
+			} else {
+				jdbc.update("UPDATE document_outbox SET next_attempt=now() WHERE id=?", job);
+				run(outbox::processNext);
+				assertThatThrownBy(() -> run(() -> outbox.retry(id))).isInstanceOf(GlobalException.class);
+				assertThat(count("documents WHERE id=63 AND status='ERROR'")).isOne();
+			}
+			assertThat(count("document_upload_parts WHERE job_id=" + job)).isZero();
+		}
 	}
 
 	@Test
@@ -336,9 +470,10 @@ class LogicPostgresTest {
 		var chunks = mock(DocumentChunkService.class);
 		var tags = mock(TagService.class);
 		var ingest = new IngestTransactions(jdbc, docs, chunks, tags);
-		jdbc.update("INSERT INTO documents(id,status,storage_path) VALUES (52,'UPLOADING','key52')");
+		jdbc.update("INSERT INTO documents(id,status,storage_path,file_name) VALUES (52,'UPLOADING','key52','x')");
+		jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,52)");
 		var message = new RabbitIngestRequest(1L, 52L, "key52", "x");
-		assertThat(ingest.claim(message)).isTrue();
+		var startedAt = ingest.claim(message).orElseThrow();
 		doAnswer(i -> jdbc.update("INSERT INTO document_chunks(document_id,index) VALUES (52,0),(52,1)"))
 				.when(chunks).insertBatch(any());
 		doThrow(new IOException("tag failure")).doNothing().when(tags).autoTag(any(), any());
@@ -346,7 +481,7 @@ class LogicPostgresTest {
 				.when(docs).updateInternal(eq(52L), any());
 		Runnable finish = () -> {
 			try {
-				ingest.complete(52L, List.of(), List.of("one", "two"), new Vector1536());
+				ingest.complete(52L, startedAt, List.of(), List.of("one", "two"), new Vector1536());
 			} catch (Exception e) {
 				throw new IllegalStateException(e);
 			}
@@ -355,8 +490,8 @@ class LogicPostgresTest {
 		assertThat(count("document_chunks WHERE document_id=52")).isZero();
 		run(finish);
 		run(finish);
-		assertThat(ingest.claim(message)).isFalse();
-		run(() -> ingest.fail(52L));
+		assertThat(ingest.claim(message)).isEmpty();
+		run(() -> ingest.fail(52L, startedAt));
 		assertThat(count("documents WHERE id=52 AND status='UPLOADED'")).isOne();
 		assertThat(count("document_chunks WHERE document_id=52")).isEqualTo(2);
 	}

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Icons } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
+import { Badge, Button as RetryButton } from "@/components/lg";
 import { Button, FormField, Modal, Select } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
@@ -64,12 +65,15 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
   onUpload,
 }) => {
   const showToast = useToastStore((state) => state.showToast);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [queue, setQueue] = useState<{ file: File; failed: boolean }[]>([]);
+  const selectedFiles = queue.map(({ file }) => file);
+  const allFailed = queue.length > 0 && queue.every(({ failed }) => failed);
   const [selectedFolder, setSelectedFolder] = useState<string>(
     defaultFolderId ? String(defaultFolderId) : "",
   );
   const [isDragging, setIsDragging] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<File | "all" | null>(null);
+  const isSubmitting = submitting !== null;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const appendFiles = (incoming: File[]) => {
@@ -100,7 +104,7 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
     }
 
     if (valid.length > 0) {
-      setSelectedFiles((prev) => [...prev, ...valid]);
+      setQueue((prev) => [...prev, ...valid.map((file) => ({ file, failed: false }))]);
     }
   };
 
@@ -118,14 +122,15 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
     appendFiles(Array.from(e.dataTransfer.files));
   };
 
-  const removeFile = (fileKey: string) => {
-    setSelectedFiles((prev) => prev.filter((f) => getFileKey(f) !== fileKey));
+  const removeFile = (file: File) => {
+    setQueue((prev) => prev.filter((item) => item.file !== file));
   };
 
   const totalSizeMB =
     selectedFiles.reduce((acc, file) => acc + file.size, 0) / (1024 * 1024);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (retryFile?: File) => {
+    if (isSubmitting || !onUpload) return;
     if (selectedFiles.length === 0) {
       showToast("Vui lòng chọn ít nhất một tệp để tải lên.", ToastType.WARNING);
       return;
@@ -135,28 +140,25 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
       return;
     }
 
+    const files = retryFile ? [retryFile] : selectedFiles;
+    setSubmitting(retryFile ?? "all");
     try {
-      setIsSubmitting(true);
-      if (!onUpload) return;
-      const failed = await onUpload(selectedFolder, selectedFiles, "");
+      const failed = await onUpload(selectedFolder, files, "");
+      const remaining = retryFile
+        ? queue.filter(({ file }) => file !== retryFile || failed.length > 0)
+        : failed.map((file) => ({ file, failed: true }));
+      setQueue(remaining);
       if (failed.length) {
-        setSelectedFiles(failed);
-        showToast(
-          `Đã tiếp nhận ${selectedFiles.length - failed.length}/${selectedFiles.length} tệp. Hãy gửi lại các tệp còn trong danh sách.`,
-          ToastType.WARNING,
-        );
-        return;
+        showToast(`Không tải lên được ${failed.length}/${files.length} tệp.`, ToastType.WARNING);
+      } else {
+        showToast(`Đã tiếp nhận ${files.length} tài liệu để xử lý.`, ToastType.SUCCESS);
+        if (remaining.length === 0) onClose();
       }
-      showToast(
-        `Đã tiếp nhận ${selectedFiles.length} tài liệu để xử lý.`,
-        ToastType.SUCCESS,
-      );
-      setSelectedFiles([]);
-      onClose();
     } catch {
+      if (!retryFile) setQueue(files.map((file) => ({ file, failed: true })));
       showToast("Có lỗi xảy ra khi tải lên tài liệu. Vui lòng thử lại.", ToastType.ERROR);
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(null);
     }
   };
 
@@ -171,7 +173,7 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
       subtitle="Hỗ trợ doc, docx, pdf, pptx, txt, png, jpg, webp."
       footer={
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <p className="text-xs tabular-nums text-ink-2">
+          <p className="text-ui-caption tabular-nums text-ink-2">
             Tổng dung lượng:{" "}
             <strong className="font-semibold text-ink">
               {totalSizeMB.toFixed(2)} MB
@@ -184,12 +186,12 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
             </Button>
             <Button
               variant="primary"
-              onClick={handleSubmit}
-              isLoading={isSubmitting}
+              onClick={() => handleSubmit()}
+              isLoading={submitting === "all"}
               loadingText="Đang tải lên…"
-              disabled={selectedFiles.length === 0 || !selectedFolder}
+              disabled={isSubmitting || selectedFiles.length === 0 || !selectedFolder}
             >
-              Tải lên
+              {allFailed && queue.length > 1 ? "Thử lại tất cả" : "Tải lên"}
             </Button>
           </div>
         </div>
@@ -213,8 +215,8 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
           <div className="mb-3 grid size-11 place-items-center rounded-ui-card border border-hairline bg-surface text-ink-2">
             <Icons.Upload size={20} />
           </div>
-          <p className="text-sm font-semibold text-ink">Kéo thả tệp vào đây</p>
-          <p className="mt-1 mb-3 text-xs text-ink-2">
+          <p className="text-ui-body font-semibold text-ink">Kéo thả tệp vào đây</p>
+          <p className="mt-1 mb-3 text-ui-caption text-ink-2">
             Tối đa 100 MB/tệp, tổng cộng 500 MB
           </p>
           <Button
@@ -237,7 +239,7 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
 
         {selectedFiles.length > 0 && (
           <ul className="custom-scrollbar max-h-48 space-y-1.5 overflow-y-auto">
-            {selectedFiles.map((file) => {
+            {queue.map(({ file, failed }) => {
               const key = getFileKey(file);
               return (
                 <li
@@ -247,21 +249,38 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Icons.Document size={16} className="shrink-0 text-ink-3" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-ink">
+                      <p title={file.name} className="truncate text-ui-callout font-medium text-ink">
                         {file.name}
                       </p>
-                      <p className="text-[11px] tabular-nums text-ink-2">
-                        {(file.size / (1024 * 1024)).toFixed(2)} MB
-                      </p>
+                      {failed ? (
+                        <Badge tone="danger">Tải lên thất bại</Badge>
+                      ) : (
+                        <p className="text-ui-caption tabular-nums text-ink-2">
+                          {(file.size / (1024 * 1024)).toFixed(2)} MB
+                        </p>
+                      )}
                     </div>
                   </div>
 
+                  {failed && (
+                    <RetryButton
+                      type="button"
+                      size="xs"
+                      className="min-h-9"
+                      variant="secondary"
+                      disabled={isSubmitting || !selectedFolder}
+                      aria-label={`Thử lại ${file.name}`}
+                      onClick={() => handleSubmit(file)}
+                    >
+                      {submitting === file ? "Đang gửi…" : "Thử lại"}
+                    </RetryButton>
+                  )}
                   <button
                     type="button"
-                    onClick={() => removeFile(key)}
+                    onClick={() => removeFile(file)}
                     disabled={isSubmitting}
                     aria-label={`Xóa tệp ${file.name}`}
-                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:bg-danger/[0.12] hover:text-danger-text disabled:opacity-40"
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-ui-control text-ink-3 hover:bg-danger/[0.12] hover:text-danger-text disabled:opacity-40"
                   >
                     <Icons.Trash size={15} />
                   </button>
@@ -276,6 +295,7 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
             <Select
               {...fieldProps}
               value={selectedFolder}
+              disabled={isSubmitting}
               onChange={(e) => setSelectedFolder(e.target.value)}
             >
               <option value="">— Chọn thư mục —</option>

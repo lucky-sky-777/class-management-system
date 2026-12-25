@@ -9,6 +9,8 @@ import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
 import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
+import com.mezon.classmanagement.backend.domain.directory.service.DirectoryService;
+import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain.friend.following.service.FollowingService;
 import com.mezon.classmanagement.backend.domain.history.search_history.repository.SearchHistoryRepository;
 import com.mezon.classmanagement.backend.domain.history.search_history.service.SearchHistoryService;
@@ -51,6 +53,8 @@ class ServiceSecurityRegressionTest {
 		context.registerBean("TopicAccess", TopicAccess.class, () -> new TopicAccess(java.util.Set.of(8L), auth, jwt));
 		context.registerBean(UserService.class, () -> new UserService(null, null, null));
 		context.registerBean(ClassUserService.class, () -> new ClassUserService(null, null, null, null, null));
+		context.registerBean(DirectoryService.class, () -> new DirectoryService(null, null, null, null, null, null, null));
+		context.registerBean(DocumentService.class, () -> new DocumentService(null, null, null, null, null, null, null));
 		context.registerBean(InterestService.class, () -> new InterestService(null, null));
 		context.registerBean(TopicService.class, () -> new TopicService(null, null));
 		context.registerBean(TagService.class, () -> new TagService(null, null, null, null, null, null));
@@ -103,6 +107,28 @@ class ServiceSecurityRegressionTest {
 		verify(classes).canRemoveMember(3L, 8L);
 		assertThrows(AccessDeniedException.class, () -> service.updateClassUserRoleAndPermission(3L, 8L, null));
 		verify(classes).canManageAuthority(3L, 8L, null);
+	}
+
+	@Test
+	void contentServicesRequireCurrentActorAndScope() {
+		var documents = context.getBean(DocumentService.class);
+		var directories = context.getBean(DirectoryService.class);
+		assertThrows(AccessDeniedException.class, () -> documents.get(8L, 5L));
+		assertThrows(AccessDeniedException.class, () -> documents.getPreviewUrl(8L, 5L));
+		assertThrows(AccessDeniedException.class, () -> documents.update(8L, 5L, null));
+		assertThrows(AccessDeniedException.class, () -> documents.deleteById(8L, 5L));
+		assertThrows(AccessDeniedException.class, () -> directories.update(3L, 4L, 8L, null));
+		assertThrows(AccessDeniedException.class, () -> directories.delete(3L, 4L, 8L));
+		verifyNoInteractions(classes);
+		assertThrows(AccessDeniedException.class, () -> documents.create(7L, 3L, 4L, null));
+		assertThrows(AccessDeniedException.class, () -> documents.delete(7L, 3L, 4L, null));
+		assertThrows(AccessDeniedException.class, () -> documents.getList(7L, 4L));
+		assertThrows(AccessDeniedException.class, () -> directories.getList(3L));
+		assertThrows(AccessDeniedException.class, () -> directories.create(3L, 7L, null));
+		verify(classes, times(2)).everyoneInClass(3L);
+		verify(classes).canViewDirectory(4L);
+		verify(classes).canViewClass(3L);
+		verify(classes).manageDirectory(3L);
 	}
 
 	@Test

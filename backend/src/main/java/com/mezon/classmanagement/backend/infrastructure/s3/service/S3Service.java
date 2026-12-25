@@ -164,6 +164,16 @@ public class S3Service {
 		);
 	}
 
+	public boolean documentExists(String filePath) {
+		try {
+			s3Client.headObject(request -> request.bucket(S3Config.Bucket.ROOT).key(filePath));
+			return true;
+		} catch (S3Exception exception) {
+			if (exception.statusCode() == 404) return false;
+			throw exception;
+		}
+	}
+
 	public InputStream getFile(String filePath) {
 		return s3Client.getObject(
 				GetObjectRequest.builder()

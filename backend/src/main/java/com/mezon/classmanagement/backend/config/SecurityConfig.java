@@ -52,7 +52,9 @@ public class SecurityConfig {
 								"/api/auth/google/signin", "/api/auth/mezon/signin",
 								"/api/auth/google/exchange", "/api/auth/mezon/exchange").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/auth/google/callback", "/api/auth/mezon/callback",
-								"/api/public/**", "/actuator/health").permitAll()
+								"/api/public/weeks", "/api/public/universities", "/api/public/banks",
+								"/api/public/banks/qrcode-url", "/api/public/banks/qrcode-image/{imageTypeName}",
+								"/api/public/banks/qrcode-image2", "/actuator/health").permitAll()
 						.requestMatchers("/actuator/**").denyAll()
 						.anyRequest().authenticated()
 				);

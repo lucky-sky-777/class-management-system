@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Icons, DocumentIcon } from "@shared/components/icons";
 import { cn } from "@/lib/cn";
-import { Badge } from "@/components/lg";
+import { Badge, Button } from "@/components/lg";
 import { Card, ConfirmModal } from "@shared/components/ui";
 import { classDocumentsAPI } from "@/features/document/api";
 import type { FileItem } from "@/features/document/types";
@@ -12,6 +12,7 @@ interface FilePreviewCardProps {
   onClick: () => void;
   onEdit?: (id: string | number, newName: string) => void;
   onDelete?: (id: string | number) => void;
+  onRetry?: (id: string | number) => Promise<void>;
   onToggleLike?: (id: string | number) => void;
 }
 
@@ -20,6 +21,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
   viewMode = "grid",
   onClick,
   onDelete,
+  onRetry,
   onEdit,
   onToggleLike,
 }) => {
@@ -43,6 +45,27 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
     .toUpperCase();
 
   const isList = viewMode === "list";
+  const [isRetrying, setIsRetrying] = useState(false);
+  const retryButton = file.status === "ERROR" && onRetry && (
+    <Button
+      type="button"
+      size="xs"
+      variant="secondary"
+      className="z-10 min-h-9"
+      aria-label={`Thử lại ${fileName}`}
+      disabled={isRetrying}
+      onClick={async () => {
+        setIsRetrying(true);
+        try {
+          await onRetry(file.id);
+        } finally {
+          setIsRetrying(false);
+        }
+      }}
+    >
+      {isRetrying ? "Đang gửi…" : "Thử lại"}
+    </Button>
+  );
   const statusBadge = file.status === "ERROR" ? (
     <Badge tone="danger">Xử lý lỗi</Badge>
   ) : file.status === "UPLOADING" ? (
@@ -223,16 +246,21 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
                 className="relative z-10 h-8 w-full max-w-md rounded-ui-control border border-accent-strong bg-surface px-2 text-ui-body text-ink outline-none ring-2 ring-accent-strong/20"
               />
             ) : (
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className={cn("flex min-w-0 flex-1 gap-2", retryButton ? "flex-col items-start" : "items-center")}>
                 <button
                   type="button"
                   onClick={onClick}
                   title={fileName}
-                  className="cursor-pointer truncate text-left text-ui-body font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-strong"
+                  className="max-w-full cursor-pointer truncate text-left text-ui-body font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-accent-strong"
                 >
                   {fileName}
                 </button>
-                {statusBadge ?? (rawExt && (
+                {retryButton ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {statusBadge}
+                    {retryButton}
+                  </div>
+                ) : statusBadge ?? (rawExt && (
                   <span className="hidden shrink-0 md:inline-flex">
                     <Badge>{rawExt}</Badge>
                   </span>
@@ -304,6 +332,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
             </h3>
           )}
 
+          {retryButton}
           <div className="flex items-center justify-between gap-2 border-t border-hairline pt-2.5 text-ui-caption text-ink-2">
             <span className="truncate">{uploader || "Thành viên"}</span>
             {uploadDate && (

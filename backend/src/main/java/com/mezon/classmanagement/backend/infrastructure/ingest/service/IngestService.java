@@ -20,6 +20,7 @@ import dev.langchain4j.data.document.Metadata;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -47,6 +48,8 @@ public class IngestService {
 			String name = ingestRequest.multipartFile().getOriginalFilename();
 			try {
 				results.add(new UploadResult(name, uploadStagingService.stage(ingestRequest), true, null));
+			} catch (AccessDeniedException denied) {
+				throw denied;
 			} catch (Exception exception) {
 				log.warn("Cannot stage document in directory {}", ingestRequest.directoryId(), exception);
 				results.add(new UploadResult(name, null, false, CommonExceptionMessage.UPLOAD_FAILED));
@@ -57,7 +60,8 @@ public class IngestService {
 	}
 
 	public void ingestFromRabbit(RabbitIngestRequest rabbitIngestRequest) {
-		if (!ingestTransactions.claim(rabbitIngestRequest)) return;
+		var claim = ingestTransactions.claim(rabbitIngestRequest);
+		if (claim.isEmpty()) return;
 
 		Long documentId = rabbitIngestRequest.documentId();
 		try {
@@ -67,10 +71,10 @@ public class IngestService {
 
 			String header = chunks.size() >= 2 ? chunks.getFirst() + " " + chunks.get(1) : chunks.getFirst();
 			Vector1536 vector1536 = new Vector1536(embeddingService.embedSingleDocumentText(fileName, header).getValues());
-			ingestTransactions.complete(documentId, documentChunks, chunks, vector1536);
+			ingestTransactions.complete(documentId, claim.get(), documentChunks, chunks, vector1536);
 		} catch (Exception exception) {
 			log.error("Ingest failed for document {}", documentId, exception);
-			ingestTransactions.fail(documentId);
+			ingestTransactions.fail(documentId, claim.get());
 		}
 	}
 

@@ -16,6 +16,7 @@ import { classDocumentsAPI } from "@features/document/api";
 import { useDocumentDetail } from "@features/document/hooks/useDocumentDetail";
 import { DocumentAIChatSidebar } from "../components/DocumentAIChatSidebar";
 import { useToastStore } from "@app/store";
+import { ApiError } from "@services/api-client";
 import { ToastType } from "@shared/domain/enums";
 import { Card, ConfirmModal, EmptyState, LoadingState } from "@shared/components/ui";
 
@@ -63,6 +64,7 @@ function ClassDocuments({ classId }: { classId: string }) {
     handleRenameFile,
     handleDeleteFile,
     handleUploadDocument,
+    handleRetryDocument,
     handleToggleFileLike,
   } = useClassDocuments(classId, folderId);
 
@@ -148,6 +150,20 @@ function ClassDocuments({ classId }: { classId: string }) {
       next.set("fileId", String(documentId));
       return next;
     });
+  };
+
+  const retryDocument = async (id: string | number) => {
+    try {
+      await handleRetryDocument(id);
+      showToast("Đã gửi yêu cầu xử lý lại tài liệu.", ToastType.SUCCESS);
+    } catch (error) {
+      showToast(
+        error instanceof ApiError && error.status === 404
+          ? error.message
+          : "Không thể xử lý lại tài liệu. Vui lòng thử lại sau.",
+        ToastType.ERROR,
+      );
+    }
   };
 
   const handleDownloadFile = async () => {
@@ -373,6 +389,7 @@ function ClassDocuments({ classId }: { classId: string }) {
                     key={file.id}
                     file={file}
                     viewMode="grid"
+                    onRetry={canManageFile(file) ? retryDocument : undefined}
                     onClick={() => handleOpenFile(file)}
                     onEdit={canManageFile(file) ? handleRenameFile : undefined}
                     onDelete={canManageFile(file) ? handleDeleteFile : undefined}
@@ -387,6 +404,7 @@ function ClassDocuments({ classId }: { classId: string }) {
                     key={file.id}
                     file={file}
                     viewMode="list"
+                    onRetry={canManageFile(file) ? retryDocument : undefined}
                     onClick={() => handleOpenFile(file)}
                     onEdit={canManageFile(file) ? handleRenameFile : undefined}
                     onDelete={canManageFile(file) ? handleDeleteFile : undefined}

@@ -119,6 +119,21 @@ test("a shared folder link resolves on a fresh visit with or without a file", ()
   }
 });
 
+test("only failed documents with retry permission show a retry action in either view", async () => {
+  const { FilePreviewCard } = await vite.ssrLoadModule("/src/features/document/components/FilePreviewCard.tsx");
+  for (const viewMode of ["grid", "list"]) {
+    const render = (status, onRetry) => renderToStaticMarkup(createElement(FilePreviewCard, {
+      file: { id: 7, name: "notes.pdf", status }, viewMode, onRetry, onClick() {},
+    }));
+    const action = /aria-label="Thử lại notes.pdf"/;
+    const retry = async () => {};
+    assert.match(render("ERROR", retry), action);
+    assert.doesNotMatch(render("ERROR"), action);
+    assert.doesNotMatch(render("UPLOADING", retry), action);
+    assert.doesNotMatch(render("UPLOADED", retry), action);
+  }
+});
+
 test("only class administrators see attendance and seating controls", async () => {
   const { ClassDiagramToolbar } = await vite.ssrLoadModule("/src/features/class-diagram/components/ClassDiagramToolbar.tsx");
   const render = (canEdit) => renderToStaticMarkup(createElement(ClassDiagramToolbar, {

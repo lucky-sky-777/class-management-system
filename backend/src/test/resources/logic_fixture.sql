@@ -13,12 +13,45 @@ CREATE TABLE classuser_requests (id bigserial PRIMARY KEY, class_id bigint, crea
 CREATE TABLE directories (id bigint PRIMARY KEY, class_id bigint, slug text, name text, creator_user_id bigint, created_at timestamptz);
 INSERT INTO directories VALUES (1,1,'a','A'),(2,2,'b','B');
 CREATE TABLE documents (id bigserial PRIMARY KEY, key text, file_extension text, title text, description text, file_name text,
+  storage_path text, upload_requested_at timestamptz, ingest_started_at timestamptz,
   creator_user_id bigint DEFAULT 1, status text DEFAULT 'UPLOADED', created_at timestamptz DEFAULT now(), embedding vector);
-INSERT INTO documents(key,file_extension,title,file_name) VALUES ('a','pdf','Bai-tap.pdf','a.pdf'),
-  ('b','pdf','Toan  roi rac','b.pdf'), ('c','pdf','Muc 1.2','c.pdf');
+INSERT INTO documents(key,file_extension,title,file_name,storage_path) VALUES
+  ('a','pdf','Bai-tap.pdf','a.pdf','upload/class/1/a/a.pdf'),
+  ('b','pdf','Toan  roi rac','b.pdf','upload/class/1/a/b.pdf'),
+  ('c','pdf','Muc 1.2','c.pdf','upload/class/2/b/c.pdf');
+CREATE UNIQUE INDEX uq_documents_storage_path ON documents(storage_path);
 CREATE TABLE directory_documents (id bigserial PRIMARY KEY, directory_id bigint, document_id bigint REFERENCES documents ON DELETE CASCADE, created_at timestamptz);
+CREATE UNIQUE INDEX uq_directory_documents_document ON directory_documents(document_id);
 INSERT INTO directory_documents(directory_id,document_id) VALUES (1,1),(1,2),(2,3);
 CREATE TABLE document_chunks (id bigserial PRIMARY KEY, document_id bigint, "index" smallint, content text);
+CREATE UNIQUE INDEX uq_document_chunks_position ON document_chunks(document_id, "index");
+CREATE TABLE document_outbox (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  document_id bigint NOT NULL, storage_path text NOT NULL,
+  operation text NOT NULL CHECK (operation IN ('UPLOAD', 'PUBLISH', 'DELETE')),
+  class_id bigint, file_name text, mime_type text, file_size bigint,
+  attempts int NOT NULL DEFAULT 0, next_attempt timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE document_upload_parts (
+  job_id bigint REFERENCES document_outbox(id) ON DELETE CASCADE,
+  part_number int NOT NULL, payload bytea NOT NULL, PRIMARY KEY (job_id, part_number)
+);
+CREATE FUNCTION enqueue_document_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO document_outbox(document_id, storage_path, operation)
+  VALUES (OLD.id, OLD.storage_path, 'DELETE');
+  RETURN OLD;
+END;
+$$;
+CREATE TRIGGER document_delete_outbox AFTER DELETE ON documents
+FOR EACH ROW WHEN (OLD.storage_path IS NOT NULL) EXECUTE FUNCTION enqueue_document_delete();
+
+CREATE FUNCTION normalize_document_search(value text) RETURNS text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS $$
+  SELECT trim(regexp_replace(
+    regexp_replace(lower(trim(value)), '[.](pdf|docx?|pptx?|xlsx?|txt|md|csv)$', ''),
+    '[[:space:]_-]+', ' ', 'g'))
+$$;
 CREATE TABLE document_bookmarks (id bigserial PRIMARY KEY, document_id bigint, creator_user_id bigint, created_at timestamptz DEFAULT now());
 CREATE TABLE document_views (LIKE document_bookmarks);
 CREATE TABLE document_downloads (LIKE document_bookmarks);

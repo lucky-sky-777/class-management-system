@@ -13,7 +13,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,21 +25,29 @@ public class IngestTransactions {
 	private final DocumentChunkService documentChunkService;
 	private final TagService tagService;
 
-	// Each upload creates a new document and immutable object key. Redeliveries share this identity.
+	// A timed-out worker must never finish or fail a subsequent retry of the same document.
 	@Transactional
-	public boolean claim(RabbitIngestRequest rabbitIngestRequest) {
-		return jdbcTemplate.update("""
-				UPDATE documents SET ingest_started_at = now()
-				WHERE id = ? AND storage_path = ? AND status = 'UPLOADING' AND ingest_started_at IS NULL
-				""", rabbitIngestRequest.documentId(), rabbitIngestRequest.filePathInS3()) == 1;
+	public Optional<Timestamp> claim(RabbitIngestRequest rabbitIngestRequest) {
+		return jdbcTemplate.queryForList("""
+				UPDATE documents d SET ingest_started_at = clock_timestamp()
+				WHERE d.id = ? AND d.storage_path = ? AND d.file_name = ?
+					AND d.status = 'UPLOADING' AND d.ingest_started_at IS NULL
+					AND EXISTS (
+						SELECT 1 FROM directory_documents dd
+						JOIN directories dir ON dir.id = dd.directory_id
+						WHERE dd.document_id = d.id AND dir.class_id = ?
+					)
+				RETURNING ingest_started_at
+				""", Timestamp.class, rabbitIngestRequest.documentId(), rabbitIngestRequest.filePathInS3(),
+				rabbitIngestRequest.originalFileName(), rabbitIngestRequest.classId()).stream().findFirst();
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public void complete(Long id, List<DocumentChunk> rows, List<String> text, Vector1536 vector1536) throws Exception {
+	public void complete(Long id, Timestamp startedAt, List<DocumentChunk> rows, List<String> text, Vector1536 vector1536) throws Exception {
 		var pending = jdbcTemplate.queryForList("""
 				SELECT id FROM documents WHERE id = ? AND status = 'UPLOADING'
-					AND ingest_started_at IS NOT NULL FOR UPDATE
-				""", Long.class, id);
+					AND ingest_started_at = ? FOR UPDATE
+				""", Long.class, id, startedAt);
 		if (pending.isEmpty()) return;
 		jdbcTemplate.update("DELETE FROM document_chunks WHERE document_id = ?", id);
 		documentChunkService.insertBatch(rows);
@@ -46,7 +56,10 @@ public class IngestTransactions {
 	}
 
 	@Transactional
-	public void fail(Long id) {
-		jdbcTemplate.update("UPDATE documents SET status = 'ERROR' WHERE id = ? AND status = 'UPLOADING'", id);
+	public void fail(Long id, Timestamp startedAt) {
+		jdbcTemplate.update("""
+				UPDATE documents SET status = 'ERROR'
+				WHERE id = ? AND status = 'UPLOADING' AND ingest_started_at = ?
+				""", id, startedAt);
 	}
 }

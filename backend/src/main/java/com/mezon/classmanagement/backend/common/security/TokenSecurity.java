@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,16 @@ public class TokenSecurity {
 			}
 		}
 		return null;
+	}
+
+	public static Long requireActor() {
+		Long actor = currentActor();
+		if (actor == null) throw new AccessDeniedException(AuthenticationExceptionMessage.UNAUTHORIZED);
+		return actor;
+	}
+
+	public static void requireSelf(Long expected) {
+		if (!requireActor().equals(expected)) throw new AccessDeniedException(AuthenticationExceptionMessage.UNAUTHORIZED);
 	}
 
 	public boolean isSelf(Long userId) {

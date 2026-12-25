@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.domain.classuser.classuser_request.service;
 
 import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
+import com.mezon.classmanagement.backend.common.security.TokenSecurity;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -56,6 +57,7 @@ public class ClassUserRequestService {
 			Long creatorUserId,
 			CreateClassUserRequestRequestDto createClassUserRequestRequestDto
 	) {
+		TokenSecurity.requireSelf(creatorUserId);
 		classUserService.lockClass(classId);
 		classUserService.throwIfExistsByClassIdAndUserId(classId, creatorUserId);
 		throwIfExistsByClassIdAndCreatorUserIdAndStatus(classId, creatorUserId, ClassUserRequest.Status.PENDING);
@@ -79,6 +81,7 @@ public class ClassUserRequestService {
 			Long classUserRequestId
 	) {
 		classUserService.lockClass(classId);
+		classUserService.requireMemberManager(classId, actorUserId);
 		ClassUserRequest classUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
 		if (classUserRequest.getCreator() == null || classUserRequest.getCreator().getId() == null) {
 			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, ClassExceptionMessage.USER_NOT_FOUND);
@@ -107,6 +110,7 @@ public class ClassUserRequestService {
 			Long classUserRequestId
 	) {
 		classUserService.lockClass(classId);
+		classUserService.requireMemberManager(classId, actorUserId);
 		ClassUserRequest classUserRequest = findByClassIdAndClassUserRequestIdOrThrow(classId, classUserRequestId);
 
 		User user = User.create(actorUserId);
@@ -130,6 +134,7 @@ public class ClassUserRequestService {
 			Long actorUserId,
 			Long classUserRequestId
 	) {
+		TokenSecurity.requireSelf(actorUserId);
 		classUserService.lockClass(classId);
 		ClassUserRequest classUserRequest = findByClassIdAndCreatorUserIdAndClassUserRequestIdOrThrow(classId, actorUserId, classUserRequestId);
 
@@ -150,38 +155,13 @@ public class ClassUserRequestService {
 	@Transactional(readOnly = true)
 	@PreAuthorize("@ClassSecurity.manageMember(#classId)")
 	public List<ClassUserRequestDetailProjection> getListByClass(Long classId) {
-		return getListByClassId(classId);
+		return classUserRequestRepository.getByClazz_IdOrderByCreatedAtDesc(classId);
 	}
 
 	@Transactional(readOnly = true)
 	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId)")
 	public List<ClassUserRequestDetailProjection> getListByCreator(Long creatorUserId) {
-		return getListByCreatorUserId(creatorUserId);
-	}
-
-	/**
-	 * Action
-	 */
-
-	@Transactional
-	public ClassUserRequest save(ClassUserRequest classUserRequest) {
-		return classUserRequestRepository.save(classUserRequest);
-	}
-
-	/**
-	 * Find
-	 */
-
-	@Transactional(readOnly = true)
-	public List<ClassUserRequestDetailProjection> getListByClassId(Long classId) {
-		return classUserRequestRepository
-				.getByClazz_IdOrderByCreatedAtDesc(classId);
-	}
-
-	@Transactional(readOnly = true)
-	public List<ClassUserRequestDetailProjection> getListByCreatorUserId(Long creatorUserId) {
-		return classUserRequestRepository
-				.findByCreator(creatorUserId, null);
+		return classUserRequestRepository.findByCreator(creatorUserId, null);
 	}
 
 	@Transactional(readOnly = true)
@@ -190,8 +170,11 @@ public class ClassUserRequestService {
 		return classUserRequestRepository.findByCreator(creatorUserId, classId);
 	}
 
-	@Transactional(readOnly = true)
-	public ClassUserRequest findByClassIdAndClassUserRequestIdOrThrow(
+	private ClassUserRequest save(ClassUserRequest classUserRequest) {
+		return classUserRequestRepository.save(classUserRequest);
+	}
+
+	private ClassUserRequest findByClassIdAndClassUserRequestIdOrThrow(
 			Long classId,
 			Long classUserRequestId
 	) {
@@ -205,8 +188,7 @@ public class ClassUserRequestService {
 		return classUserRequest;
 	}
 
-	@Transactional(readOnly = true)
-	public ClassUserRequest findByClassIdAndCreatorUserIdAndClassUserRequestIdOrThrow(
+	private ClassUserRequest findByClassIdAndCreatorUserIdAndClassUserRequestIdOrThrow(
 			Long classId,
 			Long creatorUserId,
 			Long classUserRequestId
@@ -228,41 +210,19 @@ public class ClassUserRequestService {
 	}
 
 	private void throwIfNotPending(ClassUserRequest classUserRequest) {
-		if (!isPending(classUserRequest.getStatus())) {
+		if (classUserRequest.getStatus() != ClassUserRequest.Status.PENDING) {
 			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, ClassExceptionMessage.REQUEST_NOT_PENDING);
 		}
 	}
 
-	/**
-	 * Exists
-	 */
-
-	@Transactional(readOnly = true)
-	public boolean existsByClassIdAndCreatorUserIdAndStatus(
+	private void throwIfExistsByClassIdAndCreatorUserIdAndStatus(
 			Long classId,
 			Long creatorUserId,
 			ClassUserRequest.Status status
 	) {
-		return classUserRequestRepository.existsByClazz_IdAndCreator_IdAndStatus(classId, creatorUserId, status);
-	}
-
-	@Transactional(readOnly = true)
-	public void throwIfExistsByClassIdAndCreatorUserIdAndStatus(
-			Long classId,
-			Long creatorUserId,
-			ClassUserRequest.Status status
-	) {
-		if (existsByClassIdAndCreatorUserIdAndStatus(classId, creatorUserId, status)) {
+		if (classUserRequestRepository.existsByClazz_IdAndCreator_IdAndStatus(classId, creatorUserId, status)) {
 			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, ClassExceptionMessage.JOIN_REQUEST_EXISTS);
 		}
-	}
-
-	/**
-	 * Validate
-	 */
-
-	public boolean isPending(ClassUserRequest.Status status) {
-		return ClassUserRequest.Status.PENDING == status;
 	}
 
 }

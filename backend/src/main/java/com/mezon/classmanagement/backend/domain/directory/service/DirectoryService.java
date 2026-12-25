@@ -29,6 +29,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -61,6 +62,7 @@ public class DirectoryService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.manageDirectory(#classId)")
 	public DirectoryResponseDto create(
 			Long classId,
 			Long creatorUserId,
@@ -93,6 +95,7 @@ public class DirectoryService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public DirectoryResponseDto update(
 			Long classId,
 			Long directoryId,
@@ -146,6 +149,7 @@ public class DirectoryService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public void delete(
 			Long classId,
 			Long directoryId,
@@ -224,6 +228,7 @@ public class DirectoryService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	public List<DirectoryDetailProjection> getList(Long classId) {
 		return getByClassId(classId);
 	}

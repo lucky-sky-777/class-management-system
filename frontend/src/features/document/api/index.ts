@@ -167,6 +167,9 @@ export const classDocumentsAPI = {
     );
   },
 
+  retryDocument: (documentId: string | number): Promise<ResponseDTO<void>> =>
+    apiClient.post(`/documents/${documentId}/retry`, undefined),
+
   // ĐÃ SỬA: Khớp @GetMapping("/{documentId}/file")
   getFileBlob: async (documentId: string | number): Promise<Blob> => {
     return apiClient.get(`/documents/${documentId}/file`, {

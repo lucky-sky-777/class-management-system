@@ -105,9 +105,13 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
     return () => { cancelled = true; };
   }, [classId, directoryId, mapDto]);
 
-  const hasPendingFiles = folderFiles.some((file) => file.status === "UPLOADING");
+  // Invalidate in-flight status responses when a retry joins other pending files.
+  const pendingFileIds = folderFiles
+    .filter((file) => file.status === "UPLOADING")
+    .map((file) => file.id)
+    .join(",");
   useEffect(() => {
-    if (!hasPendingFiles || isUploading || directoryId === undefined) return;
+    if (!pendingFileIds || isUploading || directoryId === undefined) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const refreshStatus = async () => {
@@ -133,7 +137,7 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [classId, directoryId, hasPendingFiles, isUploading]);
+  }, [classId, directoryId, pendingFileIds, isUploading]);
 
   const handleToggleFileLike = useCallback(
     async (id: string | number, explicitNextState?: boolean) => {
@@ -264,6 +268,13 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
     [classId, mapDto],
   );
 
+  const handleRetryDocument = async (id: string | number) => {
+    await classDocumentsAPI.retryDocument(id);
+    setFolderFiles((files) => files.map((file) =>
+      file.id === id && file.status === "ERROR" ? { ...file, status: "UPLOADING" } : file,
+    ));
+  };
+
   const handleRenameFile = useCallback(
     async (id: string | number, newName: string) => {
       try {
@@ -319,6 +330,7 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
     handleDeleteFile,
     handleRenameFile,
     handleUploadDocument,
+    handleRetryDocument,
     handleToggleFileLike,
     searchQuery,
     searchResults,

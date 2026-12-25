@@ -16,6 +16,7 @@ import com.mezon.classmanagement.backend.domain.document.service.DocumentService
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest;
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.DocumentOutbox;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService.UploadResult;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService;
 import com.mezon.classmanagement.backend.infrastructure.validator.ValidFile;
@@ -61,6 +62,7 @@ public class DocumentController {
 	DocumentViewService documentViewService;
 	DocumentDownloadService documentDownloadService;
 	IngestService ingestService;
+	DocumentOutbox documentOutbox;
 
 	private static final int MAX_FILES_PER_UPLOAD = 2000;
 	private static final long MAX_UPLOAD_BYTES = 500L * 1024 * 1024;
@@ -109,6 +111,15 @@ public class DocumentController {
 		}
 		List<UploadResult> results = ingestService.ingestMultiple(ingestRequestList);
 		return buildUploadResponse(results);
+	}
+
+	@PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
+	@PostMapping("/documents/{documentId}/retry")
+	public ResponseEntity<ResponseDTO<Void>> retry(@PathVariable Long documentId) {
+		documentOutbox.retry(documentId);
+		return ResponseEntity.accepted().body(ResponseDTO.<Void>builder()
+				.success(true).code(HttpStatus.ACCEPTED.value())
+				.message("Đã tiếp nhận yêu cầu thử lại.").build());
 	}
 
 	private ResponseEntity<ResponseDTO<List<UploadResult>>> buildUploadResponse(List<UploadResult> results) {

@@ -15,6 +15,7 @@ import com.mezon.classmanagement.backend.domain.document.service.DocumentService
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.RabbitIngestRequest;
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.DocumentOutbox;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestTransactions;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.UploadStagingService;
@@ -45,8 +46,18 @@ class DocumentFlowTest {
 	private final S3Service storage = mock(S3Service.class);
 	private final IngestService ingest = new IngestService(staging, transactions, null, storage, null, null);
 	private final JwtService jwt = mock(JwtService.class);
+	private final DocumentOutbox outbox = mock(DocumentOutbox.class);
 	private final DocumentController controller = new DocumentController(mock(AuthService.class),
-			jwt, documents, views, downloads, ingest);
+			jwt, documents, views, downloads, ingest, outbox);
+
+	@Test
+	void retryQueuesOnlyTheRequestedDocument() {
+		var response = controller.retry(17L);
+		assertThat(response.getStatusCode().value()).isEqualTo(202);
+		assertThat(response.getBody().getSuccess()).isTrue();
+		verify(outbox).retry(17L);
+		verifyNoInteractions(staging, storage);
+	}
 
 	@Test
 	void downloadCountsOnlyFlushedResponses() throws Exception {
@@ -103,11 +114,12 @@ class DocumentFlowTest {
 	@Test
 	void s3FailureMarksErrorOnlyOnceOnRedelivery() {
 		var request = new RabbitIngestRequest(1L, 2L, "key", "file.txt");
-		when(transactions.claim(request)).thenReturn(true, false);
+		var startedAt = new java.sql.Timestamp(1000);
+		when(transactions.claim(request)).thenReturn(Optional.of(startedAt)).thenReturn(Optional.empty());
 		when(storage.getFile("key")).thenThrow(new IllegalStateException("unavailable"));
 		ingest.ingestFromRabbit(request);
 		ingest.ingestFromRabbit(request);
-		verify(transactions).fail(2L);
+		verify(transactions).fail(2L, startedAt);
 		verify(storage).getFile("key");
 	}
 

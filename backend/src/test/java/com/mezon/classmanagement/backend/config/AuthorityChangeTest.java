@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.mezon.classmanagement.backend.common.security.authority.ClassPermission.MANAGE_DOCUMENT;
+import static com.mezon.classmanagement.backend.common.security.authority.ClassPermission.MANAGE_MEMBER;
 import static com.mezon.classmanagement.backend.common.security.authority.ClassRole.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -72,6 +73,29 @@ class AuthorityChangeTest {
 		assertEquals(CLASS_MEMBER, target.getRole());
 		verify(members, never()).save(any());
 		assertTrue(TransactionSynchronizationManager.getSynchronizations().isEmpty());
+	}
+
+	@Test
+	void removalRespectsTargetPrivilegesAtWriteTime() {
+		when(actor.getRole()).thenReturn(CLASS_MEMBER);
+		when(actor.getPermissions()).thenReturn(List.of(MANAGE_MEMBER));
+		target.setPermissions(List.of(MANAGE_DOCUMENT));
+		assertThrows(AccessDeniedException.class, () -> service.deleteClassUser(3L, 8L));
+		verify(members, never()).delete(target);
+		when(actor.getRole()).thenReturn(CLASS_ADMIN);
+		service.deleteClassUser(3L, 8L);
+		verify(members).delete(target);
+	}
+
+	@Test
+	void ownerCannotRemoveLastAdmin() {
+		when(clazz.getOwner()).thenReturn(User.create(7L));
+		when(clazz.getId()).thenReturn(3L);
+		target.setRole(CLASS_ADMIN);
+		when(members.countByClazz_IdAndRole(3L, CLASS_ADMIN)).thenReturn(1L);
+		assertThrows(com.mezon.classmanagement.backend.common.exception.entity.GlobalException.class,
+				() -> service.deleteClassUser(3L, 8L));
+		verify(members, never()).delete(target);
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.ingest.service;
 
 import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.RabbitIngestRequest;
 import com.mezon.classmanagement.backend.infrastructure.rabbitmq.FileProducer;
@@ -9,6 +10,7 @@ import dev.langchain4j.data.document.Metadata;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,39 @@ public class DocumentOutbox {
 
 	record Job(long id, long documentId, String path, String operation, long classId,
 			   String fileName, String mime, long size, int attempts) {}
+
+	@Transactional
+	@PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
+	public void retry(Long documentId) {
+		// Use the worker's lock order (job, then document) even when a retry races cleanup.
+		int resumed = jdbcTemplate.update("""
+				UPDATE document_outbox j SET attempts = 0, next_attempt = now()
+				WHERE document_id = ? AND operation IN ('UPLOAD', 'PUBLISH')
+					AND EXISTS (SELECT FROM documents d WHERE d.id = j.document_id AND d.status = 'ERROR')
+				""", documentId);
+		var paths = jdbcTemplate.queryForList("""
+				UPDATE documents SET status = 'UPLOADING', ingest_started_at = NULL, upload_requested_at = now()
+				WHERE id = ? AND status = 'ERROR' AND storage_path IS NOT NULL
+				RETURNING storage_path
+				""", String.class, documentId);
+		if (paths.isEmpty()) {
+			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, "Chỉ có thể thử lại tài liệu bị lỗi.");
+		}
+		if (resumed > 0) return;
+
+		if (!s3Service.documentExists(paths.getFirst())) {
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Không còn bản lưu của tệp. Vui lòng tải lại tệp từ thiết bị.");
+		}
+		int queued = jdbcTemplate.update("""
+				INSERT INTO document_outbox(document_id, storage_path, operation, class_id, file_name)
+				SELECT d.id, d.storage_path, 'PUBLISH', dir.class_id, d.file_name
+				FROM documents d JOIN directory_documents dd ON dd.document_id = d.id
+				JOIN directories dir ON dir.id = dd.directory_id WHERE d.id = ?
+				""", documentId);
+		if (queued != 1) {
+			throw new GlobalException(GlobalException.Type.NOT_EXISTS, "Không tìm thấy thư mục chứa tài liệu.");
+		}
+	}
 
 	// Never let a delete overtake an in-flight upload, even with several application instances.
 	@Transactional
@@ -64,10 +99,15 @@ public class DocumentOutbox {
 				return true;
 			}
 			// A lost publisher confirmation may still have reached a consumer.
-			jdbcTemplate.update("""
+			int failed = jdbcTemplate.update("""
 					UPDATE documents SET status = 'ERROR'
 					WHERE id = ? AND status = 'UPLOADING' AND ingest_started_at IS NULL
 					""", job.documentId());
+			if (failed == 1 && "UPLOAD".equals(job.operation())) {
+				// Keep the only copy until retry or expiry. An ERROR job is discarded when due.
+				jdbcTemplate.update("UPDATE document_outbox SET next_attempt = now() + interval '2 hours' WHERE id = ?", job.id());
+				return true;
+			}
 		}
 		jdbcTemplate.update("DELETE FROM document_outbox WHERE id = ?", job.id());
 		return true;

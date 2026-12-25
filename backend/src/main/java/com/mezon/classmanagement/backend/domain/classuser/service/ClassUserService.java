@@ -77,7 +77,7 @@ public class ClassUserService {
 	@Transactional
 	@PreAuthorize("@ClassSecurity.canAddMember(#classId, #createClassUserRequestDto?.userId, #classRole)")
 	public ClassUserResponseDto createClassUser(Long classId, CreateClassUserRequestDto createClassUserRequestDto, ClassRole classRole) {
-		return createClassUser(classId, createClassUserRequestDto, classRole, null);
+		return createClassUser(classId, createClassUserRequestDto, classRole, TokenSecurity.requireActor());
 	}
 
 	@RequireClassSecurity
@@ -93,7 +93,20 @@ public class ClassUserService {
 			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.USER_NOT_FOUND);
 		}
 		Long targetUserId = createClassUserRequestDto.getUserId();
+		TokenSecurity.requireSelf(actorUserId);
 		Class clazz = lockClass(classId);
+		boolean isSelfJoin = actorUserId.equals(targetUserId);
+		if (isSelfJoin) {
+			if (classRole != ClassRole.CLASS_MEMBER || clazz.getPrivacy() != Class.Privacy.PUBLIC) {
+				throw new AccessDeniedException(AuthenticationExceptionMessage.UNAUTHORIZED);
+			}
+		} else {
+			requireMemberManager(classId, actorUserId);
+			if (classRole != ClassRole.CLASS_MEMBER
+					&& (classRole != ClassRole.CLASS_ADMIN || !actorUserId.equals(clazz.getOwner().getId()))) {
+				throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
+			}
+		}
 
 		User.Status targetStatus = userRepository.findStatusById(targetUserId)
 				.orElseThrow(() -> new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND));
@@ -103,7 +116,6 @@ public class ClassUserService {
 
 		throwIfExistsByClassIdAndUserId(classId, targetUserId);
 
-		boolean isSelfJoin = actorUserId != null && actorUserId.equals(targetUserId);
 		List<ClassUserRequest> pendingRequests = classUserRequestRepository.findAllByClazz_IdAndCreator_IdAndStatus(
 				classId, targetUserId, ClassUserRequest.Status.PENDING);
 		if (!isSelfJoin && pendingRequests.isEmpty()) {
@@ -113,9 +125,7 @@ public class ClassUserService {
 		Instant now = Instant.now();
 		for (ClassUserRequest classUserRequest : pendingRequests) {
 			classUserRequest.setStatus(ClassUserRequest.Status.APPROVED);
-			if (actorUserId != null) {
-				classUserRequest.setActor(User.create(actorUserId));
-			}
+			classUserRequest.setActor(User.create(actorUserId));
 			classUserRequest.setActedAt(now);
 		}
 
@@ -135,10 +145,20 @@ public class ClassUserService {
 		return classUserMapper.toClassUserResponseDto(responseClassUser);
 	}
 
+	// Call after lockClass in the same transaction to see committed role changes.
+	public ClassUserAccessProjection requireMemberManager(Long classId, Long actor) {
+		TokenSecurity.requireSelf(actor);
+		var access = findAccessByClassIdAndUserId(classId, actor);
+		if (!ClassAccessPolicy.grants(access, ClassPermission.MANAGE_MEMBER)) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.PERMISSION_REQUIRED
+					.formatted(ClassPermission.MANAGE_MEMBER.getLabel()));
+		}
+		return access;
+	}
+
 	// Re-read privileges under the membership lock, after any competing role change.
 	private ClassUser authorityTarget(Long classId, Long userId, ClassRole requestedRole) {
-		Long actor = TokenSecurity.currentActor();
-		if (actor == null) throw new AccessDeniedException(AuthenticationExceptionMessage.UNAUTHORIZED);
+		Long actor = TokenSecurity.requireActor();
 		Class clazz = lockClass(classId);
 		if (actor.equals(userId) || !ClassAccessPolicy.isAdmin(findAccessByClassIdAndUserId(classId, actor))) {
 			throw new AccessDeniedException(AuthenticationExceptionMessage.ADMIN_ONLY);
@@ -196,8 +216,16 @@ public class ClassUserService {
 	@PreAuthorize("@ClassSecurity.canRemoveMember(#classId, #userId)")
 	public ClassUserIdResponseDto deleteClassUser(Long classId, Long userId) {
 		Class clazz = lockClass(classId);
+		Long actor = TokenSecurity.requireActor();
+		var access = requireMemberManager(classId, actor);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
 		ensureRemovable(clazz, classUser);
+		if (actor.equals(userId) || classUser.getRole() == null
+				|| (isAdmin(classUser) && !actor.equals(clazz.getOwner().getId()))
+				|| (!ClassAccessPolicy.isAdmin(access) && classUser.getPermissions() != null
+						&& !classUser.getPermissions().isEmpty())) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.UNAUTHORIZED);
+		}
 		classUserRepository.delete(classUser);
 		AdministrationAudit.record("member.remove", classId, userId);
 
@@ -226,6 +254,7 @@ public class ClassUserService {
 	@Transactional
 	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.exceptAdmin(#classId)")
 	public void leave(Long classId, Long userId) {
+		TokenSecurity.requireSelf(userId);
 		Class clazz = lockClass(classId);
 		ClassUser classUser = findByClassIdAndUserIdOrThrow(classId, userId);
 		if (!isMember(classUser)) {
@@ -296,7 +325,7 @@ public class ClassUserService {
 	 */
 
 	public boolean isAdmin(ClassUser classUser) {
-		return ClassRole.CLASS_ADMIN.name().equals(classUser.getRole().name());
+		return classUser.getRole() == ClassRole.CLASS_ADMIN;
 	}
 
 	public boolean isAdmin(ClassUserAccessProjection classUserAccessProjection) {
@@ -304,7 +333,7 @@ public class ClassUserService {
 	}
 
 	public boolean isMember(ClassUser classUser) {
-		return ClassRole.CLASS_MEMBER.name().equals(classUser.getRole().name());
+		return classUser.getRole() == ClassRole.CLASS_MEMBER;
 	}
 
 	public boolean isMember(ClassUserAccessProjection classUserAccessProjection) {

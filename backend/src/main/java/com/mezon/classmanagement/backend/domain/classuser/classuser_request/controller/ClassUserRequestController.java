@@ -1,7 +1,6 @@
 package com.mezon.classmanagement.backend.domain.classuser.classuser_request.controller;
 
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
-import com.mezon.classmanagement.backend.common.security.annotation.Public;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.classuser.classuser_request.dto.ClassUserRequestIdResponseDto;
@@ -67,7 +66,7 @@ public class ClassUserRequestController {
 				.build();
 	}
 
-	@Public
+	@PreAuthorize("isAuthenticated()")
 	@PatchMapping("/classes/{classId}/requests/{requestId}/cancel")
 	public ResponseDTO<ClassUserRequestIdResponseDto> cancel(
 			@PathVariable Long classId,
@@ -99,7 +98,7 @@ public class ClassUserRequestController {
 				.build();
 	}
 
-	@Public
+	@PreAuthorize("isAuthenticated()")
 	@GetMapping
 	public ResponseDTO<List<ClassUserRequestDetailProjection>> getListByCreator() {
 		Authentication authentication = authService.getAuthentication();

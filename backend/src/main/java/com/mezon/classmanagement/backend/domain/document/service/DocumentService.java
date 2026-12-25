@@ -37,6 +37,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.io.InputStream;
 import java.time.Duration;
@@ -130,6 +131,7 @@ public class DocumentService {
 	}
 
 	@Transactional(readOnly = true)
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public DocumentPreviewUrlResponseDto getPreviewUrl(
 			Long clientUserId,
 			Long documentId
@@ -179,6 +181,7 @@ public class DocumentService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#creatorUserId) and @ClassSecurity.everyoneInClass(#classId)")
 	public Document create(
 			Long creatorUserId,
 			Long classId,
@@ -210,6 +213,7 @@ public class DocumentService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and @ClassSecurity.everyoneInClass(#classId)")
 	public void delete(
 			Long clientUserId,
 			Long classId,
@@ -257,6 +261,7 @@ public class DocumentService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public DocumentDetailProjection update(
 			Long clientUserId,
 			Long documentId,
@@ -279,6 +284,7 @@ public class DocumentService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public void deleteById(
 			Long clientUserId,
 			Long documentId
@@ -432,6 +438,7 @@ public class DocumentService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId)")
 	public DocumentDetailProjection get(
 			Long clientUserId,
 			Long documentId
@@ -447,6 +454,7 @@ public class DocumentService {
 	}
 
 	@Transactional
+	@PreAuthorize("@TokenSecurity.isSelf(#clientUserId) and @ClassSecurity.canViewDirectory(#directoryId)")
 	public List<DocumentDetailProjection> getList(
 			Long clientUserId,
 			Long directoryId

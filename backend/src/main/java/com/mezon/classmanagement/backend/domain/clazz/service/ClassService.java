@@ -8,6 +8,10 @@ import com.mezon.classmanagement.backend.common.exception.entity.GlobalException
 import com.mezon.classmanagement.backend.common.exception.message.ClassExceptionMessage;
 import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
 import com.mezon.classmanagement.backend.common.security.annotation.RequireClassSecurity;
+import com.mezon.classmanagement.backend.common.security.ClassAccessPolicy;
+import com.mezon.classmanagement.backend.common.security.TokenSecurity;
+import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
+import org.springframework.security.access.AccessDeniedException;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.service.UserService;
@@ -91,8 +95,15 @@ public class ClassService {
     @Transactional
     @PreAuthorize("@ClassSecurity.canUpdateClass(#classId, #createAndUpdateClassRequestDto?.privacy)")
     public ClassResponseDto updateClass(Long classId, CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto) {
-        Class currentClass = findByIdOrThrow(classId);
-
+        Class currentClass = classUserService.lockClass(classId);
+        Long actor = TokenSecurity.requireActor();
+        if (!ClassAccessPolicy.isAdmin(classUserService.findAccessByClassIdAndUserId(classId, actor))) {
+            throw new AccessDeniedException(AuthenticationExceptionMessage.ADMIN_ONLY);
+        }
+        Class.Privacy privacy = createAndUpdateClassRequestDto.getPrivacy();
+        if (privacy != null && privacy != currentClass.getPrivacy() && !actor.equals(currentClass.getOwner().getId())) {
+            throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
+        }
         classMapper.updateClassFromRequestDto(createAndUpdateClassRequestDto, currentClass);
 
         Class responseClass = save(currentClass);
@@ -105,7 +116,10 @@ public class ClassService {
     @Transactional
     @PreAuthorize("@ClassSecurity.ownerOnly(#classId)")
     public ClassIdResponseDto deleteClass(Long classId) {
-        Class currentClass = findByIdOrThrow(classId);
+        Class currentClass = classUserService.lockClass(classId);
+        if (!TokenSecurity.requireActor().equals(currentClass.getOwner().getId())) {
+            throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
+        }
 
         delete(currentClass);
         AdministrationAudit.record("class.delete", classId, null);

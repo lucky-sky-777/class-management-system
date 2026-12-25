@@ -52,7 +52,12 @@ public class DocumentJobScheduler {
 		jdbcTemplate.update("""
 				UPDATE documents SET status = 'ERROR'
 				WHERE status = 'UPLOADING'
-					AND coalesce(ingest_started_at, created_at) < now() - interval '2 hours'
+					AND coalesce(ingest_started_at, upload_requested_at, created_at) < now() - interval '2 hours'
+				""");
+		// A deferred upload must not block the DELETE job after its document is removed.
+		jdbcTemplate.update("""
+				DELETE FROM document_outbox j WHERE j.operation = 'UPLOAD'
+					AND NOT EXISTS (SELECT FROM documents d WHERE d.id = j.document_id)
 				""");
 	}
 }
