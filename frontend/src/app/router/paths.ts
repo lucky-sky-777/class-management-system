@@ -17,6 +17,7 @@ export const paths = {
   friends: "/friends",
   profile,
   password: `${profile}/password`,
+  settings: "/settings",
 } as const;
 
 export const patterns = {

@@ -4,7 +4,9 @@ import type { SearchHistoryItem } from "@features/home-search/types";
 import type {
   SearchDocument,
   DocumentResponseDto,
-  SearchParams
+  SearchParams,
+  RecentViewedDocument,
+  RecentViewedDocumentResponseDto,
 } from "@features/home-search/types";
 
 // Helper trích xuất đuôi file (pdf, docx, pptx...)
@@ -37,11 +39,42 @@ export const searchDocumentAPI = {
     await apiClient.delete("/search/history");
   },
 
-  getRecommendedDocs: async (): Promise<SearchDocument[]> => {
+  getRecentViewedDocuments: async (
+    limit = 6,
+    signal?: AbortSignal,
+  ): Promise<RecentViewedDocument[]> => {
+    const res = await apiClient.get<
+      ResponseDTO<RecentViewedDocumentResponseDto[]>
+    >("/document-views/users/current/recent", {
+      params: { limit },
+      signal,
+    });
+
+    const docs = res.data || [];
+
+    return docs.map((doc) => ({
+      id: doc.id,
+      title: doc.title || doc.file_name || "Tài liệu chưa đặt tên",
+      fileExtension:
+        (doc.file_extension || "").replace(/^\./, "").toLowerCase() ||
+        extractExtension(doc),
+      author: doc.creator_display_name || "Thành viên hệ thống",
+      authorId: doc.creator_user_id,
+      classId: doc.class_id,
+      className: doc.class_name,
+      uploadDate: doc.created_at || "",
+      viewedAt: doc.viewed_at || "",
+      status: doc.status,
+      embeddingStatus: doc.embedding_status,
+    }));
+  },
+
+  getRecommendedDocs: async (signal?: AbortSignal): Promise<SearchDocument[]> => {
     try {
       const res =
         await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
           "/recommendations",
+          { signal },
         );
 
       const docs = res.data || [];
@@ -65,10 +98,12 @@ export const searchDocumentAPI = {
   searchDocuments: async (
     term: string,
     options?: Omit<SearchParams, "q">,
+    signal?: AbortSignal,
   ): Promise<SearchDocument[]> => {
     const res = await apiClient.get<ResponseDTO<DocumentResponseDto[]>>(
       "/search",
       {
+        signal,
         params: {
           q: term.trim(),
           ...options,

@@ -1,38 +1,20 @@
 import { create } from "zustand";
 import type { ClassItems } from "@features/home/types";
 import { homeAPI } from "@features/home/api";
+import {
+  applyTheme,
+  getResolvedTheme,
+  type ThemeMode,
+} from "@/hooks/useTheme";
+import {
+  STALE_TIMES,
+  fetchWithCache,
+  invalidateQueryCache,
+  isAbortError,
+  queryKeys,
+} from "@/lib/queryCache";
 
-export type ThemeMode = "light" | "dark";
-
-function applyThemeToDOM(theme: ThemeMode) {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  root.setAttribute("data-theme", theme);
-  root.style.colorScheme = theme;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "rgb(9 9 11)" : "rgb(250 250 250)");
-  }
-  try {
-    localStorage.setItem("lg-theme", theme);
-    localStorage.setItem("theme", theme);
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function getInitialTheme(): ThemeMode {
-  if (typeof window === "undefined") return "light";
-  try {
-    const saved = localStorage.getItem("lg-theme") || localStorage.getItem("theme");
-    if (saved === "dark" || saved === "light") return saved;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  } catch {
-    return "light";
-  }
-}
+export type { ThemeMode };
 
 interface UIState {
   isSidebarOpen: boolean;
@@ -45,7 +27,7 @@ interface UIState {
 
 export const useUIStore = create<UIState>((set) => ({
   isSidebarOpen: typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
-  theme: getInitialTheme(),
+  theme: getResolvedTheme(),
 
   toggleSidebar: () =>
     set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
@@ -53,17 +35,26 @@ export const useUIStore = create<UIState>((set) => ({
   setSidebarOpen: (isOpen: boolean) => set({ isSidebarOpen: isOpen }),
 
   setTheme: (theme: ThemeMode) => {
-    applyThemeToDOM(theme);
+    applyTheme(theme);
     set({ theme });
   },
 
   toggleTheme: () =>
     set((state) => {
-      const newTheme: ThemeMode = state.theme === "light" ? "dark" : "light";
-      applyThemeToDOM(newTheme);
-      return { theme: newTheme };
+      const next: ThemeMode = state.theme === "light" ? "dark" : "light";
+      applyTheme(next);
+      return { theme: next };
     }),
 }));
+
+if (typeof window !== "undefined") {
+  window.addEventListener("lg-theme-change", () => {
+    const resolved = getResolvedTheme();
+    if (useUIStore.getState().theme !== resolved) {
+      useUIStore.setState({ theme: resolved });
+    }
+  });
+}
 
 interface ClassStoreState {
   classes: ClassItems[];
@@ -94,10 +85,16 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
 
     try {
       set({ isLoading: true, error: null, fetchTracker: String(userId) });
-      const data = await homeAPI.getClasses();
+      const data = await fetchWithCache(
+        queryKeys.classes(),
+        (signal) => homeAPI.getClasses(signal),
+        { staleTimeMs: STALE_TIMES.CLASSES },
+      );
       set({ classes: data });
-    } catch {
-      set({ error: "Không thể tải danh sách nhóm học", fetchTracker: null });
+    } catch (err) {
+      if (!isAbortError(err)) {
+        set({ error: "Không thể tải danh sách nhóm học", fetchTracker: null });
+      }
     } finally {
       set({ isLoading: false });
     }
@@ -107,10 +104,17 @@ export const useClassStore = create<ClassStoreState>((set, get) => ({
     if (!isAuthenticated || !userId) return;
     try {
       set({ isLoading: true, error: null });
-      const data = await homeAPI.getClasses();
-      set({ classes: data });
-    } catch {
-      set({ error: "Không thể tải danh sách nhóm học" });
+      invalidateQueryCache(queryKeys.classes());
+      const data = await fetchWithCache(
+        queryKeys.classes(),
+        (signal) => homeAPI.getClasses(signal),
+        { staleTimeMs: STALE_TIMES.CLASSES, forceRefresh: true },
+      );
+      set({ classes: data, fetchTracker: String(userId) });
+    } catch (err) {
+      if (!isAbortError(err)) {
+        set({ error: "Không thể tải danh sách nhóm học" });
+      }
     } finally {
       set({ isLoading: false });
     }

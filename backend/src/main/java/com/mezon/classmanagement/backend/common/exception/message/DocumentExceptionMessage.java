@@ -22,6 +22,7 @@ public class DocumentExceptionMessage {
 	public static final String FIELD_NOT_STRING = "Field '%s' must be a string";
 	public static final String FIELD_BLANK = "Field '%s' must not be blank";
 	public static final String FIELD_TOO_LONG = "Field '%s' exceeds %s characters";
+	public static final String INVALID_LIMIT = "limit phải trong khoảng 1 - %s";
 	public static final String INVALID_REQUEST = "Yêu cầu không hợp lệ";
 	public static final String INVALID_TAG = "Invalid tag name";
 	public static final String MISSING_EMBEDDING = "Tài liệu chưa có embedding: %s";

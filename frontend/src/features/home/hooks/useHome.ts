@@ -5,6 +5,7 @@ import { useClassStore } from "@app/store";
 import type { ClassResponse, JoinClassResult } from "@features/home/types";
 import { useAuth } from "@features/auth";
 import { ClassPrivacy } from "@shared/domain/enums";
+import { invalidateQueryKeys, queryKeys } from "@/lib/queryCache";
 
 export const useHome = () => {
   const { user, isAuthenticated } = useAuth();
@@ -57,6 +58,7 @@ export const useHome = () => {
       const res = await homeAPI.createClass(payload);
 
       if (res.success) {
+        invalidateQueryKeys([queryKeys.classes(), "classes:suggested"]);
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
         throw new Error(res.message || "Tạo nhóm thất bại");
@@ -77,6 +79,7 @@ export const useHome = () => {
       const res = await homeAPI.joinClass(code);
 
       if (res.success) {
+        invalidateQueryKeys([queryKeys.classes(), "classes:suggested"]);
         window.dispatchEvent(new Event("refreshHomeClasses"));
         return res.data as JoinClassResult;
       } else {
@@ -94,6 +97,7 @@ export const useHome = () => {
     try {
       const res = await homeAPI.deleteClass(classId);
       if (res.success) {
+        invalidateQueryKeys([queryKeys.classes(), "classes:suggested"]);
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
         throw new Error(res.message || "Không thể xóa nhóm");
@@ -108,6 +112,7 @@ export const useHome = () => {
     try {
       const res = await homeAPI.leaveClass(classId);
       if (res.success) {
+        invalidateQueryKeys([queryKeys.classes(), "classes:suggested"]);
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
         throw new Error(res.message || "Không thể rời nhóm");
@@ -125,6 +130,7 @@ export const useHome = () => {
     try {
       const res = await homeAPI.updateClass(classId, updateData);
       if (res.success) {
+        invalidateQueryKeys([queryKeys.classes()]);
         window.dispatchEvent(new Event("refreshHomeClasses"));
       } else {
         throw new Error(res.message || "Cập nhật thất bại");

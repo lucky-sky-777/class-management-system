@@ -65,6 +65,7 @@ DOCUMENT_ITEM PATCH /api/document-tags/{documentId}/tags
 SELF_DOCUMENT POST /api/document-views/{documentId}
 DOCUMENT_READ GET /api/document-views/{documentId}
 SELF GET /api/document-views/users/current
+SELF GET /api/document-views/users/current/recent
 SELF DELETE /api/followers/{followerUserId}
 SELF GET /api/followers
 VISIBLE GET /api/followers/users/{userId}

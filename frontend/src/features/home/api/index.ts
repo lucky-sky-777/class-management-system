@@ -112,7 +112,7 @@ export const homeAPI = {
     );
   },
 
-  getClasses: async (): Promise<ClassItems[]> => {
+  getClasses: async (signal?: AbortSignal): Promise<ClassItems[]> => {
     const authStorage = localStorage.getItem("auth-storage");
     let token = null;
     if (authStorage) {
@@ -124,6 +124,7 @@ export const homeAPI = {
     const response = await apiClient.get<ResponseDTO<ClassItems[]>>(
       "/classes",
       {
+        signal,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -220,9 +221,10 @@ export const homeAPI = {
   },
 
     // Gợi ý lớp học (Hybrid Backend API)
-    getSuggestedClasses: async (limit: number = 10): Promise<ResponseDTO<ClassItems[]>> => {
+    getSuggestedClasses: async (limit: number = 10, signal?: AbortSignal): Promise<ResponseDTO<ClassItems[]>> => {
         return apiClient.get<ResponseDTO<ClassItems[]>>("/classes/suggestions", {
             params: { limit },
+            signal,
         });
     },
   

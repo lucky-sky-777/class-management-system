@@ -45,10 +45,10 @@ const extractList = <T>(response: unknown): T[] => {
 
 export const memberAPI = {
     // 1. Chỉ lấy thành viên chính thức
-    getMembers: async (classId: string): Promise<Member[]> => {
+    getMembers: async (classId: string, signal?: AbortSignal): Promise<Member[]> => {
         const [resMembers, resClass] = await Promise.all([
-            apiClient.get(`/classes/${classId}/members`),
-            apiClient.get(`/classes/${classId}/data`),
+            apiClient.get(`/classes/${classId}/members`, { signal }),
+            apiClient.get(`/classes/${classId}/data`, { signal }),
         ]);
 
         // Bóc tách dữ liệu an toàn bằng Helper
@@ -71,9 +71,9 @@ export const memberAPI = {
     },
 
     // 2. Lấy danh sách chờ duyệt
-    getPendingRequests: async (classId: string): Promise<Member[]> => {
+    getPendingRequests: async (classId: string, signal?: AbortSignal): Promise<Member[]> => {
         try {
-            const res = await apiClient.get(`/join-class-requests/${classId}`);
+            const res = await apiClient.get(`/join-class-requests/${classId}`, { signal });
             const rawData = extractList<RawPendingRequest>(res);
 
             // CHỈ LỌC NHỮNG THẰNG CÓ STATUS LÀ PENDING

@@ -165,3 +165,73 @@ test("delegated membership management cannot assign roles or remove an administr
   assert.match(render("CLASS_ADMIN", "CLASS_MEMBER", kick), /Phân quyền chi tiết/);
   assert.doesNotMatch(render("CLASS_ADMIN", "OWNER", kick), /Mời ra khỏi nhóm/);
 });
+
+test("formatViewedAt formats relative Vietnamese timestamps and handles invalid input", async () => {
+  const { formatViewedAt } = await vite.ssrLoadModule("/src/features/home-search/formatViewedAt.ts");
+  const now = Date.parse("2026-12-26T12:00:00Z");
+  const iso = (offsetMs) => new Date(now - offsetMs).toISOString();
+
+  assert.equal(formatViewedAt(undefined, now), "");
+  assert.equal(formatViewedAt("", now), "");
+  assert.equal(formatViewedAt("invalid-date", now), "");
+  assert.equal(formatViewedAt(iso(10_000), now), "Vừa xong");
+  assert.equal(formatViewedAt(iso(5 * 60_000), now), "5 phút trước");
+  assert.equal(formatViewedAt(iso(3 * 3_600_000), now), "3 giờ trước");
+  assert.equal(formatViewedAt(iso(30 * 3_600_000), now), "Hôm qua");
+  assert.equal(formatViewedAt(iso(4 * 86_400_000), now), "4 ngày trước");
+  const expectedOlder = new Intl.DateTimeFormat("vi-VN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(now - 10 * 86_400_000));
+  assert.equal(formatViewedAt(iso(10 * 86_400_000), now), expectedOlder);
+});
+
+test("RecentViewedDocuments renders populated, empty, and error states", async () => {
+  const { RecentViewedDocuments } = await vite.ssrLoadModule(
+    "/src/features/home-search/components/RecentViewedDocuments.tsx",
+  );
+  const { formatViewedAt } = await vite.ssrLoadModule("/src/features/home-search/formatViewedAt.ts");
+  const render = (props) =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        {},
+        createElement(RecentViewedDocuments, {
+          documents: [],
+          isLoading: false,
+          error: null,
+          onSelectDocument() {},
+          onRetry() {},
+          ...props,
+        }),
+      ),
+    );
+
+  const viewedAt = new Date(Date.now() - 2 * 60_000).toISOString();
+  const populated = render({
+    documents: [
+      {
+        id: 11,
+        title: "Giải tích 1.pdf",
+        fileExtension: "pdf",
+        author: "Nguyễn Văn A",
+        className: "Toán cao cấp",
+        uploadDate: "2026-12-20",
+        viewedAt,
+      },
+    ],
+  });
+  assert.match(populated, /Đã xem gần đây/);
+  assert.match(populated, /Giải tích 1\.pdf/);
+  assert.match(populated, /Toán cao cấp/);
+  assert.match(populated, new RegExp(formatViewedAt(viewedAt)));
+
+  const empty = render({});
+  assert.match(empty, /Chưa có tài liệu đã xem gần đây/);
+  assert.match(empty, /href="\/documents"/);
+
+  const errorHtml = render({ error: "Không thể tải tài liệu đã xem gần đây." });
+  assert.match(errorHtml, /Không thể tải tài liệu đã xem gần đây\./);
+  assert.match(errorHtml, /Thử lại/);
+});

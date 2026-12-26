@@ -1,6 +1,6 @@
 # Ma trận quyền của API
 
-Phạm vi là 117 khai báo HTTP trong 29 controller nghiệp vụ. Số trong ngoặc tính cả các đường dẫn cùng chức năng. Danh sách [quyền theo phương thức và đường dẫn](src/test/resources/authorization-routes.txt) được đối chiếu với Spring MVC khi kiểm thử.
+Phạm vi là 118 khai báo HTTP trong 29 controller nghiệp vụ. Số trong ngoặc tính cả các đường dẫn cùng chức năng. Danh sách [quyền theo phương thức và đường dẫn](src/test/resources/authorization-routes.txt) được đối chiếu với Spring MVC khi kiểm thử.
 
 Spring Security yêu cầu đăng nhập theo mặc định, kể cả khi xem lớp công khai. Ngoại lệ gồm sáu khai báo GET danh mục và QR trong danh sách, các thao tác xác thực công khai và GET `/actuator/health`. OAuth chỉ mở cho Google và Mezon. Thêm URL dưới `/api/public/` không tự cấp quyền công khai. Các đường dẫn actuator khác bị từ chối.
 
@@ -16,7 +16,7 @@ Spring Security yêu cầu đăng nhập theo mặc định, kể cả khi xem l
 | Directory (4) | Đọc khi được xem lớp. Tạo cần quyền quản lý thư mục. Đổi tên và xóa theo quyền trên từng thư mục. Xóa kèm tài liệu phải đủ quyền trên cả tài liệu. |
 | Document (11) | Đọc danh sách, chi tiết, tải, xem file và lấy URL xem trước theo quyền đọc. Tải lên cần tư cách thành viên và thư mục đúng lớp. Thử lại tệp lỗi, sửa, xóa đơn hoặc theo lô theo quyền trên từng tài liệu. |
 | DocumentMetadata (2), DocumentTag (3) | Đọc theo tài liệu. Sửa metadata hoặc gán nhãn cần quyền quản lý tài liệu đó. Trích xuất nhãn yêu cầu phiên hợp lệ. |
-| DocumentBookmark (3), DocumentDownload (3), DocumentView (3) | Ghi hoạt động cho chính mình trên tài liệu được xem. Tra cứu theo tài liệu cần quyền đọc. Danh sách cá nhân thuộc người đăng nhập. |
+| DocumentBookmark (3), DocumentDownload (3), DocumentView (4) | Ghi hoạt động cho chính mình trên tài liệu được xem. Tra cứu theo tài liệu cần quyền đọc. Danh sách cá nhân thuộc người đăng nhập. |
 | Topic (4), Tag (3) | Người đăng nhập xem danh mục. Thao tác quản trị danh mục dành cho ID trong `APP_CATALOG_MANAGER_IDS`. Xử lý nhãn nội bộ khi lập chỉ mục tách khỏi API tạo nhãn. |
 | Friend (8), Following (5), Follower (4) | Đọc danh sách và thống kê được chia sẻ. Trạng thái, bạn chung, kết bạn qua theo dõi, hủy quan hệ và gỡ người theo dõi sử dụng người đăng nhập làm một bên của quan hệ. |
 | Search (4), Recommendation (2), ClassSuggestion (1), FriendSuggestion (1) | Trả kết quả theo phạm vi được xem. Cá nhân hóa theo người đăng nhập. Chỉ chủ lịch sử được xem, xóa từng mục hoặc xóa toàn bộ lịch sử của mình. |

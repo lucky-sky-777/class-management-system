@@ -8,10 +8,12 @@ interface GroupCardProps {
   item: ClassItems;
   isAdmin: boolean;
   isOwner?: boolean;
+  isPinned?: boolean;
   viewMode?: "grid" | "list";
   onEdit: () => void;
   onDelete: () => void;
   onLeave: () => void;
+  onTogglePin?: () => void;
   onClick: () => void;
 }
 
@@ -19,10 +21,12 @@ export const GroupCard: React.FC<GroupCardProps> = ({
   item,
   isAdmin,
   isOwner = false,
+  isPinned = false,
   viewMode = "grid",
   onEdit,
   onDelete,
   onLeave,
+  onTogglePin,
   onClick,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -49,35 +53,47 @@ export const GroupCard: React.FC<GroupCardProps> = ({
     }
   };
 
-  const menuItems = isAdmin
-    ? [
-        {
-          id: "edit",
-          label: "Chỉnh sửa thông tin",
-          icon: <Icons.Edit size={15} />,
-          onSelect: onEdit,
-        },
-        ...(isOwner
-          ? [
-              {
-                id: "delete",
-                label: "Xóa nhóm",
-                icon: <Icons.Trash size={15} />,
-                variant: "danger" as const,
-                onSelect: onDelete,
-              },
-            ]
-          : []),
-      ]
-    : [
-        {
-          id: "leave",
-          label: "Rời nhóm",
-          icon: <Icons.LogOut size={15} />,
-          variant: "danger" as const,
-          onSelect: onLeave,
-        },
-      ];
+  const menuItems = [
+    ...(onTogglePin
+      ? [
+          {
+            id: "pin",
+            label: isPinned ? "Bỏ ghim nhóm" : "Ghim lên đầu",
+            icon: isPinned ? <Icons.BookmarkFilled size={15} /> : <Icons.Bookmark size={15} />,
+            onSelect: onTogglePin,
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            id: "edit",
+            label: "Chỉnh sửa thông tin",
+            icon: <Icons.Edit size={15} />,
+            onSelect: onEdit,
+          },
+          ...(isOwner
+            ? [
+                {
+                  id: "delete",
+                  label: "Xóa nhóm",
+                  icon: <Icons.Trash size={15} />,
+                  variant: "danger" as const,
+                  onSelect: onDelete,
+                },
+              ]
+            : []),
+        ]
+      : [
+          {
+            id: "leave",
+            label: "Rời nhóm",
+            icon: <Icons.LogOut size={15} />,
+            variant: "danger" as const,
+            onSelect: onLeave,
+          },
+        ]),
+  ];
 
   const menuTrigger = (
     <DropdownMenu
@@ -115,6 +131,13 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               >
                 {item.name}
               </button>
+              {isPinned && (
+                <Icons.BookmarkFilled
+                  size={13}
+                  title="Đã ghim"
+                  className="shrink-0 text-accent-strong"
+                />
+              )}
               <button
                 type="button"
                 onClick={handleCopyCode}
@@ -206,14 +229,21 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <h3 className="text-ui-title-3 text-ink">
+          <h3 className="flex items-center gap-1.5 text-ui-title-3 text-ink">
             <button
               type="button"
               onClick={onClick}
-              className="line-clamp-1 w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] focus-visible:outline-none group-hover:text-accent-strong"
+              className="line-clamp-1 min-w-0 flex-1 cursor-pointer text-left after:absolute after:inset-0 after:rounded-ui-card after:content-[''] focus-visible:outline-none group-hover:text-accent-strong"
             >
               {item.name}
             </button>
+            {isPinned && (
+              <Icons.BookmarkFilled
+                size={14}
+                title="Đã ghim"
+                className="relative z-10 shrink-0 text-accent-strong"
+              />
+            )}
           </h3>
           <p className="line-clamp-2 min-h-10 text-ui-callout leading-relaxed text-ink-2">
             {item.description ||

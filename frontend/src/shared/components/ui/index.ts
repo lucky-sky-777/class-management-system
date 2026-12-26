@@ -41,3 +41,5 @@ export { Avatar, AvatarGroup } from "./Avatar";
 export { GlobalToast } from "./GlobalToast";
 export { CommandPalette } from "./CommandPalette";
 export type { CommandItem } from "./CommandPalette";
+export { Pagination } from "./Pagination";
+export type { PaginationProps } from "./Pagination";

@@ -11,6 +11,8 @@ import com.mezon.classmanagement.backend.domain.classuser.dto.CreateClassUserReq
 import com.mezon.classmanagement.backend.domain.classuser.service.ClassUserService;
 import com.mezon.classmanagement.backend.domain.directory.service.DirectoryService;
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
+import com.mezon.classmanagement.backend.domain.documentaction.document_view.repository.DocumentViewRepository;
+import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
 import com.mezon.classmanagement.backend.domain.friend.following.service.FollowingService;
 import com.mezon.classmanagement.backend.domain.history.search_history.repository.SearchHistoryRepository;
 import com.mezon.classmanagement.backend.domain.history.search_history.service.SearchHistoryService;
@@ -39,6 +41,7 @@ class ServiceSecurityRegressionTest {
 	private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
 	private final ClassSecurity classes = mock(ClassSecurity.class);
 	private final SearchHistoryRepository history = mock(SearchHistoryRepository.class);
+	private final DocumentViewRepository documentViews = mock(DocumentViewRepository.class);
 
 	@BeforeEach
 	void init() {
@@ -55,6 +58,7 @@ class ServiceSecurityRegressionTest {
 		context.registerBean(ClassUserService.class, () -> new ClassUserService(null, null, null, null, null));
 		context.registerBean(DirectoryService.class, () -> new DirectoryService(null, null, null, null, null, null, null));
 		context.registerBean(DocumentService.class, () -> new DocumentService(null, null, null, null, null, null, null));
+		context.registerBean(DocumentViewService.class, () -> new DocumentViewService(documentViews, null));
 		context.registerBean(InterestService.class, () -> new InterestService(null, null));
 		context.registerBean(TopicService.class, () -> new TopicService(null, null));
 		context.registerBean(TagService.class, () -> new TagService(null, null, null, null, null, null));
@@ -93,6 +97,15 @@ class ServiceSecurityRegressionTest {
 		assertThrows(AccessDeniedException.class, () -> context.getBean(InterestService.class).getUserInterests(8L));
 		assertThrows(AccessDeniedException.class, () -> context.getBean(TopicService.class).deleteTopic(1L));
 		assertThrows(AccessDeniedException.class, () -> context.getBean(FollowingService.class).follow(8L, 9L));
+	}
+
+	@Test
+	void onlyAuthenticatedOwnerCanReadRecentViewedDocuments() {
+		var service = context.getBean(DocumentViewService.class);
+		assertThrows(AccessDeniedException.class, () -> service.getRecentDocumentsByUser(8L, 6));
+		verifyNoInteractions(documentViews);
+		service.getRecentDocumentsByUser(7L, 6);
+		verify(documentViews).findRecentDocumentsByCreatorId(7L, 6);
 	}
 
 	@Test

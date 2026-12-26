@@ -310,12 +310,20 @@
   .lg-table tbody tr:last-child td {
     border-bottom: 0;
   }
-  .lg-table[data-density="compact"] td {
+  .lg-table[data-density="compact"] td,
+  [data-table-density="compact"] .lg-table td {
     height: var(--lg-row-compact);
     font-size: var(--lg-ui-callout);
   }
-  .lg-table[data-density="comfy"] td {
+  .lg-table[data-density="comfy"] td,
+  [data-table-density="comfy"] .lg-table td {
     height: var(--lg-row-comfy);
+  }
+  [data-table-density="compact"] .lg-table th {
+    height: 2rem;
+  }
+  [data-table-density="comfy"] .lg-table th {
+    height: 2.75rem;
   }
   .lg-table [data-align="end"] {
     text-align: right;

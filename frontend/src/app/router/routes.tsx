@@ -6,17 +6,21 @@ import {
   OAuth2RedirectHandler,
   RegisterPage,
 } from "@features/auth";
-import { DocumentPage, DocumentViewerRoute } from "@features/document";
+import { DocumentPage } from "@features/document";
 import { NotFoundPage } from "@features/error";
 import { FavoritePage } from "@features/favorite";
 import { FriendPage } from "@features/friend";
 import { HomePage as ClassesPage } from "@features/home";
 import { HomePage, DocumentsPage } from "@features/home-search";
-import { LandingPage } from "@features/landing";
 import { MemberPage } from "@features/member";
 import { ProfilePage } from "@features/profile";
 import { ClassLayout } from "@shared/components/layout/ClassLayout";
 import { EmptyLayout } from "@shared/components/layout/EmptyLayout";
+import {
+  DocumentViewerPageRoute,
+  LandingPageRoute,
+  SettingsPageRoute,
+} from "./lazyRoutes";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteRedirect } from "./RouteRedirect";
 import { paths, patterns } from "./paths";
@@ -84,7 +88,7 @@ export const routes: RouteObject[] = [
   {
     id: "landing",
     path: paths.landing,
-    Component: LandingPage,
+    Component: LandingPageRoute,
     handle: { title: "Giới thiệu" },
   },
   {
@@ -128,7 +132,7 @@ export const routes: RouteObject[] = [
           {
             id: "document",
             path: patterns.document,
-            Component: DocumentViewerRoute,
+            Component: DocumentViewerPageRoute,
             handle: { title: "Xem tài liệu" },
           },
         ],
@@ -162,6 +166,12 @@ export const routes: RouteObject[] = [
             path: paths.friends,
             Component: FriendPage,
             handle: { title: "Bạn bè", breadcrumb: "Cộng đồng" },
+          },
+          {
+            id: "settings",
+            path: paths.settings,
+            Component: SettingsPageRoute,
+            handle: { title: "Cài đặt hệ thống", breadcrumb: "Cài đặt" },
           },
           profileRoutes,
           {

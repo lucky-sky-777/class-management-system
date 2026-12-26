@@ -15,12 +15,16 @@ import {
   ArrowUpTrayIcon,
   ArrowUturnLeftIcon,
   ArrowsPointingOutIcon,
+  ArrowsRightLeftIcon,
   ArrowsUpDownIcon,
   BanknotesIcon,
   Bars2Icon,
+  BeakerIcon,
   BellIcon,
+  BookmarkIcon,
   BookOpenIcon,
   BuildingLibraryIcon,
+  BuildingOffice2Icon,
   CalendarIcon,
   ChartBarIcon,
   ChatBubbleLeftRightIcon,
@@ -201,6 +205,11 @@ export const Edit = wrap(PencilIcon, "Edit");
 export const Trash = wrap(TrashIcon, "Trash");
 export const Key = wrap(KeyIcon, "Key");
 export const Shield = wrap(ShieldCheckIcon, "Shield");
+export const ShieldCheck = wrap(ShieldCheckIcon, "ShieldCheck");
+export const Beaker = wrap(BeakerIcon, "Beaker");
+export const Building = wrap(BuildingOffice2Icon, "Building");
+export const Transfer = wrap(ArrowsRightLeftIcon, "Transfer");
+export const Bookmark = wrap(BookmarkIcon, "Bookmark");
 export const Eye = wrap(EyeIcon, "Eye");
 export const EyeOff = wrap(EyeSlashIcon, "EyeOff");
 export const QrCode = wrap(QrCodeIcon, "QrCode");

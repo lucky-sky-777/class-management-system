@@ -6,6 +6,14 @@ import { useHome } from "@features/home/hooks/useHome";
 import { useSuggestedClasses } from "@features/home/hooks/useSuggestedClasses";
 import { useAuth } from "@features/auth";
 import { useToastStore } from "@app/store";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import {
+  getSystemSettings,
+  loadPinnedClassIds,
+  savePinnedClassIds,
+  subscribePinnedClassIds,
+  type DefaultClassSort,
+} from "@features/settings/systemSettings";
 import { ClassStatus, ToastType } from "@shared/domain/enums";
 import type { ClassItems } from "@features/home/types";
 import {
@@ -18,7 +26,9 @@ import {
   Input,
   Modal,
   PageHeader,
+  Pagination,
   SearchInput,
+  Select,
   Skeleton,
   Tabs,
   Textarea,
@@ -58,12 +68,29 @@ export const HomePage = () => {
   const showToast = useToastStore((state) => state.showToast);
 
   const myClasses = useMemo(() => classes || [], [classes]);
+  const initialSettings = useMemo(() => getSystemSettings(), []);
   const [filterTab, setFilterTab] = useState<ClassFilterKey>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [showAll, setShowAll] = useState(false);
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
+  const [viewMode, setViewMode] = useState<"grid" | "list">(() =>
+    initialSettings.compactCards ? "grid" : "list",
+  );
+  const [sortBy, setSortBy] = useState<DefaultClassSort>(
+    () => initialSettings.defaultClassSort,
+  );
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState<number>(
+    () => initialSettings.defaultPageSize,
+  );
+  const [pinnedIds, setPinnedIds] = useState<Set<number>>(loadPinnedClassIds);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isJoinOpen, setIsJoinOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribePinnedClassIds(() => {
+      setPinnedIds(loadPinnedClassIds());
+    });
+  }, []);
 
   useEffect(() => {
     const handleRefresh = () => refresh();
@@ -123,8 +150,8 @@ export const HomePage = () => {
   );
 
   const filteredClasses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return myClasses.filter((item) => {
+    const q = debouncedSearch.trim().toLowerCase();
+    const list = myClasses.filter((item) => {
       if (filterTab === "JOINED" && item.status !== ClassStatus.JOINED) return false;
       if (filterTab === "PENDING" && item.status !== ClassStatus.PENDING_REQUEST)
         return false;
@@ -144,10 +171,41 @@ export const HomePage = () => {
         Boolean(item.description?.toLowerCase().includes(q))
       );
     });
-  }, [myClasses, filterTab, searchQuery, user]);
 
-  const showClasses =
-    showAll || searchQuery.trim() !== "" ? filteredClasses : filteredClasses.slice(0, 9);
+    return [...list].sort((a, b) => {
+      const aPinned = pinnedIds.has(a.id);
+      const bPinned = pinnedIds.has(b.id);
+      if (aPinned !== bPinned) return aPinned ? -1 : 1;
+
+      if (sortBy === "code") {
+        return a.code.localeCompare(b.code, "vi");
+      }
+      if (sortBy === "status") {
+        return String(a.status).localeCompare(String(b.status), "vi");
+      }
+      return a.name.localeCompare(b.name, "vi");
+    });
+  }, [myClasses, filterTab, debouncedSearch, user, pinnedIds, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredClasses.length / pageSize));
+  const safePageIndex = Math.min(pageIndex, totalPages - 1);
+  const showClasses = useMemo(() => {
+    const start = safePageIndex * pageSize;
+    return filteredClasses.slice(start, start + pageSize);
+  }, [filteredClasses, safePageIndex, pageSize]);
+
+  const handleTogglePin = (classId: number) => {
+    const next = new Set(pinnedIds);
+    const willPin = !next.has(classId);
+    if (willPin) next.add(classId);
+    else next.delete(classId);
+    savePinnedClassIds(next);
+    setPinnedIds(next);
+    showToast(
+      willPin ? "Đã ghim nhóm học lên đầu danh sách." : "Đã bỏ ghim nhóm học.",
+      ToastType.INFO,
+    );
+  };
 
   const handleJoinSuggested = async (id: number, code: string) => {
     try {
@@ -269,18 +327,36 @@ export const HomePage = () => {
             value={filterTab}
             onChange={(next) => {
               setFilterTab(next);
-              setShowAll(false);
+              setPageIndex(0);
             }}
             ariaLabel="Lọc danh sách nhóm học"
           />
 
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1 md:w-64">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1 md:w-56">
               <SearchInput
                 value={searchQuery}
-                onChange={setSearchQuery}
+                onChange={(val) => {
+                  setSearchQuery(val);
+                  setPageIndex(0);
+                }}
                 placeholder="Tìm tên hoặc mã nhóm…"
               />
+            </div>
+
+            <div className="w-36 shrink-0">
+              <Select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as DefaultClassSort);
+                  setPageIndex(0);
+                }}
+                aria-label="Sắp xếp nhóm học"
+              >
+                <option value="name">Tên (A–Z)</option>
+                <option value="code">Mã nhóm</option>
+                <option value="status">Trạng thái</option>
+              </Select>
             </div>
 
             <Tabs
@@ -334,6 +410,8 @@ export const HomePage = () => {
                     viewMode="grid"
                     isAdmin={item.my_role === "CLASS_ADMIN" || isOwnerOf(item)}
                     isOwner={Boolean(isOwnerOf(item))}
+                    isPinned={pinnedIds.has(item.id)}
+                    onTogglePin={() => handleTogglePin(item.id)}
                     onEdit={() => handleEdit(item)}
                     onDelete={() =>
                       setConfirmModal({
@@ -364,6 +442,8 @@ export const HomePage = () => {
                     viewMode="list"
                     isAdmin={item.my_role === "CLASS_ADMIN" || isOwnerOf(item)}
                     isOwner={Boolean(isOwnerOf(item))}
+                    isPinned={pinnedIds.has(item.id)}
+                    onTogglePin={() => handleTogglePin(item.id)}
                     onEdit={() => handleEdit(item)}
                     onDelete={() =>
                       setConfirmModal({
@@ -387,26 +467,18 @@ export const HomePage = () => {
               </Card>
             )}
 
-            {searchQuery.trim() === "" && filteredClasses.length > 9 && (
-              <div className="flex justify-center pt-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowAll((prev) => !prev)}
-                  rightIcon={
-                    showAll ? (
-                      <Icons.ChevronUp size={15} />
-                    ) : (
-                      <Icons.ChevronDown size={15} />
-                    )
-                  }
-                >
-                  {showAll
-                    ? "Thu gọn"
-                    : `Xem tất cả (${filteredClasses.length})`}
-                </Button>
-              </div>
-            )}
+            <Pagination
+              page={safePageIndex}
+              totalPages={totalPages}
+              totalElements={filteredClasses.length}
+              pageSize={pageSize}
+              onPageChange={setPageIndex}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPageIndex(0);
+              }}
+              itemLabel="nhóm học"
+            />
           </>
         )}
 

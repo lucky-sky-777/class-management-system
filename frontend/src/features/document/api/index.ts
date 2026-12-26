@@ -11,6 +11,7 @@ import type {
   SearchDocumentParams,
 } from "@features/document/types";
 import { apiClient } from "@services/api-client";
+import { invalidateQueryCache, queryKeys } from "@/lib/queryCache";
 import type { ResponseDTO } from "@shared/types";
 
 // Helper tính dung lượng từ byte
@@ -105,8 +106,9 @@ export const classDocumentsAPI = {
   // --- DIRECTORY ---
   getFolders: async (
     classId: string | number,
+    signal?: AbortSignal,
   ): Promise<ResponseDTO<FolderItem[]>> => {
-    return apiClient.get(`/classes/${classId}/directories`);
+    return apiClient.get(`/classes/${classId}/directories`, { signal });
   },
 
   createFolder: async (
@@ -147,8 +149,9 @@ export const classDocumentsAPI = {
   getDocumentsByDirectory: async (
     classId: string | number,
     directoryId: string | number,
+    signal?: AbortSignal,
   ): Promise<ResponseDTO<DocumentResponseDto[]>> => {
-    return apiClient.get(`/classes/${classId}/directories/${directoryId}`);
+    return apiClient.get(`/classes/${classId}/directories/${directoryId}`, { signal });
   },
 
   uploadDocuments: async (
@@ -198,7 +201,11 @@ export const classDocumentsAPI = {
   getDocumentDetail: async (
     documentId: string | number,
   ): Promise<ResponseDTO<DocumentResponseDto>> => {
-    return apiClient.get(`/documents/${documentId}`);
+    const res = await apiClient.get<ResponseDTO<DocumentResponseDto>>(
+      `/documents/${documentId}`,
+    );
+    invalidateQueryCache(queryKeys.recentViewedDocumentsPrefix());
+    return res;
   },
 
   deleteDocument: async (

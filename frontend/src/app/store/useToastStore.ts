@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { ToastType } from "@shared/domain/enums";
+import { getSystemSettings } from "@features/settings/systemSettings";
 
 interface ToastState {
   isOpen: boolean;
@@ -9,25 +10,36 @@ interface ToastState {
   hideToast: () => void;
 }
 
-// Biến giữ timeout nằm ngoài để không bị reset khi render lại
-let toastTimeoutId: ReturnType<typeof setTimeout>;
+// Timeout lives outside React state so rerenders never reset dismissal timing.
+let toastTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 export const useToastStore = create<ToastState>((set) => ({
   isOpen: false,
   message: "",
   type: ToastType.INFO,
-  
+
   showToast: (message, type = ToastType.INFO) => {
     set({ isOpen: true, message, type });
-    
-    // Xóa timeout cũ nếu người dùng bấm liên tục
-    if (toastTimeoutId) clearTimeout(toastTimeoutId);
-    
-    // Tự động tắt sau 3.5s
-    toastTimeoutId = setTimeout(() => {
-      set({ isOpen: false });
-    }, 3500);
+
+    if (toastTimeoutId !== null) {
+      clearTimeout(toastTimeoutId);
+      toastTimeoutId = null;
+    }
+
+    const durationSec = getSystemSettings().toastDurationSec;
+    if (durationSec > 0) {
+      toastTimeoutId = setTimeout(() => {
+        toastTimeoutId = null;
+        set({ isOpen: false });
+      }, durationSec * 1000);
+    }
   },
 
-  hideToast: () => set({ isOpen: false }),
+  hideToast: () => {
+    if (toastTimeoutId !== null) {
+      clearTimeout(toastTimeoutId);
+      toastTimeoutId = null;
+    }
+    set({ isOpen: false });
+  },
 }));

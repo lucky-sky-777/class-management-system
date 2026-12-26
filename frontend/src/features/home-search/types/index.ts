@@ -41,3 +41,33 @@ export interface SearchHistoryItem {
   search_query: string;
   searched_at: string;
 }
+
+export interface RecentViewedDocumentResponseDto {
+  id: number;
+  title?: string;
+  file_name?: string;
+  file_extension?: string;
+  creator_user_id?: number;
+  creator_display_name?: string;
+  creator_avatar_url?: string;
+  class_id?: number;
+  class_name?: string;
+  created_at?: string;
+  viewed_at?: string;
+  status?: "UPLOADING" | "UPLOADED" | "ERROR";
+  embedding_status?: "PENDING" | "READY";
+}
+
+export interface RecentViewedDocument {
+  id: number;
+  title: string;
+  fileExtension: string;
+  author: string;
+  authorId?: number;
+  classId?: number;
+  className?: string;
+  uploadDate: string;
+  viewedAt: string;
+  status?: "UPLOADING" | "UPLOADED" | "ERROR";
+  embeddingStatus?: "PENDING" | "READY";
+}

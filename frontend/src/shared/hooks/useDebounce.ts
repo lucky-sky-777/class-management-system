@@ -1,1 +1,1 @@
-export const useDebounce = () => {}; // Placeholder
+export { useDebouncedValue as useDebounce } from "@/hooks/useDebouncedValue";

@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useMatches, useNavigate, useParams, type UIMatch } from "react-router-dom";
 import { classDocumentsPath, paths } from "@app/router/paths";
 import { ToolbarButton as LGToolbarButton } from "@/components/lg";
+import { useTheme } from "@/hooks/useTheme";
+import { getSystemSettings, useSystemSettings } from "@features/settings/systemSettings";
 import { Icons } from "@shared/components/icons";
 import {
   Avatar,
@@ -15,7 +17,7 @@ import { useAuth } from "@features/auth";
 import { useHome } from "@features/home/hooks/useHome";
 import { CreateClassModal } from "@features/home/components/CreateClassModal";
 import { JoinClassModal } from "@features/home/components/JoinClassModal";
-import { useToastStore, useUIStore } from "@app/store";
+import { useToastStore } from "@app/store";
 import { ClassStatus, ToastType } from "@shared/domain/enums";
 import { cn } from "@/lib/cn";
 import { classTabs } from "./classTabs";
@@ -67,16 +69,48 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
   const { user, isAuthenticated, logout } = useAuth();
   const { classes, refresh } = useHome();
 
-  const theme = useUIStore((state) => state.theme);
-  const toggleTheme = useUIStore((state) => state.toggleTheme);
+  const { theme, toggleTheme } = useTheme();
+  const { settings } = useSystemSettings();
   const showToast = useToastStore((state) => state.showToast);
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => !getSystemSettings().sidebarDefaultOpen,
+  );
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement>(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const desktopAccountMenuRef = useRef<HTMLDivElement>(null);
+  const mobileAccountMenuRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [switcherOpen]);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inDesktop = desktopAccountMenuRef.current?.contains(target) ?? false;
+      const inMobile = mobileAccountMenuRef.current?.contains(target) ?? false;
+      if (!inDesktop && !inMobile) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [accountMenuOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -93,16 +127,22 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
 
   useEffect(() => {
     const handleGlobalKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (
+        settings.enableCommandPaletteShortcut &&
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k"
+      ) {
         e.preventDefault();
         setIsCommandOpen((prev) => !prev);
-      } else if (e.key === "Escape" && isMobileNavOpen) {
-        setIsMobileNavOpen(false);
+      } else if (e.key === "Escape") {
+        if (accountMenuOpen) setAccountMenuOpen(false);
+        else if (switcherOpen) setSwitcherOpen(false);
+        else if (isMobileNavOpen) setIsMobileNavOpen(false);
       }
     };
     window.addEventListener("keydown", handleGlobalKey);
     return () => window.removeEventListener("keydown", handleGlobalKey);
-  }, [isMobileNavOpen]);
+  }, [accountMenuOpen, isMobileNavOpen, switcherOpen, settings.enableCommandPaletteShortcut]);
 
   const myClasses = useMemo(() => classes || [], [classes]);
   const joinedCount = useMemo(
@@ -202,6 +242,15 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
         keywords: "profile ho so tai khoan",
         onSelect: () => navigate(paths.profile),
       },
+      {
+        id: "nav-settings",
+        group: "Điều hướng",
+        label: "Cài đặt hệ thống",
+        hint: "Giao diện",
+        icon: <Icons.Settings size={17} />,
+        keywords: "settings cai dat giao dien mau nhan mat do",
+        onSelect: () => navigate(paths.settings),
+      },
     ];
 
     if (classId) {
@@ -290,41 +339,135 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
   ]);
 
   const displayName = user?.displayName || user?.username || "Người dùng";
+  const secondaryIdentity =
+    user?.email || (user?.username ? `@${user.username}` : "");
+  const isAccountRouteActive =
+    pageId === "my-profile" ||
+    pageId === "profile" ||
+    pageId === "password" ||
+    pageId === "settings";
 
   const sidebarContent = (isDrawer: boolean) => {
     const compact = !isDrawer && isCollapsed;
 
     return (
       <div className="flex h-full flex-col bg-surface">
-        {/* Top Brand Row */}
+        {/* Top Brand / Class Workspace Switcher */}
         <div
+          ref={isDrawer ? undefined : switcherRef}
           className={cn(
-            "flex h-toolbar shrink-0 items-center border-b border-hairline px-3",
+            "relative flex h-toolbar shrink-0 items-center border-b border-hairline px-3",
             compact ? "justify-center" : "justify-between gap-2",
           )}
         >
-          <Link
-            to={paths.home}
-            onClick={() => {
-              setIsMobileNavOpen(false);
-              if (pageId === "home") {
-                window.dispatchEvent(new Event("refreshHomeClasses"));
-              }
-            }}
-            className="flex min-w-0 items-center gap-2 rounded-ui-control px-1.5 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
-          >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-ui-control bg-accent-fill text-accent-ink">
-              <Icons.AcademicCap size={16} />
-            </span>
-            {!compact && (
-              <span
-                translate="no"
-                className="truncate text-ui-title-3 font-semibold text-ink"
-              >
-                iClass
+          {currentClass && !isDrawer && !compact ? (
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((prev) => !prev)}
+              aria-expanded={switcherOpen}
+              aria-haspopup="listbox"
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-ui-control px-1.5 py-1 text-left transition-colors hover:bg-ink/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-ui-control bg-accent-fill text-ui-caption font-semibold text-accent-ink">
+                {getInitials(currentClass.name)}
               </span>
-            )}
-          </Link>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-ui-headline leading-tight text-ink">
+                  {currentClass.name}
+                </span>
+                <span className="block truncate font-mono text-ui-caption text-ink-3">
+                  {currentClass.code}
+                </span>
+              </span>
+              <Icons.ChevronDown size={14} className="shrink-0 text-ink-3" />
+            </button>
+          ) : (
+            <Link
+              to={paths.home}
+              onClick={() => {
+                setIsMobileNavOpen(false);
+                if (pageId === "home") {
+                  window.dispatchEvent(new Event("refreshHomeClasses"));
+                }
+              }}
+              className="flex min-w-0 items-center gap-2 rounded-ui-control px-1.5 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-ui-control bg-accent-fill text-accent-ink">
+                <Icons.AcademicCap size={16} />
+              </span>
+              {!compact && (
+                <span
+                  translate="no"
+                  className="truncate text-ui-title-3 font-semibold text-ink"
+                >
+                  iClass
+                </span>
+              )}
+            </Link>
+          )}
+
+          {switcherOpen && currentClass && !isDrawer && !compact && (
+            <div
+              role="listbox"
+              aria-label="Chuyển nhanh nhóm học"
+              className="absolute top-full right-2 left-2 z-popover mt-1.5 max-h-80 overflow-y-auto rounded-ui-card border border-hairline-strong bg-surface p-1.5 shadow-elev-2"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setSwitcherOpen(false);
+                  navigate(paths.classes);
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-ui-control px-2.5 py-2 text-left text-ui-callout font-medium text-ink-2 hover:bg-ink/[0.05] hover:text-ink"
+              >
+                <Icons.Home size={15} />
+                <span>Không gian cá nhân</span>
+              </button>
+              <div className="my-1 border-t border-hairline" />
+              <div className="px-2.5 py-1 text-ui-caption font-semibold text-ink-3">
+                Nhóm học ({myClasses.length})
+              </div>
+              {myClasses.map((cls) => {
+                const isCurrent = String(cls.id) === String(classId);
+                const isPending = cls.status !== ClassStatus.JOINED;
+                return (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isCurrent}
+                    onClick={() => {
+                      setSwitcherOpen(false);
+                      if (isPending) {
+                        showToast(
+                          "Yêu cầu tham gia của bạn đang chờ chủ nhóm duyệt.",
+                          ToastType.WARNING,
+                        );
+                      } else {
+                        navigate(classDocumentsPath(cls.id));
+                      }
+                    }}
+                    className={cn(
+                      "flex w-full cursor-pointer items-center gap-2.5 rounded-ui-control px-2.5 py-1.5 text-left transition-colors",
+                      isCurrent
+                        ? "bg-accent/[0.1] text-accent-strong"
+                        : "text-ink hover:bg-ink/[0.05]",
+                    )}
+                  >
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded bg-surface-3 text-ui-caption font-semibold text-ink-2">
+                      {getInitials(cls.name)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-ui-callout font-medium">
+                      {cls.name}
+                    </span>
+                    {isCurrent && (
+                      <Icons.Check size={14} className="shrink-0 text-accent-strong" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {isDrawer && (
             <button
@@ -363,11 +506,13 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
                     {!compact && (
                       <>
                         <span className="flex-1 truncate">{item.label}</span>
-                        {item.badge !== undefined && item.badge > 0 && (
-                          <span className="shrink-0 rounded bg-ink/[0.06] px-1.5 py-0.5 text-ui-caption font-medium tabular-nums text-ink-2">
-                            {item.badge}
-                          </span>
-                        )}
+                        {settings.showNavCounts &&
+                          item.badge !== undefined &&
+                          item.badge > 0 && (
+                            <span className="shrink-0 rounded bg-ink/[0.06] px-1.5 py-0.5 text-ui-caption font-medium tabular-nums text-ink-2">
+                              {item.badge}
+                            </span>
+                          )}
                       </>
                     )}
                   </NavLink>
@@ -497,35 +642,197 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
           </div>
         </div>
 
-        {/* Sticky Bottom Account Links */}
-        <div className="grid shrink-0 grid-cols-1 gap-0.5 border-t border-hairline p-2.5">
-          {isAuthenticated ? (
+        {/* Sticky Bottom Account Menu */}
+        <div
+          ref={isDrawer ? mobileAccountMenuRef : desktopAccountMenuRef}
+          className={cn(
+            "relative shrink-0 border-t border-hairline p-2.5",
+            isDrawer && "pb-safe",
+          )}
+        >
+          {isAuthenticated && user ? (
             <>
-              <NavLink
-                to={paths.profile}
-                end
-                title={compact ? "Hồ sơ cá nhân" : undefined}
-                onClick={() => setIsMobileNavOpen(false)}
+              <button
+                type="button"
+                onClick={() => {
+                  setSwitcherOpen(false);
+                  setAccountMenuOpen((prev) => !prev);
+                }}
+                aria-haspopup="menu"
+                aria-expanded={accountMenuOpen}
+                aria-label="Mở menu tài khoản người dùng"
+                title={compact ? displayName : undefined}
                 className={cn(
-                  "lg-sidebar__item w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-ui-control px-2 py-2 text-left transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong",
                   compact && "justify-center px-0",
+                  accountMenuOpen || isAccountRouteActive
+                    ? "bg-ink/[0.06]"
+                    : "hover:bg-ink/[0.05]",
                 )}
               >
-                <Icons.User size={18} />
-                {!compact && <span className="truncate">Hồ sơ cá nhân</span>}
-              </NavLink>
-              <NavLink
-                to={paths.password}
-                title={compact ? "Đổi mật khẩu" : undefined}
-                onClick={() => setIsMobileNavOpen(false)}
-                className={cn(
-                  "lg-sidebar__item w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong",
-                  compact && "justify-center px-0",
+                <Avatar
+                  src={user.avatarUrl ?? undefined}
+                  name={displayName}
+                  size="sm"
+                />
+                {!compact && (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-ui-subhead font-semibold leading-tight text-ink">
+                        {displayName}
+                      </p>
+                      {secondaryIdentity && (
+                        <p className="mt-0.5 truncate text-ui-caption leading-tight text-ink-2">
+                          {secondaryIdentity}
+                        </p>
+                      )}
+                    </div>
+                    {accountMenuOpen ? (
+                      <Icons.ChevronDown size={16} className="shrink-0 text-ink-3" />
+                    ) : (
+                      <Icons.ChevronUp size={16} className="shrink-0 text-ink-3" />
+                    )}
+                  </>
                 )}
-              >
-                <Icons.Key size={18} />
-                {!compact && <span className="truncate">Đổi mật khẩu</span>}
-              </NavLink>
+              </button>
+
+              {accountMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Tài khoản người dùng"
+                  className={cn(
+                    "lg-menu absolute bottom-full z-popover mb-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-ui-card border border-hairline-strong bg-surface p-1.5 shadow-elev-2",
+                    compact ? "left-2 w-64" : "inset-x-2.5",
+                  )}
+                >
+                  <div className="flex items-center gap-3 border-b border-hairline px-2 py-2.5">
+                    <Avatar
+                      src={user.avatarUrl ?? undefined}
+                      name={displayName}
+                      size="lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-ui-headline text-ink">
+                        {displayName}
+                      </p>
+                      <p className="truncate text-ui-caption text-ink-2">
+                        {secondaryIdentity}
+                      </p>
+                      <div className="mt-1">
+                        <Badge variant="neutral">Thành viên</Badge>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile-only quick actions moved out of the cramped top bar */}
+                  <div className="pt-1.5 sm:hidden">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setIsMobileNavOpen(false);
+                        setIsJoinModalOpen(true);
+                      }}
+                      className="lg-menu__item cursor-pointer"
+                    >
+                      <Icons.LogIn size={17} />
+                      <span>Tham gia bằng mã</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setIsMobileNavOpen(false);
+                        setIsCreateModalOpen(true);
+                      }}
+                      className="lg-menu__item cursor-pointer"
+                    >
+                      <Icons.Plus size={17} />
+                      <span>Tạo nhóm học mới</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        toggleTheme();
+                      }}
+                      className="lg-menu__item cursor-pointer"
+                    >
+                      {theme === "dark" ? (
+                        <Icons.Sun size={17} />
+                      ) : (
+                        <Icons.Moon size={17} />
+                      )}
+                      <span>
+                        {theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+                      </span>
+                    </button>
+                    <div className="lg-menu__sep" role="separator" />
+                  </div>
+
+                  <div className="pt-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setIsMobileNavOpen(false);
+                        navigate(paths.profile);
+                      }}
+                      className="lg-menu__item cursor-pointer"
+                    >
+                      <Icons.User size={17} />
+                      <span>Hồ sơ cá nhân</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setIsMobileNavOpen(false);
+                        navigate(paths.settings);
+                      }}
+                      className="lg-menu__item cursor-pointer"
+                    >
+                      <Icons.Settings size={17} />
+                      <span>Cài đặt hệ thống</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setIsMobileNavOpen(false);
+                        navigate(paths.password);
+                      }}
+                      className="lg-menu__item cursor-pointer"
+                    >
+                      <Icons.Key size={17} />
+                      <span>Đổi mật khẩu</span>
+                    </button>
+                  </div>
+
+                  <div className="lg-menu__sep" role="separator" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-destructive=""
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      setIsMobileNavOpen(false);
+                      void handleLogout();
+                    }}
+                    className="lg-menu__item cursor-pointer"
+                  >
+                    <Icons.LogOut size={17} />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <Link
@@ -562,7 +869,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
       {/* Mobile Scrim */}
       {isMobileNavOpen && (
         <div
-          className="fixed inset-0 z-nav bg-scrim lg:hidden"
+          className="fixed inset-0 z-overlay bg-scrim lg:hidden"
           onClick={() => setIsMobileNavOpen(false)}
           aria-hidden="true"
         />
@@ -583,10 +890,10 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
       <aside
         aria-label="Thanh điều hướng di động"
         className={cn(
-          "fixed inset-y-0 left-0 z-nav flex w-sidebar max-w-[85vw] flex-col border-r border-hairline bg-surface transition-[transform,opacity] duration-base ease-lg-out lg:hidden",
+          "fixed inset-y-0 left-0 flex w-sidebar max-w-[85vw] flex-col border-r border-hairline bg-surface transition-[transform,opacity] duration-base ease-lg-out lg:hidden",
           isMobileNavOpen
-            ? "translate-x-0 opacity-100"
-            : "-translate-x-full opacity-0 pointer-events-none",
+            ? "z-overlay translate-x-0 opacity-100"
+            : "z-nav -translate-x-full opacity-0 pointer-events-none",
         )}
       >
         {sidebarContent(true)}
@@ -616,33 +923,46 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
             >
               {breadcrumbs.map((seg, idx) => {
                 const isLast = idx === breadcrumbs.length - 1;
+                const isParent = idx === breadcrumbs.length - 2;
+                const itemVisibility = isLast
+                  ? "flex min-w-0 items-center gap-1"
+                  : isParent
+                    ? "hidden min-w-0 items-center gap-1 sm:flex"
+                    : "hidden min-w-0 items-center gap-1 xl:flex";
+                const chevronVisibility = isLast
+                  ? "hidden shrink-0 text-ink-3 sm:block"
+                  : "hidden shrink-0 text-ink-3 xl:block";
                 return (
                   <React.Fragment key={`${seg.label}-${idx}`}>
                     {idx > 0 && (
                       <Icons.ChevronRight
                         size={13}
-                        className="hidden shrink-0 text-ink-3 sm:block"
+                        className={chevronVisibility}
                       />
                     )}
-                    {seg.to && !isLast ? (
-                      <Link
-                        to={seg.to}
-                        className="hidden max-w-[140px] cursor-pointer truncate rounded px-1.5 py-0.5 font-medium text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink sm:block sm:max-w-[200px]"
-                      >
-                        {seg.label}
-                      </Link>
-                    ) : (
-                      <span
-                        aria-current={isLast ? "page" : undefined}
-                        className={
-                          isLast
-                            ? "max-w-[180px] truncate px-1 font-semibold text-ink sm:max-w-xs"
-                            : "hidden max-w-[140px] truncate px-1 text-ink-2 sm:block"
-                        }
-                      >
-                        {seg.label}
-                      </span>
-                    )}
+                    <span className={itemVisibility}>
+                      {seg.to && !isLast ? (
+                        <Link
+                          to={seg.to}
+                          title={seg.label}
+                          className="max-w-44 cursor-pointer truncate rounded px-1.5 py-0.5 font-medium text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                        >
+                          {seg.label}
+                        </Link>
+                      ) : (
+                        <span
+                          title={seg.label}
+                          aria-current={isLast ? "page" : undefined}
+                          className={
+                            isLast
+                              ? "min-w-0 truncate px-1 font-semibold text-ink"
+                              : "max-w-44 truncate px-1 text-ink-2"
+                          }
+                        >
+                          {seg.label}
+                        </span>
+                      )}
+                    </span>
                   </React.Fragment>
                 );
               })}
@@ -697,7 +1017,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
               </div>
             )}
 
-            <div className="flex items-center gap-0.5">
+            <div className="hidden items-center gap-0.5 sm:flex">
               {isAuthenticated && (
                 <DropdownMenu
                   align="right"
@@ -745,76 +1065,7 @@ export const MainLayout = ({ children }: MainLayoutProps) => {
               </LGToolbarButton>
             </div>
 
-            {isAuthenticated && user ? (
-              <DropdownMenu
-                align="right"
-                menuClassName="w-64 p-1.5"
-                header={
-                  <div className="flex items-center gap-3">
-                    <Avatar
-                      src={user.avatarUrl ?? undefined}
-                      name={displayName}
-                      size="lg"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-ui-headline text-ink">
-                        {displayName}
-                      </p>
-                      <p className="truncate text-ui-caption text-ink-2">
-                        @{user.username}
-                      </p>
-                      <div className="mt-1">
-                        <Badge variant="neutral">Thành viên</Badge>
-                      </div>
-                    </div>
-                  </div>
-                }
-                trigger={({ onClick, "aria-expanded": expanded, "aria-haspopup": haspopup }) => (
-                  <button
-                    type="button"
-                    onClick={onClick}
-                    aria-haspopup={haspopup}
-                    aria-expanded={expanded}
-                    aria-label="Mở menu tài khoản người dùng"
-                    className="lg-hit flex cursor-pointer items-center gap-2 rounded-ui-control p-1 pr-2 transition-colors duration-fast hover:bg-ink/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
-                  >
-                    <Avatar
-                      src={user.avatarUrl ?? undefined}
-                      name={displayName}
-                      size="sm"
-                    />
-                    <span className="hidden max-w-[130px] truncate text-ui-subhead font-medium text-ink lg:block">
-                      {displayName}
-                    </span>
-                    <Icons.ChevronDown
-                      size={14}
-                      className="hidden text-ink-3 lg:block"
-                    />
-                  </button>
-                )}
-                items={[
-                  {
-                    id: "profile",
-                    label: "Hồ sơ cá nhân",
-                    icon: <Icons.User size={17} />,
-                    onSelect: () => navigate(paths.profile),
-                  },
-                  {
-                    id: "password",
-                    label: "Đổi mật khẩu",
-                    icon: <Icons.Key size={17} />,
-                    onSelect: () => navigate(paths.password),
-                  },
-                  {
-                    id: "logout",
-                    label: "Đăng xuất",
-                    icon: <Icons.LogOut size={17} />,
-                    variant: "danger",
-                    onSelect: handleLogout,
-                  },
-                ]}
-              />
-            ) : (
+            {!isAuthenticated && (
               <Button
                 variant="outline"
                 size="sm"

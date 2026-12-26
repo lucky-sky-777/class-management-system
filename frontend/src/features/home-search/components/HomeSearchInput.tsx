@@ -89,7 +89,7 @@ export function HomeSearchInput({
     >
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-popover overflow-hidden rounded-3xl bg-surface transition-shadow duration-fast ease-lg-out",
+          "absolute inset-x-0 top-0 z-raised overflow-hidden rounded-3xl bg-surface transition-shadow duration-fast ease-lg-out",
           isExpanded
             ? "shadow-[0_0_0_1px_rgb(var(--lg-ink)/0.16),var(--lg-shadow-2)]"
             : focused

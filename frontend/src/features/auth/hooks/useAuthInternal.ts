@@ -14,6 +14,7 @@ import { storage } from "@shared/storages";
 import { AUTH_STORAGE_KEY } from "@features/auth/types/keyStorage";
 import { UserType } from "@shared/domain/enums";
 import { ApiError } from "@services/api-client";
+import { clearQueryCache } from "@/lib/queryCache";
 
 /**
  * useAuthInternal: Chỉ dùng nội bộ trong feature auth (LoginPage, RegisterPage)
@@ -216,6 +217,7 @@ export const useAuthInternal = () => {
       console.error("Lỗi đăng xuất:", err);
       setError("Lỗi đăng xuất, vui lòng thử lại");
     } finally {
+      clearQueryCache();
       storeLogout();
       setIsLoading(false);
     }

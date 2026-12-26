@@ -16,9 +16,10 @@ const extractExtension = (dto: DocumentResponseDto): string => {
 };
 
 export const favoriteAPI = {
-  getFavoriteDocuments: async (): Promise<FileItem[]> => {
+  getFavoriteDocuments: async (signal?: AbortSignal): Promise<FileItem[]> => {
     const res = await apiClient.get<ResponseDTO<BookmarkItem[]>>(
       "/document-bookmarks/users/current",
+      { signal },
     );
 
     const bookmarks = res.data || [];
@@ -28,6 +29,7 @@ export const favoriteAPI = {
       bookmarks.map((b) =>
         apiClient.get<ResponseDTO<DocumentResponseDto>>(
           `/documents/${b.document_id}`,
+          { signal },
         ),
       ),
     );

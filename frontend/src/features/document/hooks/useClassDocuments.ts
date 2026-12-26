@@ -10,6 +10,12 @@ import {
   mapDtoToFileItem,
 } from "@/features/document/utils/documentMappers";
 import { useDocumentSearchState } from "./useDocumentSearchState";
+import { getSystemSettings } from "@features/settings/systemSettings";
+import {
+  invalidateQueryCache,
+  isAbortError,
+  queryKeys,
+} from "@/lib/queryCache";
 
 export const useClassDocuments = (classId: string, folderId?: string) => {
   const [folders, setFolders] = useState<FolderItem[]>([]);
@@ -64,14 +70,15 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     async function loadRoot() {
       try {
         const [foldersRes, filesRes, fetchedBookmarks] = await Promise.all([
-          classDocumentsAPI.getFolders(classId),
+          classDocumentsAPI.getFolders(classId, controller.signal),
           classDocumentsAPI.getRecentFiles(),
           fetchUserBookmarkedIds(),
         ]);
-        if (cancelled) return;
+        if (cancelled || controller.signal.aborted) return;
         bookmarkedIdsRef.current = fetchedBookmarks;
         setBookmarkedIds(fetchedBookmarks);
         setFolders(foldersRes.data || []);
@@ -81,28 +88,44 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
           : (filesRes as { data?: DocumentResponseDto[] })?.data || [];
         setRecentFiles(rawRecent.map((f) => mapDto(f, undefined, fetchedBookmarks)));
       } catch (error) {
-        console.error("Lỗi khi tải dữ liệu trang gốc:", error);
+        if (!isAbortError(error)) {
+          console.error("Lỗi khi tải dữ liệu trang gốc:", error);
+        }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled && !controller.signal.aborted) setIsLoading(false);
       }
     }
     void loadRoot();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [classId, mapDto]);
 
   useEffect(() => {
     activeDirectory.current = directoryId;
     if (directoryId === undefined) return;
     let cancelled = false;
-    classDocumentsAPI.getDocumentsByDirectory(classId, directoryId)
+    const controller = new AbortController();
+    classDocumentsAPI
+      .getDocumentsByDirectory(classId, directoryId, controller.signal)
       .then(({ data }) => {
-        if (!cancelled) setFolderFiles((data || []).map((doc) => mapDto(doc, directoryId)));
+        if (!cancelled && !controller.signal.aborted) {
+          setFolderFiles((data || []).map((doc) => mapDto(doc, directoryId)));
+        }
       })
-      .catch((error) => console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error))
+      .catch((error) => {
+        if (!isAbortError(error)) {
+          console.error("Lỗi khi tải danh sách tài liệu trong thư mục:", error);
+        }
+      })
       .finally(() => {
-        if (!cancelled) setIsFolderLoading(false);
+        if (!cancelled && !controller.signal.aborted) setIsFolderLoading(false);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [classId, directoryId, mapDto]);
 
   // Invalidate in-flight status responses when a retry joins other pending files.
@@ -118,11 +141,18 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
     if (!pendingFileIds || isUploading || directoryId === undefined) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
+    let controller: AbortController | null = null;
     const refreshStatus = async () => {
       try {
-        if (document.hidden) return;
-        const { data } = await classDocumentsAPI.getDocumentsByDirectory(classId, directoryId);
-        if (cancelled || !data) return;
+        if (getSystemSettings().pausePollingWhenHidden && document.hidden) return;
+        controller?.abort();
+        controller = new AbortController();
+        const { data } = await classDocumentsAPI.getDocumentsByDirectory(
+          classId,
+          directoryId,
+          controller.signal,
+        );
+        if (cancelled || controller.signal.aborted || !data) return;
         const states = new Map(
           data.map((doc) => [
             String(doc.id),
@@ -149,15 +179,29 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
             }),
         );
       } catch (error) {
-        console.warn("Không thể cập nhật trạng thái tài liệu", error);
+        if (!isAbortError(error)) {
+          console.warn("Không thể cập nhật trạng thái tài liệu", error);
+        }
       } finally {
-        if (!cancelled) timer = setTimeout(refreshStatus, 10000);
+        if (!cancelled) {
+          clearTimeout(timer);
+          timer = setTimeout(refreshStatus, 10000);
+        }
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        clearTimeout(timer);
+        void refreshStatus();
       }
     };
     timer = setTimeout(refreshStatus, 5000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       cancelled = true;
+      controller?.abort();
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [classId, directoryId, pendingFileIds, isUploading]);
 
@@ -190,6 +234,7 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
       if (explicitNextState === undefined) {
         try {
           await classDocumentsAPI.toggleBookmark(id);
+          invalidateQueryCache(queryKeys.favorites());
         } catch (error) {
           const revertSet = new Set(bookmarkedIdsRef.current);
           if (!nextLiked) revertSet.add(strId);

@@ -1,9 +1,16 @@
-// src/features/member/hooks/useMembers.ts
 import { useState, useEffect, useCallback, useRef } from "react";
 import { memberAPI } from "@features/member/api";
 import { apiClient } from "@services/api-client";
 import type { Member, ClassInfo, MemberRole } from "@features/member/types";
 import { PermissionCode } from "@shared/domain/enums";
+import { getSystemSettings } from "@features/settings/systemSettings";
+import {
+  STALE_TIMES,
+  fetchWithCache,
+  invalidateQueryCache,
+  isAbortError,
+  queryKeys,
+} from "@/lib/queryCache";
 
 export const useMembers = (
   classId: string,
@@ -13,36 +20,54 @@ export const useMembers = (
   const [classInfo, setClassInfo] = useState<ClassInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const fetchVersion = useRef(0);
+  const activeControllerRef = useRef<AbortController | null>(null);
   const [loadedFor, setLoadedFor] = useState("");
   const scope = JSON.stringify([classId, currentUserId]);
 
   const fetchData = useCallback(
-    async (silent = false) => {
+    async (silent = false, forceRefresh = false) => {
       if (!classId) return;
+      activeControllerRef.current?.abort();
+      const controller = new AbortController();
+      activeControllerRef.current = controller;
       const version = ++fetchVersion.current;
 
       try {
         if (!silent) setIsLoading(true);
 
-        // Bước 1: Gọi song song 2 API cơ bản lấy thông tin lớp và thành viên chính thức
-        const [classesRes, officialData] = await Promise.all([
-          apiClient.get("/classes") as Promise<{
-            data?: ClassInfo[] | { data?: ClassInfo[] };
-          }>,
-          memberAPI.getMembers(classId),
+        const [classesData, officialData] = await Promise.all([
+          fetchWithCache(
+            queryKeys.classes(),
+            (signal) =>
+              apiClient.get("/classes", { signal }) as Promise<{
+                data?: ClassInfo[] | { data?: ClassInfo[] };
+              }>,
+            {
+              staleTimeMs: STALE_TIMES.CLASSES,
+              forceRefresh,
+              signal: controller.signal,
+            },
+          ),
+          fetchWithCache(
+            queryKeys.classMembers(classId),
+            (signal) => memberAPI.getMembers(classId, signal),
+            {
+              staleTimeMs: STALE_TIMES.CLASS_MEMBERS,
+              forceRefresh,
+              signal: controller.signal,
+            },
+          ),
         ]);
 
-        // Xử lý thông tin lớp học (Class Info)
-        const responseData = classesRes.data;
+        const responseData = classesData?.data;
         const classes =
           (Array.isArray(responseData) ? responseData : responseData?.data) ||
           [];
         const foundClass = classes.find(
           (c) => String(c.id) === String(classId),
         );
-        if (version !== fetchVersion.current) return;
+        if (version !== fetchVersion.current || controller.signal.aborted) return;
 
-        // Định danh vai trò của user hiện tại từ danh sách chính thức
         const currentUserInOfficial = officialData.find(
           (m) => String(m.userId) === String(currentUserId),
         );
@@ -56,54 +81,75 @@ export const useMembers = (
 
         if (canReview) {
           try {
-            const pendingData = await memberAPI.getPendingRequests(classId);
+            const pendingData = await memberAPI.getPendingRequests(
+              classId,
+              controller.signal,
+            );
             allMembers = [...allMembers, ...pendingData];
           } catch (pendingError) {
-            console.error("Lỗi khi tải danh sách chờ duyệt:", pendingError);
+            if (!isAbortError(pendingError)) {
+              console.error("Lỗi khi tải danh sách chờ duyệt:", pendingError);
+            }
           }
         }
-        if (version !== fetchVersion.current) return;
+        if (version !== fetchVersion.current || controller.signal.aborted) return;
         setClassInfo(foundClass ?? null);
         setMembers(allMembers);
         setLoadedFor(scope);
       } catch (error) {
-        if (version !== fetchVersion.current) return;
+        if (isAbortError(error) || version !== fetchVersion.current) return;
         setLoadedFor("");
         console.error("Lỗi tải dữ liệu trang thành viên:", error);
       } finally {
-        if (version === fetchVersion.current) setIsLoading(false);
+        if (version === fetchVersion.current && !controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [classId, currentUserId, scope],
   );
 
   useEffect(() => {
-    void fetchData();
-    const refresh = () => void fetchData(true);
+    const versionRef = fetchVersion;
+    const timer = window.setTimeout(() => {
+      void fetchData();
+    }, 0);
+    const refresh = () => {
+      if (
+        getSystemSettings().pausePollingWhenHidden &&
+        document.visibilityState === "hidden"
+      ) {
+        return;
+      }
+      void fetchData(true, false);
+    };
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      fetchVersion.current++;
+      window.clearTimeout(timer);
+      versionRef.current++;
+      activeControllerRef.current?.abort();
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [fetchData]);
 
   const handleRefresh = useCallback(
     async (silent?: boolean) => {
-      // Khi chủ động click refresh từ nút bấm, ta cho phép đục thủng Tracker để lấy data mới
-      await fetchData(silent);
+      invalidateQueryCache(queryKeys.classMembers(classId));
+      await fetchData(silent, true);
     },
-    [fetchData],
+    [classId, fetchData],
   );
 
-    const updatePermissions = async (
+  const updatePermissions = async (
     userId: number,
     role: MemberRole,
-    permissions: PermissionCode[]
+    permissions: PermissionCode[],
   ) => {
     try {
       await memberAPI.updateMemberAuthorities(classId, userId, role, permissions);
-      // Gọi lại danh sách một cách im lặng (không hiện loading che màn hình)
-      await handleRefresh(true); 
+      await handleRefresh(true);
       return true;
     } catch (error) {
       console.error("Lỗi cập nhật phân quyền chi tiết:", error);
@@ -119,11 +165,13 @@ export const useMembers = (
   return {
     classInfo: loadedFor === scope ? classInfo : null,
     members: visibleMembers,
-    canManageMembers: currentUser?.role === "OWNER" || currentUser?.role === "CLASS_ADMIN" ||
+    canManageMembers:
+      currentUser?.role === "OWNER" ||
+      currentUser?.role === "CLASS_ADMIN" ||
       currentUser?.permissions?.includes(PermissionCode.MANAGE_MEMBER) === true,
     isLoading,
     myRole: currentUser?.role || "CLASS_MEMBER",
-    refresh: handleRefresh, // Trả về hàm refresh an toàn đã được bọc lại
+    refresh: handleRefresh,
     updatePermissions,
   };
 };
