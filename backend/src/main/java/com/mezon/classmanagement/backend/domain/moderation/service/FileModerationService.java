@@ -17,6 +17,10 @@ public class FileModerationService {
     private final KeywordModerationService keywordModerationService;
     private final SplitByParagraphWithoutOverlapStrategy splitByParagraphWithoutOverlapStrategy;
 
+    public boolean allowsExtracted(List<String> chunks) {
+        return keywordModerationService.isAllowed(chunks);
+    }
+
     public boolean isAllowed(MultipartFile multipartFile) {
 
         if (multipartFile == null || multipartFile.isEmpty()) {

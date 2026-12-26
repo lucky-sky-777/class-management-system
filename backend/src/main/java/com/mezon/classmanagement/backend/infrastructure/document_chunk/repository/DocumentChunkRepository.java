@@ -23,12 +23,13 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
-	WHERE d.status = 'UPLOADED'
+	WHERE d.status = 'UPLOADED' AND d.scan_status='PASSED' AND d.moderation_status='PASSED'
+                AND d.ai_status='INDEXED' AND dc.embedding IS NOT NULL
 		AND (CAST(:documentId AS bigint) IS NULL OR dc.document_id = :documentId)
 		AND EXISTS (
 			SELECT 1 FROM directory_documents dd
 			JOIN directories dir ON dir.id = dd.directory_id
-			JOIN classes cls ON cls.id = dir.class_id
+			JOIN classes cls ON cls.id = dir.class_id AND cls.external_ai_enabled
 			WHERE dd.document_id = dc.document_id
 				AND (CAST(:classId AS bigint) IS NULL OR cls.id = :classId)
 				AND (cls.privacy = 'PUBLIC' OR EXISTS (
@@ -60,6 +61,10 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
+            AND d.status='UPLOADED' AND d.scan_status='PASSED' AND d.moderation_status='PASSED'
+            AND d.ai_status='INDEXED' AND dc.embedding IS NOT NULL
+            AND EXISTS (SELECT 1 FROM directory_documents link JOIN directories folder ON folder.id=link.directory_id
+                JOIN classes c ON c.id=folder.class_id WHERE link.document_id=d.id AND c.privacy='PUBLIC' AND c.external_ai_enabled)
 	ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
 	LIMIT :limit
 	""", nativeQuery = true
@@ -81,6 +86,10 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
         (1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
     FROM document_chunks dc
     JOIN documents d ON d.id = dc.document_id
+            AND d.status='UPLOADED' AND d.scan_status='PASSED' AND d.moderation_status='PASSED'
+            AND d.ai_status='INDEXED' AND dc.embedding IS NOT NULL
+            AND EXISTS (SELECT 1 FROM directory_documents link JOIN directories folder ON folder.id=link.directory_id
+                JOIN classes c ON c.id=folder.class_id WHERE link.document_id=d.id AND c.privacy='PUBLIC' AND c.external_ai_enabled)
     WHERE EXISTS (
         SELECT 1
         FROM directory_documents dd
@@ -110,6 +119,10 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
+            AND d.status='UPLOADED' AND d.scan_status='PASSED' AND d.moderation_status='PASSED'
+            AND d.ai_status='INDEXED' AND dc.embedding IS NOT NULL
+            AND EXISTS (SELECT 1 FROM directory_documents link JOIN directories folder ON folder.id=link.directory_id
+                JOIN classes c ON c.id=folder.class_id WHERE link.document_id=d.id AND c.privacy='PUBLIC' AND c.external_ai_enabled)
 	WHERE dc.document_id = :documentId
 	ORDER BY "cosineDistance" ASC
 	LIMIT :limit

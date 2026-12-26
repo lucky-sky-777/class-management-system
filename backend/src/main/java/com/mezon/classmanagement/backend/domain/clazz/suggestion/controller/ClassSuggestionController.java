@@ -3,8 +3,9 @@ package com.mezon.classmanagement.backend.domain.clazz.suggestion.controller;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
-import com.mezon.classmanagement.backend.domain.clazz.suggestion.dto.ClassSuggestionResponseDto;
-import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.ClassSuggestionService;
+import com.mezon.classmanagement.backend.domain.clazz.suggestion.service.SuggestionAccess;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,19 +23,24 @@ import java.util.List;
 @RestController
 public class ClassSuggestionController {
 
-    ClassSuggestionService classSuggestionService;
+    SuggestionAccess access;
     AuthService authService;
     JwtService jwtService;
 
     @GetMapping
-    public ResponseDTO<List<ClassSuggestionResponseDto>> getSuggestions(
+    public ResponseDTO<List<Object>> getSuggestions(
             @RequestParam(defaultValue = "10") Integer limit
     ) {
         Authentication authentication = authService.getAuthentication();
         Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
-        List<ClassSuggestionResponseDto> response = classSuggestionService.getSuggestions(clientUserId, limit);
+        List<Object> response = access.visible(clientUserId, limit);
         return ResponseDTO.ok("Fetch class suggestions successfully", response);
     }
 
+	@PostMapping("/request-join")
+	public ResponseDTO<Void> join(@RequestBody SuggestionAccess.Join request) {
+		access.join(request);
+		return ResponseDTO.ok("Join requested");
+	}
 }

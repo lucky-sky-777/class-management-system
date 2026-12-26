@@ -1,3 +1,4 @@
+import { validNewPassword } from "../utils/registerValidation";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { paths } from "@app/router/paths";
@@ -73,8 +74,8 @@ export const ChangePasswordPage = () => {
     e.preventDefault();
     setLocalError("");
 
-    if (newPassword.length < 6) {
-      setLocalError("Mật khẩu mới phải có ít nhất 6 ký tự.");
+    if (!validNewPassword(newPassword)) {
+      setLocalError("Mật khẩu cần 15–64 ký tự và tối đa 72 byte UTF-8.");
       return;
     }
 
@@ -86,7 +87,7 @@ export const ChangePasswordPage = () => {
     const success = await changePassword(oldPassword, newPassword);
     if (success) {
       showToast("Đổi mật khẩu thành công.", ToastType.SUCCESS);
-      navigate(paths.profile);
+      navigate(paths.login, { replace: true });
     }
   };
 
@@ -106,7 +107,7 @@ export const ChangePasswordPage = () => {
 
         <h1 className="text-ui-title-1 text-ink">Đổi mật khẩu</h1>
         <p className="mt-1 mb-6 text-ui-callout text-ink-2">
-          Sử dụng mật khẩu mạnh gồm tối thiểu 6 ký tự để bảo vệ tài khoản của bạn.
+          Sử dụng mật khẩu mạnh gồm tối thiểu 15 ký tự để bảo vệ tài khoản của bạn.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

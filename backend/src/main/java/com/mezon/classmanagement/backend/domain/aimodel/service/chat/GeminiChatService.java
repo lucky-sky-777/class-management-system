@@ -30,7 +30,7 @@ public class GeminiChatService {
 			Result<String> result = ragAssistant.chat(message);
 
 			if (result.finishReason() == FinishReason.CONTENT_FILTER) {
-				System.out.println("[CONTENT_FILTER]");
+
 				return RagConstant.DOCUMENT_NOT_MENTION;
 			}
 
@@ -39,7 +39,6 @@ public class GeminiChatService {
 				return answer.trim();
 			}
 
-			System.out.println("[NO_RESPONSE]");
 			return RagConstant.DOCUMENT_NOT_MENTION;
 		} catch (LangChain4jException langChain4jException) {
 			if (langChain4jException.getCause() instanceof HttpException httpException) {

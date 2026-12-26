@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+    <springProfile name="production">
+        <appender name="AUDIT" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>/app/audit/administration.log</file>
+            <encoder>
+                <pattern>%date{yyyy-MM-dd'T'HH:mm:ss.SSSXXX,UTC} %msg%n</pattern>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>/app/audit/administration.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+                <maxFileSize>10MB</maxFileSize>
+                <maxHistory>30</maxHistory>
+                <totalSizeCap>500MB</totalSizeCap>
+            </rollingPolicy>
+        </appender>
+        <logger name="com.mezon.classmanagement.backend.common.security.AdministrationAudit" additivity="false" level="INFO">
+            <appender-ref ref="AUDIT"/>
+        </logger>
+    </springProfile>
+</configuration>

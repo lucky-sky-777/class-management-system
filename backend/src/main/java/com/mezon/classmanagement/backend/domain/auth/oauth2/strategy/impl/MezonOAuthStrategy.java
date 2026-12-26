@@ -1,11 +1,11 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.strategy.impl;
 
-import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInResponseDto;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.MezonUser;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.env.MezonEnv;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.service.MezonOAuthService;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.strategy.OAuthStrategy;
-import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.service.UserService;
+import org.springframework.web.util.UriComponentsBuilder;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 @Service(OAuthStrategy.MEZON)
 public class MezonOAuthStrategy implements OAuthStrategy {
 
-	AuthService authService;
+	UserService users;
 	MezonEnv mezonEnv;
 	MezonOAuthService mezonOAuthService;
 
@@ -26,20 +26,21 @@ public class MezonOAuthStrategy implements OAuthStrategy {
 	}
 
 	@Override
-	public String getAuthUrl(String state) {
-		return String.format(
-				"%s?client_id=%s&redirect_uri=%s&response_type=code&scope=openid+offline&state=%s",
-				mezonEnv.AUTH_URL,
-				mezonEnv.CLIENT_ID,
-				mezonEnv.REDIRECT_URI,
-				state
-		);
+	public String getAuthUrl(String state, String challenge) {
+		var builder = UriComponentsBuilder.fromUriString(mezonEnv.AUTH_URL)
+				.queryParam("client_id", mezonEnv.CLIENT_ID)
+				.queryParam("redirect_uri", mezonEnv.REDIRECT_URI)
+				.queryParam("response_type", "code")
+				.queryParam("scope", "openid offline")
+				.queryParam("state", state);
+		if (challenge != null) builder.queryParam("code_challenge_method", "S256").queryParam("code_challenge", challenge);
+		return builder.build().encode().toUriString();
 	}
 
 	@Override
-	public SignInResponseDto auth(String accessToken) {
+	public Long auth(String accessToken) {
 		MezonUser mezonUser = mezonOAuthService.getUserInfo(accessToken);
-		return authService.signInMezon(mezonUser);
+		return users.resolveOAuth(mezonUser).getId();
 	}
 
 }

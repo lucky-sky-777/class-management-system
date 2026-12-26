@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.clazz.controller;
 
+import jakarta.validation.Valid;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -40,7 +40,7 @@ public class ClassController {
 	@PreAuthorize("isAuthenticated()")
 	@PostMapping
 	public ResponseDTO<ClassResponseDto> createClass(
-			@RequestBody CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto
+			@Valid @RequestBody CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
@@ -58,7 +58,7 @@ public class ClassController {
 	@PatchMapping("/{classId}")
 	public ResponseDTO<ClassResponseDto> updateClass(
 			@PathVariable Long classId,
-			@RequestBody CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto
+			@Valid @RequestBody CreateAndUpdateClassRequestDto createAndUpdateClassRequestDto
 	) {
 		ClassResponseDto classResponseDto = classService.updateClass(classId, createAndUpdateClassRequestDto);
 
@@ -153,7 +153,7 @@ public class ClassController {
 			@PathVariable Long classId
 	) {
 		ClassBaseProjection classBaseProjection = classService.getClassData(classId);
-		System.out.println("get class data");
+
 
 		return ResponseDTO.<ClassBaseProjection>builder()
 				.success(true)

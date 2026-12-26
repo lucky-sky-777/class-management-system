@@ -2,9 +2,7 @@ package com.mezon.classmanagement.backend.domain.auth.dto.signin;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
-import com.mezon.classmanagement.backend.common.constant.AuthConstant;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,11 +20,13 @@ import lombok.experimental.FieldDefaults;
 @DTO
 public final class SignInRequestDto {
 
+    @NotBlank
+    @Size(max = 128)
     @JsonProperty(value = "username")
     String username;
 
     @NotBlank
-    //@Size(min = AuthConstant.MIN_PASSWORD_LENGTH, max = AuthConstant.MAX_PASSWORD_LENGTH)
+    @Size(max = 128)
     @JsonProperty(value = "password")
     String password;
 

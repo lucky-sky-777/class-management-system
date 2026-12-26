@@ -21,7 +21,7 @@ public interface ClassUserRepository extends JpaRepository<ClassUser, Long> {
 		SELECT cu.user.id
 		FROM ClassUser cu
 		WHERE cu.clazz.id = :classId
-			AND cu.role = com.mezon.classmanagement.backend.common.security.authority.ClassRole.CLASS_ADMIN
+			AND cu.role = ClassRole.CLASS_ADMIN
 		""")
 	List<Long> findAdminUserIdsByClazz_Id(@Param("classId") Long classId);
 
@@ -83,4 +83,11 @@ public interface ClassUserRepository extends JpaRepository<ClassUser, Long> {
 	long countByClazz_Id(Long classId);
 
 	long countByUser_Id(Long userId);
+
+	@Query("""
+		select count(cu) from ClassUser cu where cu.user.id = :target
+		and (cu.clazz.privacy = 'PUBLIC' or exists (select member.id from ClassUser member
+			where member.clazz.id = cu.clazz.id and member.user.id = :viewer))
+		""")
+	long countVisible(@Param("target") Long target, @Param("viewer") Long viewer);
 }

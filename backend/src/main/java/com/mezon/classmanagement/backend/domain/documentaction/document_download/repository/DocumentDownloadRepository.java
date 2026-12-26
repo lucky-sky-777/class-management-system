@@ -21,6 +21,7 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
 		dd.createdAt AS createdAt
 	FROM DocumentDownload dd
 	WHERE dd.creator.id = :creatorUserId
+		AND dd.document.status = 'UPLOADED' AND dd.document.scanStatus = 'PASSED' AND dd.document.moderationStatus = 'PASSED'
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
 			WHERE link.document.id = dd.document.id
@@ -40,10 +41,11 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
 		dd.createdAt AS createdAt,
 		dd.document.embedding AS documentEmbedding
 	FROM DocumentDownload dd
-	WHERE dd.creator.id = :creatorUserId
+	WHERE dd.creator.id = :creatorUserId AND dd.document.aiStatus = 'INDEXED'
+		AND dd.document.status = 'UPLOADED' AND dd.document.scanStatus = 'PASSED' AND dd.document.moderationStatus = 'PASSED'
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
-			WHERE link.document.id = dd.document.id
+			WHERE link.document.id = dd.document.id AND link.directory.clazz.externalAiEnabled = true
 				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
 					SELECT cu.id FROM ClassUser cu
 					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
@@ -62,6 +64,7 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
         d.createdAt AS createdAt
     FROM DocumentDownload d
     WHERE d.document.id = :documentId
+		AND d.document.status = 'UPLOADED' AND d.document.scanStatus = 'PASSED' AND d.document.moderationStatus = 'PASSED'
         AND EXISTS (
             SELECT dd.id
             FROM DirectoryDocument dd

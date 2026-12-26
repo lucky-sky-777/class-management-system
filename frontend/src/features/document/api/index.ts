@@ -171,8 +171,8 @@ export const classDocumentsAPI = {
     apiClient.post(`/documents/${documentId}/retry`, undefined),
 
   // ĐÃ SỬA: Khớp @GetMapping("/{documentId}/file")
-  getFileBlob: async (documentId: string | number): Promise<Blob> => {
-    return apiClient.get(`/documents/${documentId}/file`, {
+  getFileBlob: async (documentId: string | number, textOnly = false): Promise<Blob> => {
+    return apiClient.get(`/documents/${documentId}/${textOnly ? "text" : "file"}`, {
       axiosConfig: {
         responseType: "blob",
       },
@@ -311,9 +311,8 @@ export const classDocumentsAPI = {
     };
   },
 
-  // Giữ nguyên mock do Backend DocumentController chưa có endpoint đổi tên document
-  renameFile: async (_id: string | number, _newName: string): Promise<void> => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
+  renameFile: async (id: string | number, title: string): Promise<void> => {
+    await apiClient.patch(`/documents/${id}`, { title });
   },
 
   getRecentFiles: async (): Promise<FileItem[]> => {

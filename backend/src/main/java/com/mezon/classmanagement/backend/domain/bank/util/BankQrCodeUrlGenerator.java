@@ -1,16 +1,12 @@
 package com.mezon.classmanagement.backend.domain.bank.util;
 
+import org.springframework.web.util.UriComponentsBuilder;
 import com.mezon.classmanagement.backend.common.util.EnumUtils;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.FieldDefaults;
-
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -45,7 +41,6 @@ public final class BankQrCodeUrlGenerator {
 		}
 	}
 
-	private static final String IMAGE_EXTENSION = "png";
 
 	private static final String INFO_AMOUNT = "amount";
 	private static final String INFO_NOTE = "addInfo";
@@ -74,33 +69,18 @@ public final class BankQrCodeUrlGenerator {
 			return "";
 		}
 
-		StringBuilder stringBuilder = new StringBuilder(BASE_URL);
-
-		stringBuilder.append("/").append(bankCode);
-		stringBuilder.append("-").append(accountNumber);
-		stringBuilder.append("-").append(
-				imageType.getSuffix()
-		);
-		stringBuilder.append(".").append(IMAGE_EXTENSION);
-
-		List<String> queryParams = new ArrayList<>();
-
+		var uri = UriComponentsBuilder.fromUriString(BASE_URL)
+				.pathSegment(bankCode + "-" + accountNumber + "-" + imageType.getSuffix() + ".png");
+		var values = new HashMap<String, Object>();
 		if (accountName != null) {
-			queryParams.add(INFO_ACCOUNT_NAME + "=" + URLEncoder.encode(accountName, StandardCharsets.UTF_8));
+			uri.queryParam(INFO_ACCOUNT_NAME, "{name}");
+			values.put("name", accountName);
 		}
-		if (amount != null) {
-			queryParams.add(INFO_AMOUNT + "=" + amount);
-		}
+		if (amount != null) uri.queryParam(INFO_AMOUNT, amount);
 		if (notes != null) {
-			queryParams.add(INFO_NOTE + "=" + URLEncoder.encode(notes, StandardCharsets.UTF_8));
+			uri.queryParam(INFO_NOTE, "{notes}");
+			values.put("notes", notes);
 		}
-
-		if (!queryParams.isEmpty()) {
-			stringBuilder.append("?");
-			stringBuilder.append(String.join("&", queryParams));
-		}
-
-		return stringBuilder.toString();
+		return uri.encode().buildAndExpand(values).toUriString();
 	}
-
 }

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.entity;
 
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -15,7 +16,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 
 @Entity
@@ -47,6 +47,9 @@ public class RefreshToken {
 
     @Column(name = "revoked", nullable = false)
     Boolean revoked;
+
+    @Column(name = "session_id", nullable = false)
+    UUID sessionId;
 
     @PrePersist
     public void prePersist() {

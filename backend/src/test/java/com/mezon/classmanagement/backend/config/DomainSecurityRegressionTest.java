@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.config;
 
+import java.util.UUID;
 import com.mezon.classmanagement.backend.common.constant.JwtConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.domain.clazz.projection.ClassIdAndPrivacyProjection;
@@ -22,13 +23,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
-
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import com.mezon.classmanagement.backend.common.security.authority.ClassRole;
 import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
 import java.time.Instant;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -167,6 +166,10 @@ class DomainSecurityRegressionTest {
 		verify(search).searchVisibleChunks(7L, 3L, null, "question", 4);
 		verify(search).searchVisibleChunks(7L, null, 42L, "question", 4);
 		verify(search).searchVisibleChunks(7L, 3L, 42L, "question", 4);
+		verify(search, times(2)).requireAi(7L, null, null);
+		verify(search, times(2)).requireAi(7L, 3L, null);
+		verify(search, times(2)).requireAi(7L, null, 42L);
+		verify(search, times(2)).requireAi(7L, 3L, 42L);
 		verifyNoMoreInteractions(search);
 		verifyNoInteractions(model);
 	}
@@ -174,26 +177,30 @@ class DomainSecurityRegressionTest {
 	@Test
 	void revokedTokensAndWrongTypesAreRejected() {
 		var invalidated = mock(InvalidatedAccessTokenService.class);
-		var validator = new AccessTokenValidator(invalidated);
+		var sessions = mock(AuthSessions.class);
+		when(sessions.active(any())).thenReturn(true);
+		var validator = new AccessTokenValidator(invalidated, sessions);
 		var jwt = Jwt.withTokenValue("sample").header("alg", "HS512").subject("7").claim("jti", "id")
 				.expiresAt(Instant.now().plusSeconds(60)).claim("type", "access").build();
 		assertFalse(validator.validate(jwt).hasErrors());
 		when(invalidated.isInvalidated("id")).thenReturn(true);
 		assertTrue(validator.validate(jwt).hasErrors());
-		assertTrue(new RefreshTokenValidator().validate(jwt).hasErrors());
+		assertTrue(new RefreshTokenValidator(sessions).validate(jwt).hasErrors());
 	}
 
 	@Test
 	void realDecodersSeparateAccessAndRefreshAndHonorRevocation() {
 		var constants = new JwtConstant();
-		constants.SIGNER_KEY = java.util.UUID.randomUUID().toString().repeat(2);
+		constants.SIGNER_KEY = UUID.randomUUID().toString().repeat(2);
 		var revoked = mock(InvalidatedAccessTokenService.class);
-		var config = new JwtConfig(new AccessTokenValidator(revoked), new RefreshTokenValidator(), constants);
+		var sessions = mock(AuthSessions.class);
+		when(sessions.active(any())).thenReturn(true);
+		var config = new JwtConfig(new AccessTokenValidator(revoked, sessions), new RefreshTokenValidator(sessions), constants);
 		var accessDecoder = config.accessTokenDecoder();
 		var refreshDecoder = config.refreshTokenDecoder();
 		var service = new JwtService(accessDecoder, refreshDecoder, constants);
-		var access = service.generateAccessToken(7L, "user");
-		var refresh = service.generateRefreshToken(7L, "user");
+		var access = service.generateAccessToken(7L, "user", UUID.randomUUID());
+		var refresh = service.generateRefreshToken(7L, "user", UUID.randomUUID());
 		var decoded = accessDecoder.decode(access);
 		assertEquals("7", decoded.getSubject());
 		assertEquals("7", refreshDecoder.decode(refresh).getSubject());
@@ -215,8 +222,8 @@ class DomainSecurityRegressionTest {
 	@Test
 	void signOutReturnsNoCredentials() {
 		signIn();
-		var response = new AuthController(auth).signOut("sample-refresh");
-		verify(auth).signOut(any(Authentication.class), eq("sample-refresh"));
+		var response = new AuthController(auth).signOut();
+		verify(auth).signOut(any(Authentication.class));
 		assertNull(response.getData());
 	}
 

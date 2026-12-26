@@ -63,7 +63,7 @@ public interface ClassSuggestionRepository extends JpaRepository<Class, Long> {
             FROM directories dir
             JOIN directory_documents dd ON dd.directory_id = dir.id
             JOIN documents doc ON doc.id = dd.document_id
-            WHERE doc.status = 'UPLOADED'
+            WHERE doc.status = 'UPLOADED' AND doc.scan_status='PASSED' AND doc.moderation_status='PASSED'
             GROUP BY dir.class_id
         )
         SELECT

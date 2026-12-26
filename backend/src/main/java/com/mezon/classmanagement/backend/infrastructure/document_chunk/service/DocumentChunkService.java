@@ -60,7 +60,7 @@ public class DocumentChunkService {
 						.addValue("content", documentChunk.getContent())
 						.addValue(
 								"embedding",
-								new PGvector(documentChunk.getEmbedding().getValues())
+								documentChunk.getEmbedding() == null ? null : new PGvector(documentChunk.getEmbedding().getValues()), Types.OTHER
 						);
 			}
 

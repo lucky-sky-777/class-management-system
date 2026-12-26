@@ -1,6 +1,7 @@
 export interface RegisterFormData {
   displayName: string;
   username: string;
+  email: string;
   password: string;
   confirmPassword: string;
   phoneNumber: string;
@@ -21,6 +22,10 @@ export const normalizePhoneNumber = (raw: string): string => {
   return cleaned.replace(/\D/g, "").slice(0, 10);
 };
 
+export function validNewPassword(value: string): boolean {
+  return Array.from(value).length >= 15 && value.length <= 64 && new TextEncoder().encode(value).length <= 72;
+}
+
 export const validateRegisterStep1 = (formData: RegisterFormData): string | null => {
   if (!formData.displayName.trim()) {
     return "Vui lòng nhập Họ và tên";
@@ -31,8 +36,12 @@ export const validateRegisterStep1 = (formData: RegisterFormData): string | null
   if (!formData.password) {
     return "Vui lòng nhập Mật khẩu";
   }
-  if (formData.password.length < 6) {
-    return "Mật khẩu phải có ít nhất 6 ký tự";
+  if (!/^[A-Za-z0-9_.-]{3,64}$/.test(formData.username.trim())) {
+    return "Tên đăng nhập cần 3–64 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.";
+  }
+  if (!formData.email.trim()) return "Vui lòng nhập email.";
+  if (!validNewPassword(formData.password)) {
+    return "Mật khẩu cần 15–64 ký tự và tối đa 72 byte UTF-8.";
   }
   if (formData.password !== formData.confirmPassword) {
     return "Mật khẩu xác nhận không khớp";

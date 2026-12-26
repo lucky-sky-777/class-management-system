@@ -8,12 +8,12 @@ import {
   LoadingState,
   SectionHeader,
 } from "@shared/components/ui";
-import type { ClassItems } from "@features/home/types";
+import type { ClassSuggestion } from "@features/home/types";
 
 interface SuggestedGroupsProps {
-  suggestions: ClassItems[];
+  suggestions: ClassSuggestion[];
   isLoading: boolean;
-  onJoin: (id: number, code: string) => Promise<void>;
+  onJoin: (item: ClassSuggestion) => Promise<void>;
 }
 
 export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
@@ -21,12 +21,12 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
   isLoading,
   onJoin,
 }) => {
-  const [joiningId, setJoiningId] = useState<number | null>(null);
+  const [joiningId, setJoiningId] = useState<ClassSuggestion | null>(null);
 
-  const handleJoinClick = async (id: number, code: string) => {
+  const handleJoinClick = async (item: ClassSuggestion) => {
     try {
-      setJoiningId(id);
-      await onJoin(id, code);
+      setJoiningId(item);
+      await onJoin(item);
     } finally {
       setJoiningId(null);
     }
@@ -55,10 +55,10 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
       ) : (
         <Card className="divide-y divide-hairline overflow-hidden">
           {suggestions.map((item) => {
-            const isPublic = item.privacy === ClassPrivacy.PUBLIC;
+            const isPublic = !("request_token" in item) && item.privacy === ClassPrivacy.PUBLIC;
             return (
               <div
-                key={item.id}
+                key={"request_token" in item ? item.request_token : item.id}
                 className="flex flex-col justify-between gap-4 px-5 py-4 transition-colors hover:bg-canvas-subtle sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1 space-y-1">
@@ -66,34 +66,33 @@ export const SuggestedGroups: React.FC<SuggestedGroupsProps> = ({
                     <h3 className="truncate text-sm font-semibold text-ink">
                       {item.name}
                     </h3>
-                    <span className="rounded border border-hairline bg-canvas-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2">
+                    {isPublic && (<span className="rounded border border-hairline bg-canvas-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-2">
                       #{item.code}
-                    </span>
-                    <Badge variant={isPublic ? "success" : "warning"}>
+                    </span>)}
+                    {isPublic && (<Badge variant={isPublic ? "success" : "warning"}>
                       {isPublic ? "Công khai" : "Riêng tư"}
-                    </Badge>
+                    </Badge>)}
                   </div>
                   <p className="line-clamp-1 text-sm text-ink-2">
-                    {item.description ||
-                      "Nhóm học tập mở dành cho sinh viên cùng chuyên ngành."}
+                    {item.description}
                   </p>
                 </div>
 
                 <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-2">
+                  {isPublic && (<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-2">
                     <Icons.Users size={14} className="text-ink-3" />
                     {item.member_count || 0} thành viên
-                  </span>
+                  </span>)}
 
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleJoinClick(item.id, item.code)}
-                    isLoading={joiningId === item.id}
+                    onClick={() => handleJoinClick(item)}
+                    isLoading={joiningId === item}
                     loadingText="Đang gửi…"
                     leftIcon={<Icons.Plus size={14} />}
                   >
-                    Tham gia
+                    {isPublic ? "Tham gia" : "Xin tham gia"}
                   </Button>
                 </div>
               </div>

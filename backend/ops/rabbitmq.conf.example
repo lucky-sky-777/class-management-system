@@ -1,0 +1,8 @@
+default_user = class_app
+default_pass = REPLACE_WITH_GENERATED_SECRET
+default_vhost = classmanagement
+default_user_tags.administrator = false
+default_permissions.configure = ^file[.](queue|dead)$
+default_permissions.read = ^file[.](queue|dead)$
+default_permissions.write = ^(amq[.]default|file[.](queue|dead))$
+consumer_timeout = 600000

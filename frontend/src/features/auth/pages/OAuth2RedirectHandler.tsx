@@ -6,13 +6,6 @@ import { useFetchCurrentUser } from "@features/auth/hooks/useFetchCurrentUser";
 import { useAuthInternal } from "@features/auth/hooks/useAuthInternal";
 import { Button, Card } from "@shared/components/ui";
 
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
 
 export const OAuth2RedirectHandler = () => {
   const [searchParams] = useSearchParams();
@@ -30,23 +23,23 @@ export const OAuth2RedirectHandler = () => {
     const processKey = `${provider ?? ""}:${authCode ?? ""}:${backendError ?? ""}`;
     if (processedCodeRef.current === processKey) return;
     processedCodeRef.current = processKey;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
 
     const processAuthentication = async () => {
       if (backendError) {
-        setErrorMsg(safeDecode(backendError));
+        setErrorMsg("Không thể đăng nhập. Vui lòng thử lại.");
         return;
       }
 
-      if (authCode && provider) {
+      if (authCode && (provider === "google" || provider === "mezon")) {
         try {
-          await fetchTokenWithAuthCode(authCode, provider);
+          if (!(await fetchTokenWithAuthCode(authCode, provider))) {
+            setErrorMsg("Mã đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.");
+            return;
+          }
           await refetch();
           navigate(paths.home, { replace: true });
-        } catch (err: unknown) {
-          console.error(
-            "Lỗi khi tải thông tin người dùng đăng nhập qua OAuth2:",
-            err,
-          );
+        } catch {
           setErrorMsg(
             "Không thể xác thực thông tin tài khoản sau khi đăng nhập. Vui lòng thử lại.",
           );

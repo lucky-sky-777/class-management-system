@@ -1,10 +1,9 @@
 package com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service;
 
+import com.mezon.classmanagement.backend.common.security.ClassSecurity;
 import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
 import org.springframework.security.access.prepost.PreAuthorize;
-
 import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
-
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.util.SlugGenerator;
@@ -28,16 +27,13 @@ import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.analysis.TokenStream;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.io.StringReader;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
-
 import lombok.extern.slf4j.Slf4j;
 
 
@@ -47,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 public class TagService {
+    private final ClassSecurity security;
 
 	ChunkService chunkService;
 	ChunkByParagraphWithoutOverlapStrategy chunkByParagraphWithoutOverlapStrategy;
@@ -104,6 +101,7 @@ public class TagService {
 	}
 
 	public List<TagProjection> getTagsOfDocument(Long documentId) {
+        security.canViewDocument(documentId);
 		return documentTagRepository.findTagIdsByDocumentId(documentId)
 				.map(documentTag -> {
 					Long[] tagIds = documentTag.getTagIds();
@@ -117,6 +115,7 @@ public class TagService {
 
 	@Transactional
 	public void replaceTags(Long documentId, Long[] tagIds) {
+        security.requireDocumentWrite(documentId, true);
 		if(!documentRepository.existsById(documentId)) {
 			throw new GlobalException(GlobalException.Type.NOT_EXISTS,DocumentExceptionMessage.DOCUMENT_NOT_FOUND);
 		}

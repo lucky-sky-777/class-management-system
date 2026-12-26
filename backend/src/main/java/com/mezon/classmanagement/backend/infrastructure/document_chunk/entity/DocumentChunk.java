@@ -54,7 +54,7 @@ public class DocumentChunk {
 
 	@JdbcTypeCode(value = SqlTypes.VECTOR)
 	@Convert(converter = Vector1536Converter.class)
-	@Column(name = "embedding", columnDefinition = "vector(1536)", nullable = false)
+	@Column(name = "embedding", columnDefinition = "vector(1536)")
 	Vector1536 embedding;
 
 }

@@ -33,8 +33,6 @@ export const useAuthInternal = () => {
       try {
         const response = await authApi.signIn(data);
         if (response.success && response.data) {
-          console.log("Dữ liệu thật từ Backend trả về:", response.data);
-
           const token = response.data;
 
           //  luu token vào localStorage thông qua storage abstraction
@@ -62,7 +60,7 @@ export const useAuthInternal = () => {
         setIsLoading(false);
       }
     },
-    [setUser],
+    [],
   );
 
     // đăng kí (tạo tài khoản -> tự động đăng nhập -> cập nhật hồ sơ -> đồng bộ user)
@@ -116,8 +114,8 @@ export const useAuthInternal = () => {
                                 storage.set(AUTH_STORAGE_KEY.TOKEN, token.access_token);
                                 storage.set(AUTH_STORAGE_KEY.REFRESH, token.refresh_token);
                             }
-                        } catch (loginErr) {
-                            console.warn("Auto login after registration failed:", loginErr);
+                        } catch {
+                            setError("Vui lòng đăng nhập lại để hoàn tất hồ sơ.");
                         }
                     }
 
@@ -133,8 +131,8 @@ export const useAuthInternal = () => {
                                 ...(data.avatar_url ? { avatar_url: data.avatar_url } : {}),
                             };
                             await authApi.updateUser(userId, updatePayload);
-                        } catch (updateErr) {
-                            console.warn("Profile update after registration failed:", updateErr);
+                        } catch {
+                            setError("Vui lòng đăng nhập lại để hoàn tất hồ sơ.");
                         }
                     }
 
@@ -210,10 +208,8 @@ export const useAuthInternal = () => {
     try {
       
       const accessToken = storage.get<string>(AUTH_STORAGE_KEY.TOKEN) || "";
-      const refreshToken = storage.get<string>(AUTH_STORAGE_KEY.REFRESH) || "";
-      await authApi.signOut(accessToken, refreshToken);
-    } catch (err) {
-      console.error("Lỗi đăng xuất:", err);
+      await authApi.signOut(accessToken);
+    } catch {
       setError("Lỗi đăng xuất, vui lòng thử lại");
     } finally {
       storeLogout();
@@ -233,6 +229,7 @@ export const useAuthInternal = () => {
         };
         
         await authApi.changePassword(data);
+        storeLogout();
         return true;
       } catch (err) {
         if (err instanceof ApiError) {
@@ -245,7 +242,7 @@ export const useAuthInternal = () => {
         setIsLoading(false);
       }
     },
-    []
+    [storeLogout]
   );
 
   // lây token với mã auth code (OAuth2)

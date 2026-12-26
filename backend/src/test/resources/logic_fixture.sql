@@ -69,3 +69,12 @@ CREATE TABLE recommendation_clusters (id bigint PRIMARY KEY, model_id bigint, cl
 CREATE TABLE document_cluster_memberships (id bigint PRIMARY KEY, document_id bigint, cluster_id bigint, membership float8);
 INSERT INTO recommendation_clusters VALUES (1,1,0);
 INSERT INTO document_cluster_memberships VALUES (1,1,1,0.75);
+
+ALTER TABLE classes ADD COLUMN external_ai_enabled boolean default true;
+ALTER TABLE documents ADD COLUMN scan_status text default 'PASSED', ADD COLUMN moderation_status text default 'PASSED',
+ add column needs_rescan boolean not null default false,
+    add column ingest_generation uuid not null default gen_random_uuid(),
+    add column file_size bigint, ADD COLUMN file_mime text, ADD COLUMN ai_status text default 'INDEXED';
+CREATE TABLE rag_chat_sources(chat_id bigint,document_id bigint);
+CREATE TABLE ai_jobs(document_id bigint primary key, generation uuid default gen_random_uuid(), attempts int default 0,next_attempt timestamptz default now());
+CREATE TABLE security_audit(actor_id bigint,class_id bigint,external_ai_enabled boolean);

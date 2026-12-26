@@ -1,5 +1,8 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
+import com.mezon.classmanagement.backend.common.util.AvatarUrl;
+import com.mezon.classmanagement.backend.domain.auth.oauth2.entity.OAuthUser;
+import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
@@ -20,7 +23,6 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Optional;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -141,13 +143,27 @@ public class UserService {
 				);
 	}
 
-	@Transactional(readOnly = true)
-	public UserAuthProjection findByProviderIdOrThrow(String providerId) {
-		return userRepository
-				.findByProviderId(providerId)
-				.orElseThrow(() ->
-						new GlobalException(GlobalException.Type.NOT_EXISTS, AuthenticationExceptionMessage.USER_NOT_FOUND)
-				);
+	@Transactional
+	public User resolveOAuth(OAuthUser profile) {
+		String subject = profile.getSub();
+		if (subject == null || subject.isBlank() || subject.length() > 255 || !subject.equals(subject.strip())) {
+			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION);
+		}
+		return userRepository.findByProviderAndProviderId(profile.getProvider(), subject)
+				.orElseGet(() -> save(User.builder().provider(profile.getProvider()).providerId(subject)
+						.username(profile.getProvider().name() + "-" + UUID.randomUUID())
+						.displayName(profile.getDisplayName()).email(profile.getEmail())
+						.avatarUrl(AvatarUrl.valid(profile.getAvatarUrl()) ? profile.getAvatarUrl() : null).build()));
+	}
+
+	public User lockActive(Long id) {
+		return userRepository.lockById(id).filter(User::isAccountNonLocked)
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION));
+	}
+
+	public User lockInternal(String username) {
+		return userRepository.lockByUsername(username).filter(User::isEnabled).filter(User::isAccountNonLocked)
+				.orElseThrow(() -> new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION));
 	}
 
 	public boolean existsById(Long id) {
@@ -159,10 +175,7 @@ public class UserService {
 		return userRepository.existsByUsername(username);
 	}
 
-	@Transactional(readOnly = true)
-	public boolean existsByProviderId(String providerId) {
-		return userRepository.existsByProviderId(providerId);
-	}
+
 
 	@Transactional
 	public void throwIfExistsByUsername(String username) {
@@ -171,12 +184,7 @@ public class UserService {
 		}
 	}
 
-	@Transactional(readOnly = true)
-	public void throwIfExistsByProviderId(String providerId) {
-		if (existsByProviderId(providerId)) {
-			throw new GlobalException(GlobalException.Type.ALREADY_EXISTS, AuthenticationExceptionMessage.USER_EXISTS);
-		}
-	}
+
 
 	@Transactional
 	public void throwIfNotExistsByUsername(String username) {

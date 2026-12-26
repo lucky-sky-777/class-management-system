@@ -73,10 +73,10 @@ public class UserProfileFacadeService {
                 : friendRepository.countMutualFriends(clientUserId, targetUserId);
 
         List<DocumentDetailProjection> visibleDocs = documentRepository.findVisibleDocumentsByCreator(targetUserId, clientUserId);
-        long downloadCount = documentRepository.countTotalDownloadsByCreator(targetUserId);
-        long classCount = classUserRepository.countByUser_Id(targetUserId);
+        long downloadCount = visibleDocs.stream().mapToLong(DocumentDetailProjection::getDownloadCount).sum();
+        long classCount = classUserRepository.countVisible(targetUserId, clientUserId);
 
-        List<TopicResponse> topics = resolveUserTopics(targetUserId);
+        List<TopicResponse> topics = clientUserId.equals(targetUserId) ? resolveUserTopics(targetUserId) : null;
 
         UserProfileStatsDto userProfileStatsDto = UserProfileStatsDto.builder()
                 .friendCount(friendCount)

@@ -25,7 +25,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 
 @SuppressWarnings(value = {WarningConstant.SPELL_CHECKING_INSPECTION})
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -58,22 +57,7 @@ public class UserVectorService {
 						now
 				);
 
-		Consumer<List<ClusterPreference>> c = clusterPreferenceList -> {
-			// Lấy Top-2 cụm được người dùng quan tâm nhất.
-			List<ClusterPreference> top2Cluster = getTopClusterPreferenceList(
-					clusterPreferenceList,
-					2
-			);
 
-			double sum = 0.0d;
-			for (ClusterPreference clusterPreference : clusterPreferenceList) {
-				sum += clusterPreference.preference();
-				System.out.println(clusterPreference.clusterIndex() + ": " + clusterPreference.preference());
-			}
-			System.out.println(sum);
-		};
-
-		result.ifPresent(c);
 	}
 
 	public List<ClusterPreference> getTopClusterPreferenceList(List<ClusterPreference> source, int limit) {

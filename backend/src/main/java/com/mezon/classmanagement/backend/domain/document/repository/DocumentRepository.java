@@ -58,7 +58,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     FROM DirectoryDocument dd
     JOIN dd.directory directory
     WHERE dd.document.id = :documentId
-        AND (
+		AND dd.document.status = 'UPLOADED' AND dd.document.scanStatus = 'PASSED' AND dd.document.moderationStatus = 'PASSED'
+		AND (
             directory.clazz.privacy = 'PUBLIC'
             OR EXISTS (
                 SELECT cu.id
@@ -88,9 +89,9 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 		d.key AS key,
 		d.storagePath AS storagePath,
 		d.fileName AS fileName,
-		d.fileExtension AS fileExtension
+		d.fileMime AS fileMime, d.fileExtension AS fileExtension
 	FROM Document d
-	WHERE d.key = :key
+	WHERE d.key = :key AND d.status = 'UPLOADED' AND d.scanStatus = 'PASSED' AND d.moderationStatus = 'PASSED'
 	""")
 	Optional<DocumentStorageProjection> findByKey(@Param("key") String key);
 
@@ -109,9 +110,9 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 		d.key AS key,
 		d.storagePath AS storagePath,
 		d.fileName AS fileName,
-		d.fileExtension AS fileExtension
+		d.fileMime AS fileMime, d.fileExtension AS fileExtension
 	FROM Document d
-	WHERE d.id = :documentId
+	WHERE d.id = :documentId AND d.status = 'UPLOADED' AND d.scanStatus = 'PASSED' AND d.moderationStatus = 'PASSED'
 	""")
 	Optional<DocumentStorageProjection> findStorageById(@Param("documentId") Long documentId);
 
@@ -120,7 +121,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 		d.id AS id,
 		d.embedding AS embedding
 	FROM Document d
-	WHERE d.status = :status
+	WHERE d.status = :status AND d.aiStatus='INDEXED' AND d.embedding is not null
+			AND EXISTS (SELECT dd.id FROM DirectoryDocument dd WHERE dd.document.id=d.id AND dd.directory.clazz.externalAiEnabled = true)
 	""")
 	List<DocumentEmbeddingProjection> findAllByStatus(@Param("status") Document.Status status);
 
@@ -145,7 +147,10 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 		""";
 
 	@Query(DETAIL + """
-		WHERE EXISTS (SELECT dd.id FROM DirectoryDocument dd
+		WHERE d.status = 'UPLOADED' AND d.scanStatus = 'PASSED' AND d.moderationStatus = 'PASSED' AND EXISTS (SELECT link.id FROM DirectoryDocument link WHERE link.document.id=d.id AND
+			(link.directory.clazz.privacy='PUBLIC' OR EXISTS (SELECT cu.id FROM ClassUser cu
+				WHERE cu.clazz.id=link.directory.clazz.id AND cu.user.id=:clientUserId)))
+		AND EXISTS (SELECT dd.id FROM DirectoryDocument dd
 			WHERE dd.document.id = d.id AND dd.directory.id = :directoryId)
 		ORDER BY d.createdAt DESC, d.id DESC
 		""")
@@ -154,14 +159,19 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 			@Param("directoryId") Long directoryId
 	);
 
-	@Query(DETAIL + " WHERE d.id = :documentId")
+	@Query(DETAIL + """
+	WHERE d.id = :documentId AND d.status = 'UPLOADED' AND d.scanStatus = 'PASSED' AND d.moderationStatus = 'PASSED'
+		AND EXISTS (SELECT link.id FROM DirectoryDocument link WHERE link.document.id=d.id AND
+			(link.directory.clazz.privacy='PUBLIC' OR EXISTS (SELECT cu.id FROM ClassUser cu
+				WHERE cu.clazz.id=link.directory.clazz.id AND cu.user.id=:clientUserId)))
+	""")
 	Optional<DocumentDetailProjection> getById(
 			@Param("documentId") Long documentId,
 			@Param("clientUserId") Long clientUserId
 	);
 
 	@Query(DETAIL + """
-		WHERE d.status = 'UPLOADED' AND EXISTS (
+		WHERE d.status = 'UPLOADED' AND d.scanStatus = 'PASSED' AND d.moderationStatus = 'PASSED' AND EXISTS (
 			SELECT dd.id FROM DirectoryDocument dd WHERE dd.document.id = d.id
 			AND dd.directory.clazz.id = :classId
 			AND (dd.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
@@ -227,6 +237,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	JOIN dd.directory directory
 	JOIN dd.document document
 	WHERE document.id IN :documentIdList
+        AND document.status = 'UPLOADED' AND document.scanStatus = 'PASSED' AND document.moderationStatus = 'PASSED'
 		AND directory.clazz.privacy <> 'PRIVATE'
 	""")
 	List<DocumentBaseProjection> findAllByIdInAndClassNotPrivate(@Param("documentIdList") List<Long> documentIdList);
@@ -242,6 +253,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     FROM DocumentClusterMembership dcm
     JOIN dcm.document document
     WHERE dcm.cluster.id IN :clusterIdList
+        AND document.status = 'UPLOADED' AND document.scanStatus = 'PASSED' AND document.moderationStatus = 'PASSED'
         AND EXISTS (
             SELECT dd.id
             FROM DirectoryDocument dd
@@ -267,6 +279,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     FROM DocumentClusterMembership dcm
     JOIN dcm.document document
     WHERE dcm.cluster.model.id = :modelId AND dcm.cluster.clusterIndex = :clusterIndex
+        AND document.status = 'UPLOADED' AND document.scanStatus = 'PASSED' AND document.moderationStatus = 'PASSED'
         AND EXISTS (
             SELECT dd.id
             FROM DirectoryDocument dd
@@ -311,13 +324,13 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     LEFT JOIN document_bookmarks db_user ON d.id = db_user.document_id AND :userId = db_user.creator_user_id
     WHERE rc.model_id = :modelId
         AND rc.cluster_index = :clusterIndex
-        AND d.status = 'UPLOADED'
+        AND d.status = 'UPLOADED' AND d.scan_status = 'PASSED' AND d.moderation_status = 'PASSED' AND d.ai_status='INDEXED'
         AND EXISTS (
             SELECT 1
             FROM directory_documents dd2
             JOIN directories dir ON dir.id = dd2.directory_id
             JOIN classes c ON c.id = dir.class_id
-            WHERE dd2.document_id = d.id
+            WHERE dd2.document_id = d.id AND c.external_ai_enabled
                 AND c.privacy = 'PUBLIC'
         )
     GROUP BY
@@ -367,13 +380,13 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     LEFT JOIN document_downloads dd ON d.id = dd.document_id
     LEFT JOIN document_bookmarks db_all ON d.id = db_all.document_id
     LEFT JOIN document_bookmarks db_user ON d.id = db_user.document_id AND :userId = db_user.creator_user_id
-    WHERE d.status = 'UPLOADED'
+    WHERE d.status = 'UPLOADED' AND d.scan_status = 'PASSED' AND d.moderation_status = 'PASSED' AND d.ai_status='INDEXED'
         AND EXISTS (
             SELECT 1
             FROM directory_documents dd2
             JOIN directories dir ON dir.id = dd2.directory_id
             JOIN classes c ON c.id = dir.class_id
-            WHERE dd2.document_id = d.id
+            WHERE dd2.document_id = d.id AND c.external_ai_enabled
                 AND (
                     c.privacy = 'PUBLIC'
                     OR EXISTS (
@@ -430,38 +443,40 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	);
 
 	@Query(DETAIL + """
-    WHERE d.creator.id = :creatorUserId
-        AND d.status = 'UPLOADED'
-        AND (
-            :creatorUserId = :clientUserId
-            OR EXISTS (
-                SELECT dd.id
-                FROM DirectoryDocument dd
-                JOIN dd.directory dir
-                WHERE dd.document.id = d.id
-                    AND (
-                        dir.clazz.privacy = 'PUBLIC'
-                        OR EXISTS (
-                            SELECT cu.id
-                            FROM ClassUser cu
-                            WHERE cu.clazz.id = dir.clazz.id
-                                AND cu.user.id = :clientUserId
-                        )
-                    )
-            )
-        )
-    ORDER BY d.createdAt DESC, d.id DESC
+    WHERE d.creator.id = :creatorUserId AND d.status = 'UPLOADED' AND d.scanStatus = 'PASSED' AND d.moderationStatus = 'PASSED'
+		AND EXISTS (SELECT link.id FROM DirectoryDocument link WHERE link.document.id=d.id AND
+			(link.directory.clazz.privacy='PUBLIC' OR EXISTS (SELECT cu.id FROM ClassUser cu
+				WHERE cu.clazz.id=link.directory.clazz.id AND cu.user.id=:clientUserId)))
+	ORDER BY d.createdAt DESC, d.id DESC
     """)
 	List<DocumentDetailProjection> findVisibleDocumentsByCreator(
 			@Param("creatorUserId") Long creatorUserId,
 			@Param("clientUserId") Long clientUserId
 	);
 
-	@Query("""
-    SELECT COUNT(dl.id)
-    FROM DocumentDownload dl
-    WHERE dl.document.creator.id = :creatorUserId
-    """)
-	long countTotalDownloadsByCreator(@Param("creatorUserId") Long creatorUserId);
+	@Query(value = """
+		select dc.content from document_chunks dc join documents d on d.id=dc.document_id
+		join directory_documents dd on dd.document_id=d.id join directories dir on dir.id=dd.directory_id
+		join classes c on c.id=dir.class_id
+		where d.id=:id and d.status='UPLOADED' and d.scan_status='PASSED' and d.moderation_status='PASSED'
+		and (c.privacy='PUBLIC' or exists(select 1 from class_users cu where cu.user_id=:actor and cu.class_id=c.id))
+		order by dc."index"
+		""", nativeQuery=true)
+	List<String> previewText(@Param("id") Long id, @Param("actor") Long actor);
 
+	// Minimal status rows follow ClassAccessPolicy.canManageItem in one database snapshot.
+	@Query(value = """
+		select d.id as id, d.status as status, d.file_name as "fileName", d.created_at as "createdAt"
+		from directory_documents dd join documents d on d.id=dd.document_id
+		join directories dir on dir.id=dd.directory_id join classes c on c.id=dir.class_id
+		join class_users actor on actor.class_id=c.id and actor.user_id=:actor
+		left join class_users author on author.class_id=c.id and author.user_id=d.creator_user_id
+		where dd.directory_id=:directory and d.status<>'UPLOADED' and d.creator_user_id is not null
+		  and (actor.role='CLASS_ADMIN' or (actor.role='CLASS_MEMBER' and (
+		       d.creator_user_id=actor.user_id or (
+		       cast(actor.permissions as jsonb) @> cast('["MANAGE_DOCUMENT"]' as jsonb)
+		       and c.owner_user_id<>d.creator_user_id and author.role is distinct from 'CLASS_ADMIN'))))
+		order by d.created_at desc, d.id desc
+		""", nativeQuery = true)
+	List<DocumentDetailProjection> pending(@Param("directory") Long directory, @Param("actor") Long actor);
 }

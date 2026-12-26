@@ -7,7 +7,9 @@ import { useSuggestedClasses } from "@features/home/hooks/useSuggestedClasses";
 import { useAuth } from "@features/auth";
 import { useToastStore } from "@app/store";
 import { ClassStatus, ToastType } from "@shared/domain/enums";
-import type { ClassItems } from "@features/home/types";
+import { Switch } from "@/components/lg";
+import { homeAPI } from "@features/home/api";
+import type { ClassItems, ClassSuggestion } from "@features/home/types";
 import {
   Button,
   Card,
@@ -83,6 +85,7 @@ export const HomePage = () => {
     classId: number | null;
     name: string;
     description: string;
+    ai?: boolean;
   }>({ isOpen: false, classId: null, name: "", description: "" });
 
   const [isProcessing, setIsProcessing] = useState(false);
@@ -140,7 +143,7 @@ export const HomePage = () => {
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
-        item.code.toLowerCase().includes(q) ||
+        item.code?.toLowerCase().includes(q) ||
         Boolean(item.description?.toLowerCase().includes(q))
       );
     });
@@ -149,10 +152,11 @@ export const HomePage = () => {
   const showClasses =
     showAll || searchQuery.trim() !== "" ? filteredClasses : filteredClasses.slice(0, 9);
 
-  const handleJoinSuggested = async (id: number, code: string) => {
+  const handleJoinSuggested = async (item: ClassSuggestion) => {
     try {
-      await joinClassMutation(code);
-      removeSuggestedClass(id);
+      if ("request_token" in item) await homeAPI.requestSuggestedJoin(item.request_token);
+      else await joinClassMutation(item.code);
+      removeSuggestedClass(item);
       refresh();
       showToast("Đã gửi yêu cầu tham gia nhóm học.", ToastType.SUCCESS);
     } catch (err: unknown) {
@@ -160,7 +164,6 @@ export const HomePage = () => {
         extractErrorMessage(err, "Không thể tham gia nhóm này."),
         ToastType.ERROR,
       );
-      throw err;
     }
   };
 
@@ -170,6 +173,7 @@ export const HomePage = () => {
       classId: item.id,
       name: item.name,
       description: item.description || "",
+      ai: isOwnerOf(item) ? item.external_ai_enabled : undefined,
     });
   };
 
@@ -185,6 +189,7 @@ export const HomePage = () => {
       await updateClassMutation(editModal.classId, {
         name: editModal.name.trim(),
         description: editModal.description.trim(),
+        external_ai_enabled: editModal.ai,
       });
       setEditModal({ isOpen: false, classId: null, name: "", description: "" });
       showToast("Cập nhật thông tin nhóm thành công.", ToastType.SUCCESS);
@@ -569,6 +574,14 @@ export const HomePage = () => {
               />
             )}
           </FormField>
+          {editModal.ai !== undefined && (
+            <Switch
+              label="Cho phép dùng Gemini"
+              description="Khi bật, nội dung tài liệu của nhóm được gửi đến Gemini để lập chỉ mục, tìm kiếm và trả lời câu hỏi. Tắt tính năng này không thu hồi dữ liệu đã gửi."
+              checked={editModal.ai}
+              onChange={(ai) => setEditModal((prev) => ({ ...prev, ai }))}
+            />
+          )}
         </form>
       </Modal>
     </div>

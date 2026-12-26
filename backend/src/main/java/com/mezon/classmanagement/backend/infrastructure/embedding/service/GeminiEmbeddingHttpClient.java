@@ -74,7 +74,7 @@ public class GeminiEmbeddingHttpClient {
 					Thread.sleep(RETRY_INTERVAL_MILLIS * attempt);
 					continue;
 				}
-				System.out.println(httpResponse.body());
+
 				int status = httpResponse.statusCode();
 				if (status == 200) return httpResponse.body();
 				long wait = retryDelay(httpResponse, RETRY_INTERVAL_MILLIS * attempt);
@@ -127,7 +127,6 @@ public class GeminiEmbeddingHttpClient {
 				HttpRequest httpRequest = buildRequest(geminiEnv.apiUrl, key, jsonBody);
 				HttpResponse<String> httpResponse = getResponse(httpRequest);
 
-				System.out.println("Gemini ping HTTP " + httpResponse.statusCode());
 			} catch (Exception exception) {
 				// intentionally ignored, matching prior behavior
 			}

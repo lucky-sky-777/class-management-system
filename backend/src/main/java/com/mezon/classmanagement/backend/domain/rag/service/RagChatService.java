@@ -1,5 +1,8 @@
 package com.mezon.classmanagement.backend.domain.rag.service;
 
+import com.mezon.classmanagement.backend.domain.search.service.SearchService;
+import java.util.Set;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.rag.entity.RagChat;
@@ -12,7 +15,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +25,8 @@ import java.util.List;
 public class RagChatService {
 
 	RagChatRepository ragChatRepository;
+	JdbcTemplate jdbc;
+	SearchService search;
 
 	private static Long normalizeClass(Long id) {
 		return id != null && id > 0 ? id : null;
@@ -68,7 +72,7 @@ public class RagChatService {
 	}
 
 	@Transactional(readOnly = true)
-	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canUseChat(#scope, #classId, #documentId)")
+	@PreAuthorize("@TokenSecurity.isSelf(#userId)")
 	public List<RagChatDetailProjection> getHistoryDtos(
 			Long userId,
 			RagChat.Scope scope,
@@ -87,8 +91,10 @@ public class RagChatService {
 			Long classId,
 			Long documentId,
 			String question,
-			String answer
+			String answer, Set<Long> sources
 	) {
+		search.requireAi(userId, normalizeClass(classId), documentId);
+		requireSources(userId, sources);
 		Long normalizedClassId = normalizeClass(classId);
 		Long normalizedDocId = (documentId != null && documentId > 0) ? documentId : null;
 
@@ -101,7 +107,22 @@ public class RagChatService {
 				.answer(answer)
 				.build();
 
-		return ragChatRepository.save(ragChat);
+		RagChat saved = ragChatRepository.saveAndFlush(ragChat);
+		for (Long id : sources) {
+			jdbc.update("insert into rag_chat_sources(chat_id,document_id) values(?,?)", saved.getId(), id);
+		}
+		return saved;
+	}
+
+	public List<Long> sources(Long userId, Long chatId) {
+		return jdbc.queryForList("""
+			select s.document_id from rag_chat_sources s join rag_chats r on r.id=s.chat_id
+			where s.chat_id=? and r.creator_user_id=?
+			""", Long.class, chatId, userId);
+	}
+
+	public void requireSources(Long userId, Set<Long> sources) {
+		for (Long id : sources) search.requireAi(userId, null, id);
 	}
 
 	@Transactional

@@ -1,8 +1,7 @@
 package com.mezon.classmanagement.backend.domain.auth.service;
 
+import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
 import com.mezon.classmanagement.backend.common.constant.ForgotPasswordConstant;
-import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
-import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.CodeGenerator;
 import com.mezon.classmanagement.backend.common.util.DateTimeUtils;
 import com.mezon.classmanagement.backend.domain.auth.entity.PasswordResetToken;
@@ -13,7 +12,6 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -25,15 +23,17 @@ public class PasswordResetTokenService {
     PasswordEncoder passwordEncoder;
     ForgotPasswordConstant forgotPasswordConstant;
 
+    UserRepository users;
+
     @Transactional
     public String createOtp(Long userId) {
-        // Vô hiệu hoá mã cũ chưa dùng (nếu có) để tránh tồn tại nhiều mã hợp lệ cùng lúc
-        passwordResetTokenRepository
-                .findFirstByUserIdAndUsedFalseOrderByIdDesc(userId)
-                .ifPresent(old -> {
-                    old.setUsed(true);
-                    passwordResetTokenRepository.save(old);
-                });
+        if (users.lockById(userId).filter(u -> u.isEnabled() && u.isAccountNonLocked()).isEmpty()) return null;
+        var old = passwordResetTokenRepository.findFirstByUserIdOrderByIdDesc(userId).orElse(null);
+        if (old != null) {
+            if (old.getCreatedAt().plusSeconds(forgotPasswordConstant.RESEND_COOLDOWN_SECONDS).isAfter(Instant.now())) return null;
+            old.setUsed(true);
+            passwordResetTokenRepository.saveAndFlush(old);
+        }
 
         String rawCode = CodeGenerator.generate(forgotPasswordConstant.OTP_LENGTH);
 
@@ -53,29 +53,19 @@ public class PasswordResetTokenService {
     }
 
     @Transactional
-    public void verifyAndConsume(Long userId, String rawCode) {
-        PasswordResetToken passwordResetToken = passwordResetTokenRepository
-                .findFirstByUserIdAndUsedFalseOrderByIdDesc(userId)
-                .orElseThrow(() ->
-                        new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INVALID_CODE)
-                );
-
-        if (passwordResetToken.getExpiryDate().isBefore(Instant.now())) {
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.EXPIRED_CODE);
+    public boolean verifyAndConsume(Long userId, String rawCode, String newPassword) {
+        var user = users.lockById(userId).filter(u -> u.isEnabled() && u.isAccountNonLocked()).orElse(null);
+        if (user == null) return false;
+        var token = passwordResetTokenRepository.findFirstByUserIdAndUsedFalseOrderByIdDesc(userId).orElse(null);
+        if (token == null || !token.getExpiryDate().isAfter(Instant.now())
+                || token.getAttempts() >= forgotPasswordConstant.MAX_ATTEMPTS) return false;
+        if (!passwordEncoder.matches(rawCode, token.getCodeHash())) {
+            token.setAttempts(token.getAttempts() + 1);
+            token.setUsed(token.getAttempts() >= forgotPasswordConstant.MAX_ATTEMPTS);
+            return false;
         }
-
-        if (passwordResetToken.getAttempts() >= forgotPasswordConstant.MAX_ATTEMPTS) {
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.TOO_MANY_ATTEMPTS);
-        }
-
-        if (!passwordEncoder.matches(rawCode, passwordResetToken.getCodeHash())) {
-            passwordResetToken.setAttempts(passwordResetToken.getAttempts() + 1);
-            passwordResetTokenRepository.save(passwordResetToken);
-            throw new GlobalException(GlobalException.Type.INVALID_REQUEST, AuthenticationExceptionMessage.INCORRECT_CODE);
-        }
-
-        passwordResetToken.setUsed(true);
-        passwordResetTokenRepository.save(passwordResetToken);
+        token.setUsed(true);
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        return true;
     }
-
 }

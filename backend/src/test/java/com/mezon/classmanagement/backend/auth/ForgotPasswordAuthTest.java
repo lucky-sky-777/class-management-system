@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.auth;
 
+import com.mezon.classmanagement.backend.common.security.RateLimits;
 import com.mezon.classmanagement.backend.common.constant.ForgotPasswordConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
@@ -16,9 +17,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -50,7 +49,7 @@ class ForgotPasswordAuthTest {
 				null,
 				passwordResetTokenService,
 				emailService,
-				forgotPasswordConstant
+				forgotPasswordConstant, null, mock(RateLimits.class)
 		);
 		validator = Validation.buildDefaultValidatorFactory().getValidator();
 	}
@@ -89,7 +88,7 @@ class ForgotPasswordAuthTest {
 	}
 
 	@Test
-	void forgotPasswordRejectsMismatchedOrNonInternalAccount() {
+	void forgotPasswordDoesNotDiscloseMismatchedOrNonInternalAccount() {
 		when(userService.findInternalByUsernameAndEmail("oauth_user", "shared@example.com"))
 				.thenReturn(Optional.empty());
 
@@ -98,10 +97,7 @@ class ForgotPasswordAuthTest {
 				.email("shared@example.com")
 				.build();
 
-		GlobalException exception = assertThrows(GlobalException.class, () -> authService.forgotPassword(request));
-
-		assertEquals(GlobalException.Type.NOT_EXISTS.getCode(), exception.getCode());
-		assertEquals(AuthenticationExceptionMessage.RESET_ACCOUNT_NOT_FOUND, exception.getMessage());
+		authService.forgotPassword(request);
 		verifyNoInteractions(passwordResetTokenService, emailService);
 	}
 
@@ -118,11 +114,11 @@ class ForgotPasswordAuthTest {
 				.newPassword("NewStrongPass1!")
 				.build();
 
+		when(passwordResetTokenService.verifyAndConsume(99L, "XYZ789", "NewStrongPass1!")).thenReturn(true);
 		authService.resetPassword(request);
 
 		verify(userService).findInternalByUsernameAndEmail("student2", "shared@example.com");
-		verify(passwordResetTokenService).verifyAndConsume(99L, "XYZ789");
-		verify(userService).updatePassword("student2", "NewStrongPass1!");
+		verify(passwordResetTokenService).verifyAndConsume(99L, "XYZ789", "NewStrongPass1!");
 	}
 
 	@Test

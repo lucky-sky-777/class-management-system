@@ -27,6 +27,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
             {...fieldProps}
             type="text"
             name="displayName"
+            maxLength={100}
             autoComplete="name"
             placeholder="Ví dụ: Nguyễn Văn An…"
             value={formData.displayName}
@@ -45,6 +46,7 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
             {...fieldProps}
             type="text"
             name="username"
+            maxLength={64}
             autoComplete="username"
             spellCheck={false}
             placeholder="Ví dụ: nguyenvanan_2026…"
@@ -58,7 +60,24 @@ export const RegisterStepAccount: React.FC<RegisterStepAccountProps> = ({
         )}
       </FormField>
 
-      <FormField label="Mật khẩu" required helper="Tối thiểu 6 ký tự">
+      <FormField label="Email" required>
+        {(fieldProps) => (
+          <Input
+            {...fieldProps}
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="Ví dụ: ban@example.com"
+            leftIcon={<Icons.Mail size={16} />}
+            value={formData.email}
+            maxLength={254}
+            onChange={(e) => onChange((prev) => ({ ...prev, email: e.target.value }))}
+            required
+          />
+        )}
+      </FormField>
+
+      <FormField label="Mật khẩu" required helper="15–64 ký tự, tối đa 72 byte UTF-8">
         {(fieldProps) => (
           <Input
             {...fieldProps}

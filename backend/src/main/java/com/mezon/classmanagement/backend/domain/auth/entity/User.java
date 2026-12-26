@@ -74,7 +74,7 @@ public class User implements UserDetails {
 		INTERNAL
 	}
 
-	@Column(name = "provider_id", nullable = true, unique = true)
+	@Column(name = "provider_id", nullable = true)
 	String providerId;
 
 	@Column(name = "username", nullable = false, unique = true)
@@ -150,7 +150,7 @@ public class User implements UserDetails {
 
 	@Override
 	public boolean isAccountNonLocked() {
-		return UserDetails.super.isAccountNonLocked();
+		return status != Status.BANNED;
 	}
 
 	@Override
@@ -160,7 +160,7 @@ public class User implements UserDetails {
 
 	@Override
 	public boolean isEnabled() {
-		return UserDetails.super.isEnabled();
+		return provider == Provider.INTERNAL && passwordHash != null;
 	}
 
 	public static User create(Long id) {

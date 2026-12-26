@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.infrastructure.ingest.service;
 
+import com.mezon.classmanagement.backend.common.security.ClassSecurity;
+import java.util.UUID;
 import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.config.s3.S3Config;
@@ -13,7 +15,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
@@ -23,16 +24,18 @@ import java.util.Enumeration;
 @Service
 @RequiredArgsConstructor
 public class DocumentOutbox {
+    private final ClassSecurity security;
 	private final JdbcTemplate jdbcTemplate;
 	private final S3Service s3Service;
 	private final FileProducer fileProducer;
 
 	record Job(long id, long documentId, String path, String operation, long classId,
-			   String fileName, String mime, long size, int attempts) {}
+			   String fileName, String mime, long size, int attempts, UUID generation) {}
 
 	@Transactional
 	@PreAuthorize("@ClassSecurity.manageDocumentById(#documentId)")
 	public void retry(Long documentId) {
+        security.requireDocumentWrite(documentId, false);
 		// Use the worker's lock order (job, then document) even when a retry races cleanup.
 		int resumed = jdbcTemplate.update("""
 				UPDATE document_outbox j SET attempts = 0, next_attempt = now()
@@ -40,8 +43,10 @@ public class DocumentOutbox {
 					AND EXISTS (SELECT FROM documents d WHERE d.id = j.document_id AND d.status = 'ERROR')
 				""", documentId);
 		var paths = jdbcTemplate.queryForList("""
-				UPDATE documents SET status = 'UPLOADING', ingest_started_at = NULL, upload_requested_at = now()
+				UPDATE documents SET status = 'UPLOADING', needs_rescan = false,
+					ingest_generation = gen_random_uuid(), ingest_started_at = NULL, upload_requested_at = now()
 				WHERE id = ? AND status = 'ERROR' AND storage_path IS NOT NULL
+				AND scan_status <> 'REJECTED' AND moderation_status <> 'REJECTED'
 				RETURNING storage_path
 				""", String.class, documentId);
 		if (paths.isEmpty()) {
@@ -67,14 +72,15 @@ public class DocumentOutbox {
 	@Transactional
 	public boolean processNext() {
 		var jobs = jdbcTemplate.query("""
-				SELECT j.* FROM document_outbox j
+				SELECT j.*, d.ingest_generation FROM document_outbox j LEFT JOIN documents d ON d.id=j.document_id
 				WHERE j.next_attempt <= now() AND NOT EXISTS (
 					SELECT 1 FROM document_outbox prior
 					WHERE prior.document_id = j.document_id AND prior.id < j.id)
 				ORDER BY j.next_attempt, j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED
 				""", (rs, i) -> new Job(rs.getLong("id"), rs.getLong("document_id"),
 				rs.getString("storage_path"), rs.getString("operation"), rs.getLong("class_id"),
-				rs.getString("file_name"), rs.getString("mime_type"), rs.getLong("file_size"), rs.getInt("attempts")));
+				rs.getString("file_name"), rs.getString("mime_type"), rs.getLong("file_size"), rs.getInt("attempts"),
+				rs.getObject("ingest_generation", UUID.class)));
 		if (jobs.isEmpty()) return false;
 		Job job = jobs.getFirst();
 		try {
@@ -87,10 +93,14 @@ public class DocumentOutbox {
 					jdbcTemplate.update("UPDATE document_outbox SET operation = 'PUBLISH', attempts = 0 WHERE id = ?", job.id());
 					return true;
 				}
-				fileProducer.send(new RabbitIngestRequest(job.classId(), job.documentId(), job.path(), job.fileName()));
+				fileProducer.send(new RabbitIngestRequest(job.classId(), job.documentId(), job.path(), job.fileName(), job.generation()));
 			}
 		} catch (Exception exception) {
-			log.warn("Document job {} failed at {} (attempt {})", job.id(), job.operation(), job.attempts() + 1, exception);
+			log.warn("Document job {} failed at {} (attempt {})", job.id(), job.operation(), job.attempts() + 1);
+			if ("DELETE".equals(job.operation()) && job.attempts() >= 9) {
+				jdbcTemplate.update("UPDATE document_outbox SET attempts=10, next_attempt='infinity' WHERE id=?", job.id());
+				return true;
+			}
 			if ("DELETE".equals(job.operation()) || job.attempts() < 2) {
 				jdbcTemplate.update("""
 						UPDATE document_outbox SET attempts = attempts + 1,

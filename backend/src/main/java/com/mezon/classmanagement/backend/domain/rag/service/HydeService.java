@@ -161,16 +161,6 @@ public class HydeService {
                     System.currentTimeMillis() - start
             );
 
-            log.info(
-                    "[HyDE] Original query: {}",
-                    originalQuestion
-            );
-
-            log.info(
-                    "[HyDE] Generated document: {}",
-                    hypotheticalDoc
-            );
-
             return hypotheticalDoc;
 
         } catch (InterruptedException interruptedException) {
@@ -183,7 +173,7 @@ public class HydeService {
 
             log.warn(
                     "[HyDE] Generation failed. Fallback. Reason: {}",
-                    exception.getMessage()
+                    exception.getClass().getSimpleName()
             );
         }
 

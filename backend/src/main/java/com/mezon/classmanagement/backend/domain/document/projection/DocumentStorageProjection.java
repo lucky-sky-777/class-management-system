@@ -9,6 +9,7 @@ public interface DocumentStorageProjection extends IdProjection {
 	String getStoragePath();
 
 	String getFileName();
+	String getFileMime();
 
 	String getFileExtension();
 

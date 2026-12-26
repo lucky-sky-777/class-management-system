@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.rag.service;
 
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import java.nio.charset.StandardCharsets;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -12,7 +14,6 @@ import com.mezon.classmanagement.backend.domain.rag.projection.RagChatTurnProjec
 import com.mezon.classmanagement.backend.domain.aimodel.service.chat.GeminiChatService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -81,6 +82,11 @@ public class GeminiRagService {
 				sanitizeInput(question)
 		);
 
+		// Conservative byte budget also bounds tokenization cost for multilingual input.
+		if (userPrompt.getBytes(StandardCharsets.UTF_8).length > 32768) {
+			throw new GlobalException(
+					GlobalException.Type.TOO_LARGE);
+		}
 		return geminiChatService.chatRag(userPrompt);
 
 		// 4. Tạo JSON bằng ObjectMapper

@@ -93,7 +93,7 @@ public class RecommendationService {
 	) {
 		RecommendationModelProjection recommendationModelProjection = recommendationModelService
 				.findLatestReadyModelOrThrow();
-		System.out.println("model id: " + recommendationModelProjection.getId());
+
 
 		List<DocumentRecommendationProjection> result = new ArrayList<>();
 
@@ -167,24 +167,24 @@ public class RecommendationService {
 //		 * Tất cả tâm cụm
 //		 */
 //		List<RecommendationCluster> cList = getCList(latestModel.getId());
-//		System.out.println("danh sach tam cum");
-//		cList.forEach(item -> System.out.println(item.getCenterEmbedding().getValues().length));
+
+
 //
 //		/*
 //		 * Khoảng cách từ User đến từng tâm cụm
 //		 */
 //		List<DistanceFromUserToClusterCenter> d_uList = getD_uList(x_u, cList);
-//		System.out.println("khoang cach user den tung tam cum");
+
 //		d_uList.sort((o1, o2) -> o2.distance().compareTo(o1.distance()));
-//		d_uList.forEach(item -> System.out.println(item.distance()));
+
 //
 //		/*
 //		 * Mức độ thuộc cụm của User với mỗi cụm
 //		 */
 //		List<MembershipOfUserWithCluster> micro_ukList = getMicro_ukList(d_uList, latestModel.getFuzziness());
-//		System.out.println("muc do thuoc cum cua user voi moi cum");
+
 //		micro_ukList.sort((o1, o2) -> o2.membership().compareTo(o1.membership()));
-//		micro_ukList.forEach(item -> System.out.println(item.membership()));
+
 //
 //		List<DocumentResponseDto> topDocumentList1 = new ArrayList<>(
 //				documentService

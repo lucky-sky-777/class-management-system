@@ -1,14 +1,15 @@
 package com.mezon.classmanagement.backend.infrastructure.ingest.service;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
 import java.util.concurrent.Executor;
 import java.util.concurrent.Semaphore;
 
 @Component
+@ConditionalOnProperty(name = "app.workers.enabled", matchIfMissing = true)
 public class DocumentJobScheduler {
 
 	private static final int MAX_CONCURRENT_JOBS = 2;

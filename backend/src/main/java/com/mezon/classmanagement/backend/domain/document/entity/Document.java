@@ -16,7 +16,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -92,9 +91,24 @@ public class Document {
 	@Column(name = "file_extension", nullable = false)
 	String fileExtension;
 
+	@Column(name = "file_mime")
+	String fileMime;
+
+	@Column(name = "file_size")
+	Long fileSize;
+
+	@Column(name = "scan_status", insertable = false, updatable = false)
+	String scanStatus;
+
+	@Column(name = "moderation_status", insertable = false, updatable = false)
+	String moderationStatus;
+
+	@Column(name = "ai_status", insertable = false, updatable = false)
+	String aiStatus;
+
 	@JdbcTypeCode(value = SqlTypes.VECTOR)
 	@Convert(converter = Vector1536Converter.class)
-	@Column(name = "embedding", columnDefinition = "vector(1536)", nullable = false)
+	@Column(name = "embedding", columnDefinition = "vector(1536)")
 	Vector1536 embedding;
 
 	@ManyToOne(fetch = FetchType.LAZY)
@@ -114,12 +128,7 @@ public class Document {
 		ERROR
 	}
 
-	@PrePersist
-	public void prePersist() {
-		if (embedding == null) {
-			embedding = new Vector1536();
-		}
-	}
+
 
 	public static Document create(Long id) {
 		return Document.builder()

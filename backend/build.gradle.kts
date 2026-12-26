@@ -1,6 +1,10 @@
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.security.MessageDigest
+
 plugins {
     java
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.1.4"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -23,9 +27,17 @@ val tikaVersion by extra("4.1.0")
 val springAiVersion by extra("2.0.1")
 
 dependencies {
+    constraints {
+        implementation("org.xerial.snappy:snappy-java:1.1.10.13") {
+            because("Keep transitive Snappy decompression on the patched 1.1.10 line")
+        }
+    }
 
     implementation("org.springframework.boot:spring-boot-starter")
     implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
@@ -39,6 +51,7 @@ dependencies {
     implementation("com.nimbusds:nimbus-jose-jwt:10.0.2")
     implementation("org.mapstruct:mapstruct:1.6.3")
 
+    implementation("com.twelvemonkeys.imageio:imageio-webp:3.12.0")
     implementation("org.apache.poi:poi:5.5.1")
     implementation("org.apache.tika:tika:$tikaVersion")
     implementation("org.apache.tika:tika-serialization:$tikaVersion")
@@ -106,8 +119,105 @@ dependencyManagement {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("user.timezone", "UTC")
 }
 
 tasks.withType<JavaCompile> {
     options.annotationProcessorPath = configurations.annotationProcessor.get()
+}
+
+val verifyVendoredJar by tasks.registering {
+    val artifact = layout.projectDirectory.file("libs/VnCoreNLP/VnCoreNLP-Gradle-1.2.jar")
+    inputs.file(artifact)
+    doLast {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(artifact.asFile.readBytes())
+        check(bytes.joinToString("") { "%02x".format(it) } ==
+            "2568c02cd5a1d7cdc0af3e821ada5857ed13f3a9a6ad790d282c1768fbf5da48") {
+            "Unreviewed VnCoreNLP artifact"
+        }
+    }
+}
+
+tasks.compileJava { dependsOn(verifyVendoredJar) }
+
+tasks.processResources {
+    exclude("static/*.html")
+}
+
+tasks.bootJar {
+    exclude("**/*.docx", "**/*.pdf", "**/dog.png", "**/input.txt")
+}
+
+tasks.register<Test>("securityTest") {
+    description = "Offline regressions and opt-in isolated service tests"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    include(
+        "**/ForgotPasswordAuthTest.class",
+        "**/ClassUserServiceTest.class",
+        "**/ClassSuggestionServiceTest.class",
+        "**/AuthorityChangeTest.class",
+        "**/AuthorizationRoutesTest.class",
+        "**/ClassAccessPolicyTest.class",
+        "**/DomainSecurityRegressionTest.class",
+        "**/HttpSecurityRegressionTest.class",
+        "**/OAuthSecurityRegressionTest.class",
+        "**/ServiceSecurityRegressionTest.class",
+        "**/DirectoryServiceTest.class",
+        "**/DocumentServiceTest.class",
+        "**/ExceptionResponseTest.class",
+        "**/FollowerServiceTest.class",
+        "**/FollowingServiceTest.class",
+        "**/FriendServiceTest.class",
+        "**/FriendSuggestionServiceTest.class",
+        "**/GeminiEmbeddingHttpClientTest.class",
+        "**/DocumentFlowTest.class",
+        "**/KeywordModerationServiceTest.class",
+        "**/FileModerationServiceTest.class",
+        "**/SearchServiceRegressionTest.class",
+        "**/LogicPostgresTest.class",
+        "**/SecurityPostgresTest.class",
+        "**/SecurityServicesTest.class",
+        "**/SecurityControlsTest.class"
+    )
+    outputs.upToDateWhen { false }
+}
+
+// Include local files and their digests even when a binary has no Maven metadata.
+tasks.register("runtimeSbom") {
+    group = "verification"
+    dependsOn(verifyVendoredJar)
+    val artifacts = configurations.runtimeClasspath.get().incoming.artifacts.resolvedArtifacts
+    val output = layout.buildDirectory.file("reports/runtime.cdx.json")
+    inputs.files(configurations.runtimeClasspath)
+    outputs.file(output)
+    doLast {
+        val components = artifacts.get().sortedBy { it.file.name }.map { artifact ->
+            val module = artifact.id.componentIdentifier as? ModuleComponentIdentifier
+            val digest = MessageDigest.getInstance("SHA-256")
+            artifact.file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(65536)
+                while (true) {
+                    val size = input.read(buffer)
+                    if (size < 0) break
+                    digest.update(buffer, 0, size)
+                }
+            }
+            val hash = digest.digest().joinToString("") { "%02x".format(it) }
+            val component = mutableMapOf<String, Any>(
+                "type" to "library",
+                "bom-ref" to "sha256:$hash",
+                "name" to (module?.module ?: artifact.file.name),
+                "hashes" to listOf(mapOf("alg" to "SHA-256", "content" to hash))
+            )
+            if (module != null) {
+                component["group"] = module.group
+                component["version"] = module.version
+                component["purl"] = "pkg:maven/${module.group}/${module.module}@${module.version}"
+            }
+            component
+        }.distinctBy { it["bom-ref"] }
+        val bom = mapOf("bomFormat" to "CycloneDX", "specVersion" to "1.5", "version" to 1, "components" to components)
+        output.get().asFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(bom)))
+    }
 }

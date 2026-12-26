@@ -6,7 +6,6 @@ import type {
     CreateFundRequestDto,
     VietQrBankResponseDto,
     GetQrCodeRequestDto,
-    BankQrCodeUrlResponseDto,
     FundPaymentResponseDto,
     CreateFundPaymentRequestDto,
     PaymentAccountResponse,
@@ -54,9 +53,8 @@ export const fundAPI = {
         return await apiClient.get('/public/banks');
     },
 
-    getQrCodeUrl: async (data: GetQrCodeRequestDto): Promise<ApiResponse<BankQrCodeUrlResponseDto>> => {
-        return await apiClient.post('/public/qrcode-url', data);
-    },
+    getQrCodeImage: (data: GetQrCodeRequestDto): Promise<Blob> =>
+        apiClient.post('/public/banks/qrcode-image/full-info', data, { axiosConfig: { responseType: 'blob' } }),
 
     updatePaymentAccount: async (classId: ID, data: CreateOrUpdatePaymentAccountRequest): Promise<ApiResponse<PaymentAccountResponse>> => {
         return await apiClient.put(`/classes/${classId}/payment-account`, data);

@@ -1,5 +1,18 @@
 package com.mezon.classmanagement.backend.common.exception.controller;
 
+import com.mezon.classmanagement.backend.common.security.RateLimits;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.reactive.function.client.WebClientException;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -25,6 +38,13 @@ public class GlobalExceptionController {
 				? CommonExceptionMessage.INTERNAL_SERVER_ERROR
 				: globalException.getMessage();
 
+		if (globalException instanceof RateLimits.Limited limited) {
+			return ResponseEntity.status(429).header("Retry-After", Long.toString(limited.retryAfter))
+					.body(ResponseDTO.fail(429, message));
+		}
+		if (statusCode == 429 || statusCode == 503) {
+			return ResponseEntity.status(statusCode).header("Retry-After", "60").body(ResponseDTO.fail(statusCode, message));
+		}
 		return failure(statusCode, message);
 	}
 
@@ -32,7 +52,7 @@ public class GlobalExceptionController {
 	public ResponseEntity<ResponseDTO<Void>> handleDataIntegrityViolationException(
 			DataIntegrityViolationException dataIntegrityViolationException
 	) {
-		return failure(GlobalException.Type.INVALID_REQUEST.getCode(), CommonExceptionMessage.INVALID_REQUEST);
+		return failure(409, CommonExceptionMessage.INVALID_REQUEST);
 	}
 
 	@ExceptionHandler(MissingServletRequestParameterException.class)
@@ -59,6 +79,44 @@ public class GlobalExceptionController {
 			MaxUploadSizeExceededException maxUploadSizeExceededException
 	) {
 		return failure(HttpStatus.CONTENT_TOO_LARGE.value(), CommonExceptionMessage.UPLOAD_SIZE_EXCEEDED);
+	}
+
+	@ExceptionHandler({HttpMessageNotReadableException.class,
+			TypeMismatchException.class, ServletRequestBindingException.class,
+			HandlerMethodValidationException.class,
+			ConstraintViolationException.class, MultipartException.class})
+	public ResponseEntity<ResponseDTO<Void>> invalid(Exception error) {
+		return failure(400, CommonExceptionMessage.INVALID_REQUEST);
+	}
+
+	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+	public ResponseEntity<ResponseDTO<Void>> media(Exception error) {
+		return failure(415, CommonExceptionMessage.INVALID_REQUEST);
+	}
+
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<ResponseDTO<Void>> authentication(Exception error) {
+		return failure(401, CommonExceptionMessage.INVALID_TOKEN);
+	}
+
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ResponseDTO<Void>> denied(Exception error) {
+		return failure(403, CommonExceptionMessage.REQUEST_FAILED);
+	}
+
+	@ExceptionHandler({RestClientException.class,
+			WebClientException.class})
+	public ResponseEntity<ResponseDTO<Void>> unavailable(Exception error) {
+		return failure(503, CommonExceptionMessage.REQUEST_FAILED);
+	}
+
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<ResponseDTO<Void>> unknown(Exception error) {
+		if (error instanceof ErrorResponse response) {
+			return failure(response.getStatusCode().value(), CommonExceptionMessage.REQUEST_FAILED);
+		}
+		org.slf4j.LoggerFactory.getLogger(getClass()).error("request_failed type={}", error.getClass().getSimpleName());
+		return failure(500, CommonExceptionMessage.INTERNAL_SERVER_ERROR);
 	}
 
 	private ResponseEntity<ResponseDTO<Void>> failure(int statusCode, String message) {

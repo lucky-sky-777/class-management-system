@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.common.util;
 
+import org.springframework.mail.MailException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -15,7 +16,7 @@ public class EmailService {
 
     JavaMailSender javaMailSender;
 
-    @Async
+    @Async("emailExecutor")
     public void sendOtpEmail(String toEmail, String otpCode, long expiryMinutes) {
         SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
         simpleMailMessage.setTo(toEmail);
@@ -40,7 +41,11 @@ public class EmailService {
                 Class Management System
                 """.formatted(otpCode, expiryMinutes)
         );
-        javaMailSender.send(simpleMailMessage);
+        try {
+            javaMailSender.send(simpleMailMessage);
+        } catch (MailException failed) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn("otp_delivery_failed type={}", failed.getClass().getSimpleName());
+        }
     }
 
 }

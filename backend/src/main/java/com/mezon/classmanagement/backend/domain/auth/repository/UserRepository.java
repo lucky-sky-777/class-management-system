@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.domain.auth.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserAuthProjection;
 import com.mezon.classmanagement.backend.domain.auth.projection.UserProfileProjection;
@@ -10,7 +12,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -32,17 +33,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
 		""")
 	Optional<UserAuthProjection> findAuthByUsername(@Param("username") String username);
 
-	@Query("""
-		SELECT
-			u.id AS id,
-			u.username AS username,
-			u.displayName AS displayName,
-			u.avatarUrl AS avatarUrl,
-			u.email AS email
-		FROM User u
-		WHERE u.providerId = :providerId
-		""")
-	Optional<UserAuthProjection> findByProviderId(@Param("providerId") String providerId);
+	Optional<User> findByProviderAndProviderId(User.Provider provider, String providerId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select u from User u where u.id = :id")
+	Optional<User> lockById(@Param("id") Long id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select u from User u where u.username = :username")
+	Optional<User> lockByUsername(@Param("username") String username);
 
 	@Query("""
 		SELECT
@@ -121,7 +120,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	boolean existsByUsername(String username);
 
-	boolean existsByProviderId(String providerId);
 
 	@Query("SELECT u.status FROM User u WHERE u.id = :id")
 	Optional<User.Status> findStatusById(@Param("id") Long id);

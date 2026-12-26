@@ -1,5 +1,7 @@
 package com.mezon.classmanagement.backend.logic;
 
+import java.sql.Timestamp;
+import java.util.UUID;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest;
 import com.mezon.classmanagement.backend.domain.auth.entity.User;
 import com.mezon.classmanagement.backend.domain.auth.repository.UserRepository;
@@ -26,14 +28,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
 import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -44,7 +44,7 @@ class DocumentFlowTest {
 	private final UploadStagingService staging = mock(UploadStagingService.class);
 	private final IngestTransactions transactions = mock(IngestTransactions.class);
 	private final S3Service storage = mock(S3Service.class);
-	private final IngestService ingest = new IngestService(staging, transactions, null, storage, null, null);
+	private final IngestService ingest = new IngestService(staging, transactions, null, storage);
 	private final JwtService jwt = mock(JwtService.class);
 	private final DocumentOutbox outbox = mock(DocumentOutbox.class);
 	private final DocumentController controller = new DocumentController(mock(AuthService.class),
@@ -113,8 +113,8 @@ class DocumentFlowTest {
 
 	@Test
 	void s3FailureMarksErrorOnlyOnceOnRedelivery() {
-		var request = new RabbitIngestRequest(1L, 2L, "key", "file.txt");
-		var startedAt = new java.sql.Timestamp(1000);
+		var request = new RabbitIngestRequest(1L, 2L, "key", "file.txt", UUID.randomUUID());
+		var startedAt = new Timestamp(1000);
 		when(transactions.claim(request)).thenReturn(Optional.of(startedAt)).thenReturn(Optional.empty());
 		when(storage.getFile("key")).thenThrow(new IllegalStateException("unavailable"));
 		ingest.ingestFromRabbit(request);

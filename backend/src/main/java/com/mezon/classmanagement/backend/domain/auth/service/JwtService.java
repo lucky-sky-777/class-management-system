@@ -39,13 +39,16 @@ public class JwtService {
 
 	public String generateAccessToken(
 			Long userId,
-			String username
+			String username,
+			UUID sessionId
 	) {
 		JWSHeader jWSHeader = new JWSHeader(JWSAlgorithm.HS512);
 
 		JWTClaimsSet jWTClaimsSet = new JWTClaimsSet.Builder()
 				.subject(String.valueOf(userId))
-				.issuer("tuan.com")
+				.issuer(JwtConstant.ISSUER)
+				.audience(JwtConstant.AUDIENCE)
+				.claim("session_id", sessionId.toString())
 				.issueTime(
 						new Date(
 								DateTimeUtils.currentTimestamp()
@@ -66,13 +69,16 @@ public class JwtService {
 
 	public String generateRefreshToken(
 			Long userId,
-			String username
+			String username,
+			UUID sessionId
 	) {
 		JWSHeader jWSHeader = new JWSHeader(JWSAlgorithm.HS512);
 
 		JWTClaimsSet jWTClaimsSet = new JWTClaimsSet.Builder()
 				.subject(String.valueOf(userId))
-				.issuer("tuan.com")
+				.issuer(JwtConstant.ISSUER)
+				.audience(JwtConstant.AUDIENCE)
+				.claim("session_id", sessionId.toString())
 				.issueTime(
 						new Date(
 								DateTimeUtils.currentTimestamp()

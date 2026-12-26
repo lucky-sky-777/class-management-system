@@ -34,10 +34,11 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
                 1 - (dc.embedding <=> CAST(:embedding AS vector)) AS score
             FROM document_chunks dc
             JOIN documents dstat        ON dstat.id = dc.document_id
-                                       AND dstat.status = 'UPLOADED'
+                                       AND dstat.status = 'UPLOADED' AND dstat.scan_status='PASSED' AND dstat.moderation_status='PASSED'
+                        AND dstat.ai_status='INDEXED' AND dc.embedding IS NOT NULL
             JOIN directory_documents dd ON dd.document_id = dc.document_id
             JOIN directories dir        ON dir.id = dd.directory_id
-            JOIN classes cls            ON cls.id = dir.class_id
+            JOIN classes cls            ON cls.id = dir.class_id AND cls.external_ai_enabled
                                        AND (
                                            cls.privacy = 'PUBLIC'
                                            OR EXISTS (
@@ -107,7 +108,7 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
                                         )
             LEFT JOIN document_chunks dc ON dc.document_id = d2.id
             WHERE
-                d2.status = 'UPLOADED'
+                d2.status = 'UPLOADED' AND d2.scan_status='PASSED' AND d2.moderation_status='PASSED'
                 AND (
                     d2.title       ILIKE :pattern
                     OR d2.file_name   ILIKE :pattern
@@ -175,7 +176,7 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
                                            )
                                        )
             WHERE
-                d2.status = 'UPLOADED'
+                d2.status = 'UPLOADED' AND d2.scan_status='PASSED' AND d2.moderation_status='PASSED'
                 AND (
                     normalize_document_search(d2.title) = normalize_document_search(:q)
                     OR normalize_document_search(d2.file_name) = normalize_document_search(:q)
@@ -248,7 +249,7 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
                                            )
                                        )
             WHERE
-                d2.status = 'UPLOADED'
+                d2.status = 'UPLOADED' AND d2.scan_status='PASSED' AND d2.moderation_status='PASSED'
                 AND dt.internal_tags && string_to_array(:queryTags, ',')
                 AND (CAST(:classId AS bigint)     IS NULL OR cls.id = :classId)
                 AND (CAST(:directoryId AS bigint) IS NULL OR dir.id = :directoryId)
@@ -299,10 +300,28 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
         FROM documents doc
         JOIN users u ON u.id = doc.creator_user_id
         WHERE doc.id IN (:docIds)
+                AND doc.status='UPLOADED' AND doc.scan_status='PASSED' AND doc.moderation_status='PASSED'
+                AND EXISTS (SELECT 1 FROM directory_documents dd JOIN directories dir ON dir.id=dd.directory_id
+                    JOIN classes c ON c.id=dir.class_id WHERE dd.document_id=doc.id AND (c.privacy='PUBLIC'
+                    OR EXISTS (SELECT 1 FROM class_users cu WHERE cu.class_id=c.id AND cu.user_id=:userId)))
         """, nativeQuery = true)
 	List<DocumentDetailProjection> findDocumentDetailsByIds(
 			@Param("userId") Long userId,
 			@Param("docIds") List<Long> docIds
 	);
 
+    @Query(value = """
+        SELECT EXISTS(SELECT 1 FROM classes c
+            LEFT JOIN directories dir ON dir.class_id=c.id
+            LEFT JOIN directory_documents dd ON dd.directory_id=dir.id
+            LEFT JOIN documents d ON d.id=dd.document_id
+            WHERE c.external_ai_enabled AND (c.privacy='PUBLIC' OR EXISTS (
+                SELECT 1 FROM class_users cu WHERE cu.class_id=c.id AND cu.user_id=:userId))
+            AND (CAST(:classId AS bigint) IS NULL OR c.id=:classId)
+            AND (CAST(:directoryId AS bigint) IS NULL OR dir.id=:directoryId)
+            AND (CAST(:documentId AS bigint) IS NULL OR (d.id=:documentId AND d.status='UPLOADED'
+                AND d.scan_status='PASSED' AND d.moderation_status='PASSED' AND d.ai_status='INDEXED')))
+        """, nativeQuery = true)
+    boolean canUseAi(@Param("userId") Long userId, @Param("classId") Long classId,
+                     @Param("directoryId") Long directoryId, @Param("documentId") Long documentId);
 }

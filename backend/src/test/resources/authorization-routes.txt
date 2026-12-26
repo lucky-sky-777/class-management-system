@@ -9,9 +9,7 @@ SELF PATCH /api/auth/password
 PUBLIC POST /api/auth/forgot-password
 PUBLIC POST /api/auth/reset-password
 PUBLIC GET /api/public/banks
-PUBLIC GET /api/public/banks/qrcode-url
-PUBLIC GET /api/public/banks/qrcode-image/{imageTypeName}
-PUBLIC GET /api/public/banks/qrcode-image2
+PUBLIC POST /api/public/banks/qrcode-image/{imageTypeName}
 SELF POST /api/classes
 ADMIN_OR_OWNER PATCH /api/classes/{classId}
 OWNER DELETE /api/classes/{classId}
@@ -22,6 +20,7 @@ MEMBER GET /api/classes/{classId}/data
 ADMIN_OR_OWNER PUT /api/classes/{classId}/authorities/members/{userId}
 MEMBER GET /api/classes/{classId}/authorities
 VISIBLE GET /api/classes/suggestions
+JOIN POST /api/classes/suggestions/request-join
 CLASS_READ GET /api/classes/{classId}/members/me/access
 MANAGE_MEMBER POST /api/classes/{classId}/members
 MANAGE_MEMBER DELETE /api/classes/{classId}/members/{userId}
@@ -54,6 +53,7 @@ CLASS_READ GET /api/classes/{classId}/directories/{directoryId}
 CLASS_READ GET /api/directories/{directoryId}
 DOCUMENT_READ GET /api/documents/{documentId}/file
 DOCUMENT_READ GET /api/documents/{documentId}/preview-url
+DOCUMENT_READ GET /api/documents/{documentId}/text
 SELF_DOCUMENT POST /api/document-downloads/{documentId}
 DOCUMENT_READ GET /api/document-downloads/{documentId}
 SELF GET /api/document-downloads/users/current
@@ -94,9 +94,9 @@ CLASS_READ POST /api/rag/classes/{classId}
 DOCUMENT_READ POST /api/rag/classes/{classId}/documents/{documentId}
 SELF GET /api/rag/global/history
 SELF DELETE /api/rag/global/history
-SELF_CLASS GET /api/rag/classes/{classId}/history
+SELF GET /api/rag/classes/{classId}/history
 SELF DELETE /api/rag/classes/{classId}/history
-SELF_DOCUMENT GET /api/rag/classes/{classId}/documents/{documentId}/history
+SELF GET /api/rag/classes/{classId}/documents/{documentId}/history
 SELF DELETE /api/rag/classes/{classId}/documents/{documentId}/history
 VISIBLE GET /api/recommendations
 CLASS_READ GET /api/recommendations/classes/{classId}

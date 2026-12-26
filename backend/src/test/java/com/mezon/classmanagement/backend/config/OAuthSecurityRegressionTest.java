@@ -17,6 +17,10 @@ import com.mezon.classmanagement.backend.domain.auth.oauth2.service.OAuthAuthori
 import com.mezon.classmanagement.backend.domain.auth.oauth2.strategy.impl.GoogleOAuthStrategy;
 import com.mezon.classmanagement.backend.domain.auth.oauth2.strategy.impl.MezonOAuthStrategy;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.oauth2.service.OAuthStateService;
+import com.mezon.classmanagement.backend.domain.auth.service.UserService;
+import com.mezon.classmanagement.backend.domain.auth.entity.User;
+import com.mezon.classmanagement.backend.common.security.OpaqueToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -41,11 +45,13 @@ class OAuthSecurityRegressionTest {
 	private final MezonOAuthService mezonOAuthService = mock(MezonOAuthService.class);
 	private final AuthService authService = mock(AuthService.class);
 	private final OAuthAuthorizationRepository oAuthAuthorizationRepository = mock(OAuthAuthorizationRepository.class);
+	private final OAuthStateService states = mock(OAuthStateService.class);
+	private final UserService users = mock(UserService.class);
 	private final OAuthController oAuthController = new OAuthController(
 			new OAuthFactory(Map.of(
-					"google", new GoogleOAuthStrategy(authService, googleEnv, googleOAuthService),
-					"mezon", new MezonOAuthStrategy(authService, mezonEnv, mezonOAuthService))),
-			new OAuthAuthorizationService(oAuthAuthorizationRepository), googleOAuthService, mezonOAuthService);
+					"google", new GoogleOAuthStrategy(users, googleEnv, googleOAuthService),
+					"mezon", new MezonOAuthStrategy(users, mezonEnv, mezonOAuthService))),
+			new OAuthAuthorizationService(oAuthAuthorizationRepository, authService), googleOAuthService, mezonOAuthService, states);
 
 	@Test
 	void acceptsOnlyExactOriginsInConfiguration() {
@@ -57,7 +63,7 @@ class OAuthSecurityRegressionTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"google", "mezon"})
-	void redirectsWithClientOriginWithoutCreatingSession(String provider) throws Exception {
+	void redirectsWithStateAndSecureCookie(String provider) throws Exception {
 		googleEnv.AUTH_URL = mezonEnv.AUTH_URL = "https://provider.test/auth";
 		googleEnv.CLIENT_ID = mezonEnv.CLIENT_ID = "client";
 		googleEnv.REDIRECT_URI = mezonEnv.REDIRECT_URI = "https://backend.test/callback";
@@ -65,33 +71,36 @@ class OAuthSecurityRegressionTest {
 		mockHttpServletRequest.addHeader("Origin", ORIGIN);
 		MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
 
+		when(states.begin(provider, ORIGIN)).thenReturn(new OAuthStateService.Login("random", "browser", provider.equals("google") ? "challenge" : null));
 		oAuthController.signin(provider, mockHttpServletRequest, mockHttpServletResponse);
 
-		String providerParameters = provider.equals("google")
-				? "scope=email profile&access_type=offline"
-				: "scope=openid+offline";
-		assertEquals("https://provider.test/auth?client_id=client&redirect_uri=https://backend.test/callback"
-				+ "&response_type=code&" + providerParameters + "&state=" + ORIGIN,
-				mockHttpServletResponse.getRedirectedUrl());
+		assertTrue(mockHttpServletResponse.getRedirectedUrl().contains("state=random"));
+		assertFalse(mockHttpServletResponse.getRedirectedUrl().contains(ORIGIN));
+		assertEquals(provider.equals("google"), mockHttpServletResponse.getRedirectedUrl().contains("code_challenge_method=S256"));
+		String cookie = mockHttpServletResponse.getHeader("Set-Cookie");
+		assertTrue(cookie.contains("Secure") && cookie.contains("HttpOnly") && cookie.contains("SameSite=Lax"));
 		assertNull(mockHttpServletRequest.getSession(false));
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"google", "mezon"})
-	void callbackCreatesCodeForClientOriginAndExchangeConsumesItOnce(String provider) {
+	void callbackCreatesCodeForClientOriginAndExchangeConsumesItOnce(String provider) throws Exception {
+		when(states.consume(provider, "state", "browser")).thenReturn(new OAuthStateService.Callback(ORIGIN, "verifier"));
+		when(states.allowed(ORIGIN)).thenReturn(ORIGIN);
 		SignInResponseDto signInResponseDto = SignInResponseDto.builder().accessToken("a").refreshToken("r").build();
-		when(googleOAuthService.exchangeCodeForToken("code")).thenReturn("google-token");
-		when(mezonOAuthService.exchangeCodeForToken("code", ORIGIN)).thenReturn("mezon-token");
+		when(googleOAuthService.exchangeCodeForToken("code", "verifier")).thenReturn("google-token");
+		when(mezonOAuthService.exchangeCodeForToken("code", "state")).thenReturn("mezon-token");
 		GoogleUser googleUser = mock(GoogleUser.class);
 		MezonUser mezonUser = mock(MezonUser.class);
 		when(googleOAuthService.getUserInfo("google-token")).thenReturn(googleUser);
 		when(mezonOAuthService.getUserInfo("mezon-token")).thenReturn(mezonUser);
-		when(authService.signInGoogle(googleUser)).thenReturn(signInResponseDto);
-		when(authService.signInMezon(mezonUser)).thenReturn(signInResponseDto);
+		when(users.resolveOAuth(any())).thenReturn(User.create(9L));
+		when(authService.signInOAuth(9L, User.Provider.valueOf(provider.toUpperCase()))).thenReturn(signInResponseDto);
 		when(oAuthAuthorizationRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
 		MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
-		oAuthController.callback(provider, "code", ORIGIN, mockHttpServletResponse);
+		oAuthController.callback(provider, "code", "state", "browser", mockHttpServletResponse);
+		verifyNoInteractions(authService);
 
 		if (provider.equals("google")) {
 			verify(googleOAuthService).getUserInfo("google-token");
@@ -106,13 +115,14 @@ class OAuthSecurityRegressionTest {
 		when(oAuthAuthorizationRepository.findByOriginAndCode(ORIGIN, oAuthAuthorization.getCode()))
 				.thenReturn(Optional.of(oAuthAuthorization));
 		assertEquals(ORIGIN, oAuthAuthorization.getOrigin());
-		assertEquals(ORIGIN + "/oauth2-signin-redirect?authorization-code=" + oAuthAuthorization.getCode()
-				+ "&provider=" + provider, mockHttpServletResponse.getRedirectedUrl());
+		String raw = mockHttpServletResponse.getRedirectedUrl().split("authorization-code=")[1].split("&")[0];
+		assertEquals(OpaqueToken.hash(raw), oAuthAuthorization.getCode());
+		assertFalse(mockHttpServletResponse.getRedirectedUrl().contains(oAuthAuthorization.getCode()));
 
 		MockHttpServletRequest mockHttpServletRequest = new MockHttpServletRequest();
 		mockHttpServletRequest.addHeader("Origin", ORIGIN);
 		ExchangeOAuthAuthorizationCodeRequest exchangeOAuthAuthorizationCodeRequest =
-				new ExchangeOAuthAuthorizationCodeRequest(oAuthAuthorization.getCode());
+				new ExchangeOAuthAuthorizationCodeRequest(raw);
 		var response = oAuthController.exchange(mockHttpServletRequest, provider, exchangeOAuthAuthorizationCodeRequest);
 		assertEquals("a", response.getData().getAccessToken());
 		assertEquals("r", response.getData().getRefreshToken());
@@ -121,12 +131,13 @@ class OAuthSecurityRegressionTest {
 	}
 
 	@Test
-	void callbackRedirectsWithProviderMessage() {
-		when(googleOAuthService.exchangeCodeForToken("code")).thenThrow(new IllegalStateException("denied"));
+	void callbackReturnsFixedError() throws Exception {
+		when(states.consume("google", "state", "browser")).thenReturn(new OAuthStateService.Callback(ORIGIN, "verifier"));
+		when(googleOAuthService.exchangeCodeForToken("code", "verifier")).thenThrow(new IllegalStateException("denied"));
 		MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
 
-		oAuthController.callback("google", "code", ORIGIN, mockHttpServletResponse);
+		oAuthController.callback("google", "code", "state", "browser", mockHttpServletResponse);
 
-		assertEquals(ORIGIN + "/oauth2-signin-redirect?error-message=denied", mockHttpServletResponse.getRedirectedUrl());
+		assertEquals(ORIGIN + "/oauth2-signin-redirect?error-message=oauth_failed", mockHttpServletResponse.getRedirectedUrl());
 	}
 }

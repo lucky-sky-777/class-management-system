@@ -150,6 +150,7 @@ public class DocumentServiceTest {
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
 		when(documentRepository.saveAndFlush(document)).thenReturn(document);
+		when(documentRepository.isPublicOrInAnyClassJoinedByUser(DOCUMENT_ID, CREATOR_ID)).thenReturn(true);
 		when(documentRepository.getById(DOCUMENT_ID, CREATOR_ID)).thenReturn(Optional.of(expectedDto));
 
 		DocumentDetailProjection result = documentService.update(CREATOR_ID, DOCUMENT_ID, request);
@@ -177,6 +178,7 @@ public class DocumentServiceTest {
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
 		when(documentRepository.saveAndFlush(document)).thenReturn(document);
+		when(documentRepository.isPublicOrInAnyClassJoinedByUser(DOCUMENT_ID, CREATOR_ID)).thenReturn(true);
 		when(documentRepository.getById(DOCUMENT_ID, CREATOR_ID)).thenReturn(Optional.of(expectedDto));
 
 		DocumentDetailProjection result = documentService.update(CREATOR_ID, DOCUMENT_ID, request);
@@ -202,6 +204,7 @@ public class DocumentServiceTest {
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
 		when(documentRepository.saveAndFlush(document)).thenReturn(document);
+		when(documentRepository.isPublicOrInAnyClassJoinedByUser(DOCUMENT_ID, CREATOR_ID)).thenReturn(true);
 		when(documentRepository.getById(DOCUMENT_ID, CREATOR_ID)).thenReturn(Optional.of(expectedDto));
 
 		DocumentDetailProjection result = documentService.update(CREATOR_ID, DOCUMENT_ID, request);
@@ -227,6 +230,7 @@ public class DocumentServiceTest {
 		when(documentRepository.findById(DOCUMENT_ID)).thenReturn(Optional.of(document));
 		when(documentRepository.findClassByDocumentId(DOCUMENT_ID)).thenReturn(Optional.of(classIdProjection));
 		when(documentRepository.saveAndFlush(document)).thenReturn(document);
+		when(documentRepository.isPublicOrInAnyClassJoinedByUser(DOCUMENT_ID, CREATOR_ID)).thenReturn(true);
 		when(documentRepository.getById(DOCUMENT_ID, CREATOR_ID)).thenReturn(Optional.of(expectedDto));
 
 		documentService.update(CREATOR_ID, DOCUMENT_ID, request);
@@ -254,6 +258,7 @@ public class DocumentServiceTest {
 		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, ADMIN_ID))
 				.thenReturn(Optional.of(adminMember));
 		when(documentRepository.saveAndFlush(document)).thenReturn(document);
+		when(documentRepository.isPublicOrInAnyClassJoinedByUser(DOCUMENT_ID, ADMIN_ID)).thenReturn(true);
 		when(documentRepository.getById(DOCUMENT_ID, ADMIN_ID)).thenReturn(Optional.of(expectedDto));
 
 		DocumentDetailProjection result = documentService.update(ADMIN_ID, DOCUMENT_ID, request);
@@ -452,6 +457,7 @@ public class DocumentServiceTest {
 		when(classUserRepository.findAccessByClazz_IdAndUser_Id(CLASS_ID, OTHER_USER_ID))
 				.thenReturn(Optional.of(memberWithPermission));
 		when(documentRepository.saveAndFlush(document)).thenReturn(document);
+		when(documentRepository.isPublicOrInAnyClassJoinedByUser(DOCUMENT_ID, OTHER_USER_ID)).thenReturn(true);
 		when(documentRepository.getById(DOCUMENT_ID, OTHER_USER_ID)).thenReturn(Optional.of(expectedDto));
 
 		DocumentDetailProjection result = documentService.update(OTHER_USER_ID, DOCUMENT_ID, request);

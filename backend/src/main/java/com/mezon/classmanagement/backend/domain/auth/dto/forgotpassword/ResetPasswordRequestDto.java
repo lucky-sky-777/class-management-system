@@ -1,11 +1,11 @@
 package com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.nio.charset.StandardCharsets;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.AuthConstant;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,15 +24,18 @@ import lombok.experimental.FieldDefaults;
 public class ResetPasswordRequestDto {
 
     @NotBlank
+    @Size(max = 128)
     @JsonProperty(value = "username")
     String username;
 
     @NotBlank
     @Email
+    @Size(max = 254)
     @JsonProperty(value = "email")
     String email;
 
     @NotBlank
+    @Pattern(regexp = "[A-Z0-9]{6}")
     @JsonProperty(value = "code")
     String code;
 
@@ -41,4 +44,10 @@ public class ResetPasswordRequestDto {
     @JsonProperty(value = "new_password")
     String newPassword;
 
+    @JsonIgnore
+    @AssertTrue
+    public boolean isPasswordWithinByteLimit() {
+        return newPassword == null || (newPassword.codePointCount(0, newPassword.length()) >= AuthConstant.MIN_PASSWORD_LENGTH
+                && newPassword.getBytes(StandardCharsets.UTF_8).length <= 72);
+    }
 }

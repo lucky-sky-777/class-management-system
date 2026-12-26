@@ -1,7 +1,7 @@
 package com.mezon.classmanagement.backend.domain.clazz.service;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.mezon.classmanagement.backend.common.security.AdministrationAudit;
-
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -38,7 +38,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 
 @SuppressWarnings({WarningConstant.BOOLEAN_METHOD_IS_ALWAYS_INVERTED, WarningConstant.UNUSED})
@@ -52,6 +51,7 @@ public class ClassService {
      */
 
     ClassRepository classRepository;
+	JdbcTemplate jdbc;
 
     /**
      * Mapper
@@ -78,9 +78,12 @@ public class ClassService {
 
         Class newClass = classMapper.toClass(createAndUpdateClassRequestDto);
         newClass.setOwner(owner);
+		newClass.setExternalAiEnabled(newClass.getPrivacy() == Class.Privacy.PUBLIC
+				|| Boolean.TRUE.equals(createAndUpdateClassRequestDto.getExternalAiEnabled()));
 
         Class responseClass = save(newClass);
-        AdministrationAudit.record("class.create", responseClass.getId(), clientUserId);
+        if (Boolean.TRUE.equals(responseClass.getExternalAiEnabled())) auditPolicy(clientUserId, responseClass);
+		AdministrationAudit.record("class.create", responseClass.getId(), clientUserId);
 
         classUserService.save(ClassUser.builder()
                 .clazz(responseClass)
@@ -104,7 +107,27 @@ public class ClassService {
         if (privacy != null && privacy != currentClass.getPrivacy() && !actor.equals(currentClass.getOwner().getId())) {
             throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
         }
-        classMapper.updateClassFromRequestDto(createAndUpdateClassRequestDto, currentClass);
+        Boolean requested = createAndUpdateClassRequestDto.getExternalAiEnabled();
+		boolean wasEnabled = Boolean.TRUE.equals(currentClass.getExternalAiEnabled());
+		boolean becomingPublic = privacy == Class.Privacy.PUBLIC && currentClass.getPrivacy() != Class.Privacy.PUBLIC;
+		boolean becomingPrivate = privacy == Class.Privacy.PRIVATE && currentClass.getPrivacy() == Class.Privacy.PUBLIC;
+		if (requested != null && !actor.equals(currentClass.getOwner().getId())) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.OWNER_ONLY);
+		}
+		classMapper.updateClassFromRequestDto(createAndUpdateClassRequestDto, currentClass);
+		boolean enabled = !becomingPrivate && (requested != null ? requested :
+				becomingPublic || wasEnabled);
+		currentClass.setExternalAiEnabled(enabled);
+		if (enabled != wasEnabled) {
+			classRepository.flush();
+			auditPolicy(actor, currentClass);
+			jdbc.update("""
+				insert into ai_jobs(document_id)
+				select dd.document_id from directory_documents dd
+				join directories dir on dir.id=dd.directory_id where dir.class_id=?
+				on conflict(document_id) do update set generation=gen_random_uuid(), attempts=0, next_attempt=now()
+				""", classId);
+		}
 
         Class responseClass = save(currentClass);
         AdministrationAudit.record("class.update", classId, null);
@@ -323,4 +346,8 @@ public class ClassService {
         return Class.Privacy.PRIVATE == clazz.getPrivacy();
     }
     
+	private void auditPolicy(Long actor, Class clazz) {
+		jdbc.update("insert into security_audit(actor_id,class_id,external_ai_enabled) values(?,?,?)",
+				actor, clazz.getId(), clazz.getExternalAiEnabled());
+	}
 }

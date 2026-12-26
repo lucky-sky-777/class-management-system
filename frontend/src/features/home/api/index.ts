@@ -1,5 +1,6 @@
 import type {
   ClassItems,
+  ClassSuggestion,
   ClassResponse,
   ClassIdResponse,
   ClassMember,
@@ -61,7 +62,6 @@ export const homeAPI = {
       }
     }
 
-    console.log("Token thực sự gửi đi:", token); // Nếu cái này hiện null là do bước Login chưa lưu token vào User
 
     return apiClient.post<ResponseDTO<ClassResponse>>("/classes", data, {
       headers: {
@@ -220,8 +220,11 @@ export const homeAPI = {
   },
 
     // Gợi ý lớp học (Hybrid Backend API)
-    getSuggestedClasses: async (limit: number = 10): Promise<ResponseDTO<ClassItems[]>> => {
-        return apiClient.get<ResponseDTO<ClassItems[]>>("/classes/suggestions", {
+    requestSuggestedJoin: (request_token: string) =>
+        apiClient.post<ResponseDTO<void>>("/classes/suggestions/request-join", { request_token }),
+
+    getSuggestedClasses: async (limit: number = 10): Promise<ResponseDTO<ClassSuggestion[]>> => {
+        return apiClient.get<ResponseDTO<ClassSuggestion[]>>("/classes/suggestions", {
             params: { limit },
         });
     },
@@ -240,5 +243,3 @@ export const homeAPI = {
     };
   },
 };
-
-

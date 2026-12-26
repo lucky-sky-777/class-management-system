@@ -9,6 +9,8 @@ public final class JwtConstant {
 	@Value(value = "${jwt.signer-key}")
 	public String SIGNER_KEY;
 
+	public static final String ISSUER = "https://iclass.website";
+	public static final String AUDIENCE = "classmanagement-api";
 	public static final String CLAIM_USERNAME = "username";
 
 	public static final String CLAIM_TYPE = "type";

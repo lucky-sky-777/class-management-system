@@ -24,11 +24,10 @@ export const authApi = {
         return apiClient.patch<ResponseDTO<UserResponse>>(`/users/${userId}`, data);
     },
 
-    signOut: async (accesstoken: string, refreshtoken: string): Promise<ResponseDTO<SignOutResponse>> => {
+    signOut: async (accesstoken: string): Promise<ResponseDTO<SignOutResponse>> => {
         return apiClient.post<ResponseDTO<SignOutResponse>>("/auth/signout", null, {
             headers: {
                 Authorization: `Bearer ${accesstoken}`,
-                "X-Refresh-Token": refreshtoken,
             },
         });
     },
@@ -37,9 +36,6 @@ export const authApi = {
         return apiClient.patch<ResponseDTO<void>>("/auth/password", data);
     },
 
-    callbackGoogle: async (code: string): Promise<ResponseDTO<AuthResponse>> => {
-        return apiClient.get<ResponseDTO<AuthResponse>>(`/auth/google/callback?code=${code}`);
-    },
 
     getMe: async (): Promise<ResponseDTO<UserResponse>> => {
         return apiClient.get<ResponseDTO<UserResponse>>("/auth/user");

@@ -1,13 +1,7 @@
 import type { CreateAxiosDefaults, AxiosRequestConfig } from "axios";
 
-//export const BASE_URL = "https://class-management-system-backend.fly.dev/api";
-// export const BASE_URL = "https://api.iclass.website/api";
-export const BASE_URL = "http://localhost:8080/api";
-// export const BASE_URL =
-//   import.meta.env.VITE_API_URL ||
-//   (import.meta.env.DEV
-//     ? "http://localhost:8080/api"
-//     : "https://api.iclass.website/api");
+export const BASE_URL = import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:8080/api" : "/api");
 
 export const configAxios: CreateAxiosDefaults = {
   baseURL: BASE_URL,

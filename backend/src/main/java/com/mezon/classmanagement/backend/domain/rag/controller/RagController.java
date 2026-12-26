@@ -142,7 +142,6 @@ public class RagController {
 	/**
 	 * Lấy lịch sử chat AI phạm vi Lớp học
 	 */
-	@PreAuthorize("@ClassSecurity.canViewClass(#classId)")
 	@GetMapping("/classes/{classId}/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getClassHistory(
 			@PathVariable Long classId,
@@ -170,7 +169,6 @@ public class RagController {
 	/**
 	 * Lấy lịch sử chat AI phạm vi Tài liệu
 	 */
-	@PreAuthorize("@ClassSecurity.canViewDocumentInClass(#classId, #documentId)")
 	@GetMapping("/classes/{classId}/documents/{documentId}/history")
 	public ResponseDTO<List<RagChatDetailProjection>> getDocumentHistory(
 			@PathVariable Long classId,

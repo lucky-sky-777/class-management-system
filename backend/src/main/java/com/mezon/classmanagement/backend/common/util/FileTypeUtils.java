@@ -1,12 +1,10 @@
 package com.mezon.classmanagement.backend.common.util;
 
-import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
+import java.text.Normalizer;
+import java.util.Map;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
-import com.mezon.classmanagement.backend.common.util.FileUtils;
-
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -14,7 +12,6 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -29,84 +26,42 @@ public final class FileTypeUtils {
 	}
 
 	public static final class AllowedExtension {
-		@Order(1)
-		public static final String DOC = "doc";
-		@Order(2)
-		public static final String DOCX = "docx";
-
-		@Order(3)
-		public static final String PPT = "ppt";
-		@Order(4)
-		public static final String PPTX = "pptx";
-
-		@Order(5)
-		public static final String PDF = "pdf";
-
-		@Order(6)
-		public static final String TXT = "txt";
+		@Order(1) public static final String DOC = "doc";
+		@Order(2) public static final String DOCX = "docx";
+		@Order(3) public static final String PPT = "ppt";
+		@Order(4) public static final String PPTX = "pptx";
+		@Order(5) public static final String PDF = "pdf";
+		@Order(6) public static final String TXT = "txt";
+		@Order(7) public static final String PNG = "png";
+		@Order(8) public static final String JPG = "jpg";
+		@Order(9) public static final String JPEG = "jpeg";
+		@Order(10) public static final String WEBP = "webp";
 	}
 
-	public static final class AllowedMimeType {
-		@Order(1)
-		public static final String DOC = FileUtils.detectMimeType(AllowedExtension.DOC);
-		@Order(2)
-		public static final String DOCX = FileUtils.detectMimeType(AllowedExtension.DOCX);
+	private static final Map<String,String> TYPES = Map.of(
+			"doc", "application/msword",
+			"docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			"ppt", "application/vnd.ms-powerpoint",
+			"pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+			"pdf", "application/pdf", "txt", "text/plain",
+			"png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg", "webp", "image/webp");
+	public static final Set<String> ALLOWED_EXTENSION_SET = TYPES.keySet();
+	public static final Set<String> ALLOWED_MIME_TYPE_SET = Set.copyOf(TYPES.values());
 
-		@Order(3)
-		public static final String PPT = FileUtils.detectMimeType(AllowedExtension.PPT);
-		@Order(4)
-		public static final String PPTX = FileUtils.detectMimeType(AllowedExtension.PPTX);
-
-		@Order(5)
-		public static final String PDF = FileUtils.detectMimeType(AllowedExtension.PDF);
-
-		@Order(6)
-		public static final String TXT = FileUtils.detectMimeType(AllowedExtension.TXT);
+	public static String displayName(String raw) {
+		if (raw == null) throw new GlobalException(GlobalException.Type.INVALID_REQUEST);
+		String name = Normalizer.normalize(raw.replace('\\','/'), Normalizer.Form.NFC);
+		name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cc}\\p{Cf}]", "").strip();
+		if (name.length() > 200 || name.lastIndexOf('.') <= 0) throw new GlobalException(GlobalException.Type.INVALID_REQUEST);
+		return name;
 	}
 
-	public static final Set<String> ALLOWED_EXTENSION_SET
-			= getStringConstants(AllowedExtension.class);
-
-	public static final Set<String> ALLOWED_MIME_TYPE_SET
-			= getStringConstants(AllowedMimeType.class);
-
-	public static BiMap<String, String> biMap;
-
-	static {
-		biMap = createBiMap(
-				AllowedExtension.class,
-				AllowedMimeType.class
-		);
+	public static String extension(String name) {
+		String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+		if (!isValidExtension(ext)) throw new GlobalException(GlobalException.Type.UNSUPPORTED_MEDIA);
+		return ext;
 	}
 
-	private static BiMap<String, String> createBiMap(
-			@SuppressWarnings({"all"})
-			Class<?> keyClass,
-			@SuppressWarnings({"all"})
-			Class<?> valueClass
-	) {
-		Set<String> keys = getStringConstants(keyClass);
-		Set<String> values = getStringConstants(valueClass);
-
-		if (keys.size() != values.size()) {
-			throw new IllegalArgumentException(
-					CommonExceptionMessage.CONSTANT_COUNT_MISMATCH
-			);
-		}
-
-		BiMap<String, String> biMap = HashBiMap.create();
-
-		Iterator<String> keyIterator = keys.iterator();
-		Iterator<String> valueIterator = values.iterator();
-
-		while (keyIterator.hasNext()) {
-			biMap.put(keyIterator.next(), valueIterator.next());
-		}
-
-		return biMap;
-	}
-
-	@SuppressWarnings({WarningConstant.BOOLEAN_METHOD_IS_ALWAYS_INVERTED})
 	public static boolean isValidExtension(String extension) {
 		return ALLOWED_EXTENSION_SET.contains(extension.toLowerCase(Locale.ROOT));
 	}
@@ -135,7 +90,8 @@ public final class FileTypeUtils {
 			invalidMimeType();
 		}
 
-		return biMap.inverse().get(mimeType);
+		return TYPES.entrySet().stream().filter(e -> e.getValue().equals(mimeType))
+				.map(Map.Entry::getKey).sorted().findFirst().orElseThrow();
 	}
 
 	public static String getMimeType(String extension) {
@@ -143,7 +99,7 @@ public final class FileTypeUtils {
 			invalidExtension();
 		}
 
-		return biMap.get(extension);
+		return TYPES.get(extension.toLowerCase(Locale.ROOT));
 	}
 
 	public static Set<String> getStringConstants(Class<?> clazz) {

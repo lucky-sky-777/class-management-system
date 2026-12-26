@@ -46,9 +46,10 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
     if (!bankConfig) return;
 
     let cancelled = false;
+    let url: string | undefined;
 
     fundAPI
-      .getQrCodeUrl({
+      .getQrCodeImage({
         bank_code: bankConfig.bank_code,
         account_number: bankConfig.account_number,
         account_name: bankConfig.account_name,
@@ -57,15 +58,11 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
       })
       .then((res) => {
         if (cancelled) return;
-        if (res.success) {
-          setQrUrl(res.data.qr_code_url);
-        } else {
-          setError(res.message || "Không thể tải mã QR.");
-        }
+        url = URL.createObjectURL(res);
+        setQrUrl(url);
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return;
-        console.error("Failed to load bank QR code:", err);
         setError("Lỗi khi tải mã QR thanh toán.");
       })
       .finally(() => {
@@ -74,6 +71,7 @@ const BankQrModalContent: React.FC<{ bankConfig: BankConfig | null }> = ({
 
     return () => {
       cancelled = true;
+      if (url) URL.revokeObjectURL(url);
     };
   }, [bankConfig]);
 

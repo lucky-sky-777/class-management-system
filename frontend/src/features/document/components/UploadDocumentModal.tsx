@@ -13,6 +13,7 @@ const ACCEPTED_EXTENSIONS = new Set([
   "doc",
   "docx",
   "pdf",
+  "ppt",
   "pptx",
   "png",
   "jpg",
@@ -94,6 +95,10 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
         continue;
       }
       if (existingKeys.has(getFileKey(file))) continue;
+      if (selectedFiles.length + valid.length >= 20) {
+        showToast("Mỗi lần chỉ được tải lên tối đa 20 tệp.", ToastType.WARNING);
+        break;
+      }
       if (currentTotal + file.size > MAX_TOTAL_SIZE_BYTES) {
         showToast("Tổng dung lượng vượt quá giới hạn 500 MB.", ToastType.WARNING);
         break;
@@ -233,7 +238,7 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
             className="hidden"
             ref={fileInputRef}
             onChange={handleFileChange}
-            accept=".doc,.docx,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt"
+            accept=".doc,.docx,.pdf,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.txt"
           />
         </div>
 

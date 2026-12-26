@@ -1,5 +1,9 @@
 package com.mezon.classmanagement.backend.domain.bank.dto.request;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import lombok.AccessLevel;
@@ -10,7 +14,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
-@Deprecated
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Setter
 @Getter
@@ -20,19 +23,27 @@ import lombok.experimental.FieldDefaults;
 @DTO
 public final class GetBankQrCodeRequestDto {
 
+	@NotNull
+	@Pattern(regexp="[A-Za-z0-9]{2,16}")
 	@JsonProperty(value = "bank_code")
 	String bankCode;
 
-	@JsonProperty(value = "bank_account_number")
+	@NotNull
+	@Pattern(regexp="[0-9]{4,32}")
+	@JsonProperty("account_number")
 	String bankAccountNumber;
 
-	@JsonProperty(value = "bank_account_name")
+	@Pattern(regexp="[^\\p{Cc}]{0,100}")
+	@JsonProperty("account_name")
 	String bankAccountName;
 
-	@JsonProperty(value = "transfer_amount")
+	@Min(0)
+	@Max(999999999999L)
+	@JsonProperty("amount")
 	Long transferAmount;
 
-	@JsonProperty(value = "transfer_note")
+	@Pattern(regexp="[^\\p{Cc}]{0,140}")
+	@JsonProperty("notes")
 	String transferNote;
 
 }

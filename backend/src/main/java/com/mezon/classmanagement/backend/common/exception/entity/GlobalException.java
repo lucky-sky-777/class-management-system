@@ -55,6 +55,9 @@ public class GlobalException extends RuntimeException {
 		PERMISSION_DENIED(HttpStatus.FORBIDDEN.value()),
 		INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR.value()),
 		INVALID_REQUEST(HttpStatus.BAD_REQUEST.value()),
+		UNAVAILABLE(503),
+		TOO_LARGE(413),
+		UNSUPPORTED_MEDIA(415),
 		TOO_MANY_REQUEST(HttpStatus.TOO_MANY_REQUESTS.value());
 
 		int code;

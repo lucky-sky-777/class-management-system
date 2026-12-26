@@ -1,0 +1,88 @@
+name: Security
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify Gradle and inventory runtime libraries
+        working-directory: backend
+        run: |
+          echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          mkdir -p build/reports
+          sh gradlew --dependency-verification strict dependencies --configuration runtimeClasspath > build/reports/runtime-dependencies.txt
+          sh gradlew --dependency-verification strict runtimeSbom bootJar
+          docker compose -f compose.production.yaml config -q
+      - name: Integration and regression tests
+        working-directory: backend
+        run: |
+          export LOGIC_TEST_USER=postgres LOGIC_TEST_PASSWORD="$(openssl rand -hex 32)"
+          export LOCAL_SECURITY_SERVICES=true LOGIC_TEST_JDBC_URL=jdbc:postgresql://127.0.0.1:55439/postgres
+          trap 'docker compose -f compose.test.yaml down -v' EXIT
+          docker compose -f compose.test.yaml up -d --wait --wait-timeout 480
+          sh gradlew --dependency-verification strict securityTest
+      - name: Client contract checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run audit
+          npm run build
+      - name: Build release candidate
+        run: docker build -t classmanagement:check backend
+      - name: Scan image and generate CycloneDX SBOM
+        run: |
+          scanner=aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          docker save classmanagement:check -o "$RUNNER_TEMP/candidate.tar"
+          docker run --rm -v "$RUNNER_TEMP/candidate.tar:/candidate.tar:ro" "$scanner" image --input /candidate.tar --format cyclonedx > backend/build/reports/sbom.cdx.json
+          docker run --rm -v "$RUNNER_TEMP/candidate.tar:/candidate.tar:ro" "$scanner" image --input /candidate.tar --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1
+      - name: Save inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory
+          path: |
+            backend/build/reports/runtime-dependencies.txt
+            backend/build/reports/runtime.cdx.json
+            backend/build/reports/sbom.cdx.json
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --exit-code 1
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check bundled JARs and application dependencies
+        working-directory: backend
+        run: |
+          echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          sh gradlew --dependency-verification strict bootJar
+          docker run --rm -v "$PWD/build/libs:/scan:ro" owasp/dependency-check@sha256:7b11ea0e9f693df5f1659ed2cc55efcced4febcf577f019aa0d43ccd89204a85 --scan /scan --out /tmp --failOnCVSS 7 --disableOssIndex

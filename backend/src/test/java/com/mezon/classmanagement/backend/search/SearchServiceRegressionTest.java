@@ -50,6 +50,7 @@ class SearchServiceRegressionTest {
     void defaultHybridSearchRecordsHistoryBeforeEmbedding() {
         float[] values = {1.0f};
         when(embeddingService.embedSingleQueryText("abc")).thenReturn(new BaseVector(values));
+        when(searchRepository.canUseAi(1L, null, null, null)).thenReturn(true);
 
         assertThat(searchService.searchForUser(1L, "abc", null, null, null, null, null, null)).isEmpty();
 

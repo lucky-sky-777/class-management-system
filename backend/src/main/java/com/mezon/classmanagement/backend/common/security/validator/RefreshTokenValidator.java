@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.common.security.validator;
 
+import com.mezon.classmanagement.backend.domain.auth.service.AuthSessions;
 import com.mezon.classmanagement.backend.common.constant.JwtConstant;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +17,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class RefreshTokenValidator implements OAuth2TokenValidator<Jwt> {
 
+	AuthSessions sessions;
+
 	@NullMarked
 	@Override
 	public OAuth2TokenValidatorResult validate(Jwt jwt) {
 		if (!JwtConstant.TYPE_REFRESH.equals(jwt.getClaims().get(JwtConstant.CLAIM_TYPE))
-				|| jwt.getId() == null || jwt.getSubject() == null || jwt.getExpiresAt() == null) {
+				|| jwt.getId() == null || jwt.getSubject() == null || !sessions.active(jwt)) {
 			return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
 		}
 

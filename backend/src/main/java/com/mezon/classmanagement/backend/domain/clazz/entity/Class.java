@@ -82,6 +82,9 @@ public class Class {
 	@Column(name = "privacy", nullable = false)
 	Privacy privacy;
 
+	@Column(name = "external_ai_enabled", nullable = false)
+	Boolean externalAiEnabled;
+
 	@JdbcTypeCode(value = SqlTypes.VECTOR)
 	@Convert(converter = Vector1536Converter.class)
 	@Column(name = "embedding", columnDefinition = "vector(1536)", nullable = false)
@@ -106,6 +109,7 @@ public class Class {
 		if (privacy == null) {
 			privacy = Privacy.PRIVATE;
 		}
+		if (externalAiEnabled == null) externalAiEnabled = privacy == Privacy.PUBLIC;
 		if (embedding == null) {
 			embedding = new Vector1536();
 		}

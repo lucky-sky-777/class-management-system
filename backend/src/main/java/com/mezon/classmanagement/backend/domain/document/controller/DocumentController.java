@@ -1,10 +1,11 @@
 package com.mezon.classmanagement.backend.domain.document.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Set;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
-import com.mezon.classmanagement.backend.common.util.FileUtils;
 import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
 import com.mezon.classmanagement.backend.domain.auth.service.JwtService;
 import com.mezon.classmanagement.backend.domain.document.dto.request.DeleteDocumentRequestDto;
@@ -42,7 +43,6 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
-
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -64,7 +64,7 @@ public class DocumentController {
 	IngestService ingestService;
 	DocumentOutbox documentOutbox;
 
-	private static final int MAX_FILES_PER_UPLOAD = 2000;
+	private static final int MAX_FILES_PER_UPLOAD = 20;
 	private static final long MAX_UPLOAD_BYTES = 500L * 1024 * 1024;
 
 	private void ensureFileSizePerRequest(List<MultipartFile> multipartFileList) {
@@ -74,7 +74,7 @@ public class DocumentController {
 		}
 		if (totalFileSize > MAX_UPLOAD_BYTES) {
 			throw new GlobalException(
-					GlobalException.Type.INVALID_REQUEST,
+					GlobalException.Type.TOO_LARGE,
 					DocumentExceptionMessage.UPLOAD_TOO_LARGE
 			);
 		}
@@ -97,7 +97,7 @@ public class DocumentController {
 			@PathVariable Long classId,
 			@PathVariable Long directoryId,
 			@RequestPart("files") @Size(min = 1, max = MAX_FILES_PER_UPLOAD)
-			List<@ValidFile(maxSize = MAX_UPLOAD_BYTES) MultipartFile> multipartFileList
+			List<@ValidFile(maxSize = 100L * 1024 * 1024) MultipartFile> multipartFileList
 	) {
 		ensureFileSizePerRequest(multipartFileList);
 
@@ -326,7 +326,8 @@ public class DocumentController {
 		};
 
 		ContentDisposition contentDisposition =
-				ContentDisposition.inline()
+				(Set.of("application/pdf","image/png","image/jpeg","image/webp","text/plain")
+						.contains(documentStorageProjection.getFileMime()) ? ContentDisposition.inline() : ContentDisposition.attachment())
 						.filename(
 								documentStorageProjection.getFileName(),
 								StandardCharsets.UTF_8
@@ -335,7 +336,7 @@ public class DocumentController {
 
 		return ResponseEntity.ok()
 				.contentType(
-						MediaType.parseMediaType(FileUtils.detectMimeType(documentStorageProjection.getFileExtension()))
+						MediaType.parseMediaType(documentStorageProjection.getFileMime())
 				)
 				.header(
 						HttpHeaders.CONTENT_DISPOSITION,
@@ -354,11 +355,13 @@ public class DocumentController {
 	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
 	@GetMapping("/documents/{documentId}/preview-url")
 	public ResponseDTO<DocumentPreviewUrlResponseDto> getPreviewUrl(
+			HttpServletResponse response,
 			@PathVariable Long documentId
 	) {
 		Authentication authentication = authService.getAuthentication();
 		Long clientUserId = jwtService.extractUserIdFromAuthentication(authentication);
 
+		response.setHeader("Cache-Control", "private, no-store");
 		DocumentPreviewUrlResponseDto documentPreviewUrlResponseDto = documentService.getPreviewUrl(clientUserId, documentId);
 
 		return ResponseDTO.ok(
@@ -367,4 +370,10 @@ public class DocumentController {
 		);
 	}
 
+	@PreAuthorize("@ClassSecurity.canViewDocument(#documentId)")
+	@GetMapping(value="/documents/{documentId}/text", produces="text/plain;charset=UTF-8")
+	public ResponseEntity<String> previewText(@PathVariable Long documentId) {
+		return ResponseEntity.ok().header("Cache-Control", "private, no-store")
+				.body(documentService.previewText(documentId));
+	}
 }

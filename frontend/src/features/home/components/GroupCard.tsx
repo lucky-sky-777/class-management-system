@@ -115,7 +115,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               >
                 {item.name}
               </button>
-              <button
+              {!isPending && (<button
                 type="button"
                 onClick={handleCopyCode}
                 title="Sao chép mã nhóm"
@@ -128,7 +128,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
                 ) : (
                   <Icons.Clipboard size={11} className="text-ink-3" />
                 )}
-              </button>
+              </button>)}
               <Badge variant={isPublic ? "success" : "warning"}>
                 {isPublic ? "Công khai" : "Riêng tư"}
               </Badge>
@@ -146,7 +146,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-          <div className="flex items-center gap-2 text-xs text-ink-2">
+          {!isPending && (<div className="flex items-center gap-2 text-xs text-ink-2">
             <Avatar
               src={item.owner_avatar_url ?? undefined}
               name={item.owner_display_name || "Quản trị viên"}
@@ -155,7 +155,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             <span className="max-w-32 truncate">
               {item.owner_display_name || "Quản trị viên"}
             </span>
-          </div>
+          </div>)}
           {!isPending && (
             <button
               type="button"
@@ -182,7 +182,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
       <div>
         <div className="relative z-10 mb-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <button
+            {!isPending && (<button
               type="button"
               onClick={handleCopyCode}
               title="Sao chép mã nhóm"
@@ -195,7 +195,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               ) : (
                 <Icons.Clipboard size={11} className="text-ink-3" />
               )}
-            </button>
+            </button>)}
 
             <Badge variant={isPublic ? "success" : "warning"}>
               {isPublic ? "Công khai" : "Riêng tư"}
@@ -223,7 +223,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-hairline pt-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
+        {!isPending && (<div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={item.owner_avatar_url ?? undefined}
             name={item.owner_display_name || "Quản trị viên"}
@@ -235,7 +235,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({
               {item.owner_display_name || "Quản trị viên"}
             </p>
           </div>
-        </div>
+        </div>)}
 
         {isPending ? (
           <Badge variant="warning" dot>

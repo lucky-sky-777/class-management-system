@@ -3,17 +3,12 @@ import { Icons } from "@shared/components/icons";
 import { Button, Card } from "@shared/components/ui";
 import { classDocumentsAPI } from "@/features/document/api";
 import {
-  buildOfficeExternalUrl,
-  buildOfficeViewerUrl,
   isImageExtension,
   isOfficeExtension,
   isPdfExtension,
   isTextExtension,
   normalizeExtension,
-  type OfficeViewerEngine,
-  type OfficeViewerReadyInfo,
 } from "@/features/document/utils/documentPreviewUtils";
-import { OfficeViewerPane } from "./viewer/OfficeViewerPane";
 import { ImageViewerPane } from "./viewer/ImageViewerPane";
 import { TextViewerPane } from "./viewer/TextViewerPane";
 import { UnsupportedViewerPane } from "./viewer/UnsupportedViewerPane";
@@ -23,17 +18,13 @@ interface DocumentContentViewerProps {
   fileName: string;
   fileExtension: string;
   mode?: "inline" | "fullscreen";
-  officeEngine?: OfficeViewerEngine;
-  onOfficeEngineChange?: (engine: OfficeViewerEngine) => void;
   reloadToken?: number;
-  onViewerUrlReady?: (info: OfficeViewerReadyInfo | null) => void;
   onOpenFullScreen?: () => void;
   onDownload?: () => void;
 }
 
 interface LoadResult {
   key: string;
-  presignedUrl: string | null;
   blobUrl: string | null;
   textContent: string | null;
   error: string | null;
@@ -44,10 +35,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
   fileName,
   fileExtension,
   mode = "inline",
-  officeEngine: controlledEngine,
-  onOfficeEngineChange,
   reloadToken = 0,
-  onViewerUrlReady,
   onOpenFullScreen,
   onDownload,
 }) => {
@@ -55,27 +43,14 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
   const isOffice = isOfficeExtension(ext);
   const isPdf = isPdfExtension(ext);
   const isImage = isImageExtension(ext);
-  const isText = isTextExtension(ext);
+  const isText = isOffice || isTextExtension(ext);
   const isPreviewable = isOffice || isPdf || isImage || isText;
-
-  const [internalEngine, setInternalEngine] =
-    useState<OfficeViewerEngine>("office");
-  const activeEngine = controlledEngine ?? internalEngine;
-
-  const setActiveEngine = (next: OfficeViewerEngine) => {
-    if (controlledEngine === undefined) {
-      setInternalEngine(next);
-    }
-    onOfficeEngineChange?.(next);
-  };
 
   const [localReloadKey, setLocalReloadKey] = useState<number>(0);
   const fetchKey = `${documentId}|${ext}|${reloadToken}|${localReloadKey}`;
   const docKey = `${documentId}|${ext}`;
 
   const [loadResult, setLoadResult] = useState<LoadResult | null>(null);
-  const [loadedIframeKey, setLoadedIframeKey] = useState<string | null>(null);
-  const [slowIframeKey, setSlowIframeKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [zoomState, setZoomState] = useState<{ key: string; value: number }>({
     key: docKey,
@@ -83,11 +58,6 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
   });
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onViewerUrlReadyRef = useRef(onViewerUrlReady);
-
-  useEffect(() => {
-    onViewerUrlReadyRef.current = onViewerUrlReady;
-  }, [onViewerUrlReady]);
 
   useEffect(() => {
     return () => {
@@ -99,7 +69,6 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
 
   const isCurrentResult = loadResult?.key === fetchKey;
   const isLoading = Boolean(documentId && isPreviewable && !isCurrentResult);
-  const presignedUrl = isCurrentResult ? loadResult.presignedUrl : null;
   const blobUrl = isCurrentResult ? loadResult.blobUrl : null;
   const textContent = isCurrentResult ? loadResult.textContent : null;
   const error = isCurrentResult ? loadResult.error : null;
@@ -115,41 +84,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
       return;
     }
 
-    if (isOffice) {
-      classDocumentsAPI
-        .getPreviewUrl(documentId)
-        .then((res) => {
-          if (isCancelled) return;
-          const url = res?.data?.url;
-          if (!url) {
-            throw new Error("Không nhận được đường dẫn xem trước từ máy chủ.");
-          }
-          setLoadResult({
-            key: fetchKey,
-            presignedUrl: url,
-            blobUrl: null,
-            textContent: null,
-            error: null,
-          });
-        })
-        .catch((err: unknown) => {
-          if (isCancelled) return;
-          console.error("Lỗi lấy preview URL:", err);
-          const message =
-            err instanceof Error
-              ? err.message
-              : "Không thể khởi tạo trình xem trước tài liệu.";
-          setLoadResult({
-            key: fetchKey,
-            presignedUrl: null,
-            blobUrl: null,
-            textContent: null,
-            error: message,
-          });
-        });
-    } else {
-      classDocumentsAPI
-        .getFileBlob(documentId)
+    classDocumentsAPI.getFileBlob(documentId, isOffice)
         .then(async (blob) => {
           if (isCancelled) return;
 
@@ -157,8 +92,6 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
             blob.type.includes("application/json") ||
             (blob.type.includes("json") && !isText)
           ) {
-            const errorText = await blob.text();
-            console.error("Lỗi từ server:", errorText);
             throw new Error(
               "Không thể tải tài liệu. Tài liệu có thể đã bị xóa hoặc bạn không có quyền truy cập.",
             );
@@ -173,7 +106,6 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
             if (isCancelled) return;
             setLoadResult({
               key: fetchKey,
-              presignedUrl: null,
               blobUrl: null,
               textContent: decoded,
               error: null,
@@ -182,7 +114,6 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
             activeBlobUrl = URL.createObjectURL(blob);
             setLoadResult({
               key: fetchKey,
-              presignedUrl: null,
               blobUrl: activeBlobUrl,
               textContent: null,
               error: null,
@@ -191,20 +122,17 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
         })
         .catch((err: unknown) => {
           if (isCancelled) return;
-          console.error("Lỗi khi nạp tài liệu:", err);
           const message =
             err instanceof Error
               ? err.message
               : "Không thể đọc nội dung tài liệu này.";
           setLoadResult({
             key: fetchKey,
-            presignedUrl: null,
             blobUrl: null,
             textContent: null,
             error: message,
           });
         });
-    }
 
     return () => {
       isCancelled = true;
@@ -214,49 +142,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
     };
   }, [documentId, isPreviewable, isOffice, isText, fetchKey]);
 
-  const officeViewerUrl =
-    isOffice && presignedUrl
-      ? buildOfficeViewerUrl(presignedUrl, activeEngine)
-      : null;
-
-  const officeExternalUrl =
-    isOffice && presignedUrl
-      ? buildOfficeExternalUrl(presignedUrl, activeEngine)
-      : null;
-
-  const iframeKey = `${fetchKey}|${activeEngine}`;
-  const isIframeLoading = Boolean(
-    isOffice && officeViewerUrl && loadedIframeKey !== iframeKey,
-  );
-  const showSlowHint = Boolean(isIframeLoading && slowIframeKey === iframeKey);
-
-  useEffect(() => {
-    if (isOffice && presignedUrl && officeViewerUrl && officeExternalUrl) {
-      onViewerUrlReadyRef.current?.({
-        viewerUrl: officeViewerUrl,
-        externalUrl: officeExternalUrl,
-        presignedUrl,
-        engine: activeEngine,
-      });
-    } else {
-      onViewerUrlReadyRef.current?.(null);
-    }
-  }, [isOffice, presignedUrl, officeViewerUrl, officeExternalUrl, activeEngine]);
-
-  useEffect(() => {
-    if (!isIframeLoading) return;
-    const timer = setTimeout(() => {
-      setSlowIframeKey(iframeKey);
-    }, 10000);
-    return () => clearTimeout(timer);
-  }, [isIframeLoading, iframeKey]);
-
-  const handleSwitchEngine = (next: OfficeViewerEngine) => {
-    if (next === activeEngine) return;
-    setActiveEngine(next);
-  };
-
-  const handleReloadOffice = () => {
+  const handleReload = () => {
     setLocalReloadKey((k) => k + 1);
   };
 
@@ -299,7 +185,7 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleReloadOffice}
+              onClick={handleReload}
               leftIcon={<Icons.Refresh size={14} />}
             >
               Thử lại
@@ -317,26 +203,6 @@ export const DocumentContentViewer: React.FC<DocumentContentViewerProps> = ({
           </div>
         </Card>
       </div>
-    );
-  }
-
-  if (isOffice && officeViewerUrl) {
-    return (
-      <OfficeViewerPane
-        fileName={fileName}
-        mode={mode}
-        activeEngine={activeEngine}
-        officeViewerUrl={officeViewerUrl}
-        officeExternalUrl={officeExternalUrl}
-        iframeKey={iframeKey}
-        isIframeLoading={isIframeLoading}
-        showSlowHint={showSlowHint}
-        onSwitchEngine={handleSwitchEngine}
-        onReload={handleReloadOffice}
-        onIframeLoad={() => setLoadedIframeKey(iframeKey)}
-        onOpenFullScreen={onOpenFullScreen}
-        onDownload={onDownload}
-      />
     );
   }
 

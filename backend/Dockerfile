@@ -1,49 +1,17 @@
-# ============================================================
-# GIAI ĐOẠN 1: BUILD (Sử dụng image có sẵn Gradle và JDK 21)
-# ============================================================
-FROM gradle:9.4.1-jdk21 AS builder
-
+FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS build
 WORKDIR /app
+COPY gradle gradle
+COPY gradlew build.gradle.kts settings.gradle.kts ./
+RUN echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+COPY libs libs
+COPY src/main src/main
+RUN sh gradlew bootJar --no-daemon && cp build/libs/*.jar app.jar && java -Djarmode=tools -jar app.jar extract --destination /app/extracted
 
-# Copy các file cấu hình Gradle trước để tận dụng cache của Docker
-# (Lớp này chỉ bị vô hiệu hóa khi các file build.gradle thay đổi)
-COPY build.gradle.kts settings.gradle.kts ./
-COPY gradle ./gradle
-COPY gradlew ./
-
-# Cấp quyền thực thi cho gradlew (cần thiết trên Linux)
-RUN chmod +x gradlew
-
-# Tải trước các dependency (giúp build nhanh hơn ở các lần sau)
-RUN ./gradlew dependencies --no-daemon
-
-# Copy toàn bộ source code và thư mục models vào
-# (models không cần cho việc build JAR, nhưng copy để dùng cho bước sau)
-COPY src ./src
-COPY libs ./libs
-
-# Build file JAR (bỏ qua test để tăng tốc độ)
-RUN ./gradlew bootJar --no-daemon -x test
-
-# ============================================================
-# GIAI ĐOẠN 2: RUNTIME (Sử dụng image JRE 21 siêu nhẹ)
-# ============================================================
-FROM eclipse-temurin:21-jre
-
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 WORKDIR /app
-
-COPY --from=builder /app/build/libs/*.jar app.jar
-
-# Giải nén fat jar: các thư viện (gồm VnCoreNLP-Gradle-1.2.jar) thành file thật trong /app/extracted/lib
-RUN java -Djarmode=tools -jar app.jar extract --destination /app/extracted \
-    && rm app.jar
-
-# VnCoreNLP đọc models tại <thư mục chứa VnCoreNLP-Gradle-1.2.jar>/models
-COPY --from=builder /app/libs/VnCoreNLP/models /app/extracted/lib/models
-
-RUN useradd --system --create-home --user-group appuser
+RUN useradd --uid 10001 --system --create-home --user-group appuser && install -d -m 0700 -o appuser -g appuser /app/audit
+COPY --from=build /app/extracted /app/extracted
+COPY --from=build /app/libs/VnCoreNLP/models /app/extracted/lib/models
 USER appuser
-
 EXPOSE 8080
-
-ENTRYPOINT ["java", "-jar", "/app/extracted/app.jar"]
+ENTRYPOINT ["java","-Duser.timezone=UTC","-jar","/app/extracted/app.jar"]

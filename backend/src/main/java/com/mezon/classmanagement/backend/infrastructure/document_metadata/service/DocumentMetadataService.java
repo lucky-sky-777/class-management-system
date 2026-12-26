@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.document_metadata.service;
 
+import com.mezon.classmanagement.backend.common.security.ClassSecurity;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.DocumentExceptionMessage;
 import com.mezon.classmanagement.backend.common.util.FileUtils;
@@ -16,7 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -29,6 +29,7 @@ import java.util.TreeSet;
 @Slf4j
 @Service
 public class DocumentMetadataService {
+    private final ClassSecurity security;
 
     private static final String AUTHOR_KEY = "author";
 
@@ -73,11 +74,13 @@ public class DocumentMetadataService {
 
     @Transactional(readOnly = true)
     public Optional<DocumentMetadataProjection> getMetadata(Long documentId) {
+        security.canViewDocument(documentId);
         return documentMetadataRepository.findProjectedByDocumentId(documentId);
     }
 
     @Transactional
     public void patchMetadata(Long documentId, Map<String, Object> patch) {
+        security.requireDocumentWrite(documentId, true);
         if (patch == null || patch.isEmpty()) {
             throw new GlobalException(
                     GlobalException.Type.INVALID_REQUEST,
@@ -149,7 +152,7 @@ public class DocumentMetadataService {
             metadataMap.put("mime_type",
                     FileUtils.detectMimeTypeFromMultipartFile(multipartFile));
         } catch (Exception exception) {
-            log.warn("Detect mime type failed, fallback to content-type header", exception);
+            log.warn("Detect mime type failed, fallback to content-type header");
             metadataMap.put("mime_type", multipartFile.getContentType());
         }
 
@@ -188,7 +191,7 @@ public class DocumentMetadataService {
             }
 
         } catch (Exception exception) {
-            log.warn("Tika extract metadata failed", exception);
+            log.warn("Tika extract metadata failed");
         }
 
         return metadataMap;

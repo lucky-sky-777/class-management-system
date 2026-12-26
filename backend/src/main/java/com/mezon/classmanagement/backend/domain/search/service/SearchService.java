@@ -78,6 +78,9 @@ public class SearchService {
 		int size = searchCriteria.size();
 		double minScore = searchCriteria.minScore();
 		String mode = (modeParam == null) ? MODE_HYBRID : modeParam.trim().toLowerCase();
+		if ((MODE_HYBRID.equals(mode) || MODE_SEMANTIC.equals(mode))
+				&& !searchRepository.canUseAi(userId, classId, directoryId, documentId)) mode = MODE_KEYWORD;
+
 		if (MODE_HYBRID.equals(mode)) {
 			searchHistoryService.saveAsync(userId, query);
 			return hybridSearch(userId, query, classId, directoryId, documentId, size, minScore);
@@ -271,6 +274,7 @@ public class SearchService {
 	public List<DocumentChunkSearchProjection> searchVisibleChunks(
 			Long userId, Long classId, Long documentId, String query, int limit
 	) {
+		requireAi(userId, classId, documentId);
 		float[] embedding = embeddingService.embedSingleQueryText(query).getValues();
 		return documentChunkRepository.searchVisibleChunks(userId, classId, documentId, embedding, limit);
 	}
@@ -288,6 +292,7 @@ public class SearchService {
 			String query,
 			int limit
 	) {
+		requireAi(null, classId, null);
 		BaseVector baseVector = embeddingService.embedSingleQueryText(query);
 		float[] queryEmbedding = baseVector.getValues();
 		return searchClass(classId, queryEmbedding, limit);
@@ -314,6 +319,7 @@ public class SearchService {
 			String query,
 			int limit
 	) {
+		requireAi(null, null, documentId);
 		BaseVector baseVector = embeddingService.embedSingleQueryText(query);
 		float[] queryEmbedding = baseVector.getValues();
 		return searchDocument(documentId, queryEmbedding, limit);
@@ -327,4 +333,9 @@ public class SearchService {
 		return documentChunkRepository.searchInOneDocument(documentId, queryEmbedding, limit);
 	}
 
+	public void requireAi(Long userId, Long classId, Long documentId) {
+		if (!searchRepository.canUseAi(userId, classId, null, documentId)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED);
+		}
+	}
 }

@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.document_tag.controller;
 
+import com.mezon.classmanagement.backend.infrastructure.ingest.service.FileInspection;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.projection.TagProjection;
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
@@ -11,7 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -19,6 +19,7 @@ import java.util.List;
 @RequestMapping("/api/document-tags")
 @RestController
 public class DocumentTagController {
+	private final FileInspection inspection;
 
 	TagService tagService;
 
@@ -29,10 +30,10 @@ public class DocumentTagController {
 	)
 	public ResponseDTO<List<String>> extractTagList(
 			@RequestParam
-			@ValidFile
+			@ValidFile(maxSize = 20L * 1024 * 1024)
 			MultipartFile multipartFile
 	) throws Exception {
-		List<String> tagList = tagService.extractTagsWithVnCoreNLP(multipartFile, 20);
+		List<String> tagList = tagService.extractTagsWithVnCoreNLP(inspection.direct(multipartFile).chunks(), 20);
 
 		return ResponseDTO.ok(
 				"Extract tag list successful",

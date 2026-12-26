@@ -1,11 +1,12 @@
 package com.mezon.classmanagement.backend.domain.auth.dto.signup;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.mezon.classmanagement.backend.common.util.AvatarUrl;
+import java.nio.charset.StandardCharsets;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
 import com.mezon.classmanagement.backend.common.constant.AuthConstant;
-import com.mezon.classmanagement.backend.domain.auth.entity.User;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,27 +24,42 @@ import lombok.experimental.FieldDefaults;
 @DTO
 public final class SignUpRequestDto {
 
-	@JsonProperty(value = "provider")
-	User.Provider provider;
+    @NotBlank
+    @Pattern(regexp = "[A-Za-z0-9_.-]{3,64}")
+    @JsonProperty(value = "username")
+    String username;
 
-	@JsonProperty(value = "provider_id")
-	String providerId;
+    @NotBlank
+    @Size(min = AuthConstant.MIN_PASSWORD_LENGTH, max = AuthConstant.MAX_PASSWORD_LENGTH)
+    @JsonProperty(value = "password")
+    String password;
 
-	@JsonProperty(value = "username")
-	String username;
+    @NotBlank
+    @Size(max = 100)
+    @Pattern(regexp = "(?s).*\\S.*")
+    @JsonProperty(value = "display_name")
+    String displayName;
 
-	@NotBlank
-	@Size(min = AuthConstant.MIN_PASSWORD_LENGTH, max = AuthConstant.MAX_PASSWORD_LENGTH)
-	@JsonProperty(value = "password")
-	String password;
+    @Size(max = 2048)
+    @JsonProperty(value = "avatar_url")
+    String avatarUrl;
 
-	@JsonProperty(value = "display_name")
-	String displayName;
+    @NotBlank
+    @Email
+    @Size(max = 254)
+    @JsonProperty(value = "email")
+    String email;
 
-	@JsonProperty(value = "avatar_url")
-	String avatarUrl;
+    @JsonIgnore
+    @AssertTrue
+    public boolean isPasswordWithinByteLimit() {
+        return password == null || (password.codePointCount(0, password.length()) >= AuthConstant.MIN_PASSWORD_LENGTH
+                && password.getBytes(StandardCharsets.UTF_8).length <= 72);
+    }
 
-	@JsonProperty(value = "email")
-	String email;
-
+    @JsonIgnore
+    @AssertTrue
+    public boolean isAvatarValid() {
+        return AvatarUrl.valid(avatarUrl);
+    }
 }

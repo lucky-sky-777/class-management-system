@@ -177,6 +177,16 @@ public class ClassSecurity {
 		return true;
 	}
 
+	public void requireDocumentWrite(Long documentId, boolean readable) {
+		Long classId = documentRepository.findClassByDocumentId(documentId).map(IdProjection::getId)
+				.orElseThrow(() -> new AccessDeniedException(AuthenticationExceptionMessage.DOCUMENT_ACCESS_DENIED));
+		classUserService.lockClass(classId);
+		if (!documentRepository.belongsToClass(documentId, classId) || !manageDocumentById(documentId)
+				|| (readable && !canViewDocument(documentId))) {
+			throw new AccessDeniedException(AuthenticationExceptionMessage.DOCUMENT_ACCESS_DENIED);
+		}
+	}
+
 	public boolean manageDocumentById(Long documentId) {
 		Authentication authentication = authService.getAuthentication();
 		Long userId = jwtService.extractUserIdFromAuthentication(authentication);

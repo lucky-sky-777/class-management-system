@@ -35,7 +35,7 @@ public class TikaV4XDocumentParser implements CustomDocumentParser {
 	public Document parse(InputStream inputStream) {
 		try (TikaInputStream tikaInputStream = TikaInputStream.get(inputStream)) {
 			Parser parser = new AutoDetectParser();
-			ContentHandler contentHandler = new BodyContentHandler(-1);
+			ContentHandler contentHandler = new BodyContentHandler(5_000_000);
 			ParseContext parseContext = new ParseContext();
 
 			parser.parse(tikaInputStream, contentHandler, metadata, parseContext);
@@ -58,7 +58,7 @@ public class TikaV4XDocumentParser implements CustomDocumentParser {
 	public Document parseWithMetadata(InputStream inputStream) {
 		try (TikaInputStream tikaInputStream = TikaInputStream.get(inputStream)) {
 			Parser parser = new AutoDetectParser();
-			ContentHandler contentHandler = new BodyContentHandler(-1);
+			ContentHandler contentHandler = new BodyContentHandler(5_000_000);
 			ParseContext parseContext = new ParseContext();
 			Metadata metadata = new Metadata();
 

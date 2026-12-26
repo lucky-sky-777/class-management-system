@@ -2,8 +2,7 @@ package com.mezon.classmanagement.backend.domain.auth.dto.forgotpassword;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mezon.classmanagement.backend.common.annotation.DTO;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,11 +21,13 @@ import lombok.experimental.FieldDefaults;
 public class ForgotPasswordRequestDto {
 
     @NotBlank
+    @Size(max = 128)
     @JsonProperty(value = "username")
     String username;
 
     @NotBlank
     @Email
+    @Size(max = 254)
     @JsonProperty(value = "email")
     String email;
 

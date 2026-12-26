@@ -16,6 +16,9 @@ public interface ClassBaseProjection extends ClassIdAndPrivacyProjection, Format
 	@JsonProperty("description")
 	String getDescription();
 
+	@JsonProperty("external_ai_enabled")
+	Boolean getExternalAiEnabled();
+
 	@JsonProperty("code")
 	String getCode();
 

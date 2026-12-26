@@ -1,5 +1,8 @@
 package com.mezon.classmanagement.backend.domain.auth.oauth2.service;
 
+import com.mezon.classmanagement.backend.common.security.OpaqueToken;
+import com.mezon.classmanagement.backend.domain.auth.service.AuthService;
+import com.mezon.classmanagement.backend.domain.auth.dto.signin.SignInResponseDto;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
 import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
@@ -24,33 +27,24 @@ public class OAuthAuthorizationService {
 
 	OAuthAuthorizationRepository oAuthAuthorizationRepository;
 
-	@Transactional
-	public OAuthAuthorization create(
-			String code,
-			String origin,
-			String provider,
-			String accessToken,
-			String refreshToken
-	) {
-		OAuthAuthorization oAuthAuthorization = OAuthAuthorization.builder()
-				.code(code)
-				.origin(origin)
-				.provider(UserProviderMapper.toUserProvider(provider))
-				.accessToken(accessToken)
-				.refreshToken(refreshToken)
-				.build();
+	AuthService auth;
 
-		return save(oAuthAuthorization);
+	@Transactional
+	public String create(String origin, String provider, Long userId) {
+		String raw = OpaqueToken.generate();
+		save(OAuthAuthorization.builder().code(OpaqueToken.hash(raw)).origin(origin)
+				.provider(UserProviderMapper.toUserProvider(provider)).userId(userId).build());
+		return raw;
 	}
 
 	@Transactional
-	public OAuthAuthorization exchange(String origin, String provider, ExchangeOAuthAuthorizationCodeRequest exchangeOAuthAuthorizationCodeRequest) {
-		OAuthAuthorization oAuthAuthorization = findByOriginAndCodeOrThrow(origin, exchangeOAuthAuthorizationCodeRequest.getOAuthAuthorizationCode());
+	public SignInResponseDto exchange(String origin, String provider, ExchangeOAuthAuthorizationCodeRequest exchangeOAuthAuthorizationCodeRequest) {
+		OAuthAuthorization oAuthAuthorization = findByOriginAndCodeOrThrow(origin, OpaqueToken.hash(exchangeOAuthAuthorizationCodeRequest.getOAuthAuthorizationCode()));
 
 		if (!Objects.equals(provider.toLowerCase(Locale.ROOT), oAuthAuthorization.getProvider().name().toLowerCase(Locale.ROOT))) {
 			throw new GlobalException(GlobalException.Type.INVALID_REQUEST, CommonExceptionMessage.INVALID_REQUEST);
 		}
-		if (oAuthAuthorization.getExpiryDate().isBefore(Instant.now())) {
+		if (!oAuthAuthorization.getExpiryDate().isAfter(Instant.now())) {
 			throw new GlobalException(GlobalException.Type.INVALID_AUTHENTICATION, AuthenticationExceptionMessage.EXPIRED_AUTHORIZATION_CODE);
 		}
 		if (oAuthAuthorization.getUsed()) {
@@ -59,7 +53,8 @@ public class OAuthAuthorizationService {
 
 		oAuthAuthorization.setUsed(true);
 
-		return save(oAuthAuthorization);
+		save(oAuthAuthorization);
+		return auth.signInOAuth(oAuthAuthorization.getUserId(), oAuthAuthorization.getProvider());
 	}
 
 	@Transactional

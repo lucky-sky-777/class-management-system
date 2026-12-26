@@ -44,6 +44,7 @@ export const RegisterPage: React.FC = () => {
   const [formData, setFormData] = useState<RegisterFormData>({
     displayName: "",
     username: "",
+    email: "",
     password: "",
     confirmPassword: "",
     phoneNumber: "",
@@ -96,6 +97,7 @@ export const RegisterPage: React.FC = () => {
 
     const result = await signup({
       username: formData.username.trim(),
+      email: formData.email.trim(),
       password: formData.password,
       display_name: formData.displayName.trim(),
       phone: normalizePhoneNumber(formData.phoneNumber),

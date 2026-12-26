@@ -5,6 +5,12 @@ import path from 'path'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // API errors can contain bearer headers and document URLs.
+  build: {
+    rolldownOptions: {
+      output: { minify: { compress: { dropConsole: true } } },
+    },
+  },
   resolve: {
     alias: {
       '@app': path.resolve(import.meta.dirname, './src/app'),

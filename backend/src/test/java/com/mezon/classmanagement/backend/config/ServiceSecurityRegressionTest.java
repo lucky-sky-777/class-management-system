@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.config;
 
+import java.util.Set;
 import com.mezon.classmanagement.backend.common.security.ClassSecurity;
 import com.mezon.classmanagement.backend.common.security.TokenSecurity;
 import com.mezon.classmanagement.backend.common.security.TopicAccess;
@@ -27,7 +28,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.Authentication;
-
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -50,14 +50,14 @@ class ServiceSecurityRegressionTest {
 		context.register(Security.class);
 		context.registerBean("TokenSecurity", TokenSecurity.class, () -> new TokenSecurity(auth, jwt, null));
 		context.registerBean("ClassSecurity", ClassSecurity.class, () -> classes);
-		context.registerBean("TopicAccess", TopicAccess.class, () -> new TopicAccess(java.util.Set.of(8L), auth, jwt));
+		context.registerBean("TopicAccess", TopicAccess.class, () -> new TopicAccess(Set.of(8L), auth, jwt));
 		context.registerBean(UserService.class, () -> new UserService(null, null, null));
 		context.registerBean(ClassUserService.class, () -> new ClassUserService(null, null, null, null, null));
 		context.registerBean(DirectoryService.class, () -> new DirectoryService(null, null, null, null, null, null, null));
 		context.registerBean(DocumentService.class, () -> new DocumentService(null, null, null, null, null, null, null));
 		context.registerBean(InterestService.class, () -> new InterestService(null, null));
 		context.registerBean(TopicService.class, () -> new TopicService(null, null));
-		context.registerBean(TagService.class, () -> new TagService(null, null, null, null, null, null));
+		context.registerBean(TagService.class, () -> new TagService(null, null, null, null, null, null, null));
 		context.registerBean(FollowingService.class, () -> new FollowingService(null, null, null, null, null, null));
 		context.registerBean(SearchHistoryService.class, () -> new SearchHistoryService(history, null));
 		context.registerBean(SearchService.class, () -> new SearchService(null, null, null, null, null));

@@ -1,5 +1,10 @@
 package com.mezon.classmanagement.backend.domain.rag.service;
 
+import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Objects;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.mezon.classmanagement.backend.infrastructure.document_chunk.projection.DocumentChunkSearchProjection;
 import com.mezon.classmanagement.backend.domain.rag.dto.response.DocumentSourceDto;
@@ -11,8 +16,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -20,7 +23,6 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Service
-@Transactional
 public class RagService {
 
 	private static final int HISTORY_CONTEXT_TURNS = 6;
@@ -39,15 +41,7 @@ public class RagService {
 			String question,
 			boolean useHyde
 	) throws Exception {
-		List<RagChatDetailProjection> history = ragChatService.getRecentHistory(
-				userId, RagChat.Scope.DOCUMENT, classId, documentId, HISTORY_CONTEXT_TURNS
-		);
-		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
-		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(
-				userId, classId != null && classId == 0 ? null : classId, documentId, searchQuery, limit);
-		RagAnswerResponseDto ragAnswerResponseDto = processChunksAndCallGemini(chunks, question, history);
-		ragChatService.saveTurn(userId, RagChat.Scope.DOCUMENT, classId, documentId, question, ragAnswerResponseDto.getAnswer());
-		return ragAnswerResponseDto;
+		return ask(userId, RagChat.Scope.DOCUMENT, classId, documentId, question, useHyde);
 	}
 
 	@PreAuthorize("@TokenSecurity.isSelf(#userId) and @ClassSecurity.canViewClass(#classId)")
@@ -57,14 +51,7 @@ public class RagService {
 			String question,
 			boolean useHyde
 	) throws Exception {
-		List<RagChatDetailProjection> history = ragChatService.getRecentHistory(
-				userId, RagChat.Scope.CLASS, classId, null, HISTORY_CONTEXT_TURNS
-		);
-		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
-		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(userId, classId, null, searchQuery, limit);
-		RagAnswerResponseDto ragAnswerResponseDto = processChunksAndCallGemini(chunks, question, history);
-		ragChatService.saveTurn(userId, RagChat.Scope.CLASS, classId, null, question, ragAnswerResponseDto.getAnswer());
-		return ragAnswerResponseDto;
+		return ask(userId, RagChat.Scope.CLASS, classId, null, question, useHyde);
 	}
 
 	@PreAuthorize("@TokenSecurity.isSelf(#userId)")
@@ -73,14 +60,38 @@ public class RagService {
 			String question,
 			boolean useHyde
 	) throws Exception {
-		List<RagChatDetailProjection> history = ragChatService.getRecentHistory(
-				userId, RagChat.Scope.GLOBAL, null, null, HISTORY_CONTEXT_TURNS
-		);
-		String searchQuery = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
-		List<DocumentChunkSearchProjection> chunks = searchService.searchVisibleChunks(userId, null, null, searchQuery, limit);
-		RagAnswerResponseDto ragAnswerResponseDto = processChunksAndCallGemini(chunks, question, history);
-		ragChatService.saveTurn(userId, RagChat.Scope.GLOBAL, null, null, question, ragAnswerResponseDto.getAnswer());
-		return ragAnswerResponseDto;
+		return ask(userId, RagChat.Scope.GLOBAL, null, null, question, useHyde);
+	}
+
+	private RagAnswerResponseDto ask(Long userId, RagChat.Scope scope, Long classId, Long documentId,
+			String question, boolean useHyde) throws Exception {
+		if (question == null || question.isBlank() || question.length() > 4000) {
+			throw new GlobalException(
+					GlobalException.Type.INVALID_REQUEST);
+		}
+		Long contextClass = classId != null && classId == 0 ? null : classId;
+		searchService.requireAi(userId, contextClass, documentId);
+		var sources = new LinkedHashSet<Long>();
+		var history = new ArrayList<RagChatDetailProjection>();
+		for (var turn : ragChatService.getRecentHistory(userId, scope, classId, documentId, HISTORY_CONTEXT_TURNS)) {
+			var ids = new HashSet<>(ragChatService.sources(userId, turn.getId()));
+			if (ids.isEmpty() || ids.size() + sources.size() > 64) continue;
+			try {
+				ragChatService.requireSources(userId, ids);
+				history.add(turn);
+				sources.addAll(ids);
+			} catch (GlobalException denied) {
+				if (denied.getCode() != 403) throw denied;
+			}
+		}
+		String query = useHyde ? hydeService.generateHypotheticalDocument(question) : question;
+		var chunks = searchService.searchVisibleChunks(userId, contextClass, documentId, query, limit);
+		for (var chunk : chunks) sources.add(Objects.requireNonNull(chunk.getDocumentId()));
+		searchService.requireAi(userId, contextClass, documentId);
+		ragChatService.requireSources(userId, sources);
+		var answer = processChunksAndCallGemini(chunks, question, history);
+		ragChatService.saveTurn(userId, scope, classId, documentId, question, answer.getAnswer(), sources);
+		return answer;
 	}
 
 	private RagAnswerResponseDto ofEmpty(String question) {

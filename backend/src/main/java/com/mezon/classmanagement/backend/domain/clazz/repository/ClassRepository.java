@@ -56,6 +56,7 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 			clazz.code AS code,
 			clazz.avatarUrl AS avatarUrl,
 			clazz.privacy AS privacy,
+			clazz.externalAiEnabled AS externalAiEnabled,
 			clazz.createdAt AS createdAt
 		FROM Class clazz
 		WHERE clazz.id = :classId
@@ -85,21 +86,22 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 	@Query("""
 	SELECT DISTINCT
 		clazz.id AS id,
-		clazz.owner.id AS ownerUserId,
-		clazz.owner.displayName AS ownerDisplayName,
-		clazz.owner.avatarUrl AS ownerAvatarUrl,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.owner.id ELSE null END AS ownerUserId,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.owner.displayName ELSE null END AS ownerDisplayName,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.owner.avatarUrl ELSE null END AS ownerAvatarUrl,
 		clazz.name AS name,
 		clazz.description AS description,
-		clazz.code AS code,
-		clazz.avatarUrl AS avatarUrl,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.code ELSE null END AS code,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.avatarUrl ELSE null END AS avatarUrl,
 		clazz.privacy AS privacy,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.externalAiEnabled ELSE null END AS externalAiEnabled,
 		CASE
 			WHEN classUser.user.id IS NOT NULL
 				THEN 'JOINED'
 			ELSE 'PENDING_REQUEST'
 		END AS status,
 		classUser.role AS myRole,
-		clazz.createdAt AS createdAt
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.createdAt ELSE null END AS createdAt
 	FROM Class clazz
 	LEFT JOIN ClassUser classUser
 		ON classUser.clazz.id = clazz.id
@@ -119,21 +121,22 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
 	@Query("""
 	SELECT
 		clazz.id AS id,
-		clazz.owner.id AS ownerUserId,
-		clazz.owner.displayName AS ownerDisplayName,
-		clazz.owner.avatarUrl AS ownerAvatarUrl,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.owner.id ELSE null END AS ownerUserId,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.owner.displayName ELSE null END AS ownerDisplayName,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.owner.avatarUrl ELSE null END AS ownerAvatarUrl,
 		clazz.name AS name,
 		clazz.description AS description,
-		clazz.code AS code,
-		clazz.avatarUrl AS avatarUrl,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.code ELSE null END AS code,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.avatarUrl ELSE null END AS avatarUrl,
 		clazz.privacy AS privacy,
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.externalAiEnabled ELSE null END AS externalAiEnabled,
 		CASE
 			WHEN classUser.id IS NOT NULL
 				THEN 'JOINED'
 			ELSE 'PENDING_REQUEST'
 		END AS status,
 		classUser.role AS myRole,
-		clazz.createdAt AS createdAt
+		CASE WHEN classUser.id IS NOT NULL THEN clazz.createdAt ELSE null END AS createdAt
 	FROM Class clazz
 	LEFT JOIN ClassUser classUser
 		ON classUser.clazz.id = clazz.id

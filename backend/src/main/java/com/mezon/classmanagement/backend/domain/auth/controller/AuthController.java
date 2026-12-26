@@ -62,11 +62,9 @@ public class AuthController {
 
 	@PreAuthorize("@TokenSecurity.isValid()")
 	@PostMapping("/signout")
-	public ResponseDTO<Void> signOut(
-			@RequestHeader(value = "X-Refresh-Token", required = false) String refreshToken
-	) {
+	public ResponseDTO<Void> signOut() {
 		Authentication authentication = authService.getAuthentication();
-		authService.signOut(authentication, refreshToken);
+		authService.signOut(authentication);
 
 		return ResponseDTO.<Void>builder()
 				.success(true)
@@ -125,7 +123,7 @@ public class AuthController {
 	@PostMapping("/forgot-password")
 	public ResponseDTO<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto forgotPasswordRequestDto) {
 		authService.forgotPassword(forgotPasswordRequestDto);
-		return ResponseDTO.ok("Mã xác nhận đã được gửi đến email");
+		return ResponseDTO.ok("Nếu thông tin hợp lệ, mã xác nhận sẽ được gửi đến email");
 	}
 
 	@PostMapping("/reset-password")

@@ -1,6 +1,13 @@
 import type { ClassPrivacy, ClassRole, ClassStatus } from "@shared/domain/enums";
 
+export type ClassSuggestion = ClassItems | {
+    name: string;
+    description: string | null;
+    request_token: string;
+};
+
 export interface ClassItems {
+    external_ai_enabled?: boolean;
     my_role?: ClassRole;
     id: number;
     name: string;
@@ -21,6 +28,7 @@ export interface ClassItems {
 }
 
 export interface ClassResponse {
+  external_ai_enabled?: boolean;
   id: string;
   name: string;       
   description?: string;   

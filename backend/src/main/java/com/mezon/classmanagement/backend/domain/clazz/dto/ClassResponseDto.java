@@ -69,6 +69,9 @@ public final class ClassResponseDto implements ClassDetailProjection {
 	@JsonProperty(value = "privacy")
 	Class.Privacy privacy;
 
+	@JsonProperty("external_ai_enabled")
+	Boolean externalAiEnabled;
+
 	@JsonProperty("my_role")
 	ClassRole myRole;
 

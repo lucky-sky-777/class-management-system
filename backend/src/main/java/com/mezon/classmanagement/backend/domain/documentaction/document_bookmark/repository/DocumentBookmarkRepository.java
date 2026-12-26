@@ -21,6 +21,7 @@ public interface DocumentBookmarkRepository extends JpaRepository<DocumentBookma
 		db.createdAt AS createdAt
 	FROM DocumentBookmark db
 	WHERE db.creator.id = :creatorUserId
+		AND db.document.status = 'UPLOADED' AND db.document.scanStatus = 'PASSED' AND db.document.moderationStatus = 'PASSED'
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
 			WHERE link.document.id = db.document.id
@@ -40,10 +41,11 @@ public interface DocumentBookmarkRepository extends JpaRepository<DocumentBookma
 		db.createdAt AS createdAt,
 		db.document.embedding AS documentEmbedding
 	FROM DocumentBookmark db
-	WHERE db.creator.id = :creatorUserId
+	WHERE db.creator.id = :creatorUserId AND db.document.aiStatus = 'INDEXED'
+		AND db.document.status = 'UPLOADED' AND db.document.scanStatus = 'PASSED' AND db.document.moderationStatus = 'PASSED'
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
-			WHERE link.document.id = db.document.id
+			WHERE link.document.id = db.document.id AND link.directory.clazz.externalAiEnabled = true
 				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
 					SELECT cu.id FROM ClassUser cu
 					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
@@ -62,6 +64,7 @@ public interface DocumentBookmarkRepository extends JpaRepository<DocumentBookma
         db.createdAt AS createdAt
     FROM DocumentBookmark db
     WHERE db.document.id = :documentId
+		AND db.document.status = 'UPLOADED' AND db.document.scanStatus = 'PASSED' AND db.document.moderationStatus = 'PASSED'
         AND EXISTS (
             SELECT dd.id
             FROM DirectoryDocument dd

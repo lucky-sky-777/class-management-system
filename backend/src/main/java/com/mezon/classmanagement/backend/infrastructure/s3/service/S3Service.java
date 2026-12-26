@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.infrastructure.s3.service;
 
+import java.util.Set;
 import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.CommonExceptionMessage;
@@ -28,7 +29,6 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.time.Duration;
@@ -183,10 +183,14 @@ public class S3Service {
 		);
 	}
 
-	public String generatePresignedGetUrl(String filePath, Duration duration) {
+	public String generatePresignedGetUrl(String filePath, Duration duration, String verifiedMime) {
+		boolean inline = Set.of("application/pdf", "text/plain", "image/png", "image/jpeg", "image/webp").contains(verifiedMime);
 		GetObjectRequest getObjectRequest = GetObjectRequest.builder()
 				.bucket(S3Config.Bucket.ROOT)
 				.key(filePath)
+				.responseContentType(verifiedMime)
+				.responseContentDisposition(inline ? "inline" : "attachment")
+				.responseCacheControl("private, no-store")
 				.build();
 
 		GetObjectPresignRequest getObjectPresignRequest = GetObjectPresignRequest.builder()

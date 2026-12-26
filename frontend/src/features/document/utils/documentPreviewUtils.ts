@@ -1,13 +1,4 @@
 // src/features/document/utils/documentPreviewUtils.ts
-export type OfficeViewerEngine = "office" | "google";
-
-export interface OfficeViewerReadyInfo {
-  viewerUrl: string;
-  externalUrl: string;
-  presignedUrl: string;
-  engine: OfficeViewerEngine;
-}
-
 export const OFFICE_EXTS = [
   "doc",
   "docx",
@@ -70,26 +61,4 @@ export function getFileBadgeStyle(ext?: string): string {
     return "bg-danger/12 text-danger-text";
   }
   return "bg-ink/6 text-ink-2";
-}
-
-export function buildOfficeViewerUrl(
-  presignedUrl: string,
-  engine: OfficeViewerEngine,
-): string {
-  const encoded = encodeURIComponent(presignedUrl);
-  if (engine === "google") {
-    return `https://docs.google.com/gview?url=${encoded}&embedded=true`;
-  }
-  return `https://view.officeapps.live.com/op/embed.aspx?src=${encoded}`;
-}
-
-export function buildOfficeExternalUrl(
-  presignedUrl: string,
-  engine: OfficeViewerEngine,
-): string {
-  const encoded = encodeURIComponent(presignedUrl);
-  if (engine === "google") {
-    return `https://docs.google.com/gview?url=${encoded}`;
-  }
-  return `https://view.officeapps.live.com/op/view.aspx?src=${encoded}`;
 }

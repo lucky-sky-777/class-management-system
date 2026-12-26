@@ -68,6 +68,11 @@ public class DirectoryService {
 			Long creatorUserId,
 			CreateDirectoryRequestDto createDirectoryRequestDto
 	) {
+		classRepository.findLockedById(classId);
+		var access = classUserRepository.findAccessByClazz_IdAndUser_Id(classId, creatorUserId).orElse(null);
+		if (!ClassAccessPolicy.grants(access, ClassPermission.MANAGE_DIRECTORY)) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DirectoryExceptionMessage.ACCESS_DENIED);
+		}
 		String slug = SlugGenerator.generate(createDirectoryRequestDto.getName());
 
 		lockClassIdSlug(classId, slug);
@@ -110,6 +115,7 @@ public class DirectoryService {
 		}
 
 		String newName = updateDirectoryRequestDto.getName().trim();
+		classRepository.findLockedById(classId);
 		Directory directory = findByClassIdAndIdOrThrow(classId, directoryId);
 		ensureCanManageDirectory(classId, clientUserId, directory);
 
@@ -155,6 +161,7 @@ public class DirectoryService {
 			Long directoryId,
 			Long clientUserId
 	) {
+		classRepository.findLockedById(classId);
 		Directory directory = findByClassIdAndIdOrThrow(classId, directoryId);
 		var access = ensureCanManageDirectory(classId, clientUserId, directory);
 

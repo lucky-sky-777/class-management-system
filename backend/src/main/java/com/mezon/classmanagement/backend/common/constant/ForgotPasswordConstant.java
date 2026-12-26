@@ -15,4 +15,6 @@ public final class ForgotPasswordConstant {
     @Value(value = "${forgot-password.max-attempts}")
     public int MAX_ATTEMPTS;
 
+    @Value("${forgot-password.resend-cooldown-seconds}")
+    public long RESEND_COOLDOWN_SECONDS;
 }

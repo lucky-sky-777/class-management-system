@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.auth.controller;
 
+import jakarta.validation.Valid;
 import com.mezon.classmanagement.backend.common.dto.ResponseDTO;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
 import com.mezon.classmanagement.backend.common.exception.message.AuthenticationExceptionMessage;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -43,7 +43,7 @@ public class UserController {
     @PatchMapping("/{userId}")
     public ResponseDTO<UserResponseDto> update(
             @PathVariable Long userId,
-            @RequestBody UpdateUserRequestDto updateUserRequestDto
+            @Valid @RequestBody UpdateUserRequestDto updateUserRequestDto
     ) {
         Long clientUserId = getClientUserId();
         if (!clientUserId.equals(userId)) {

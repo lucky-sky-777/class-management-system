@@ -32,7 +32,7 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity httpSecurity) {
 		httpSecurity
-				// API credentials are explicit bearer / refresh headers. OAuth callbacks use the client origin as state.
+				// Bearer and refresh credentials use explicit headers. OAuth has one-time state bound to a browser cookie.
 				.csrf(AbstractHttpConfigurer::disable)
 				.cors(cors -> cors.configurationSource(corsConfig.corsConfigurationSource()))
 				.sessionManagement(session -> session
@@ -50,11 +50,11 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.POST, "/api/auth/signin", "/api/auth/signup",
 								"/api/auth/refresh", "/api/auth/forgot-password", "/api/auth/reset-password",
 								"/api/auth/google/signin", "/api/auth/mezon/signin",
-								"/api/auth/google/exchange", "/api/auth/mezon/exchange").permitAll()
+								"/api/auth/google/exchange", "/api/auth/mezon/exchange",
+								"/api/public/banks/qrcode-image/{imageTypeName}").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/auth/google/callback", "/api/auth/mezon/callback",
 								"/api/public/weeks", "/api/public/universities", "/api/public/banks",
-								"/api/public/banks/qrcode-url", "/api/public/banks/qrcode-image/{imageTypeName}",
-								"/api/public/banks/qrcode-image2", "/actuator/health").permitAll()
+								"/actuator/health").permitAll()
 						.requestMatchers("/actuator/**").denyAll()
 						.anyRequest().authenticated()
 				);

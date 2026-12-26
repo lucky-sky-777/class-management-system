@@ -1,12 +1,16 @@
 package com.mezon.classmanagement.backend.logic;
 
+import com.mezon.classmanagement.backend.common.security.ClassSecurity;
+import com.mezon.classmanagement.backend.domain.search.service.SearchService;
+import java.sql.Timestamp;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.mezon.classmanagement.backend.TestActor;
 import com.mezon.classmanagement.backend.domain.classuser.dto.UpdateClassUserRoleRequestDto;
 import com.mezon.classmanagement.backend.domain.classuser.dto.UpdateClassUserPermissionsRequestDto;
 import com.mezon.classmanagement.backend.common.security.authority.ClassPermission;
 import org.springframework.security.access.AccessDeniedException;
 import java.util.concurrent.TimeUnit;
-
 import com.mezon.classmanagement.backend.domain.cmeans.repository.DocumentClusterMembershipRepository;
 import com.mezon.classmanagement.backend.domain.cmeans.service.DocumentClusterMembershipService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
@@ -26,7 +30,6 @@ import com.mezon.classmanagement.backend.infrastructure.ingest.service.UploadSta
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.IngestRequest;
 import com.mezon.classmanagement.backend.infrastructure.document_chunk.service.DocumentChunkService;
 import com.mezon.classmanagement.backend.infrastructure.document_tag.tag.service.TagService;
-import com.mezon.classmanagement.backend.infrastructure.vector.entity.impl.Vector1536;
 import org.springframework.mock.web.MockMultipartFile;
 import java.io.InputStream;
 import java.io.IOException;
@@ -77,13 +80,11 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.support.TransactionTemplate;
-
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
-
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -152,7 +153,7 @@ class LogicPostgresTest {
 		var members = new ClassUserService(repositories.getRepository(ClassUserRepository.class),
 				classes, requests, repositories.getRepository(UserRepository.class), new ClassUserMapperImpl());
 		var joins = new ClassUserRequestService(requests, null, members);
-		var service = new ClassService(classes, new ClassMapperImpl(), mock(UserService.class), members, joins);
+		var service = new ClassService(classes, jdbc, new ClassMapperImpl(), mock(UserService.class), members, joins);
 		assertThatThrownBy(() -> run(() -> service.createClass(99L,
 				CreateAndUpdateClassRequestDto.builder().name("rollback").build())))
 				.hasStackTraceContaining("class_users_user_id_check");
@@ -265,12 +266,12 @@ class LogicPostgresTest {
 
 	@Test
 	void isolatesChatByUserAndClass() {
-		var chat = new RagChatService(repositories.getRepository(RagChatRepository.class));
+		var chat = new RagChatService(repositories.getRepository(RagChatRepository.class), jdbc, mock(SearchService.class));
 		var scope = RagChat.Scope.DOCUMENT;
 		run(() -> {
-			chat.saveTurn(1L, scope, 0L, 1L, "direct", "a");
-			chat.saveTurn(1L, scope, 1L, 1L, "class", "b");
-			chat.saveTurn(2L, scope, null, 1L, "other", "c");
+			chat.saveTurn(1L, scope, 0L, 1L, "direct", "a", Set.of(1L));
+			chat.saveTurn(1L, scope, 1L, 1L, "class", "b", Set.of(1L));
+			chat.saveTurn(2L, scope, null, 1L, "other", "c", Set.of(1L));
 		});
 		assertThat(chat.getRecentHistory(1L, scope, 0L, 1L, 10)).hasSize(1);
 		run(() -> chat.clearHistory(1L, scope, 0L, 1L));
@@ -318,7 +319,7 @@ class LogicPostgresTest {
 	@Test
 	void deletionRollsBackOrRetriesWithoutLosingKeys() {
 		var storage = mock(S3Service.class);
-		var outbox = new DocumentOutbox(jdbc, storage, mock(FileProducer.class));
+		var outbox = new DocumentOutbox(mock(ClassSecurity.class), jdbc, storage, mock(FileProducer.class));
 		jdbc.update("INSERT INTO documents(id,storage_path) VALUES (90,'key90'), (91,'key91')");
 		tx.executeWithoutResult(status -> {
 			jdbc.update("DELETE FROM documents WHERE id=90");
@@ -336,19 +337,24 @@ class LogicPostgresTest {
 		assertThat(count("document_outbox")).isZero();
 	}
 
+	private RabbitIngestRequest message(Long classId, Long id, String path, String name) {
+		var generation = jdbc.queryForObject("select ingest_generation from documents where id=?", UUID.class, id);
+		return new RabbitIngestRequest(classId, id, path, name, generation);
+	}
+
 	@Test
 	void duplicateMessageCanClaimOnlyOnce() throws Exception {
 		jdbc.update("INSERT INTO documents(id,status,storage_path,embedding,file_name) VALUES (42,'UPLOADING','key42','unchanged','x')");
 		jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,42)");
 		var ingest = new IngestTransactions(jdbc, null, null, null);
-		assertThat(ingest.claim(new RabbitIngestRequest(2L, 42L, "key42", "x"))).isEmpty();
-		assertThat(ingest.claim(new RabbitIngestRequest(1L, 42L, "key42", "y"))).isEmpty();
-		var message = new RabbitIngestRequest(1L, 42L, "key42", "x");
-		var claimed = new java.util.concurrent.atomic.AtomicInteger();
+		assertThat(ingest.claim(message(2L, 42L, "key42", "x"))).isEmpty();
+		assertThat(ingest.claim(message(1L, 42L, "key42", "y"))).isEmpty();
+		var message = message(1L, 42L, "key42", "x");
+		var claimed = new AtomicInteger();
 		Runnable claim = () -> { if (ingest.claim(message).isPresent()) claimed.incrementAndGet(); };
 		concurrent(claim, claim);
 		assertThat(claimed.get()).isOne();
-		var startedAt = jdbc.queryForObject("SELECT ingest_started_at FROM documents WHERE id=42", java.sql.Timestamp.class);
+		var startedAt = jdbc.queryForObject("SELECT ingest_started_at FROM documents WHERE id=42", Timestamp.class);
 		run(() -> ingest.fail(42L, startedAt));
 		assertThat(ingest.claim(message)).isEmpty();
 		assertThat(count("documents WHERE id=42 AND status='ERROR' AND embedding='unchanged'")).isOne();
@@ -358,14 +364,14 @@ class LogicPostgresTest {
 	void concurrentRetriesRepublishOnceAndIgnoreTheExpiredWorker() throws Exception {
 		var storage = mock(S3Service.class);
 		var producer = mock(FileProducer.class);
-		var outbox = new DocumentOutbox(jdbc, storage, producer);
+		var outbox = new DocumentOutbox(mock(ClassSecurity.class), jdbc, storage, producer);
 		var ingest = new IngestTransactions(jdbc, null, null, null);
-		var message = new RabbitIngestRequest(1L, 61L, "key61", "x.txt");
 		jdbc.update("""
 				INSERT INTO documents(id,status,storage_path,file_name,created_at)
 				VALUES (61,'UPLOADING','key61','x.txt',now() - interval '1 day')
 				""");
 		jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,61)");
+		var message = message(1L, 61L, "key61", "x.txt");
 		var expired = ingest.claim(message).orElseThrow();
 		run(() -> ingest.fail(61L, expired));
 		when(storage.documentExists("key61")).thenReturn(true);
@@ -374,10 +380,12 @@ class LogicPostgresTest {
 		assertThat(count("document_outbox WHERE document_id=61 AND operation='PUBLISH'")).isOne();
 		new DocumentJobScheduler(outbox, jdbc, Runnable::run).expireAbandonedUploads();
 		run(outbox::processNext);
-		verify(producer).send(message);
-		var current = ingest.claim(message).orElseThrow();
+		assertThat(ingest.claim(message)).isEmpty();
+		var retryMessage = message(1L, 61L, "key61", "x.txt");
+		verify(producer).send(retryMessage);
+		var current = ingest.claim(retryMessage).orElseThrow();
 		ingest.fail(61L, expired);
-		ingest.complete(61L, expired, List.of(), List.of(), new Vector1536());
+		ingest.complete(61L, expired, List.of(), List.of(), "text/plain", 8L);
 		assertThat(count("documents WHERE id=61 AND status='UPLOADING'")).isOne();
 		ingest.fail(61L, current);
 		assertThat(count("documents WHERE id=61 AND status='ERROR'")).isOne();
@@ -388,7 +396,7 @@ class LogicPostgresTest {
 	void failedStorageUploadRetainsBytesUntilManualRetryOrExpiry() throws Exception {
 		var storage = mock(S3Service.class);
 		var producer = mock(FileProducer.class);
-		var outbox = new DocumentOutbox(jdbc, storage, producer);
+		var outbox = new DocumentOutbox(mock(ClassSecurity.class), jdbc, storage, producer);
 		for (long id : List.of(62L, 63L)) {
 			String path = "key" + id;
 			jdbc.update("INSERT INTO documents(id,status,storage_path,file_name) VALUES (?,'UPLOADING',?,'x.txt')", id, path);
@@ -411,7 +419,7 @@ class LogicPostgresTest {
 				run(() -> outbox.retry(id));
 				run(outbox::processNext);
 				run(outbox::processNext);
-				verify(producer).send(new RabbitIngestRequest(1L, id, path, "x.txt"));
+				verify(producer).send(message(1L, id, path, "x.txt"));
 			} else {
 				jdbc.update("UPDATE document_outbox SET next_attempt=now() WHERE id=?", job);
 				run(outbox::processNext);
@@ -427,7 +435,7 @@ class LogicPostgresTest {
 		var storage = mock(S3Service.class);
 		var producer = mock(FileProducer.class);
 		var docs = mock(DocumentService.class);
-		var outbox = new DocumentOutbox(jdbc, storage, producer);
+		var outbox = new DocumentOutbox(mock(ClassSecurity.class), jdbc, storage, producer);
 		var staging = new UploadStagingService(docs, jdbc);
 		jdbc.update("INSERT INTO documents(id,status,storage_path) VALUES (51,'UPLOADING','key51')");
 		when(docs.create(eq(1L), eq(1L), eq(1L), any())).thenReturn(Document.builder()
@@ -459,7 +467,7 @@ class LogicPostgresTest {
 			jdbc.update("UPDATE document_outbox SET next_attempt=now()");
 			run(outbox::processNext);
 		}
-		verify(producer, times(3)).send(new RabbitIngestRequest(1L, 51L, "key51", "a.txt"));
+		verify(producer, times(3)).send(message(1L, 51L, "key51", "a.txt"));
 		assertThat(count("document_outbox")).isZero();
 		assertThat(count("documents WHERE id=51 AND status='ERROR'")).isOne();
 	}
@@ -472,7 +480,7 @@ class LogicPostgresTest {
 		var ingest = new IngestTransactions(jdbc, docs, chunks, tags);
 		jdbc.update("INSERT INTO documents(id,status,storage_path,file_name) VALUES (52,'UPLOADING','key52','x')");
 		jdbc.update("INSERT INTO directory_documents(directory_id,document_id) VALUES(1,52)");
-		var message = new RabbitIngestRequest(1L, 52L, "key52", "x");
+		var message = message(1L, 52L, "key52", "x");
 		var startedAt = ingest.claim(message).orElseThrow();
 		doAnswer(i -> jdbc.update("INSERT INTO document_chunks(document_id,index) VALUES (52,0),(52,1)"))
 				.when(chunks).insertBatch(any());
@@ -481,7 +489,7 @@ class LogicPostgresTest {
 				.when(docs).updateInternal(eq(52L), any());
 		Runnable finish = () -> {
 			try {
-				ingest.complete(52L, startedAt, List.of(), List.of("one", "two"), new Vector1536());
+				ingest.complete(52L, startedAt, List.of(), List.of("one", "two"), "text/plain", 8L);
 			} catch (Exception e) {
 				throw new IllegalStateException(e);
 			}

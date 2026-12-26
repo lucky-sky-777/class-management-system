@@ -45,11 +45,8 @@ public class OAuthAuthorization {
 	@Column(name = "provider", nullable = false)
 	User.Provider provider;
 
-	@Column(name = "access_token", nullable = false)
-	String accessToken;
-
-	@Column(name = "refresh_token", nullable = false)
-	String refreshToken;
+	@Column(name = "user_id", nullable = false)
+	Long userId;
 
 	@Column(name = "expiry_date", nullable = false)
 	Instant expiryDate;

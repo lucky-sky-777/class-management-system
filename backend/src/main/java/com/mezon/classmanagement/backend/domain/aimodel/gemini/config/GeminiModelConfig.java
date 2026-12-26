@@ -23,6 +23,7 @@ public class GeminiModelConfig {
 		return GoogleAiGeminiChatModel.builder()
 				.apiKey(geminiEnv.apiKey)
 				.modelName(GeminiConfig.Chat.MODEL)
+				.maxOutputTokens(2048)
 				.temperature(0.0)
 				.topP(0.8)
 				.build();

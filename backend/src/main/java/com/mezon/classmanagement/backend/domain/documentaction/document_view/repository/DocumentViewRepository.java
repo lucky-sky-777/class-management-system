@@ -21,6 +21,7 @@ public interface DocumentViewRepository extends JpaRepository<DocumentView, Long
 		dv.createdAt AS createdAt
 	FROM DocumentView dv
 	WHERE dv.creator.id = :creatorUserId
+		AND dv.document.status = 'UPLOADED' AND dv.document.scanStatus = 'PASSED' AND dv.document.moderationStatus = 'PASSED'
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
 			WHERE link.document.id = dv.document.id
@@ -40,10 +41,11 @@ public interface DocumentViewRepository extends JpaRepository<DocumentView, Long
 		dv.createdAt AS createdAt,
 		dv.document.embedding AS documentEmbedding
 	FROM DocumentView dv
-	WHERE dv.creator.id = :creatorUserId
+	WHERE dv.creator.id = :creatorUserId AND dv.document.aiStatus = 'INDEXED'
+		AND dv.document.status = 'UPLOADED' AND dv.document.scanStatus = 'PASSED' AND dv.document.moderationStatus = 'PASSED'
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
-			WHERE link.document.id = dv.document.id
+			WHERE link.document.id = dv.document.id AND link.directory.clazz.externalAiEnabled = true
 				AND (link.directory.clazz.privacy = 'PUBLIC' OR EXISTS (
 					SELECT cu.id FROM ClassUser cu
 					WHERE cu.clazz.id = link.directory.clazz.id AND cu.user.id = :creatorUserId
@@ -62,6 +64,7 @@ public interface DocumentViewRepository extends JpaRepository<DocumentView, Long
         dv.createdAt AS createdAt
     FROM DocumentView dv
     WHERE dv.document.id = :documentId
+		AND dv.document.status = 'UPLOADED' AND dv.document.scanStatus = 'PASSED' AND dv.document.moderationStatus = 'PASSED'
         AND EXISTS (
             SELECT dd.id
             FROM DirectoryDocument dd

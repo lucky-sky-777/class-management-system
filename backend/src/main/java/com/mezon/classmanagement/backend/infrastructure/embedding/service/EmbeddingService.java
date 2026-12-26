@@ -409,16 +409,24 @@ public class EmbeddingService {
 			String title,
 			List<String> chunkList
 	) {
+		return embedChecked(title, chunkList, () -> {});
+	}
+
+	public List<BaseVector> embedChecked(String title, List<String> chunkList, Runnable check) {
 		List<String> promptList = new ArrayList<>();
 
 		for (String chunk : chunkList) {
 			promptList.add(GeminiPromptBuilder.buildDocumentPrompt(title, chunk));
 		}
 
-		return executeEmbedding(() -> embedMultipleText(promptList));
+		return executeEmbedding(() -> embedMultipleText(promptList, check));
 	}
 
-	private List<BaseVector> embedMultipleText(List<String> promptList) throws InterruptedException {
+	private List<BaseVector> embedMultipleText(List<String> prompts) throws InterruptedException {
+		return embedMultipleText(prompts, () -> {});
+	}
+
+	private List<BaseVector> embedMultipleText(List<String> promptList, Runnable check) throws InterruptedException {
 		if (promptList == null || promptList.isEmpty()) {
 			return List.of();
 		}
@@ -432,7 +440,10 @@ public class EmbeddingService {
 					.map(TextSegment::from)
 					.toList();
 
-			List<Embedding> batchResult = executeWithRetry(model -> model.embedAll(segments).content());
+			List<Embedding> batchResult = executeWithRetry(model -> {
+				check.run();
+				return model.embedAll(segments).content();
+			});
 			for (Embedding embedding : batchResult) {
 				allVectors.add(new BaseVector(embedding.vector()));
 			}
@@ -454,10 +465,10 @@ public class EmbeddingService {
 		for (String key : keys) {
 			try {
 				getOrCreateModel(key).embed("test");
-				System.out.println("Gemini ping HTTP 200");
+
 			} catch (LangChain4jException langChain4jException) {
 				if (langChain4jException.getCause() instanceof HttpException httpException) {
-					System.out.println("Gemini ping HTTP " + httpException.statusCode());
+
 				}
 			} catch (Exception exception) {
 				// intentionally ignored, matching prior behavior

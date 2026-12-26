@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { homeAPI } from "@features/home/api";
-import type { ClassItems } from "@features/home/types";
+import type { ClassSuggestion } from "@features/home/types";
 
 export const useSuggestedClasses = (limit: number = 10) => {
-    const [suggestedClasses, setSuggestedClasses] = useState<ClassItems[]>([]);
+    const [suggestedClasses, setSuggestedClasses] = useState<ClassSuggestion[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
     const fetchSuggested = useCallback(async () => {
@@ -29,8 +29,8 @@ export const useSuggestedClasses = (limit: number = 10) => {
         return () => clearTimeout(timer);
     }, [fetchSuggested]);
 
-    const removeSuggestedClass = useCallback((classId: number) => {
-        setSuggestedClasses((prev) => prev.filter((item) => item.id !== classId));
+    const removeSuggestedClass = useCallback((joined: ClassSuggestion) => {
+        setSuggestedClasses((prev) => prev.filter((item) => item !== joined));
     }, []);
 
     return {

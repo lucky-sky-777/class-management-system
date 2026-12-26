@@ -6,14 +6,11 @@ import type { FileItem } from "@/features/document/types";
 import { DocumentAIChatSidebar } from "@/features/document/components/DocumentAIChatSidebar";
 import { classDocumentsAPI } from "@/features/document/api";
 import { DocumentContentViewer } from "@/features/document/components/DocumentContentViewer";
-import { Badge, Button, Tabs } from "@shared/components/ui";
+import { Badge, Button } from "@shared/components/ui";
 import { useToastStore } from "@app/store";
 import { ToastType } from "@shared/domain/enums";
 import {
-  isOfficeExtension,
   normalizeExtension,
-  type OfficeViewerEngine,
-  type OfficeViewerReadyInfo,
 } from "@/features/document/utils/documentPreviewUtils";
 
 interface DocumentViewerModalProps {
@@ -43,15 +40,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
   } | null>(null);
   const [isAIOpen, setIsAIOpen] = useState(false);
 
-  const [engineState, setEngineState] = useState<{
-    key: string;
-    value: OfficeViewerEngine;
-  }>({ key: "", value: "office" });
-  const [reloadToken, setReloadToken] = useState<number>(0);
-  const [viewerReadyState, setViewerReadyState] = useState<{
-    key: string;
-    info: OfficeViewerReadyInfo | null;
-  }>({ key: "", info: null });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -130,10 +118,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
   const fileData: FileItem | null =
     loadedMeta?.key === modalKey ? loadedMeta.data : null;
 
-  const officeEngine: OfficeViewerEngine =
-    engineState.key === modalKey ? engineState.value : "office";
-  const viewerReadyInfo =
-    viewerReadyState.key === modalKey ? viewerReadyState.info : null;
   const copiedLink = Boolean(modalKey && copiedKey === modalKey);
 
   const handleDownload = async () => {
@@ -202,7 +186,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     headerFile?.name ||
     "Đang tải tài liệu…";
   const ext = normalizeExtension(headerFile?.fileExtension);
-  const isOffice = isOfficeExtension(ext);
 
   return (
     <div
@@ -256,41 +239,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {isOffice && isMetadataReady && (
-            <div className="hidden items-center gap-1.5 lg:flex">
-              <Tabs<OfficeViewerEngine>
-                ariaLabel="Trình xem tài liệu Office"
-                variant="segmented"
-                value={officeEngine}
-                onChange={(next) => setEngineState({ key: modalKey, value: next })}
-                items={[
-                  { id: "office", label: "Office" },
-                  { id: "google", label: "Google" },
-                ]}
-              />
-              <button
-                type="button"
-                onClick={() => setReloadToken((n) => n + 1)}
-                aria-label="Tải lại bản xem trước"
-                title="Tải lại bản xem trước"
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
-              >
-                <Icons.Refresh size={16} />
-              </button>
-              {viewerReadyInfo?.externalUrl && (
-                <a
-                  href={viewerReadyInfo.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Mở trong tab mới"
-                  title="Mở trong tab mới"
-                  className="inline-flex size-8 items-center justify-center rounded-ui-control text-ink-2 hover:bg-canvas-subtle hover:text-ink"
-                >
-                  <Icons.ArrowUpRight size={16} />
-                </a>
-              )}
-            </div>
-          )}
 
           <button
             type="button"
@@ -347,41 +295,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
         </div>
       </header>
 
-      {isOffice && isMetadataReady && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-canvas-subtle px-3 py-1.5 lg:hidden">
-          <Tabs<OfficeViewerEngine>
-            ariaLabel="Trình xem tài liệu Office"
-            variant="segmented"
-            value={officeEngine}
-            onChange={(next) => setEngineState({ key: modalKey, value: next })}
-            items={[
-              { id: "office", label: "Office" },
-              { id: "google", label: "Google" },
-            ]}
-          />
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setReloadToken((n) => n + 1)}
-              aria-label="Tải lại bản xem trước"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-ui-control text-ink-2 hover:bg-surface-3"
-            >
-              <Icons.Refresh size={16} />
-            </button>
-            {viewerReadyInfo?.externalUrl && (
-              <a
-                href={viewerReadyInfo.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Mở trong tab mới"
-                className="inline-flex size-8 items-center justify-center rounded-ui-control text-ink-2 hover:bg-surface-3"
-              >
-                <Icons.ArrowUpRight size={16} />
-              </a>
-            )}
-          </div>
-        </div>
-      )}
 
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-canvas-subtle p-2 sm:p-3">
         <div className="relative flex size-full items-center justify-center overflow-hidden rounded-ui-card border border-hairline bg-surface">
@@ -396,14 +309,6 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
               fileName={displayTitle}
               fileExtension={ext}
               mode="fullscreen"
-              officeEngine={officeEngine}
-              onOfficeEngineChange={(next) =>
-                setEngineState({ key: modalKey, value: next })
-              }
-              reloadToken={reloadToken}
-              onViewerUrlReady={(info) =>
-                setViewerReadyState({ key: modalKey, info })
-              }
               onDownload={handleDownload}
             />
           )}

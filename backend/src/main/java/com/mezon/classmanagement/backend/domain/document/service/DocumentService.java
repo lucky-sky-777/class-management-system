@@ -1,5 +1,6 @@
 package com.mezon.classmanagement.backend.domain.document.service;
 
+import com.mezon.classmanagement.backend.common.security.TokenSecurity;
 import com.mezon.classmanagement.backend.common.constant.DocumentMetadataKey;
 import com.mezon.classmanagement.backend.common.constant.WarningConstant;
 import com.mezon.classmanagement.backend.common.exception.entity.GlobalException;
@@ -38,7 +39,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
-
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -127,7 +127,7 @@ public class DocumentService {
 			);
 		}
 
-		return s3Service.getFile(buildDocumentS3Path(documentStorageProjection));
+		return s3Service.getFile(buildDocumentS3Path(findStorageByIdOrThrow(documentStorageProjection.getId())));
 	}
 
 	@Transactional(readOnly = true)
@@ -146,7 +146,7 @@ public class DocumentService {
 		}
 
 		Duration duration = PREVIEW_URL_DURATION;
-		String url = s3Service.generatePresignedGetUrl(buildDocumentS3Path(documentStorageProjection), duration);
+		String url = s3Service.generatePresignedGetUrl(buildDocumentS3Path(documentStorageProjection), duration, documentStorageProjection.getFileMime());
 
 		return new DocumentPreviewUrlResponseDto(
 				url,
@@ -188,6 +188,10 @@ public class DocumentService {
 			Long directoryId,
 			Metadata metadata
 	) {
+		classRepository.findLockedById(classId);
+		if (!ClassAccessPolicy.active(classUserRepository.findAccessByClazz_IdAndUser_Id(classId, creatorUserId).orElse(null))) {
+			throw new GlobalException(GlobalException.Type.PERMISSION_DENIED, DocumentExceptionMessage.ACCESS_DENIED);
+		}
 		var directory = directoryService.findByClassIdAndIdOrThrow(classId, directoryId);
 
 		Document document = new Document();
@@ -222,6 +226,7 @@ public class DocumentService {
 	) {
 		List<Long> documentIdList = requireDocumentIds(deleteDocumentRequestDto);
 
+		classRepository.findLockedById(classId);
 		directoryService.findAccessByClassIdAndIdOrThrow(classId, directoryId);
 
 		if (classId == null || clientUserId == null) {
@@ -269,13 +274,12 @@ public class DocumentService {
 	) {
 		validateUpdate(updateDocumentRequestDto);
 
+		Long classId = findClassByDocumentIdOrThrow(documentId).getId();
+		classRepository.findLockedById(classId);
 		Document document = findByIdOrThrow(documentId);
-		Long classId = documentRepository.findClassByDocumentId(documentId)
-				.map(IdProjection::getId)
-				.orElse(null);
-
 		ensureCanManageDocument(clientUserId, document, classId);
 
+		throwIfNotIsPublicOrInAnyClassJoinedByUser(documentId, clientUserId);
 		applyUpdate(document, updateDocumentRequestDto);
 
 		documentRepository.saveAndFlush(document);
@@ -289,10 +293,9 @@ public class DocumentService {
 			Long clientUserId,
 			Long documentId
 	) {
+		Long classId = findClassByDocumentIdOrThrow(documentId).getId();
+		classRepository.findLockedById(classId);
 		Document document = findByIdOrThrow(documentId);
-		IdProjection idProjection = documentRepository.findClassByDocumentId(documentId).orElse(null);
-		Long classId = idProjection != null ? idProjection.getId() : null;
-
 		ensureCanManageDocument(clientUserId, document, classId);
 
 		documentRepository.delete(document);
@@ -461,7 +464,9 @@ public class DocumentService {
 	) {
 		List<DocumentDetailProjection> documentList = documentRepository.findByDirectoryId(clientUserId, directoryId);
 
-		return documentList;
+		var result = new ArrayList<>(documentList);
+		result.addAll(documentRepository.pending(directoryId, clientUserId));
+		return result;
 	}
 
 	@Transactional(readOnly = true)
@@ -512,4 +517,10 @@ public class DocumentService {
 		return documentRepository.findAllInClusterIndexByModelIdAndPublicClass_native(userId, clusterIndex, modelId, PageRequest.of(0, limit));
 	}
 
+	@PreAuthorize("@ClassSecurity.canViewDocument(#id)")
+	public String previewText(Long id) {
+		var chunks = documentRepository.previewText(id, TokenSecurity.requireActor());
+		if (chunks.isEmpty()) throw new GlobalException(GlobalException.Type.NOT_EXISTS);
+		return String.join("\n\n", chunks);
+	}
 }
