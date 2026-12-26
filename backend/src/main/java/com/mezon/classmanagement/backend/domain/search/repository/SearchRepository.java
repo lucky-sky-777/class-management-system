@@ -35,6 +35,7 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
             FROM document_chunks dc
             JOIN documents dstat        ON dstat.id = dc.document_id
                                        AND dstat.status = 'UPLOADED'
+                                       AND dstat.embedding_status = 'READY'
             JOIN directory_documents dd ON dd.document_id = dc.document_id
             JOIN directories dir        ON dir.id = dd.directory_id
             JOIN classes cls            ON cls.id = dir.class_id
@@ -294,8 +295,9 @@ public interface SearchRepository extends Repository<DocumentChunk, Long> {
             u.id            AS "creatorUserId",
             u.display_name  AS "creatorDisplayName",
             u.avatar_url    AS "creatorAvatarUrl",
-            doc.created_at  AS "createdAt",
-            doc.status      AS "status"
+            doc.created_at       AS "createdAt",
+            doc.status           AS "status",
+            doc.embedding_status AS "embeddingStatus"
         FROM documents doc
         JOIN users u ON u.id = doc.creator_user_id
         WHERE doc.id IN (:docIds)

@@ -14,7 +14,8 @@ CREATE TABLE directories (id bigint PRIMARY KEY, class_id bigint, slug text, nam
 INSERT INTO directories VALUES (1,1,'a','A'),(2,2,'b','B');
 CREATE TABLE documents (id bigserial PRIMARY KEY, key text, file_extension text, title text, description text, file_name text,
   storage_path text, upload_requested_at timestamptz, ingest_started_at timestamptz,
-  creator_user_id bigint DEFAULT 1, status text DEFAULT 'UPLOADED', created_at timestamptz DEFAULT now(), embedding vector);
+  creator_user_id bigint DEFAULT 1, status text DEFAULT 'UPLOADED', embedding_status text NOT NULL DEFAULT 'READY',
+  embedding_next_attempt timestamptz NOT NULL DEFAULT now(), created_at timestamptz DEFAULT now(), embedding vector);
 INSERT INTO documents(key,file_extension,title,file_name,storage_path) VALUES
   ('a','pdf','Bai-tap.pdf','a.pdf','upload/class/1/a/a.pdf'),
   ('b','pdf','Toan  roi rac','b.pdf','upload/class/1/a/b.pdf'),
@@ -23,7 +24,7 @@ CREATE UNIQUE INDEX uq_documents_storage_path ON documents(storage_path);
 CREATE TABLE directory_documents (id bigserial PRIMARY KEY, directory_id bigint, document_id bigint REFERENCES documents ON DELETE CASCADE, created_at timestamptz);
 CREATE UNIQUE INDEX uq_directory_documents_document ON directory_documents(document_id);
 INSERT INTO directory_documents(directory_id,document_id) VALUES (1,1),(1,2),(2,3);
-CREATE TABLE document_chunks (id bigserial PRIMARY KEY, document_id bigint, "index" smallint, content text);
+CREATE TABLE document_chunks (id bigserial PRIMARY KEY, document_id bigint, "index" smallint, content text, embedding vector);
 CREATE UNIQUE INDEX uq_document_chunks_position ON document_chunks(document_id, "index");
 CREATE TABLE document_outbox (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

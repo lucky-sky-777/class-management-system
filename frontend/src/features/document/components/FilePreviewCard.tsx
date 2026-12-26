@@ -31,6 +31,7 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
     creator_display_name?: string;
     fileType?: string;
     is_bookmarked?: boolean;
+    embedding_status?: string;
   };
   const fileName = file.name || fileFields.fileName || "Tài liệu không tên";
   const uploadDate = file.uploadDate || fileFields.created_at || "";
@@ -66,10 +67,15 @@ export const FilePreviewCard: React.FC<FilePreviewCardProps> = ({
       {isRetrying ? "Đang gửi…" : "Thử lại"}
     </Button>
   );
+  const embeddingStatus = file.embeddingStatus ?? fileFields.embedding_status;
   const statusBadge = file.status === "ERROR" ? (
     <Badge tone="danger">Xử lý lỗi</Badge>
   ) : file.status === "UPLOADING" ? (
     <Badge tone="info">Đang xử lý</Badge>
+  ) : embeddingStatus === "PENDING" ? (
+    <span title="Bạn đã có thể xem và tải tài liệu. Trợ lý AI sẽ sẵn sàng sau ít phút.">
+      <Badge tone="warning">AI đang đọc</Badge>
+    </span>
   ) : null;
 
   const [isEditing, setIsEditing] = useState(false);

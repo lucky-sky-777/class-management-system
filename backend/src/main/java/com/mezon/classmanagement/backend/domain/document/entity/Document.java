@@ -108,16 +108,28 @@ public class Document {
 	@Column(name = "status", nullable = false)
 	Status status;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "embedding_status", nullable = false)
+	EmbeddingStatus embeddingStatus;
+
 	public enum Status {
 		UPLOADING,
 		UPLOADED,
 		ERROR
 	}
 
+	public enum EmbeddingStatus {
+		PENDING,
+		READY
+	}
+
 	@PrePersist
 	public void prePersist() {
 		if (embedding == null) {
 			embedding = new Vector1536();
+		}
+		if (embeddingStatus == null) {
+			embeddingStatus = EmbeddingStatus.PENDING;
 		}
 	}
 

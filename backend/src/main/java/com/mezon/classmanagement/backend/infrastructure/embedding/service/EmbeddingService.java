@@ -418,7 +418,7 @@ public class EmbeddingService {
 		return executeEmbedding(() -> embedMultipleText(promptList));
 	}
 
-	private List<BaseVector> embedMultipleText(List<String> promptList) throws InterruptedException {
+	public List<BaseVector> embedMultipleText(List<String> promptList) throws InterruptedException {
 		if (promptList == null || promptList.isEmpty()) {
 			return List.of();
 		}

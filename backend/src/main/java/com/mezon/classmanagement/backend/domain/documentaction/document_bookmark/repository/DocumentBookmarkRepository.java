@@ -41,6 +41,8 @@ public interface DocumentBookmarkRepository extends JpaRepository<DocumentBookma
 		db.document.embedding AS documentEmbedding
 	FROM DocumentBookmark db
 	WHERE db.creator.id = :creatorUserId
+		AND db.document.status = com.mezon.classmanagement.backend.domain.document.entity.Document.Status.UPLOADED
+		AND db.document.embeddingStatus = com.mezon.classmanagement.backend.domain.document.entity.Document.EmbeddingStatus.READY
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
 			WHERE link.document.id = db.document.id

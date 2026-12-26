@@ -21,4 +21,7 @@ public interface DocumentBaseProjection extends IdProjection, FormattedCreatedAt
 	@JsonProperty("status")
 	Document.Status getStatus();
 
+	@JsonProperty("embedding_status")
+	Document.EmbeddingStatus getEmbeddingStatus();
+
 }

@@ -296,6 +296,8 @@ export const classDocumentsAPI = {
     return {
       id: fileId,
       name: resolvedName,
+      status: detailData?.status ?? baseFile?.status,
+      embeddingStatus: detailData?.embedding_status ?? baseFile?.embeddingStatus,
       size: resolvedSize,
       fileExtension: resolvedExtension,
       uploaderId: detailData?.creator_user_id ?? baseFile?.uploaderId,

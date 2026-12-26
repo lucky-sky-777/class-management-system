@@ -41,6 +41,8 @@ public interface DocumentDownloadRepository extends JpaRepository<DocumentDownlo
 		dd.document.embedding AS documentEmbedding
 	FROM DocumentDownload dd
 	WHERE dd.creator.id = :creatorUserId
+		AND dd.document.status = com.mezon.classmanagement.backend.domain.document.entity.Document.Status.UPLOADED
+		AND dd.document.embeddingStatus = com.mezon.classmanagement.backend.domain.document.entity.Document.EmbeddingStatus.READY
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
 			WHERE link.document.id = dd.document.id

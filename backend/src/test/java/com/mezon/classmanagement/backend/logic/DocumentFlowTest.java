@@ -14,6 +14,8 @@ import com.mezon.classmanagement.backend.domain.document.repository.DocumentRepo
 import com.mezon.classmanagement.backend.domain.document.service.DocumentService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_download.service.DocumentDownloadService;
 import com.mezon.classmanagement.backend.domain.documentaction.document_view.service.DocumentViewService;
+import com.mezon.classmanagement.backend.infrastructure.chunk.service.ChunkService;
+import com.mezon.classmanagement.backend.infrastructure.document_chunk.entity.DocumentChunk;
 import com.mezon.classmanagement.backend.infrastructure.ingest.dto.RabbitIngestRequest;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.DocumentOutbox;
 import com.mezon.classmanagement.backend.infrastructure.ingest.service.IngestService;
@@ -44,7 +46,8 @@ class DocumentFlowTest {
 	private final UploadStagingService staging = mock(UploadStagingService.class);
 	private final IngestTransactions transactions = mock(IngestTransactions.class);
 	private final S3Service storage = mock(S3Service.class);
-	private final IngestService ingest = new IngestService(staging, transactions, null, storage, null, null);
+	private final ChunkService chunkService = mock(ChunkService.class);
+	private final IngestService ingest = new IngestService(staging, transactions, storage, chunkService, null);
 	private final JwtService jwt = mock(JwtService.class);
 	private final DocumentOutbox outbox = mock(DocumentOutbox.class);
 	private final DocumentController controller = new DocumentController(mock(AuthService.class),
@@ -109,6 +112,28 @@ class DocumentFlowTest {
 		assertThat(result.getData().getFirst().accepted()).isEqualTo(status == 202);
 		assertThat(result.getData().getLast().documentId()).isEqualTo(status == 503 ? null : 2L);
 		verifyNoInteractions(storage);
+	}
+
+	@Test
+	void ingestCompletesWithZeroVectorsWithoutCallingEmbedding() throws Exception {
+		var request = new RabbitIngestRequest(1L, 2L, "key", "notes.txt");
+		var startedAt = new java.sql.Timestamp(2000);
+		when(transactions.claim(request)).thenReturn(Optional.of(startedAt));
+		when(storage.getFile("key")).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
+		when(chunkService.getChunkList(any(), any())).thenReturn(List.of("first chunk", "second chunk"));
+
+		ingest.ingestFromRabbit(request);
+
+		@SuppressWarnings("unchecked")
+		var rowsCaptor = org.mockito.ArgumentCaptor.forClass((Class<List<DocumentChunk>>) (Class<?>) List.class);
+		var docVectorCaptor = org.mockito.ArgumentCaptor.forClass(Vector1536.class);
+		verify(transactions).complete(eq(2L), eq(startedAt), rowsCaptor.capture(), eq(List.of("first chunk", "second chunk")), docVectorCaptor.capture());
+
+		assertThat(rowsCaptor.getValue()).hasSize(2);
+		for (DocumentChunk row : rowsCaptor.getValue()) {
+			assertThat(row.getEmbedding().getValues()).containsOnly(0.0f);
+		}
+		assertThat(docVectorCaptor.getValue().getValues()).containsOnly(0.0f);
 	}
 
 	@Test

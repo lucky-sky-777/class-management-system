@@ -24,6 +24,7 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
 	WHERE d.status = 'UPLOADED'
+		AND d.embedding_status = 'READY'
 		AND (CAST(:documentId AS bigint) IS NULL OR dc.document_id = :documentId)
 		AND EXISTS (
 			SELECT 1 FROM directory_documents dd
@@ -60,6 +61,8 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 		(1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
+	WHERE d.status = 'UPLOADED'
+		AND d.embedding_status = 'READY'
 	ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
 	LIMIT :limit
 	""", nativeQuery = true
@@ -81,7 +84,9 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
         (1 - (dc.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
     FROM document_chunks dc
     JOIN documents d ON d.id = dc.document_id
-    WHERE EXISTS (
+    WHERE d.status = 'UPLOADED'
+        AND d.embedding_status = 'READY'
+        AND EXISTS (
         SELECT 1
         FROM directory_documents dd
         JOIN directories dir
@@ -111,6 +116,8 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 	FROM document_chunks dc
 	JOIN documents d ON d.id = dc.document_id
 	WHERE dc.document_id = :documentId
+		AND d.status = 'UPLOADED'
+		AND d.embedding_status = 'READY'
 	ORDER BY "cosineDistance" ASC
 	LIMIT :limit
 	""", nativeQuery = true

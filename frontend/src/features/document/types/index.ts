@@ -8,6 +8,8 @@ export interface FolderItem {
   itemCount: number;
 }
 
+export type EmbeddingStatus = "PENDING" | "READY";
+
 export interface FileItem {
   id: string | number;
   name: string;
@@ -19,6 +21,7 @@ export interface FileItem {
   directoryId?: string | number;
   uploadDate?: string;
   status?: string;
+  embeddingStatus?: EmbeddingStatus | string;
   views?: number;
   downloads?: number;
   likes?: number;
@@ -93,6 +96,7 @@ export interface DocumentResponseDto {
   creator_avatar_url?: string;
   created_at?: string;
   status?: "UPLOADING" | "UPLOADED" | "ERROR" | string;
+  embedding_status?: EmbeddingStatus | string;
   [key: string]: unknown;
 }
 

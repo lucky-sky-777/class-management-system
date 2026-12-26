@@ -12,6 +12,8 @@ export interface FlexibleDocumentDto {
   file_name?: string;
   fileName?: string;
   status?: string;
+  embedding_status?: string;
+  embeddingStatus?: string;
   name?: string;
   file_extension?: string;
   fileExtension?: string;
@@ -77,6 +79,7 @@ export const mapDtoToFileItem = (
     id: flexible.id,
     name: displayTitle,
     status: flexible.status,
+    embeddingStatus: flexible.embedding_status ?? flexible.embeddingStatus,
     size: formattedSize,
     directoryId: extractedDirectoryId,
     uploaderId: flexible.creator_user_id ?? flexible.uploaderId,

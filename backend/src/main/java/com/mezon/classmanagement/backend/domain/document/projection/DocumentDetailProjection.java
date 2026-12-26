@@ -18,7 +18,8 @@ import com.mezon.classmanagement.backend.common.projection.CreatorSummaryProject
 		"creator_display_name",
 		"creator_avatar_url",
 		"created_at",
-		"status"
+		"status",
+		"embedding_status"
 })
 @JsonInclude(value = JsonInclude.Include.NON_NULL)
 public interface DocumentDetailProjection extends DocumentBaseProjection, CreatorSummaryProjection {

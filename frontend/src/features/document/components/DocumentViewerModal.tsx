@@ -105,6 +105,8 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       uploader: currentInitial?.uploader || "Thành viên hệ thống",
       uploadDate: currentInitial?.uploadDate || "",
       fileExtension: currentInitial?.fileExtension || "",
+      status: currentInitial?.status,
+      embeddingStatus: currentInitial?.embeddingStatus,
       downloads: currentInitial?.downloads || 0,
       likes: currentInitial?.likes || 0,
       isLiked: currentInitial?.isLiked || false,
@@ -129,6 +131,54 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
   const isMetadataReady = Boolean(modalKey && loadedMeta?.key === modalKey);
   const fileData: FileItem | null =
     loadedMeta?.key === modalKey ? loadedMeta.data : null;
+
+  const shouldPollStatus =
+    Boolean(isOpen && documentId && modalKey && isMetadataReady) &&
+    (fileData?.status === "UPLOADING" ||
+      (fileData?.status !== "ERROR" && fileData?.embeddingStatus === "PENDING"));
+
+  useEffect(() => {
+    if (!shouldPollStatus || !documentId || !modalKey) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const pollStatus = async () => {
+      try {
+        if (document.hidden) return;
+        const res = await classDocumentsAPI.getDocumentDetail(documentId);
+        const nextStatus = res?.data?.status;
+        const nextEmbeddingStatus = res?.data?.embedding_status;
+        if (cancelled || (!nextStatus && !nextEmbeddingStatus)) return;
+        setLoadedMeta((prev) => {
+          if (!prev || prev.key !== modalKey) return prev;
+          const mergedStatus = nextStatus ?? prev.data.status;
+          const mergedEmbedding = nextEmbeddingStatus ?? prev.data.embeddingStatus;
+          if (
+            mergedStatus === prev.data.status &&
+            mergedEmbedding === prev.data.embeddingStatus
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            data: {
+              ...prev.data,
+              status: mergedStatus,
+              embeddingStatus: mergedEmbedding,
+            },
+          };
+        });
+      } catch (error) {
+        console.warn("Không thể cập nhật trạng thái tài liệu:", error);
+      } finally {
+        if (!cancelled) timer = setTimeout(pollStatus, 10000);
+      }
+    };
+    timer = setTimeout(pollStatus, 10000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [shouldPollStatus, documentId, modalKey]);
 
   const officeEngine: OfficeViewerEngine =
     engineState.key === modalKey ? engineState.value : "office";
@@ -203,6 +253,24 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
     "Đang tải tài liệu…";
   const ext = normalizeExtension(headerFile?.fileExtension);
   const isOffice = isOfficeExtension(ext);
+  const isUploadingDoc = headerFile?.status === "UPLOADING";
+  const isErrorDoc = headerFile?.status === "ERROR";
+  const isAiPreparing = !isUploadingDoc && !isErrorDoc && headerFile?.embeddingStatus === "PENDING";
+  const isAiLocked = !isMetadataReady || isUploadingDoc || isErrorDoc || isAiPreparing;
+  const aiButtonTitle = isAiPreparing
+    ? "Trợ lý AI đang đọc tài liệu này và sẽ tự mở khi sẵn sàng. Bạn vẫn có thể xem và tải tài liệu bình thường."
+    : isUploadingDoc
+      ? "Tài liệu đang được xử lý. Vui lòng chờ trong giây lát."
+      : isErrorDoc
+        ? "Tài liệu xử lý chưa thành công nên chưa thể dùng trợ lý AI."
+        : "Hỏi trợ lý AI về tài liệu này";
+  const aiButtonLabel = isAIOpen && !isAiLocked
+    ? "Đóng AI"
+    : isAiPreparing
+      ? "AI đang đọc"
+      : isUploadingDoc
+        ? "Đang xử lý"
+        : "Hỏi AI";
 
   return (
     <div
@@ -327,11 +395,21 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setIsAIOpen((prev) => !prev)}
-            aria-pressed={isAIOpen}
-            leftIcon={<Icons.Assistant size={15} />}
+            disabled={isAiLocked}
+            title={aiButtonTitle}
+            onClick={() => {
+              if (!isAiLocked) setIsAIOpen((prev) => !prev);
+            }}
+            aria-pressed={isAIOpen && !isAiLocked}
+            leftIcon={
+              isAiPreparing || isUploadingDoc ? (
+                <Icons.Clock size={15} />
+              ) : (
+                <Icons.Assistant size={15} />
+              )
+            }
           >
-            <span className="hidden sm:inline">{isAIOpen ? "Đóng AI" : "Hỏi AI"}</span>
+            <span className="hidden sm:inline">{aiButtonLabel}</span>
             <span className="sm:hidden">AI</span>
           </Button>
 
@@ -346,6 +424,18 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
           </Button>
         </div>
       </header>
+
+      {isMetadataReady && isAiPreparing && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center justify-center gap-2 border-b border-hairline bg-warning/[0.1] px-4 py-2 text-xs text-warning-text"
+        >
+          <Icons.Clock size={14} className="shrink-0" />
+          <span>
+            Trợ lý AI đang đọc tài liệu này và sẽ tự mở khi sẵn sàng. Bạn vẫn có thể xem và tải về bình thường.
+          </span>
+        </div>
+      )}
 
       {isOffice && isMetadataReady && (
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-canvas-subtle px-3 py-1.5 lg:hidden">
@@ -411,7 +501,7 @@ export const DocumentViewerModal: React.FC<DocumentViewerModalProps> = ({
       </div>
 
       <DocumentAIChatSidebar
-        isOpen={isAIOpen}
+        isOpen={isAIOpen && !isAiLocked}
         onClose={() => setIsAIOpen(false)}
         file={fileData}
         classId={classId}

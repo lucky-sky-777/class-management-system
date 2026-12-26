@@ -50,6 +50,16 @@ const DocumentAIChatContent: React.FC<{
     window.open(documentPath(docId), "_blank", "noopener,noreferrer");
   }, []);
 
+  const docUnavailableReason = file
+    ? file.status === "ERROR"
+      ? "Tài liệu này xử lý chưa thành công nên trợ lý AI chưa thể đọc được nội dung."
+      : file.status === "UPLOADING"
+        ? "Tài liệu đang được xử lý. Vui lòng quay lại sau ít phút."
+        : file.embeddingStatus === "PENDING"
+          ? "Trợ lý AI đang đọc tài liệu này. Tính năng hỏi đáp sẽ tự động sẵn sàng sau ít phút."
+          : null
+    : null;
+
   const subtitle =
     (file as (FileItem & { title?: string }) | null)?.title ||
     file?.name ||
@@ -84,6 +94,16 @@ const DocumentAIChatContent: React.FC<{
         }
       >
         <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-5">
+          {docUnavailableReason && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-ui-card border border-hairline bg-warning/[0.1] px-3.5 py-3 text-xs leading-relaxed text-warning-text"
+            >
+              <Icons.Clock size={16} className="mt-0.5 shrink-0" />
+              <span>{docUnavailableReason}</span>
+            </div>
+          )}
+
           {isHistoryLoading && (
             <div
               role="status"
@@ -119,15 +139,22 @@ const DocumentAIChatContent: React.FC<{
         <ChatInputBar
           input={input}
           placeholder={
-            file?.name
-              ? "Đặt câu hỏi về tài liệu này…"
-              : "Đặt câu hỏi cho trợ lý AI…"
+            docUnavailableReason
+              ? "Trợ lý AI chưa sẵn sàng cho tài liệu này…"
+              : file?.name
+                ? "Đặt câu hỏi về tài liệu này…"
+                : "Đặt câu hỏi cho trợ lý AI…"
           }
           isLoading={isLoading}
+          disabled={Boolean(docUnavailableReason)}
           retrievalMode={retrievalMode}
           onInputChange={setInput}
-          onKeyDown={handleKeyDown}
-          onSend={handleSend}
+          onKeyDown={(e) => {
+            if (!docUnavailableReason) handleKeyDown(e);
+          }}
+          onSend={() => {
+            if (!docUnavailableReason) handleSend();
+          }}
           onRetrievalModeChange={setRetrievalMode}
         />
       </Drawer>

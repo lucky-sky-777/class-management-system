@@ -151,7 +151,10 @@ const UploadDocumentModalContent: React.FC<UploadDocumentModalProps> = ({
       if (failed.length) {
         showToast(`Không tải lên được ${failed.length}/${files.length} tệp.`, ToastType.WARNING);
       } else {
-        showToast(`Đã tiếp nhận ${files.length} tài liệu để xử lý.`, ToastType.SUCCESS);
+        showToast(
+          `Đã tiếp nhận ${files.length} tài liệu. Bạn có thể xem ngay khi tải xong; trợ lý AI sẽ sẵn sàng sau ít phút.`,
+          ToastType.SUCCESS,
+        );
         if (remaining.length === 0) onClose();
       }
     } catch {

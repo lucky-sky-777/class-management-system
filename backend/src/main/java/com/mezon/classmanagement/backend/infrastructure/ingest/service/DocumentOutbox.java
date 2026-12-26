@@ -90,6 +90,24 @@ public class DocumentOutbox {
 				fileProducer.send(new RabbitIngestRequest(job.classId(), job.documentId(), job.path(), job.fileName()));
 			}
 		} catch (Exception exception) {
+			Throwable root = exception;
+			while (root.getCause() != null && root.getCause() != root) {
+				root = root.getCause();
+			}
+			System.out.printf(
+					"[INGEST_ERROR][OUTBOX] jobId=%d documentId=%d classId=%d operation=%s attempt=%d fileName=%s storagePath=%s error=%s: %s (rootCause=%s: %s)%n",
+					job.id(),
+					job.documentId(),
+					job.classId(),
+					job.operation(),
+					job.attempts() + 1,
+					job.fileName(),
+					job.path(),
+					exception.getClass().getSimpleName(),
+					exception.getMessage(),
+					root.getClass().getSimpleName(),
+					root.getMessage()
+			);
 			log.warn("Document job {} failed at {} (attempt {})", job.id(), job.operation(), job.attempts() + 1, exception);
 			if ("DELETE".equals(job.operation()) || job.attempts() < 2) {
 				jdbcTemplate.update("""

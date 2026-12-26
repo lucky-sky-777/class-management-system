@@ -31,6 +31,7 @@ public class SearchResultDto implements SearchResultProjection {
     String creatorAvatarUrl;
     Instant createdAt;
     Document.Status status;
+    Document.EmbeddingStatus embeddingStatus;
 
     Long classId;
     String className;
@@ -60,6 +61,7 @@ public class SearchResultDto implements SearchResultProjection {
                 .creatorAvatarUrl(documentDetailProjection.getCreatorAvatarUrl())
                 .createdAt(documentDetailProjection.getCreatedAt())
                 .status(documentDetailProjection.getStatus())
+                .embeddingStatus(documentDetailProjection.getEmbeddingStatus())
                 .classId(searchMatchProjection.getClassId())
                 .className(searchMatchProjection.getClassName())
                 .directoryId(searchMatchProjection.getDirectoryId())

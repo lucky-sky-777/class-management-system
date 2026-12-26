@@ -41,6 +41,8 @@ public interface DocumentViewRepository extends JpaRepository<DocumentView, Long
 		dv.document.embedding AS documentEmbedding
 	FROM DocumentView dv
 	WHERE dv.creator.id = :creatorUserId
+		AND dv.document.status = com.mezon.classmanagement.backend.domain.document.entity.Document.Status.UPLOADED
+		AND dv.document.embeddingStatus = com.mezon.classmanagement.backend.domain.document.entity.Document.EmbeddingStatus.READY
 		AND EXISTS (
 			SELECT link.id FROM DirectoryDocument link
 			WHERE link.document.id = dv.document.id

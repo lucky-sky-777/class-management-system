@@ -8,6 +8,7 @@ interface ChatInputBarProps {
   input: string;
   placeholder: string;
   isLoading: boolean;
+  disabled?: boolean;
   retrievalMode: RetrievalMode;
   onInputChange: (value: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -19,12 +20,14 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   input,
   placeholder,
   isLoading,
+  disabled = false,
   retrievalMode,
   onInputChange,
   onKeyDown,
   onSend,
   onRetrievalModeChange,
 }) => {
+  const isBlocked = disabled || isLoading;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -40,12 +43,13 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
         <textarea
           ref={textareaRef}
           value={input}
+          disabled={disabled}
           aria-label="Nhập câu hỏi cho trợ lý AI"
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           rows={1}
-          className="custom-scrollbar max-h-36 w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-11 text-sm text-ink outline-none placeholder:text-ink-3"
+          className="custom-scrollbar max-h-36 w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-11 text-sm text-ink outline-none placeholder:text-ink-3 disabled:cursor-not-allowed disabled:opacity-60"
         />
 
         <div className="absolute right-2 bottom-2 left-2 flex items-center justify-between">
@@ -58,8 +62,8 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 onClick={onClick}
                 aria-expanded={expanded}
                 aria-haspopup={haspopup}
-                disabled={isLoading}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-ui-control border border-hairline bg-canvas-subtle px-2.5 text-xs font-medium text-ink-2 transition-colors hover:text-ink disabled:opacity-40"
+                disabled={isBlocked}
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-ui-control border border-hairline bg-canvas-subtle px-2.5 text-xs font-medium text-ink-2 transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {retrievalMode === "HYDE" ? (
                   <Icons.Cpu size={13} />
@@ -89,10 +93,10 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
           <button
             type="button"
             onClick={onSend}
-            disabled={!input.trim() || isLoading}
+            disabled={!input.trim() || isBlocked}
             aria-label="Gửi câu hỏi"
             title="Gửi câu hỏi"
-            className="grid size-8 cursor-pointer place-items-center rounded-ui-control bg-accent text-accent-ink transition-colors hover:bg-accent-fill/90 disabled:cursor-not-allowed disabled:bg-canvas-subtle disabled:text-ink-3"
+            className="grid size-8 cursor-pointer place-items-center rounded-ui-control bg-accent text-accent-ink transition-colors hover:bg-accent-fill/90 disabled:cursor-not-allowed disabled:bg-canvas-subtle disabled:text-ink-3 disabled:opacity-60"
           >
             <Icons.Send size={15} />
           </button>

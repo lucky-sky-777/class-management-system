@@ -200,6 +200,7 @@ public class DocumentService {
 				classId, directory.getSlug(), document.getKey(), document.getFileExtension()));
 		document.setCreator(User.create(creatorUserId));
 		document.setStatus(Document.Status.UPLOADING);
+		document.setEmbeddingStatus(Document.EmbeddingStatus.PENDING);
 
 		Document responseDocument = save(document);
 
@@ -367,6 +368,9 @@ public class DocumentService {
 		if (internalUpdateDocumentRequestDto.getStatus() != null) {
 			document.setStatus(internalUpdateDocumentRequestDto.getStatus());
 		}
+		if (internalUpdateDocumentRequestDto.getEmbeddingStatus() != null) {
+			document.setEmbeddingStatus(internalUpdateDocumentRequestDto.getEmbeddingStatus());
+		}
 	}
 
 	@Transactional
@@ -434,7 +438,7 @@ public class DocumentService {
 
 	@Transactional(readOnly = true)
 	public List<DocumentEmbeddingProjection> getAllByUploaded() {
-		return documentRepository.findAllByStatus(Document.Status.UPLOADED);
+		return documentRepository.findAllByStatusAndEmbeddingStatus(Document.Status.UPLOADED, Document.EmbeddingStatus.READY);
 	}
 
 	@Transactional

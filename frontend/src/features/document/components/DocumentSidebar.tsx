@@ -21,7 +21,19 @@ export const DocumentSidebar: React.FC<DocumentSidebarProps> = ({
 }) => {
   const fmt = new Intl.NumberFormat("vi-VN");
 
+  const aiStatusItem =
+    file.status === "ERROR"
+      ? { label: "Trợ lý AI", value: <Badge variant="danger">Chưa sẵn sàng</Badge> }
+      : file.status === "UPLOADING"
+        ? { label: "Trợ lý AI", value: <Badge variant="info">Đang xử lý</Badge> }
+        : file.embeddingStatus === "PENDING"
+          ? { label: "Trợ lý AI", value: <Badge variant="warning">Đang chuẩn bị</Badge> }
+          : file.embeddingStatus === "READY"
+            ? { label: "Trợ lý AI", value: <Badge variant="success">Sẵn sàng</Badge> }
+            : null;
+
   const metaItems = [
+    ...(aiStatusItem ? [aiStatusItem] : []),
     { label: "Dung lượng", value: file.size || "--" },
     ...(file.rawMetadata?.mime_type
       ? [

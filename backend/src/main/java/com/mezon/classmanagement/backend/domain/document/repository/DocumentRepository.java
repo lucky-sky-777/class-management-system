@@ -121,14 +121,20 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 		d.embedding AS embedding
 	FROM Document d
 	WHERE d.status = :status
+		AND d.embeddingStatus = :embeddingStatus
 	""")
-	List<DocumentEmbeddingProjection> findAllByStatus(@Param("status") Document.Status status);
+	List<DocumentEmbeddingProjection> findAllByStatusAndEmbeddingStatus(
+			@Param("status") Document.Status status,
+			@Param("embeddingStatus") Document.EmbeddingStatus embeddingStatus
+	);
 
 	@Query("""
 	SELECT
 		d.id AS id,
 		d.embedding AS embedding
 	FROM Document d
+	WHERE d.status = 'UPLOADED'
+		AND d.embeddingStatus = 'READY'
 	""")
 	List<DocumentEmbeddingProjection> findAllEmbeddings();
 
@@ -140,7 +146,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 			CASE WHEN EXISTS (SELECT b.id FROM DocumentBookmark b
 				WHERE b.document.id = d.id AND b.creator.id = :clientUserId) THEN true ELSE false END AS isBookmarked,
 			d.creator.id AS creatorUserId, d.creator.displayName AS creatorDisplayName,
-			d.creator.avatarUrl AS creatorAvatarUrl, d.createdAt AS createdAt, d.status AS status
+			d.creator.avatarUrl AS creatorAvatarUrl, d.createdAt AS createdAt, d.status AS status,
+			d.embeddingStatus AS embeddingStatus
 		FROM Document d
 		""";
 
@@ -222,7 +229,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 		document.description AS description,
 		document.fileName AS fileName,
 		document.createdAt AS createdAt,
-		document.status AS status
+		document.status AS status,
+		document.embeddingStatus AS embeddingStatus
 	FROM DirectoryDocument dd
 	JOIN dd.directory directory
 	JOIN dd.document document
@@ -238,7 +246,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         document.description AS description,
         document.fileName AS fileName,
         document.createdAt AS createdAt,
-        document.status AS status
+        document.status AS status,
+        document.embeddingStatus AS embeddingStatus
     FROM DocumentClusterMembership dcm
     JOIN dcm.document document
     WHERE dcm.cluster.id IN :clusterIdList
@@ -263,7 +272,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         document.description AS description,
         document.fileName AS fileName,
         document.createdAt AS createdAt,
-        document.status AS status
+        document.status AS status,
+        document.embeddingStatus AS embeddingStatus
     FROM DocumentClusterMembership dcm
     JOIN dcm.document document
     WHERE dcm.cluster.model.id = :modelId AND dcm.cluster.clusterIndex = :clusterIndex
@@ -300,6 +310,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         u.avatar_url AS "creatorAvatarUrl",
         d.created_at AS "createdAt",
         d.status AS "status",
+        d.embedding_status AS "embeddingStatus",
         dcm.membership AS "membership"
     FROM document_cluster_memberships dcm
     JOIN recommendation_clusters rc ON rc.id = dcm.cluster_id
@@ -331,6 +342,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         u.avatar_url,
         d.created_at,
         d.status,
+        d.embedding_status,
         dcm.membership
     ORDER BY dcm.membership DESC
     """, nativeQuery = true)
@@ -359,6 +371,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         u.avatar_url AS "creatorAvatarUrl",
         d.created_at AS "createdAt",
         d.status AS "status",
+        d.embedding_status AS "embeddingStatus",
         d.embedding <=> CAST(:embedding AS vector) AS "cosineDistance",
         (1 - (d.embedding <=> CAST(:embedding AS vector))) AS "cosineSimilarity"
     FROM documents d
@@ -368,6 +381,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     LEFT JOIN document_bookmarks db_all ON d.id = db_all.document_id
     LEFT JOIN document_bookmarks db_user ON d.id = db_user.document_id AND :userId = db_user.creator_user_id
     WHERE d.status = 'UPLOADED'
+        AND d.embedding_status = 'READY'
         AND EXISTS (
             SELECT 1
             FROM directory_documents dd2
@@ -395,6 +409,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
         u.avatar_url,
         d.created_at,
         d.status,
+        d.embedding_status,
         "cosineDistance",
         "cosineSimilarity"
     ORDER BY "cosineDistance" ASC

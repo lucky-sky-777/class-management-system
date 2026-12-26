@@ -22,5 +22,12 @@ public class InternalUpdateDocumentRequestDto {
 
 	Document.Status status;
 	Vector1536 embedding;
+	Document.EmbeddingStatus embeddingStatus;
+
+	public InternalUpdateDocumentRequestDto(Document.Status status, Vector1536 embedding) {
+		this.status = status;
+		this.embedding = embedding;
+		this.embeddingStatus = null;
+	}
 
 }

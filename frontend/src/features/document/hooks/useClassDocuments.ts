@@ -107,8 +107,12 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
 
   // Invalidate in-flight status responses when a retry joins other pending files.
   const pendingFileIds = folderFiles
-    .filter((file) => file.status === "UPLOADING")
-    .map((file) => file.id)
+    .filter(
+      (file) =>
+        file.status === "UPLOADING" ||
+        (file.status === "UPLOADED" && file.embeddingStatus === "PENDING"),
+    )
+    .map((file) => `${file.id}:${file.status}:${file.embeddingStatus ?? ""}`)
     .join(",");
   useEffect(() => {
     if (!pendingFileIds || isUploading || directoryId === undefined) return;
@@ -119,13 +123,31 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
         if (document.hidden) return;
         const { data } = await classDocumentsAPI.getDocumentsByDirectory(classId, directoryId);
         if (cancelled || !data) return;
-        const statuses = new Map(data.map((doc) => [String(doc.id), doc.status]));
-        setFolderFiles((files) => files
-          .filter((file) => file.status !== "UPLOADING" || statuses.has(String(file.id)))
-          .map((file) => {
-            const status = statuses.get(String(file.id));
-            return status && file.status === "UPLOADING" ? { ...file, status } : file;
-          }));
+        const states = new Map(
+          data.map((doc) => [
+            String(doc.id),
+            { status: doc.status, embeddingStatus: doc.embedding_status },
+          ]),
+        );
+        setFolderFiles((files) =>
+          files
+            .filter((file) => file.status !== "UPLOADING" || states.has(String(file.id)))
+            .map((file) => {
+              const next = states.get(String(file.id));
+              if (!next) return file;
+              if (
+                file.status === "UPLOADING" ||
+                (file.status === "UPLOADED" && file.embeddingStatus === "PENDING")
+              ) {
+                return {
+                  ...file,
+                  status: next.status ?? file.status,
+                  embeddingStatus: next.embeddingStatus ?? file.embeddingStatus,
+                };
+              }
+              return file;
+            }),
+        );
       } catch (error) {
         console.warn("Không thể cập nhật trạng thái tài liệu", error);
       } finally {
@@ -271,7 +293,9 @@ export const useClassDocuments = (classId: string, folderId?: string) => {
   const handleRetryDocument = async (id: string | number) => {
     await classDocumentsAPI.retryDocument(id);
     setFolderFiles((files) => files.map((file) =>
-      file.id === id && file.status === "ERROR" ? { ...file, status: "UPLOADING" } : file,
+      file.id === id && file.status === "ERROR"
+        ? { ...file, status: "UPLOADING", embeddingStatus: "PENDING" }
+        : file,
     ));
   };
 

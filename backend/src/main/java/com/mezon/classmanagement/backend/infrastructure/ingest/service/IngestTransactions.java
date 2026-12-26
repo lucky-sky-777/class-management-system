@@ -52,7 +52,11 @@ public class IngestTransactions {
 		jdbcTemplate.update("DELETE FROM document_chunks WHERE document_id = ?", id);
 		documentChunkService.insertBatch(rows);
 		tagService.autoTag(id, text);
-		documentService.updateInternal(id, new InternalUpdateDocumentRequestDto(Document.Status.UPLOADED, vector1536));
+		documentService.updateInternal(
+				id,
+				new InternalUpdateDocumentRequestDto(Document.Status.UPLOADED, vector1536, Document.EmbeddingStatus.PENDING)
+		);
+		jdbcTemplate.update("UPDATE documents SET embedding_next_attempt = now() WHERE id = ?", id);
 	}
 
 	@Transactional

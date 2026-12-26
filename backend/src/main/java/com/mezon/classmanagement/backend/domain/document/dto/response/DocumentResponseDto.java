@@ -31,7 +31,8 @@ import java.time.Instant;
 		"creator_display_name",
 		"creator_avatar_url",
 		"created_at",
-		"status"
+		"status",
+		"embedding_status"
 })
 @JsonInclude(value = JsonInclude.Include.NON_NULL)
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -82,5 +83,8 @@ public class DocumentResponseDto implements DocumentDetailProjection {
 
 	@JsonProperty(value = "status")
 	Document.Status status;
+
+	@JsonProperty(value = "embedding_status")
+	Document.EmbeddingStatus embeddingStatus;
 
 }
